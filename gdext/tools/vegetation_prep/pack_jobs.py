@@ -20,6 +20,12 @@ DEAD = [8000, 1500, 6, 6]
 # LOD 1 decimated from a dense source first drops its smallest loose bark parts down to this many
 # times its budget, then collapses; collapsing twig tubes straight to 1,500 triangles made sheets.
 TWIGS_FIRST = 14.0
+# V3D-16 part 8 (Paul in the headset, 2026-12-22: the trunk moved at the switch from LOD 1 to LOD 0):
+# with lod1_wood = "lod0" (the LOLIPOP trees and the dead trees derived from them) LOD 1's wood is
+# LOD 0's own wood less its thinnest loose parts, and the pack's lower LOD gives the leaf cards alone,
+# moved onto LOD 0 first. Each LOD used to stand on the centre of its own lowest vertices, which put
+# the pack's lower LOD up to 1.7 m beside LOD 0, and a derived dead tree pruned each LOD by itself.
+# A model whose main wood and cards do not fit takes a raised LOD 1 budget (prep.json lod1_budget).
 SHRUB = [4000, 800, 6]
 STUMP = [1500, 1500, 6, 6]
 VARIANTS = []
@@ -72,7 +78,7 @@ job("lp_oak", P, "tree", TREE, {"bark": ["Bark_Mat"], "leaf": ["Cluster_Mat"]},
      ("lp_oak_big_1", "big 1", 200, ["Big_oak_tree__001_LOD0_"], ["Big_oak_tree__001_LOD1_"], {}),
      ("lp_oak_big_2", "big 2", 200, ["Big_oak_tree__003_LOD0_"], ["Big_oak_tree__003_LOD1_"], {}),
      ("lp_oak_medium", "medium", 110, ["Medium_oak_tree__003_LOD0_"], ["Medium_oak_tree__003_LOD1_"], {}),
-     ("lp_oak_small", "small", 50, ["Small_oak_tree__001_LOD0_"], ["Small_oak_tree__001_LOD1_"], {})], 0)
+     ("lp_oak_small", "small", 50, ["Small_oak_tree__001_LOD0_"], ["Small_oak_tree__001_LOD1_"], {})], 0, lod1_wood="lod0")
 
 # Slot 16, maple: large 2 (20,356) is left for large 1 and 3, whose shapes differ more.
 P = "maple_trees_pack_lowpoly_game_ready_lods"
@@ -84,7 +90,7 @@ job("lp_maple", P, "tree", TREE, {"bark": ["Bark_Mat"], "leaf": ["Cluster_Mat"]}
      ("lp_maple_large_2", "large 2", 250, ["Acer_large_3_LOD0_"], ["Acer_large_3_LOD1_"], {}),
      ("lp_maple_medium_1", "medium 1", 200, ["Acer_medium_1_LOD0_"], ["Acer_medium_1_LOD1_"], {}),
      ("lp_maple_medium_2", "medium 2", 200, ["Acer_medium_2_LOD0_"], ["Acer_medium_2_LOD1_"], {}),
-     ("lp_maple_small", "small", 100, ["Acer_small_2_LOD0_"], ["Acer_small_2_LOD1_"], {})], 16)
+     ("lp_maple_small", "small", 100, ["Acer_small_2_LOD0_"], ["Acer_small_2_LOD1_"], {})], 16, lod1_wood="lod0")
 
 # Slot 17, silver birch: all five; the pack's LOD 1 is 5,000 to 13,000 triangles, so LOD 1 is its
 # LOD 2 reduced to 6,000 where needed.
@@ -96,7 +102,7 @@ job("lp_birch", P, "tree", TREE, {"bark": ["Birch_bark"], "leaf": ["Birch_Atlas"
      ("lp_birch_2", "birch 2", 200, ["Birch_2_Birch_"], ["Birch_2_LOD2_"], {}),
      ("lp_birch_3", "birch 3", 200, ["Birch_3_Birch_"], ["Birch_3_LOD2_"], {}),
      ("lp_birch_4", "birch 4", 200, ["Birch_4_Birch_"], ["Birch_4_LOD2_"], {}),
-     ("lp_birch_5", "birch 5", 200, ["Birch_5_Birch_"], ["Birch_5_LOD2_"], {})], 17)
+     ("lp_birch_5", "birch 5", 200, ["Birch_5_Birch_"], ["Birch_5_LOD2_"], {})], 17, lod1_wood="lod0")
 
 # Slot 3, pine: one large (31 m: the largest sets the scale), two big, two medium, one small.
 P = "pine_trees_pack_lowpoly_game_ready_lods"
@@ -109,7 +115,7 @@ job("lp_pine", P, "tree", TREE, {"bark": ["Bark_Mat"], "leaf": ["Clusters_Mat"]}
      ("lp_pine_big_2", "big 2", 200, ["Pine_big_3_LOD0_"], ["Pine_big_3_LOD1_"], {}),
      ("lp_pine_medium_1", "medium 1", 150, ["Pine_medium_1_LOD0_"], ["Pine_medium_1_LOD1_"], {}),
      ("lp_pine_medium_2", "medium 2", 150, ["Pine_medium_2_LOD0_"], ["Pine_medium_2_LOD1_"], {}),
-     ("lp_pine_small", "small", 100, ["Pine_small_1_LOD0_"], ["Pine_small_1_LOD1_"], {})], 3)
+     ("lp_pine_small", "small", 100, ["Pine_small_1_LOD0_"], ["Pine_small_1_LOD1_"], {})], 3, lod1_wood="lod0")
 
 # Slot 18, fir ("Christmas tree" in the pack): the four largest of distinct shape; saplings left out.
 P = "realistic_fir_trees_pack_lods_gameready"
@@ -120,7 +126,7 @@ job("lp_fir", P, "tree", TREE, {"bark": ["Bark_Mat"], "leaf": ["Brunches_Mat"]},
     [("lp_fir_1", "fir 1", 300, ["Christmas tree_LOD0_"], ["Christmas tree_LOD2_"], {}),
      ("lp_fir_2", "fir 2", 250, ["Christmas tree_3_LOD0_"], ["Christmas tree_3_LOD2_"], {}),
      ("lp_fir_3", "fir 3", 250, ["Christmas tree_6_LOD0_"], ["Christmas tree_6_LOD1_"], {}),
-     ("lp_fir_4", "fir 4", 200, ["Christmas tree_4_LOD0_"], ["Christmas tree_4_LOD1_"], {})], 18)
+     ("lp_fir_4", "fir 4", 200, ["Christmas tree_4_LOD0_"], ["Christmas tree_4_LOD1_"], {})], 18, lod1_wood="lod0")
 
 # Slots 19 and 20, Quadra3D "Dead Trees Demo": the download holds 4 trees (Object_10, _13, _16, _19;
 # 40,605 to 98,813 triangles), not the 40 of the paid set. Looked at (contact sheet of side views):
@@ -181,9 +187,10 @@ def dead_job(name, pack, slot, bark_mat, bark_maps, variants):
         if cut:
             derive["break_top"] = cut
         top = ", top broken at %d %% of the height" % round(cut * 100) if cut else ""
-        vs.append(("%s_%d" % (name, k + 1), "dead %d" % (k + 1), 500, [src0], [src1] if src1 else None,
+        # V3D-16 part 8: the pack's lower LOD (src1) is no longer used; LOD 1's wood is LOD 0's.
+        vs.append(("%s_%d" % (name, k + 1), "dead %d" % (k + 1), 500, [src0], None,
                    dict({"derive": derive, "drop_below_ground": False, "tint": tint, "changes": DERIVED.format(top=top)}, **ex)))
-    job(name, pack, "dead", DEAD, {"bark": [bark_mat]}, {"bark": bark_maps}, vs, slot, bark_max=[1024, 1024])
+    job(name, pack, "dead", DEAD, {"bark": [bark_mat]}, {"bark": bark_maps}, vs, slot, bark_max=[1024, 1024], lod1_wood="lod0")
 
 
 def lp_bark(pack, mat, rough=1):

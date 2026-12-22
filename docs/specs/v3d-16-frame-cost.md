@@ -1,6 +1,6 @@
 # V3D-16 Frame cost
 
-Status: **r3, part 0 as built (2026-12-20); r1 draft, r2 answers; r4 to r13 see the revision notes.** Sixteenth stage of the 3D terrain viewer track, on top of V3D-14 r22 and V3D-15 r11 ("V3D-1n m" refers to their sections). It answers Paul's expectation that the frame "will get significantly worse as we go to adding towns, animals, NPCs", and the design's targets: 90 Hz in VR with no dropped frames while streaming, 60 Hz or better on the flat screen (design 8), and about 1.5 ms of the VR frame for atmosphere (design 12, "Clock, sky and weather"; proposals, "The digest of 2026-12-20 applied to the design doc").
+Status: **r3, part 0 as built (2026-12-20); r1 draft, r2 answers; r4 to r14 see the revision notes.** Sixteenth stage of the 3D terrain viewer track, on top of V3D-14 r22 and V3D-15 r11 ("V3D-1n m" refers to their sections). It answers Paul's expectation that the frame "will get significantly worse as we go to adding towns, animals, NPCs", and the design's targets: 90 Hz in VR with no dropped frames while streaming, 60 Hz or better on the flat screen (design 8), and about 1.5 ms of the VR frame for atmosphere (design 12, "Clock, sky and weather"; proposals, "The digest of 2026-12-20 applied to the design doc").
 
 **No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only, no GDScript; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored and unpatched; no new dependency. Owner: viewer engineer.
 
@@ -64,6 +64,7 @@ The rocky slope draws as many primitives as the ridge forest at less than half t
 | 5 | streaming while flying fast (6.5) | candidate |
 | 6 | hitches (6.6) | candidate |
 | 7 | a lower quality level for weaker machines (6.7) | candidate |
+| 8 | LOD 1 of trees keeps LOD 0's trunk and main limbs (6.8; added in r14 from the headset session of 2026-12-22) | built (prep and three budgets; the models wait for a published art archive) |
 
 Parts 1 to 7 are **candidates, listed by expected gain, not commitments.** At gate F0 the lead and Paul confirm, reorder or drop each from part 0's findings. A part that misses its target after **two reduction rounds** is reported with its figures, not looped on (as V3D-14 2). Each built part is measured before and after on the measures of 5.1 and gets a headset session (9.3).
 
@@ -276,6 +277,35 @@ Each part: what it changes, the expected gain and how it is known, the risk to a
 - **Risk:** none to `flat` and `vr`, which stay as they are.
 - **Checks:** U486, T310; DF1.
 
+### 6.8 Part 8: LOD 1 keeps LOD 0's trunk and main limbs (r14)
+
+**The fault** (Paul in the headset, 2026-12-22, `--vr-lean`, where LOD 0 ends at about 14 m): at the switch between LOD 1 and LOD 0 a tree's trunk moved sideways and its limbs changed places; the dithered crossfade showed two trees.
+
+**Cause: the prepared models, not the viewer.** Both LODs of an instance are drawn from one instance buffer (the same transform, scale, yaw, lean and tint), each asset's LODs are scaled by one factor, and the sway uniforms of LOD 0 and LOD 1 are equal (V3D-14 7.2). In `prep_pack.py`:
+
+1. each LOD was stood on the centre of **its own** lowest wood vertices (`placement`), and the pack's lower LOD has other vertices at its foot, so LOD 1 stood beside LOD 0: 1.69 m for `lp_maple_large_1`, 1.11 m `lp_oak_big_2`, 0.86 m `lp_oak_large_2` and `lp_dead_oak_1`, 0.68 m `lp_oak_big_1` and `lp_dead_oak_2`, 0.48 m `lp_maple_medium_2`, 0.30 m `lp_maple_medium_1` and `lp_dead_maple_2`, 0.19 to 0.22 m the firs, 0.06 to 0.12 m the birches; 25 of the 36 LOLIPOP trees and derived dead trees by 5 cm or more;
+2. a derived dead tree pruned each LOD with its own random draws, so LOD 1 carried limbs LOD 0 does not have (LOD 1 wood up to 2.4 m from any LOD 0 wood);
+3. the pack's lower LOD of `Acer_small_2` (`lp_maple_small`) is another shape altogether.
+
+The Quadra3D and Yag1z dead trees, the stumps, the snags, the rocks and the WOODLAND shrubs are not affected (their LOD 1 is decimated from LOD 0 in place: at most 4 cm).
+
+**The rule.** With the job key `lod1_wood = "lod0"` (the five LOLIPOP tree jobs and the five derived dead-tree jobs of `pack_jobs.py`):
+
+- LOD 1's wood is LOD 0's finished wood. Loose wood parts thinner than 4 cm (`MAIN_WOOD_M`; thickness = area / (pi x the diagonal of the part's box)) are dropped, the smallest area first, until the triangles of the pack's own lower LOD are reached (so the frame costs about what it did) or the budget, whichever is less. Every part LOD 1 keeps is LOD 0's vertex for vertex.
+- Where the main wood and the cards are still over the budget, the cards are thinned to 60 % at most, then the wood is collapsed to 60 % at most; what is left over is that model's LOD 1 count and the slot's budget is raised to hold it.
+- The pack's lower LOD gives the leaf cards alone. It is first moved onto LOD 0 (`align_lod1`: a translation refined by nearest points on LOD 0's wood from three starts). When 90 % of its wood does not come within 5 cm, it is not used and LOD 1's cards are LOD 0's (`lp_maple_small`).
+- A derived dead tree no longer reads the pack's lower LOD.
+
+LOD 0, the impostors and every map are unchanged (the rebuilt glb files' `lod0`, `lod2` and `lod3` nodes equal the old ones vertex for vertex), so `--glb-only` rebuilds without the bake.
+
+**Budgets raised** (`species.cpp`, LOD 1): oak (slot 0) 6,000 to 7,200 (`lp_oak_large_1` 7,079, `lp_oak_large_2` 6,573), dead oak (24) 1,500 to 3,000 (`lp_dead_oak_1` 2,858), dead birch (26) 1,500 to 2,200 (`lp_dead_birch_2` 2,103).
+
+**The measure** (`measure_lod_shift.py`, metres of the model): the trunk centres' distance at 0.1 m and at breast height, LOD 1's wood vertices to LOD 0's wood surface (95th percentile, largest), LOD 0's main wood (at least max(4 cm, a quarter of the trunk width) thick) to LOD 1's wood, and the share of that wood farther from LOD 1 than half its thickness. After: every trunk offset is at most 3 mm, every 95th percentile at most 11 mm (the collapsed models; 0 for the 28 others), no main wood lost.
+
+**Not changed:** `--vr-lean`, any switch distance, the crossfade. **Not done:** the bushes and lilacs (`lp_bush_*`, `lp_lilac_*`; hard switch at 30 m, `lp_lilac_3` stands 9 cm beside its LOD 0).
+
+**Delivery.** The 36 rebuilt glb files are art, so they need a new version of the vegetation archive and the manifest's `tris`, `bytes` and `sha256` rows, which the lead publishes; until then the checkout's manifest and the fetched archive are unchanged and a local run takes the models with `--model-root` (README, "part 8").
+
 ## 7. Rules that carry over
 
 | Id | Rule |
@@ -483,3 +513,4 @@ Paul answered all six on 2026-12-20: "Yes to all recommendations". So: the targe
   - **Finding.** The set's whole effect on the counts is the plants by distance, in the shadow pass too: at `vr` plants cast from LOD 0 only (`--veg-shadows cards`), so the LOD scale is what sets how far tree shadows are cast (20 m; 14 m at 350). Small plants hold about a thousand of the shadow pass's 3.39 M triangles at stop 5 and their LOD 0 ends at 15 m already; past 20 m only ground and rock cast, so 250 m against 400 m takes 4 calls. The near plants' 0.8 ms of shadow casting on the real display is the trees' LOD 0 meshes (the silver birch at stop 5), which 6.3 did not name. A cheaper tree caster (the LOD 1 mesh or the class card within 20 m) is the candidate that follows; it changes the look of the shadows next to the player and is Paul's to choose.
   - **Walking** (VR test path under Xvfb, 210 m at 6 m/s from stop 5): main thread median 0.1, p95 0.4 ms by default; 0.2 and 0.5 ms with `--small-plant-shadows 20` and the set switched on and off on the way (11 tiles switched in 10 frames).
   - Pictures (1920 x 1200 `vr`, default left, `--vr-lean` right; any / over 8): `pair-lean-stop3.png` 2.78 % / 0.97 %, `-stop5` 35.29 % / 7.19 %, `-stop6` 6.90 % / 0.58 %, `-stop8` 5.66 % / 2.13 %, `-stop7` 9.69 % / 5.59 % (shore trees 90 to 150 m away as cards; no shadow edge at 250 m is visible) in `~/.cache/the-unmapped/out/v3d16/part7/`. Unit tests U502 to U504, check T312.
+- r14 (2026-12-22): part 8, LOD 1 of trees and derived dead trees keeps LOD 0's trunk and main limbs (viewer engineer; 6.8). Paul in the headset: the trunk "shifts 2 feet" at the switch. Cause in the prepared models (`prep_pack.py`: each LOD stood on its own lowest vertices, up to 1.69 m apart; derived dead trees pruned per LOD), none in the viewer. `prep_pack.py` `lod1_wood`, `align_lod1`, `reduce_keeping_wood` and `--glb-only`; `measure_lod_shift.py`, `lod_override.py`; LOD 1 budgets of slots 0, 24 and 26 raised to 7,200, 3,000 and 2,200. 36 glb files rebuilt, kept outside the repository until the lead publishes a new vegetation archive; no default picture changes until then.

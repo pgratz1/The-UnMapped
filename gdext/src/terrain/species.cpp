@@ -44,6 +44,13 @@ constexpr std::array<int, MAX_MODEL_LODS> ROCK_TRIS = {4000, 800, 120, 0};
 // and 1,500; LOD 2 and 3 the impostor as trees and snags.
 constexpr std::array<int, MAX_MODEL_LODS> DEAD_TRIS = {8000, 1500, 400, 6};
 constexpr std::array<int, MAX_MODEL_LODS> STUMP_TRIS = {1500, 1500, 200, 6};
+// V3D-16 part 8: LOD 1's wood is LOD 0's trunk and main limbs, kept where
+// they are; three slots hold a model whose main wood does not fit the
+// kind's LOD 1 budget (oak large 1 7,079 and large 2 6,573, dead oak 1
+// 2,858, dead birch 2 2,103 triangles).
+constexpr std::array<int, MAX_MODEL_LODS> OAK_TRIS = {24000, 7200, 400, 6};
+constexpr std::array<int, MAX_MODEL_LODS> DEAD_OAK_TRIS = {8000, 3000, 400, 6};
+constexpr std::array<int, MAX_MODEL_LODS> DEAD_BIRCH_TRIS = {8000, 2200, 400, 6};
 
 // V3D-08's heights of its 16 slots (species_box_top, --look-v3d08 species).
 constexpr std::array<float, V3D08_SPECIES_SLOTS> V3D08_HEIGHT_M = {12.0f, 14.0f, 18.0f, 15.0f, 4.0f, 1.6f, 1.5f, 0.8f,
@@ -52,7 +59,7 @@ constexpr std::array<float, V3D08_SPECIES_SLOTS> V3D08_HEIGHT_M = {12.0f, 14.0f,
 }  // namespace
 
 const std::array<SpeciesInfo, SPECIES_SLOTS> SPECIES = {{
-    {0, 0, "oak", "lp_oak", "tree_small_02", false, 20.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
+    {0, 0, "oak", "lp_oak", "tree_small_02", false, 20.0f, 4, TREE_NEAR, 6000.0f, OAK_TRIS},
     {1, 0, "aspen", "wl_aspen", "tree_small_02", true, 14.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
     {2, 1, "spruce", "wl_spruce", "fir_tree_01", true, 18.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
     {3, 1, "pine", "lp_pine", "pine_tree_01", false, 18.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
@@ -77,9 +84,9 @@ const std::array<SpeciesInfo, SPECIES_SLOTS> SPECIES = {{
     {22, STUMP_KIND, "stump", "tcj_stump", "", false, 0.8f, 4, SNAG_NEAR, 3000.0f, STUMP_TRIS},
     {23, 2, "lilac", "lp_lilac", "", false, 3.0f, 3, SHRUB_NEAR, 0.0f, SHRUB_TRIS},
     // As built (Paul, 2026-11-29): dead trees made from the living LOLIPOP trees.
-    {24, DEAD_KIND, "dead oak", "lp_dead_oak", "", false, 20.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
+    {24, DEAD_KIND, "dead oak", "lp_dead_oak", "", false, 20.0f, 4, TREE_NEAR, 6000.0f, DEAD_OAK_TRIS},
     {25, DEAD_KIND, "dead maple", "lp_dead_maple", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
-    {26, DEAD_KIND, "dead birch", "lp_dead_birch", "", false, 17.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
+    {26, DEAD_KIND, "dead birch", "lp_dead_birch", "", false, 17.0f, 4, TREE_NEAR, 6000.0f, DEAD_BIRCH_TRIS},
     {27, DEAD_KIND, "dead pine", "lp_dead_pine", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
     {28, DEAD_KIND, "dead fir", "lp_dead_fir", "", false, 22.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
 }};

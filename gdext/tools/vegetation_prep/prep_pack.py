@@ -22,7 +22,11 @@ optionally, of the pack's LOD that becomes LOD 1. Per variant, in <out dir>/<var
   prep.json                     triangle counts per LOD, height, extent, crown and bark colours
 
 A LOD over its budget is reduced: the bark is decimated first (to at most half), then leaf cards are
-thinned (whole cards dropped, the rest scaled up to keep cover). The pack's billboards are not used:
+thinned (whole cards dropped, the rest scaled up to keep cover). With the job key `lod1_wood` =
+"lod0" (V3D-16 part 8: trees and the dead trees derived from them) LOD 1's wood is LOD 0's finished
+wood less its thinnest loose parts, so the trunk and every limb LOD 1 keeps are LOD 0's vertex for
+vertex, and the pack's own LOD, which then gives the leaf cards alone, is first moved onto LOD 0
+(`align_lod1`). The pack's billboards are not used:
 LOLIPOP's are 8 to 14 crossed quads with their own maps, not V3D-08's three-card layout, so every
 impostor is rebaked with Cycles. Inputs are untrusted data: they are only parsed. Nothing is written
 outside <out dir>.
@@ -36,6 +40,8 @@ import OpenImageIO as oiio
 sys.dont_write_bytecode = True
 
 argv = sys.argv[sys.argv.index("--") + 1:]
+GLB_ONLY = "--glb-only" in argv  # V3D-16 part 8: LOD 0 unchanged, so the impostor is not baked again
+argv = [a for a in argv if a != "--glb-only"]
 JOB = json.load(open(argv[0]))
 OUTROOT = argv[1]
 KIND = JOB["kind"]
@@ -478,7 +484,7 @@ def loose_parts(bm):
     return parts
 
 
-def derive_dead(l0, l1, d, name, same_source=False):
+def derive_dead(lods, d, name, same_source=False):
     """V3D-09 (Paul, 2026-11-29: more dead-tree variety from the models we have): a dead tree made from a
     living one. The job gathers the bark only, so the foliage cards are gone; here a seeded share
     (`prune`) of the small loose bark parts (twigs and small branches: under `small` of the largest
@@ -487,12 +493,12 @@ def derive_dead(l0, l1, d, name, same_source=False):
     each LOD prunes its own parts with a generator seeded from the variant's name and `seed`. With
     same_source (LOD 1 made from LOD 0's source, V3D-13 part 2) both LODs take LOD 0's generator, so
     LOD 1 keeps the branches LOD 0 keeps."""
-    for parts in (l0, l1):
+    for parts in lods:
         parts.pop("leaf", None)
-    assert "bark" in l0 and "bark" in l1, name + ": no bark to derive a dead tree from"
-    H = max(v.co.z for v in l0["bark"].data.vertices)
+        assert "bark" in parts, name + ": no bark to derive a dead tree from"
+    H = max(v.co.z for v in lods[0]["bark"].data.vertices)
     cut = d.get("break_top")
-    for li, parts in enumerate((l0, l1)):
+    for li, parts in enumerate(lods):
         rng = random.Random("%s:%d:%d" % (name, d.get("seed", 1), 0 if same_source else li))
         o = parts["bark"]
         bm = bmesh.new()
@@ -564,6 +570,122 @@ def prune_floating(ob, name, li):
     print("PRUNE_FLOATING", name, "lod", li, "parts", len(ps), "floating dropped", len(ps) - len(attached), flush=True)
 
 
+# ---------------------------------------------------------------- LOD 1 on LOD 0 (V3D-16 part 8)
+MAIN_WOOD_M = 0.04      # a loose wood part at least this thick is trunk or main limb: LOD 1 keeps it
+LEAF_KEEP_MIN = 0.6     # LOD 1's cards are thinned to this share at most before the budget is raised
+COLLAPSE_MIN = 0.6      # and its kept wood is collapsed to this share at most
+ALIGN_MAX_M = 0.05      # the pack's LOD fits LOD 0 when 90 % of its wood lies this near after the move
+
+
+def bvh_of(ob):
+    return BVHTree.FromPolygons([v.co.copy() for v in ob.data.vertices], [tuple(p.vertices) for p in ob.data.polygons])
+
+
+def low_stem_centre(ob):
+    """Area-weighted centre of the wood between 3 % and 10 % of its height (the stem above the root
+    flare), unlike `placement`'s mean of the lowest vertices, which follows the vertex density."""
+    zs = [v.co.z for v in ob.data.vertices]
+    z0, H = min(zs), max(zs) - min(zs)
+    acc, wsum = Vector(), 0.0
+    for p in ob.data.polygons:
+        if z0 + 0.03 * H <= p.center.z <= z0 + 0.10 * H:
+            acc += p.center * p.area
+            wsum += p.area
+    return acc / wsum if wsum > 0 else None
+
+
+def align_lod1(l0, l1, raw_shift, name):
+    """Headset feedback of 2026-12-22: the pack's lower LOD stood up to 1.7 m beside LOD 0, because
+    each LOD was stood on the centre of its own lowest vertices. Here the pack's LOD is moved onto
+    LOD 0: from three starts (its own placement, the pack's own coordinates, the low stems' centres
+    on each other) a translation is refined by nearest points on LOD 0's wood (the nearest 70 % of
+    3,000 wood vertices, 40 rounds), and the start with the smallest 90th percentile distance wins."""
+    if "bark" not in l0 or "bark" not in l1:
+        return 0.0
+    tree = bvh_of(l0["bark"])
+    vs = [v.co.copy() for v in l1["bark"].data.vertices]
+    if len(vs) > 3000:
+        vs = random.Random(name).sample(vs, 3000)
+    starts = [("own", Vector()), ("pack", raw_shift.copy())]
+    c0, c1 = low_stem_centre(l0["bark"]), low_stem_centre(l1["bark"])
+    if c0 is not None and c1 is not None:
+        starts.append(("stem", Vector((c0.x - c1.x, c0.y - c1.y, 0.0))))
+    best = None
+    for tag, t in starts:
+        t = t.copy()
+        for _ in range(40):
+            ds = sorted((tree.find_nearest(p + t)[0] - (p + t) for p in vs), key=lambda d: d.length)
+            ds = ds[: max(1, int(len(ds) * 0.7))]
+            step = sum(ds, Vector()) / len(ds)
+            t += step
+            if step.length < 1e-5:
+                break
+        res = sorted(tree.find_nearest(p + t)[3] for p in vs)[int(len(vs) * 0.9)]
+        if best is None or res < best[0]:
+            best = (res, tag, t)
+    res, tag, t = best
+    for o in l1.values():
+        o.data.transform(Matrix.Translation(t))
+    print("ALIGN %s start %s shift %.3f %.3f %.3f (%.3f m) residual p90 %.4f m" % (name, tag, t.x, t.y, t.z, t.length, res), flush=True)
+    return res
+
+
+def copy_object(ob, name):
+    o = ob.copy()
+    o.data = ob.data.copy()
+    o.name = name
+    scene.collection.objects.link(o)
+    return o
+
+
+def reduce_keeping_wood(parts, target, name, soft=None):
+    """LOD 1 whose wood is LOD 0's: loose wood parts thinner than MAIN_WOOD_M are dropped, the
+    smallest area first, down to `soft` (the triangles of the pack's own lower LOD, so that the frame
+    costs what it did; the budget without one); nothing else of the wood moves. Where the main wood
+    and the cards are still over, the cards are thinned (to LEAF_KEEP_MIN at most), then the wood is
+    collapsed (to COLLAPSE_MIN at most); what is left over is the model's raised LOD 1 budget.
+    A part's thickness is its area over pi times its length (the diagonal of its box)."""
+    bark = parts["bark"]
+    l = tris(parts["leaf"]) if "leaf" in parts else 0
+    b0 = tris(bark)
+    bm = bmesh.new()
+    bm.from_mesh(bark.data)
+    ps = loose_parts(bm)
+    rows = []
+    for p in ps:
+        vs = {v for f in p for v in f.verts}
+        lo = Vector((min(v.co.x for v in vs), min(v.co.y for v in vs), min(v.co.z for v in vs)))
+        hi = Vector((max(v.co.x for v in vs), max(v.co.y for v in vs), max(v.co.z for v in vs)))
+        area = sum(f.calc_area() for f in p)
+        rows.append((area, area / (math.pi * max((hi - lo).length, 1e-6)), sum(len(f.verts) - 2 for f in p), p))
+    biggest = max(range(len(rows)), key=lambda i: rows[i][0])
+    main = sum(r[2] for i, r in enumerate(rows) if i == biggest or r[1] >= MAIN_WOOD_M)
+    n, drop, dropped = b0, [], 0
+    for i in sorted(range(len(rows)), key=lambda i: rows[i][0]):
+        if n + l <= min(target, soft or target):
+            break
+        if i == biggest or rows[i][1] >= MAIN_WOOD_M:
+            continue
+        drop += rows[i][3]
+        n -= rows[i][2]
+        dropped += 1
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    bm.to_mesh(bark.data)
+    bm.free()
+    b = tris(bark)
+    if "leaf" in parts and b + l > target:
+        thin_cards(parts["leaf"], max(LEAF_KEEP_MIN, (target - b) / l))
+        l = tris(parts["leaf"])
+    collapsed = False
+    if b + l > target:
+        decimate_to(bark, max(int(b * COLLAPSE_MIN), target - l))
+        collapsed = True
+        b = tris(bark)
+    print("KEEP-WOOD %s wood %d -> %d (parts %d, main %d tris, twig parts dropped %d%s) cards %d total %d budget %d%s"
+          % (name, b0, b, len(rows), main, dropped, ", collapsed" if collapsed else "", l, b + l, target,
+             " RAISED" if b + l > target else ""), flush=True)
+
+
 # ---------------------------------------------------------------- variants
 def material_set(maps):
     return {"bark": bake_material("bark", maps.get("bark", {}).get("colour"), False),
@@ -593,31 +715,54 @@ for var in JOB["variants"]:
     off0 = placement(l0, base_frac)
     l1 = gather(var.get("lod1", var["lod0"]), mats, materials, "l1")
     off1 = placement(l1, base_frac) if "lod1" in var else off0
+    pack_lod1_tris = sum(tris(o) for o in l1.values()) if "lod1" in var else None
     for parts, off in ((l0, off0), (l1, off1)):
         for o in parts.values():
             o.data.transform(Matrix.Translation(off))
+    wood0 = JOB.get("lod1_wood") == "lod0"  # V3D-16 part 8: LOD 1's wood is LOD 0's
+    if wood0:
+        fits = "lod1" not in var or align_lod1(l0, l1, off0 - off1, name) <= ALIGN_MAX_M
+        for o in [l1.pop("bark", None)] + ([l1.pop("leaf", None)] if "derive" in var or not fits else []):
+            if o is not None:
+                bpy.data.objects.remove(o, do_unlink=True)
+        if not fits and "leaf" in l0:  # the pack's LOD is another shape: LOD 1's cards are LOD 0's, thinned
+            print("ALIGN-FAILED %s: LOD 1 takes LOD 0's cards" % name, flush=True)
+            l1["leaf"] = copy_object(l0["leaf"], "l1_leaf")
+    lods_in = (l0,) if wood0 else (l0, l1)
     if "derive" in var:
-        derive_dead(l0, l1, var["derive"], name, "lod1" not in var)
+        derive_dead(lods_in, var["derive"], name, "lod1" not in var)
     if var.get("drop_below_ground", KIND == "dead"):
-        for parts in (l0, l1):  # roots that hang below the ground are cut at z = -0.3 m
+        for parts in lods_in:  # roots that hang below the ground are cut at z = -0.3 m
             for o in parts.values():
                 bm = bmesh.new()
                 bm.from_mesh(o.data)
                 bmesh.ops.delete(bm, geom=[f for f in bm.faces if max(v.co.z for v in f.verts) < -0.3], context="FACES")
                 bm.to_mesh(o.data)
                 bm.free()
-    # A derived dead tree whose LOD 1 comes from LOD 0's source drops its floating parts before the
-    # reduction: collapsing can part a stem from the trunk, which the check would then drop
-    # (V3D-13 part 2).
-    early = "derive" in var and "lod1" not in var
-    if early:
-        prune_floating(l1["bark"], name, 1)
-    reduce(l0, BUDGET[0])
-    reduce(l1, var.get("lod1_tris", BUDGET[1]), var.get("lod1_twigs_first", 0.0))
-    if "derive" in var:
-        for li, parts in enumerate((l0, l1)):
-            if not (early and li == 1):
-                prune_floating(parts["bark"], name, li)
+    lod1_budget = var.get("lod1_tris", BUDGET[1])
+    if wood0:
+        reduce(l0, BUDGET[0])
+        if "derive" in var:
+            prune_floating(l0["bark"], name, 0)
+        l1["bark"] = copy_object(l0["bark"], "l1_bark")
+        reduce_keeping_wood(l1, lod1_budget, name, pack_lod1_tris)
+        if "derive" in var:
+            prune_floating(l1["bark"], name, 1)
+        lod1_budget = max(lod1_budget, sum(tris(o) for o in l1.values()))
+        l1 = {k: l1[k] for k in ("bark", "leaf") if k in l1}  # the wood first, as the other path joins
+    else:
+        # A derived dead tree whose LOD 1 comes from LOD 0's source drops its floating parts before
+        # the reduction: collapsing can part a stem from the trunk, which the check would then drop
+        # (V3D-13 part 2).
+        early = "derive" in var and "lod1" not in var
+        if early:
+            prune_floating(l1["bark"], name, 1)
+        reduce(l0, BUDGET[0])
+        reduce(l1, lod1_budget, var.get("lod1_twigs_first", 0.0))
+        if "derive" in var:
+            for li, parts in enumerate((l0, l1)):
+                if not (early and li == 1):
+                    prune_floating(parts["bark"], name, li)
     lod0 = join(list(l0.values()), "lod0")
     lod1 = join(list(l1.values()), "lod1")
     lods = [lod0, lod1]
@@ -630,7 +775,8 @@ for var in JOB["variants"]:
         width, height = 2 * R * 1.02, H * 1.02
         fw = max(width, height * w_px / h_px)
         fh = fw * h_px / w_px
-        bake_impostor(lod0, out, written, name, w_px, h_px, fw, fh)
+        if not GLB_ONLY:
+            bake_impostor(lod0, out, written, name, w_px, h_px, fw, fh)
         imp = impostor_mesh(fw, fh, width, H, w_px, h_px, bpy.data.materials.get("impostor") or bpy.data.materials.new("impostor"))
         if KIND == "shrub":
             lods.append(imp)
@@ -644,7 +790,8 @@ for var in JOB["variants"]:
         o.name = "lod%d" % i
         o.data.name = "lod%d" % i
     info["tris"] = [tris(o) for o in lods]
-    for k, b in zip(info["tris"], BUDGET):
+    info["lod1_budget"] = lod1_budget
+    for k, b in zip(info["tris"], [BUDGET[0], lod1_budget] + list(BUDGET[2:])):
         assert k <= b, "%s: %s over %s" % (name, info["tris"], BUDGET)
     info["height"] = H
     info["radius"] = R
