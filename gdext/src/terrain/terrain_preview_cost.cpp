@@ -427,8 +427,13 @@ void TerrainPreview::attrib_start() {
     }
     for (std::size_t i = 0; i < attrib_ground_far_.size(); ++i) {
         // r7: the far blend at a distance (its hidden steps set it, its shown steps the run's own).
+        // r11: 0 is the far blend off (the class measures the default against off).
         char name[32];
-        std::snprintf(name, sizeof name, "ground:far%g", static_cast<double>(attrib_ground_far_[i]));
+        if (attrib_ground_far_[i] == 0.0f) {
+            std::snprintf(name, sizeof name, "ground:far-off");
+        } else {
+            std::snprintf(name, sizeof name, "ground:far%g", static_cast<double>(attrib_ground_far_[i]));
+        }
         attrib_results_[n_classes + attrib_ground_.size() + i].cls = terrain::CostClass::terrain;
         attrib_results_[n_classes + attrib_ground_.size() + i].name = name;
     }

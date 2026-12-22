@@ -643,12 +643,19 @@ TEST_CASE("U492 r7 --ground-blend-far and --attribute-ground-far: the values") {
     REQUIRE(list->size() == 3);
     CHECK((*list)[0] == 40.0f);
     CHECK((*list)[2] == 160.0f);
-    CHECK_FALSE(parse_attribute_ground_far("0"));  // off is no distance to measure
+    // r11: 0 (off) is a class now, since the default is on: it measures the default against off.
+    const auto off = parse_attribute_ground_far("0,80");
+    REQUIRE(off);
+    CHECK((*off)[0] == 0.0f);
+    CHECK_FALSE(parse_attribute_ground_far("0,0"));
+    CHECK_FALSE(parse_attribute_ground_far("-1"));
     CHECK_FALSE(parse_attribute_ground_far("40,40"));
     CHECK_FALSE(parse_attribute_ground_far("40,"));
     CHECK_FALSE(parse_attribute_ground_far("10,20,30,40,50,60,70,80,90"));
     CHECK(parse_attribute_ground_far("10,20,30,40,50,60,70,80"));
-    // Off by default in every quality level: no level names it (the option is the only way in).
+    // r11: on at 80 m by default (Paul, 2026-12-22); 0 still turns it off.
+    CHECK(GROUND_BLEND_FAR_DEFAULT_M == 80.0f);
+    CHECK(parse_ground_blend_far(std::to_string(static_cast<int>(GROUND_BLEND_FAR_DEFAULT_M))) == GROUND_BLEND_FAR_DEFAULT_M);
     CHECK(std::string(GROUND_BLEND_FAR_REFUSAL).find("0 (off)") != std::string::npos);
     CHECK(parse_ground_far_pick("floor") == GroundFarPick::floor);
     CHECK(parse_ground_far_pick("dither") == GroundFarPick::dither);
@@ -862,7 +869,7 @@ TEST_CASE("U496 r9 --sky-haze: the values and the fade") {
     CHECK_FALSE(parse_sky_haze("").has_value());
     CHECK_FALSE(parse_sky_haze("Sky").has_value());
     CHECK_FALSE(parse_sky_haze("on").has_value());
-    CHECK(SKY_HAZE_DEFAULT == SkyHazeMode::pass);  // r9: off by default, the look as before
+    CHECK(SKY_HAZE_DEFAULT == SkyHazeMode::sky);  // r11: the default since Paul's decision of 2026-12-22 (pass switches back)
     CHECK(std::string(SKY_HAZE_REFUSAL) == ": pass or sky");
     // The fade: from 0 to 1 over SKY_HAZE_FADE_S, at once 0 when not wanted.
     CHECK(sky_haze_fade_step(0.0, 0.0, true) == 0.0);

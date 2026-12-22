@@ -1128,7 +1128,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 refuse(arg + godot::String(" ") + text + godot::String(terrain::COST_GROUND_REFUSAL));
             }
         } else if (arg == "--ground-blend-far") {
-            // V3D-16 r7 (part 2a): one control cell past a distance (0 off, the default).
+            // V3D-16 r7 (part 2a): one control cell past a distance (0 off; 80 m the default since r11).
             const godot::String text = has_one ? args[++i] : godot::String();
             if (const auto v = terrain::parse_ground_blend_far(to_utf8(text))) {
                 ground_blend_far_ = *v;
@@ -1136,7 +1136,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 refuse("--ground-blend-far " + text + godot::String(terrain::GROUND_BLEND_FAR_REFUSAL));
             }
         } else if (arg == "--sky-haze") {
-            // V3D-16 r9 (part 3): the canopy's sky haze drawn by the sky shader (sky) or the low-fog pass (pass, the default).
+            // V3D-16 r9 (part 3): the canopy's sky haze drawn by the sky shader (sky) or the low-fog pass (pass); sky the default since r11.
             const godot::String text = has_one ? args[++i] : godot::String();
             if (const auto v = terrain::parse_sky_haze(to_utf8(text))) {
                 sky_haze_mode_ = *v;

@@ -456,7 +456,7 @@ void TerrainPreview::install_rock_shader() {
     ground_shader_ = shader;
     ground_code_ = code;
     // V3D-16 r7 (part 2a): --ground-blend-far, one control cell past a
-    // distance (0, the default: the code is untouched).
+    // distance (80 m by default since r11; 0: the code is untouched).
     ground_far_applied_ = 0.0f;
     if (ground_blend_far_ > 0.0f) {
         const terrain::GroundFarPatch fp = terrain::patch_ground_blend_far(code, ground_blend_far_, ground_far_pick_);

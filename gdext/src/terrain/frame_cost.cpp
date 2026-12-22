@@ -432,7 +432,7 @@ std::optional<std::vector<float>> parse_attribute_ground_far(const std::string& 
         const std::size_t comma = text.find(',', at);
         const std::string item = text.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
         const std::optional<float> v = parse_ground_blend_far(item);
-        if (!v || *v <= 0.0f || std::find(out.begin(), out.end(), *v) != out.end() || out.size() >= 8) {
+        if (!v || *v < 0.0f || std::find(out.begin(), out.end(), *v) != out.end() || out.size() >= 8) {
             return std::nullopt;
         }
         out.push_back(*v);

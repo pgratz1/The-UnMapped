@@ -1599,8 +1599,8 @@ private:
     terrain::GroundMask cost_ground_ = 0;               // --cost-ground: parts off for the whole run
     std::vector<terrain::GroundPart> attrib_ground_;    // --attribute-ground: parts measured one at a time
     bool attrib_ground_given_ = false;
-    // r7 (part 2a): --ground-blend-far (0 off) and --attribute-ground-far.
-    float ground_blend_far_ = 0.0f;
+    // r7 (part 2a): --ground-blend-far (0 off; 80 m by default since r11) and --attribute-ground-far.
+    float ground_blend_far_ = terrain::GROUND_BLEND_FAR_DEFAULT_M;  // r11: on at 80 m by default
     terrain::GroundFarPick ground_far_pick_ = terrain::GroundFarPick::dither;  // --ground-blend-far-pick (dither by default)
     float ground_far_applied_ = 0.0f;                    // the far blend in the code now set
     std::vector<float> attrib_ground_far_;              // distances measured as classes ground:far<D>

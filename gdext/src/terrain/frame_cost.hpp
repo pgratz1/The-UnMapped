@@ -166,10 +166,12 @@ inline constexpr int ATTRIB_GROUND_WAIT = 120;
 // GROUND_BLEND_FAR_BAND_START * D to D the four cells' weights fade into
 // that one cell's (the four-cell path still runs there), so at D the two
 // paths give the same material and no line shows. 0 = off: the shader text
-// is untouched.
+// is untouched. On by default at GROUND_BLEND_FAR_DEFAULT_M with the dither
+// pick in every quality level and view (r11, Paul 2026-12-22).
 inline constexpr float GROUND_BLEND_FAR_MIN_M = 10.0f;
 inline constexpr float GROUND_BLEND_FAR_MAX_M = 2000.0f;
 inline constexpr float GROUND_BLEND_FAR_BAND_START = 0.75f;
+inline constexpr float GROUND_BLEND_FAR_DEFAULT_M = 80.0f;  // r11: the default (--ground-blend-far 0 turns it off)
 // "0" (off) or metres from GROUND_BLEND_FAR_MIN_M to GROUND_BLEND_FAR_MAX_M; nullopt otherwise.
 [[nodiscard]] std::optional<float> parse_ground_blend_far(const std::string& text);
 inline constexpr const char* GROUND_BLEND_FAR_REFUSAL = ": 0 (off) or a distance in metres from 10 to 2000";
@@ -194,10 +196,12 @@ inline constexpr float GROUND_BLEND_FAR_DITHER_M = 0.25f;
 inline constexpr const char* GROUND_FAR_PICK_REFUSAL = ": floor or dither";
 [[nodiscard]] GroundFarPatch patch_ground_blend_far(std::string code, float metres, GroundFarPick pick = GroundFarPick::floor);
 // --attribute-ground-far <list>: comma list of distances (each as for
-// --ground-blend-far but not 0; at most 8, no repeats), measured as classes
-// "ground:far<D>" beside --attribute-ground's parts.
+// --ground-blend-far; at most 8, no repeats), measured as classes
+// "ground:far<D>" beside --attribute-ground's parts. 0 (r11) is the far blend
+// off, the class "ground:far-off": with the default on, it measures the
+// default against off.
 [[nodiscard]] std::optional<std::vector<float>> parse_attribute_ground_far(const std::string& text);
-inline constexpr const char* ATTRIBUTE_GROUND_FAR_REFUSAL = ": a comma list of up to 8 distances in metres from 10 to 2000";
+inline constexpr const char* ATTRIBUTE_GROUND_FAR_REFUSAL = ": a comma list of up to 8 distances in metres from 10 to 2000, or 0 (off)";
 
 // --- r8 (part 2b): --ground-equal-cells, four equal control cells shaded once -------------------
 // Where the four control cells a ground pixel blends hold the same packed
@@ -460,8 +464,8 @@ inline constexpr const char* FLAT_PREFIX = "UNMAPPED-FLAT v1: ";
 
 // --- r9 (part 3): --sky-haze, the sky's haze drawn by the sky shader -------------------------------
 // The canopy mood's sky haze (MoodLook::sky_haze, V3D-14 r7 6.11) is drawn
-// by the low-fog pass on the sky pixels (`pass`, the default: the look as
-// before, to the pixel). `sky`: the sky shader draws it (outside the
+// by the low-fog pass on the sky pixels (`pass`: the look before r11, to
+// the pixel). `sky` (the default since r11, Paul 2026-12-22): the sky shader draws it (outside the
 // radiance cubemap pass, from the global SKY_HAZE_GLOBAL: linear fog colour
 // in rgb, the haze in a, so a change redraws no radiance), and the low-fog
 // pass is drawn only while the layer has density or the mist is near, its
@@ -469,7 +473,7 @@ inline constexpr const char* FLAT_PREFIX = "UNMAPPED-FLAT v1: ";
 enum class SkyHazeMode : int { pass = 0, sky = 1 };
 [[nodiscard]] std::optional<SkyHazeMode> parse_sky_haze(const std::string& text);
 inline constexpr const char* SKY_HAZE_REFUSAL = ": pass or sky";
-inline constexpr SkyHazeMode SKY_HAZE_DEFAULT = SkyHazeMode::pass;
+inline constexpr SkyHazeMode SKY_HAZE_DEFAULT = SkyHazeMode::sky;  // r11
 inline constexpr const char* SKY_HAZE_GLOBAL = "unmapped_sky_haze";
 inline constexpr double SKY_HAZE_FADE_S = 1.5;
 inline constexpr std::string_view SKY_HAZE_MARK = "// UNMAPPED V3D-16 r9 sky haze";
