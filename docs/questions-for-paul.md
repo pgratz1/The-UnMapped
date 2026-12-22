@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 490, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 494, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,15 @@ None.
 None.
 
 ## 2. Decided
+
+### Seasons across the tides, moods and seasons, and sound (answered by Paul in the design conversation, 2026-12-21; design doc at a37c63a1)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-D20-9a | How the seasons map onto the tides (the 3D track's first open point on seasonal looks) | None given | The year begins at the spring equinox, on the first day of the first tide; midsummer is day 52, the autumn equinox day 105, midwinter day 157. The season phase is the day of the year over 210; the sun's height and the day length follow a sine of it, held as an integer table shared by the generator, the lore and the 3D world; warmth lags by about 12 days. Fixed tides: the eighth is the harvest god's, the twelfth the death god's, the thirteenth the ruin god's, and the war gods hold two of the fourth to seventh. The sky-table spec (P6-08d) places the rest, the creators included, with no camp holding more than two running | `docs/design/design.md` 7, "The year and the sky" (7c2f2796) |
+| Q-D20-9b | Does land under a mood follow the seasons (second point) | None given | No: land under a mood stands outside the seasons. An enchanted wood is in leaf at midwinter; corrupted land and blighted waste look the same all year | `docs/design/design.md` 7, "Clock and weather" (d63de571) |
+| Q-D20-9c | Do seasons change play (third point) | None given | Not for now: seasons are looks only, with no ice to walk on and no snow that closes a way | same |
+| Q-D21-1 | Sound, music and voices | None given | Audio is made at development time and shipped as assets under the art's licence policy: generated music (orchestral and ambient, a set per kind of place, a layer per land mood, day and night variants), recorded natural sound, generated effects where no recording serves; sound reads the world (ground texture, rock type, stored stream flow, the weather function). Voice is a later milestone, with a fixed cast of about 30 to 40 voices. Which models: decided by an audio test on the laptop (brief `docs/handoff-asset-tests-3-audio.md`, handed over by Paul). Nothing touches the world file | `docs/design/design.md` 7 "Sound and music", 9 "Voice, later", 12 (a37c63a1) |
 
 ### P6-08a creatures of place and land moods (answered by Paul in the session, 2026-12-20 and 2026-12-21)
 
