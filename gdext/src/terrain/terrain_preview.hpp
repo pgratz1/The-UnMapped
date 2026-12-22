@@ -107,6 +107,7 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -1338,19 +1339,83 @@ private:
         godot::Ref<godot::ArrayMesh> mesh;
         godot::PackedFloat32Array buffer;
         std::uint32_t n = 0;
-        float begin = 0.0f;
-        float end = 0.0f;
+        // The range as given, before the LOD scales (node_range makes the
+        // node's from it when the node is made, and again when --vr-lean
+        // switches: V3D-16 r13).
+        float nb = 0.0f;
+        float ne = 0.0f;
+        bool imp_in = false;   // nb, ne is the model-to-impostor switch (--impostor-scale)
+        bool imp_out = false;
+        int mode = 0;          // 0 the range as it is, 1 widened for the dither, 2 the same for a tile
         float margin = 0.0f;
         bool fade = false;
         int cast = 0;
+        bool small = false;    // V3D-16 r13: a small plant's LOD 0 tile (--small-plant-shadows)
         godot::AABB bbox;
     };
+    // V3D-16 r13: what a live near node needs for its range to be set again
+    // and (small) its shadow casting switched, without a rebuild.
+    struct NodeLive {
+        float nb = 0.0f, ne = 0.0f;
+        bool imp_in = false, imp_out = false;
+        int mode = 0;
+        godot::AABB bbox;
+        float begin = 0.0f, end = 0.0f;  // as set on the node
+        std::uint32_t epoch = 0;
+        bool small = false;
+        bool casting = true;
+    };
+    std::unordered_map<godot::MultiMeshInstance3D*, NodeLive> node_live_;
+    std::unordered_set<godot::MultiMeshInstance3D*> small_nodes_;
+    [[nodiscard]] std::array<float, 2> node_range(float nb, float ne, bool imp_in, bool imp_out, int mode, const godot::AABB& bbox) const;
+    void node_live_drop(godot::MultiMeshInstance3D* node);
+    // --small-plant-shadows <m> (0 off) and its per-frame switch.
+    int small_shadows_m_ = 0;
+    bool small_dirty_ = false;
+    std::uint64_t small_switches_ = 0;
+    bool small_log_ = false;  // UNMAPPED_SMALL_SHADOWS_LOG=1 (an aid)
+    void small_shadows_frame();
+    void small_cast_set(godot::MultiMeshInstance3D* node, bool on);
+    // --vr-lean and its toggle: the two sets, the re-range sweep (at most
+    // RERANGE_PER_FRAME changed nodes a frame; the shaders' scales move after
+    // it when a scale grows, before it otherwise).
+    bool lean_ = false;
+    bool lean_seen_ = false;
+    terrain::LeanSet lean_on_set_;
+    terrain::LeanSet lean_off_set_;
+    std::uint32_t rerange_epoch_ = 0;
+    bool rerange_pending_ = false;
+    bool rerange_globals_ = false;
+    std::uint64_t rerange_set_ = 0;
+    static constexpr int RERANGE_PER_FRAME = 256;
+    static constexpr int RERANGE_CELLS_PER_FRAME = 4;
+    void rerange_frame();
+    void cover_rerange();
+    [[nodiscard]] std::array<float, 3> cover_node_ranges(int q) const;
+    void apply_shadow_range();
+    std::vector<int> vr_test_vrlean_frames_;  // UNMAPPED_VR_TEST_VRLEAN (test only): frames the right trigger is pulled
+    // --vr-lean-at <frame>[,<frame>...] (a measuring aid): a toggle at the
+    // first settled frame from each number on; the run is not settled before.
+    std::vector<int> lean_at_;
+    std::size_t lean_at_next_ = 0;
+    int lean_frames_ = 0;
+    void lean_at_frame();
+
+  public:
+    void lean_set(bool on);
+    [[nodiscard]] bool lean_on() const noexcept { return lean_; }
+    [[nodiscard]] int small_shadows_m() const noexcept { return small_shadows_m_; }
+    // Small-plant tiles alive and casting now (checks).
+    [[nodiscard]] std::array<int, 2> small_tiles_now() const;
+
+  private:
     void enqueue_node(int owner, int q, NodeSpec spec, std::vector<godot::MultiMeshInstance3D*>* out);
     // vr: the tile nodes (LOD 0 and 1) of a filled cell, made only near it
     // (owner 2 of the node ops).
     struct CellTiles {
         std::vector<NodeSpec> specs;
         double need = 0.0;  // the largest range end of its tiles
+        std::uint32_t epoch = 0;  // V3D-16 r13: the re-range epoch `need` was taken at
         bool present = false;
         std::vector<godot::MultiMeshInstance3D*> nodes;
     };

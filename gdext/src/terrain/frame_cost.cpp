@@ -1332,4 +1332,40 @@ double sky_haze_fade_step(double fade, double dt, bool wanted) noexcept {
     return std::clamp(fade + std::max(dt, 0.0) / SKY_HAZE_FADE_S, 0.0, 1.0);
 }
 
+// --- r13 (part 7) ----------------------------------------------------------------------------------
+
+std::optional<int> parse_small_plant_shadows(const std::string& text) { return parse_int_range(text, 0, 500); }
+
+double plan_distance_to_box(double x, double z, double x0, double z0, double x1, double z1) noexcept {
+    const double dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0.0;
+    const double dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0.0;
+    return std::sqrt(dx * dx + dz * dz);
+}
+
+LeanSet lean_default() noexcept {
+    LeanSet s;
+    s.lod_scale = LEAN_LOD_SCALE;
+    s.impostor_scale = LEAN_IMPOSTOR_SCALE;
+    s.shadow_distance = LEAN_SHADOW_DISTANCE_M;
+    s.small_plant_shadows = LEAN_SMALL_PLANT_SHADOWS_M;
+    return s;
+}
+
+LeanSet lean_of(const QualityOverrides& q, int small) noexcept {
+    LeanSet s;
+    s.lod_scale = q.lod_scale;
+    s.impostor_scale = q.impostor_scale;
+    s.shadow_distance = q.shadow_distance;
+    s.small_plant_shadows = small;
+    return s;
+}
+
+void lean_into(QualityOverrides& q, int& small, const LeanSet& set, bool lean) noexcept {
+    q.lod_scale = set.lod_scale;
+    q.impostor_scale = set.impostor_scale;
+    q.shadow_distance = set.shadow_distance;
+    q.keep_split1_m = lean;
+    small = set.small_plant_shadows;
+}
+
 }  // namespace unmapped::terrain

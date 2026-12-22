@@ -539,4 +539,50 @@ inline constexpr LowFogLite LOW_FOG_LITE_DEFAULT = LowFogLite::on;
     return opt == LowFogLite::on && mist_built && (!mist_uniform_on || mist_clear);
 }
 
+// --- r13 (part 7): --small-plant-shadows, --vr-lean and its toggle -------------------------------
+// --small-plant-shadows <m>: the small plants of the near tier (small_plant_slot,
+// species.hpp: shrubs and stumps under SMALL_PLANT_MAX_HEIGHT_M) cast the
+// sun's shadow only near the viewer. Their only casting nodes are the LOD 0
+// tiles (a near cell's 8 x 8 tiles of 32 m), so the switch is per tile, by the
+// node's cast setting (no rebuild): a tile casts while the viewer's distance
+// in plan to the nearest point of the tile's square is at most <m>, and stops
+// beyond <m> + SMALL_SHADOW_HYSTERESIS_M. Every small plant within <m> casts
+// (while its LOD 0 is drawn, as before); none beyond <m> + 2 + 45.3 m (the
+// tile's diagonal). 0: as before (every tile casts).
+inline constexpr float SMALL_PLANT_MAX_HEIGHT_M = 2.0f;
+inline constexpr double SMALL_SHADOW_HYSTERESIS_M = 2.0;
+[[nodiscard]] std::optional<int> parse_small_plant_shadows(const std::string& text);
+inline constexpr const char* SMALL_PLANT_SHADOWS_REFUSAL = ": a whole number of metres from 0 to 500 (0: as before)";
+// The distance in plan from (x, z) to the square [x0, x1] x [z0, z1] (0 inside).
+[[nodiscard]] double plan_distance_to_box(double x, double z, double x0, double z0, double x1, double z1) noexcept;
+// Whether a small-plant tile casts now: `casting` its state so far.
+[[nodiscard]] constexpr bool small_plant_tile_casts(bool casting, double distance, int range_m) noexcept {
+    return range_m <= 0 || distance <= static_cast<double>(range_m) + (casting ? SMALL_SHADOW_HYSTERESIS_M : 0.0);
+}
+
+// --vr-lean: a set of four values for a trial in the headset, each of which a
+// later option overrides: plants by distance (--lod-scale, --impostor-scale),
+// small plants' shadows near only, and shadows ending nearer with the first
+// split kept at the level's metres (QualityOverrides::keep_split1_m).
+struct LeanSet {
+    std::optional<int> lod_scale;       // nullopt: the level's
+    std::optional<int> impostor_scale;
+    std::optional<int> shadow_distance;
+    int small_plant_shadows = 0;
+    friend bool operator==(const LeanSet&, const LeanSet&) = default;
+};
+inline constexpr int LEAN_LOD_SCALE = 350;
+inline constexpr int LEAN_IMPOSTOR_SCALE = 600;
+inline constexpr int LEAN_SMALL_PLANT_SHADOWS_M = 20;
+inline constexpr int LEAN_SHADOW_DISTANCE_M = 250;
+[[nodiscard]] LeanSet lean_default() noexcept;
+// The four values of `q` and `small` as a set, and a set written into `q`.
+[[nodiscard]] LeanSet lean_of(const QualityOverrides& q, int small) noexcept;
+void lean_into(QualityOverrides& q, int& small, const LeanSet& set, bool lean) noexcept;
+// Whether a scale grows from `before` to `now` (per mille): node ranges are
+// then widened before the shaders' scale moves, else after.
+[[nodiscard]] constexpr bool lean_scale_grows(int before_lod, int before_imp, int now_lod, int now_imp) noexcept {
+    return now_lod > before_lod || now_imp > before_imp;
+}
+
 }  // namespace unmapped::terrain

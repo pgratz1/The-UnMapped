@@ -84,6 +84,14 @@ const std::array<SpeciesInfo, SPECIES_SLOTS> SPECIES = {{
     {28, DEAD_KIND, "dead fir", "lp_dead_fir", "", false, 22.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
 }};
 
+bool small_plant_slot(int slot, float max_height_m) noexcept {
+    if (slot < 0 || slot >= SPECIES_SLOTS) {
+        return false;
+    }
+    const SpeciesInfo& s = SPECIES[static_cast<std::size_t>(slot)];
+    return (s.kind == 2 || s.kind == STUMP_KIND) && s.height_m < max_height_m;
+}
+
 int far_id_of_slot(int slot) noexcept {
     for (std::size_t i = 0; i < FAR_SLOTS.size(); ++i) {
         if (FAR_SLOTS[i] == slot) {

@@ -852,6 +852,49 @@ foreach(_re "TerrainPreview: vr: \\[test: the head turned 195 deg in the room\\]
     endif()
 endforeach()
 message("---- T311 a tour jump faces the head along the place's heading (the head turned 195 deg in the room)")
+# V3D-16 r13 (part 7): T312. UNMAPPED_VR_TEST_VRLEAN pulls the right trigger
+# in frames 5 and 12: --vr-lean goes on and off while running (the scales,
+# the small plants' shadow range, the shadow distance with the first split
+# still at 20 m), each with its state line in the trace. Started with
+# --vr-lean and an option after it, the first pull switches it off. A bad
+# --small-plant-shadows is refused.
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_VRLEAN=5,12
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 20
+    --trace "${WORK_DIR}/t312.trace"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+foreach(_re "TerrainPreview: vr: lean on: lod scale 350, impostor scale 600, small plant shadows 20 m, shadows to 250 m \\(first split 20 m\\); [0-9]+ near nodes, [0-9]+ us\n"
+            "UNMAPPED-VR-TRACE: state 1 at frame 5 \\(lean on\\): lod scale 0.35, impostor scale 0.60, shadows 250 m, first 80 per mille\n"
+            "TerrainPreview: vr: lean off: lod scale 500, impostor scale 800, small plant shadows 0 m, shadows to 400 m \\(first split 20 m\\); [0-9]+ near nodes, [0-9]+ us\n"
+            "UNMAPPED-VR-TRACE: state 2 at frame 12 \\(lean off\\): lod scale 0.50, impostor scale 0.80, shadows 400 m, first 50 per mille\n")
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "${_re}")
+        message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T312 the right trigger did not switch --vr-lean on and off: no '${_re}'")
+    endif()
+endforeach()
+string(REGEX MATCHALL "TerrainPreview: vr: lean o" _leans "${_out}")
+list(LENGTH _leans _nleans)
+if(NOT _nleans EQUAL 2)
+    message("${_out}")
+    message(FATAL_ERROR "terrain check: T312 expected exactly two lean switches, got ${_nleans}")
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_VRLEAN=5
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 10
+    --vr-lean --lod-scale 400 --trace "${WORK_DIR}/t312b.trace"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+if(NOT _rc EQUAL 0
+   OR NOT _out MATCHES "state 0 at frame 0 \\(start\\): quality vr \\(lod scale 0.40, impostor scale 0.60, [^\n]*shadows 250 m, 2 splits, first 80 per mille"
+   OR NOT _out MATCHES "TerrainPreview: vr: lean off: lod scale 500, impostor scale 800, small plant shadows 0 m, shadows to 400 m \\(first split 20 m\\)"
+   OR _out MATCHES "vr: lean on")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: T312 --vr-lean --lod-scale 400 did not start lean with its overrides and switch off at the pull")
+endif()
+execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --small-plant-shadows 501
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+if(NOT _rc EQUAL 1 OR NOT "${_out}\n${_err}" MATCHES "--small-plant-shadows 501: a whole number of metres from 0 to 500")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: T312 --small-plant-shadows 501 was not refused")
+endif()
+message("---- T312 the right trigger switches --vr-lean on and off (state lines in the trace); --vr-lean with an option after it; a bad range refused")
 file(WRITE "${WORK_DIR}/tour-bad.txt" "Good: --at 1 1\n\nBad: --at 1\n")
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1
     "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --tour "${WORK_DIR}/tour-bad.txt"

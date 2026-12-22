@@ -1423,3 +1423,44 @@ gdext/tools/vr_view.sh <world.db> --tour "$PWD/gdext/tools/tours/frame-cost-1024
 ```
 
 (each `frame_cost.sh` run takes a few minutes a stop; compare the `BASE GPU` lines.) Virtual display, stops 5 / 3 / 4: `--far-end 2000` saves 0.2 / 0.76 / 0.64 ms and 1,200 to 1,700 draw calls; `--lod-scale 350 --impostor-scale 600` 0.1 / 0.24 / 0.29 ms and 0.7 to 3.9 M primitives. Pictures off against on (1920 x 1200, quality `vr`): `~/.cache/the-unmapped/out/v3d16/part6/pair-plants-stop{3,4,5}.png` and `pair-farend-stop{3,4,5,7}.png`.
+
+**V3D-16 part 7: `--vr-lean`, a set for a headset trial, switched with the right trigger** (spec `docs/specs/v3d-16-frame-cost.md` r13). Everything is **off by default**: this build's default pictures at stops 2 and 8 (`flat`) and stop 5 (`vr`) equal part 6's to the pixel. Code: `small_plant_tile_casts`, `plan_distance_to_box`, `LeanSet` and `lean_*` in `src/terrain/frame_cost.*`, `small_plant_slot` in `species.*`, `shadow_split1_keep` and `QualityOverrides::keep_split1_m` in `perf.*`, `VrEvents::lean_step` in `vr_move.*` (all plain C++; unit tests U502 to U504); the engine side is `node_range`, `rerange_frame`, `small_shadows_frame` (`terrain_preview_near.cpp`), `cover_rerange` and `lean_set` (`terrain_preview_perf.cpp`). Check T312.
+
+| Option | What it does |
+| --- | --- |
+| `--small-plant-shadows <m>` (0 to 500; 0 or absent: as before) | The small plants of the near tier cast the sun's shadow only near the viewer. Small: shrubs and stumps with a target height under 2 m, that is juniper (slot 6), low shrub (7), dwarf pine (14), snowberry (15) and the stump (22). The broadleaf bush (2.5 m) and the lilac (3 m) are large bushes and cast as before, as do every tree (the young spruce and small pine too), dead trees, snags and rocks. Grass, ferns, flowers, reeds and the other ground cover never cast a shadow (before and now). **The real range goes by tile:** a small plant's only casting node is its LOD 0 tile (32 m, 8 x 8 a near cell), so a tile casts while the viewer is within `<m>` in plan of the tile's square and stops beyond `<m>` + 2 m. Every small plant within `<m>` casts; none beyond `<m>` + 47 m (the tile's diagonal and the 2 m); in between by tile. The switch is the node's cast setting: nothing is rebuilt. |
+| `--shadow-distance <m>` (200 to 3000; it existed) | The sun's shadow range (`vr`: 400 m in 2 splits). Alone it scales the first split with the distance (12.5 m at 250, so shadows 12.5 to 20 m away fall into the coarse split); the fade over the last tenth is Godot's and scales too. Under `--vr-lean` the first split **keeps the level's metres** (20 m at `vr`: 80 per mille of 250 m), so the near split's texel is the same as now and the far split's is finer (250 m in the same atlas). |
+| `--vr-lean` | `--lod-scale 350 --impostor-scale 600 --small-plant-shadows 20 --shadow-distance 250`, with the first split kept at the level's metres. An option given after it overrides its value (`--vr-lean --shadow-distance 300`); one given before it is replaced. |
+| `--vr-lean-at <frame>[,<frame>...]` | A measuring aid: switches `--vr-lean` at the first settled frame from each number on (a screenshot waits for it). |
+
+**The toggle (VR).** The **right controller's trigger** (pulled past 0.8, once a pull, as the left trigger steps the weather) switches `--vr-lean` on and off while running. The left X asked for is the time of day (V3D-14 10.3); the left trigger is the weather, the left Y the screenshot, the left stick's click the position readout, the right A and B flying and the tour: the right trigger and grip were the free inputs. Started without `--vr-lean`, the first pull switches the set above on; started with it, the first pull switches to the values the run would have had without it. Each switch prints `TerrainPreview: vr: lean on|off: lod scale ..., impostor scale ..., small plant shadows ... m, shadows to ... m (first split ... m); N near nodes, T us` and writes a state line into the frame trace (`state N at frame F (lean on): lod scale 0.35, impostor scale 0.60, shadows 250 m, first 80 per mille`). **Every part switches live, nothing is rebuilt and nothing needs a restart:** the shadow range and split are two light parameters; the LOD scales are the shaders' two globals plus the visibility ranges of the live near and cover nodes, set again at most 256 changed nodes a frame (when a scale grows, the nodes first and the shaders after; when it shrinks, the shaders first); the small plants' tiles take their cast setting on the next frame. A picture taken after a live switch equals one of a run started that way to the pixel (stop 5: on, on then off, and off from a `--vr-lean` start: 0 differing pixels each). The switch took 1.4 ms (on) and 0.5 ms (off) of the main thread with 8,900 to 9,700 near nodes. Test hook `UNMAPPED_VR_TEST_VRLEAN=<frame>[,<frame>...]` pulls the trigger in the stereo proxy's test path. **Not tested in a headset.**
+
+**What it measures** (virtual display, stereo proxy 2368 x 2536, quality `vr`, noon, clear; **primitives and draw calls are exact, times are not to be used**: the virtual display understated plants by a factor of two to four in part 6). The shadow pass is the frame less the frame with `--hide shadows`.
+
+| Stop | Frame: calls, primitives | Shadow pass: calls, primitives |
+| --- | --- | --- |
+| 5 fairy stream, default | 3,283, 10.51 M | 222, 3.39 M |
+| 5, `--vr-lean` | 3,076, 6.58 M | 136, 1.53 M |
+| 5, `--lod-scale 350 --impostor-scale 600` alone | 3,080, 6.60 M | 140, 1.55 M |
+| 5, `--small-plant-shadows 20` alone | 3,283, 10.51 M | 222, 3.39 M |
+| 5, `--small-plant-shadows 1` alone | 3,281, 10.50 M | 220, 3.38 M |
+| 5, shadows to 250 m alone (first split kept) | 3,279, 10.48 M | 218, 3.36 M |
+| 3 fen stream, default / `--vr-lean` | 2,167, 3.79 M / 2,030, 2.78 M | 156, 1.03 M / 99, 0.56 M |
+| 6 ridge forest, default / `--vr-lean` | 2,040, 3.26 M / 2,014, 2.70 M | 146, 0.93 M / 144, 0.80 M |
+| 8 mountain forest, default / `--vr-lean` | 3,170, 4.42 M / 3,103, 3.49 M | 102, 0.46 M / 93, 0.44 M |
+
+**What that says.** All of the set's saving in primitives and calls is the plants by distance, in the shadow pass too: at `vr` trees and bushes cast from LOD 0 only, so `--lod-scale 350` (LOD 0 to 14 m in place of 20 m) is what halves the shadow pass at stop 5. **The small plants' shadows are not a cost:** at stop 5 their casting tiles hold about a thousand triangles of the 3.39 M (the census of part 6: the shadow pass there is the silver birch's LOD 0), and at `vr` their LOD 0 already ends 15 m out, nearer than the 20 m asked; with a range of 1 m the pass loses 2 calls. **The shorter shadow distance** takes 4 calls and 0.03 M primitives: past 20 m only the ground and rocks cast at `vr`, and few of them lie between 250 and 400 m in these views. What the real display says of the two is the lead's run:
+
+```
+gdext/tools/frame_cost.sh --attribute 3,5 --extra "--attribute-only motes"                                        # the base
+gdext/tools/frame_cost.sh --attribute 3,5 --extra "--attribute-only motes --vr-lean"                              # the set
+gdext/tools/frame_cost.sh --attribute 3,5 --extra "--attribute-only motes --lod-scale 350 --impostor-scale 600"   # plants by distance alone
+gdext/tools/frame_cost.sh --attribute 3,5 --extra "--attribute-only motes --vr-lean --lod-scale 500 --impostor-scale 800"   # the two shadow parts alone
+gdext/tools/vr_view.sh <world.db> --tour "$PWD/gdext/tools/tours/frame-cost-1024.txt" --time noon --weather clear   # headset: the right trigger switches the set
+```
+
+(compare the `BASE GPU` lines; `--attribute-only shadows` in place of `motes` gives the shadow pass of each.)
+
+**Walking** (the stereo proxy's VR test path under Xvfb, a run of 210 m from stop 5 at 6 m/s, 3,358 counted frames): default main thread median 0.1 ms, p95 0.4 ms; with `--small-plant-shadows 20` and the set switched on at frame 1798 and off at 2598: median 0.2, p95 0.5 ms, 11 tiles switched in 10 frames, no main-thread frame over 1.1 ms among the trace's worst frames.
+
+**Pictures** (1920 x 1200, quality `vr`, `--wind-time 0 --water-time 0 --precip off --fairy-motes off`; default left, `--vr-lean` right; differing pixels any / over 8 of 255) in `~/.cache/the-unmapped/out/v3d16/part7/`: `pair-lean-stop3.png` 2.78 % / 0.97 %, `-stop5` 35.29 % / 7.19 % (the birch crowns' LOD and the dapple under them), `-stop6` 6.90 % / 0.58 %, `-stop8` 5.66 % / 2.13 %, `-stop7` (the ridge from the air) 9.69 % / 5.59 %: there the trees along the shore 90 to 150 m away are cards in place of models (lighter and flatter), which is the impostor scale; no shadow is seen to end at 250 m in it, since at `vr` nothing but ground and rock casts that far.

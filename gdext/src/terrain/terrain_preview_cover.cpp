@@ -470,11 +470,9 @@ void TerrainPreview::cover_frame() {
     }
 }
 
-void TerrainPreview::cover_attach(int q, CoverResult& result) {
+std::array<float, 3> TerrainPreview::cover_node_ranges(int q) const {
+    // LOD 0's end, LOD 1's begin and the cover's end of cell q's nodes.
     const terrain::NearBox& box = cover_->grid().boxes[static_cast<std::size_t>(q)];
-    const godot::AABB aabb(godot::Vector3(static_cast<float>(box.x0), static_cast<float>(box.bot), static_cast<float>(box.z0)),
-                           godot::Vector3(static_cast<float>(box.x1 - box.x0), static_cast<float>(box.top - box.bot),
-                                          static_cast<float>(box.z1 - box.z0)));
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT) + 16.0f;
     const float lod1 = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_LOD1_FROM) / terrain::COVER_RADIUS_DEFAULT) *
                        (lod_scale_pm_ != 1000 ? lod_scale() : 1.0f);  // V3D-10 --lod-scale
@@ -484,6 +482,35 @@ void TerrainPreview::cover_attach(int q, CoverResult& result) {
     const float half_diag = 0.5f * std::hypot(static_cast<float>(box.x1 - box.x0), static_cast<float>(box.z1 - box.z0));
     const float lod0_end = lod1 * (1.0f + 0.5f * terrain::LOD_SPREAD) * (1.0f + terrain::COVER_LOD_SOFT) + half_diag;
     const float lod1_begin = std::max(0.0f, lod1 * (1.0f - 0.5f * terrain::LOD_SPREAD) * (1.0f - terrain::COVER_LOD_SOFT) - half_diag);
+    return {lod0_end, lod1_begin, end};
+}
+
+void TerrainPreview::cover_rerange() {
+    // V3D-16 r13: the LOD scale changed while running (--vr-lean): the live
+    // cover nodes' ranges again (c<q>k<kind>l<lod>); nodes still queued take
+    // theirs when they are made.
+    if (!cover_) {
+        return;
+    }
+    for (auto& [q, nodes] : cover_nodes_) {
+        const std::array<float, 3> r = cover_node_ranges(q);
+        for (godot::MultiMeshInstance3D* node : nodes) {
+            if (godot::String(node->get_name()).ends_with("l0")) {
+                if (node->get_visibility_range_end() != r[0]) {
+                    node->set_visibility_range_end(r[0]);
+                }
+            } else if (node->get_visibility_range_begin() != r[1]) {
+                node->set_visibility_range_begin(r[1]);
+            }
+        }
+    }
+}
+
+void TerrainPreview::cover_attach(int q, CoverResult& result) {
+    const terrain::NearBox& box = cover_->grid().boxes[static_cast<std::size_t>(q)];
+    const godot::AABB aabb(godot::Vector3(static_cast<float>(box.x0), static_cast<float>(box.bot), static_cast<float>(box.z0)),
+                           godot::Vector3(static_cast<float>(box.x1 - box.x0), static_cast<float>(box.top - box.bot),
+                                          static_cast<float>(box.z1 - box.z0)));
     std::vector<godot::MultiMeshInstance3D*>& nodes = cover_nodes_[q];
     for (int kind = 0; kind < terrain::COVER_KIND_COUNT_V9; ++kind) {
         const auto k = static_cast<std::size_t>(kind);
@@ -502,13 +529,15 @@ void TerrainPreview::cover_attach(int q, CoverResult& result) {
             const bool same = terrain::cover_keeps_lod0(kind);
             const godot::Ref<godot::ArrayMesh> mesh = lods[same ? 0 : std::min<std::size_t>(static_cast<std::size_t>(lod), lods.size() - 1)];
             const godot::String name = "c" + godot::String::num_int64(q) + "k" + godot::String::num_int64(kind) + "l" + godot::String::num_int64(lod);
-            const float begin = lod == 0 ? 0.0f : lod1_begin;
-            const float stop = lod == 0 ? lod0_end : end;
             const godot::Ref<godot::Material> mat = lod == 0 ? cover_materials_[k] : cover_materials_far_[k];
             // V3D-10 reduction round 1: made under node_ops_frame's budget.
             std::vector<godot::MultiMeshInstance3D*>* out = &nodes;
-            node_ops_.push_back(NodeOp{1, q, [this, out, k, n, lod, mesh, mat, buffer, name, aabb, begin, stop]() {
+            node_ops_.push_back(NodeOp{1, q, [this, out, q, k, n, lod, mesh, mat, buffer, name, aabb]() {
                 const std::uint64_t m0 = now_usec();
+                // The ranges by the LOD scale in force when the node is made (V3D-16 r13).
+                const std::array<float, 3> ranges = cover_node_ranges(q);
+                const float begin = lod == 0 ? 0.0f : ranges[1];
+                const float stop = lod == 0 ? ranges[0] : ranges[2];
                 if (lod == 0) {
                     cover_held_[k] += n;
                 }

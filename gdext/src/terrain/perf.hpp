@@ -291,7 +291,15 @@ struct QualityOverrides {
     std::optional<AlphaEdge> alpha_edge;
     std::optional<int> water_fade;
     std::optional<bool> water_glint_soft;
+    // V3D-16 r13 (--vr-lean): with a shadow distance other than the level's,
+    // the first split keeps the level's metres (its per mille is rescaled),
+    // so the shadows near the viewer keep their texel. Without it the split
+    // scales with the distance, as before.
+    bool keep_split1_m = false;
 };
+// The first split (per mille of `distance`) that ends where `level_pm` of
+// `level_distance` does, rounded to nearest and kept in 1 to 900.
+[[nodiscard]] int shadow_split1_keep(int level_pm, int level_distance, int distance) noexcept;
 struct ResolvedQuality {
     QualitySettings settings;
     std::vector<std::string> overrides;  // option names (without --) whose value differs from the level's, in 8.2's order

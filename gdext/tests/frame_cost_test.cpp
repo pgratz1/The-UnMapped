@@ -11,6 +11,8 @@
 #include "terrain/atmosphere.hpp"
 #include "terrain/frame_cost.hpp"
 #include "terrain/frame_trace.hpp"
+#include "terrain/species.hpp"
+#include "terrain/vr_move.hpp"
 #include "terrain/weather.hpp"
 #include "terrain/wind.hpp"
 
@@ -1068,4 +1070,141 @@ TEST_CASE("U501 r12 --attribute-names: globs, the list and the census key") {
     CHECK(name_kind_key(CostRoot::cover, "c7k10l1") == "ck10l1");
     CHECK(name_kind_key(CostRoot::water, "Ribbons_12_0") == "Ribbons");
     CHECK(name_kind_key(CostRoot::water, "Inland0_3") == "Inland0");
+}
+
+TEST_CASE("U502 r13 --small-plant-shadows: the small plants, the tile's distance and the switch") {
+    // Shrubs and stumps under 2 m; the large bushes, every tree and rock not.
+    std::vector<int> small;
+    for (int slot = 0; slot < SPECIES_SLOTS; ++slot) {
+        if (small_plant_slot(slot, SMALL_PLANT_MAX_HEIGHT_M)) {
+            small.push_back(slot);
+        }
+    }
+    CHECK(small == std::vector<int>{6, 7, 14, 15, 22});
+    CHECK_FALSE(small_plant_slot(5, SMALL_PLANT_MAX_HEIGHT_M));   // broadleaf bush, 2.5 m
+    CHECK_FALSE(small_plant_slot(23, SMALL_PLANT_MAX_HEIGHT_M));  // lilac, 3 m
+    CHECK_FALSE(small_plant_slot(4, SMALL_PLANT_MAX_HEIGHT_M));   // young spruce: a tree
+    CHECK_FALSE(small_plant_slot(-1, SMALL_PLANT_MAX_HEIGHT_M));
+    CHECK_FALSE(small_plant_slot(SPECIES_SLOTS, SMALL_PLANT_MAX_HEIGHT_M));
+    CHECK(small_plant_slot(5, 3.0f));
+
+    CHECK(plan_distance_to_box(5.0, 5.0, 0.0, 0.0, 32.0, 32.0) == 0.0);
+    CHECK(plan_distance_to_box(-3.0, 10.0, 0.0, 0.0, 32.0, 32.0) == 3.0);
+    CHECK(plan_distance_to_box(10.0, 40.0, 0.0, 0.0, 32.0, 32.0) == 8.0);
+    CHECK(plan_distance_to_box(35.0, 36.0, 0.0, 0.0, 32.0, 32.0) == 5.0);  // a corner: 3, 4, 5
+
+    // 0: every tile casts, as before.
+    CHECK(small_plant_tile_casts(false, 1.0e9, 0));
+    CHECK(small_plant_tile_casts(true, 1.0e9, 0));
+    // On within the range; off only beyond the range and the hysteresis.
+    CHECK(small_plant_tile_casts(false, 20.0, 20));
+    CHECK_FALSE(small_plant_tile_casts(false, 20.5, 20));
+    CHECK(small_plant_tile_casts(true, 21.9, 20));
+    CHECK_FALSE(small_plant_tile_casts(true, 22.1, 20));
+    // Walking out and back across the edge switches once each way.
+    bool c = true;
+    int switches = 0;
+    for (const double d : {19.0, 20.5, 21.5, 20.5, 22.5, 21.0, 20.2, 19.9, 20.4}) {
+        const bool n = small_plant_tile_casts(c, d, 20);
+        switches += n != c ? 1 : 0;
+        c = n;
+    }
+    CHECK(switches == 2);
+    CHECK(c);
+
+    CHECK(parse_small_plant_shadows("0") == 0);
+    CHECK(parse_small_plant_shadows("20") == 20);
+    CHECK(parse_small_plant_shadows("500") == 500);
+    for (const char* bad : {"", "-1", "501", "2.5", "on"}) {
+        CAPTURE(bad);
+        CHECK_FALSE(parse_small_plant_shadows(bad));
+    }
+}
+
+TEST_CASE("U503 r13 --vr-lean: the set, the first split kept in metres, the toggle's two sets") {
+    const LeanSet d = lean_default();
+    CHECK(d.lod_scale == 350);
+    CHECK(d.impostor_scale == 600);
+    CHECK(d.shadow_distance == 250);
+    CHECK(d.small_plant_shadows == 20);
+
+    // The vr level's first split ends at 20 m of 400; at 250 m it still does.
+    CHECK(shadow_split1_keep(50, 400, 250) == 80);
+    CHECK(shadow_split1_keep(50, 400, 400) == 50);
+    CHECK(shadow_split1_keep(100, 1500, 800) == 188);
+    CHECK(shadow_split1_keep(50, 400, 10) == 900);  // capped
+    CHECK(shadow_split1_keep(50, 400, 0) == 50);
+
+    // Without --vr-lean nothing changes: the default resolves as before,
+    // and --shadow-distance alone still scales the split with the distance.
+    const QualitySettings vr = quality_settings(Quality::vr);
+    CHECK(resolve_quality(Quality::vr, QualityOverrides{}).settings == vr);
+    QualityOverrides plain;
+    plain.shadow_distance = 250;
+    CHECK(resolve_quality(Quality::vr, plain).settings.shadow_split1 == 50);
+
+    // --vr-lean, then an option after it.
+    QualityOverrides q;
+    int small = 0;
+    const LeanSet off = lean_of(q, small);
+    lean_into(q, small, lean_default(), true);
+    q.lod_scale = 400;  // --lod-scale 400 after --vr-lean
+    const LeanSet on = lean_of(q, small);
+    const ResolvedQuality r = resolve_quality(Quality::vr, q);
+    CHECK(r.settings.lod_scale == 400);
+    CHECK(r.settings.impostor_scale == 600);
+    CHECK(r.settings.shadow_distance == 250);
+    CHECK(r.settings.shadow_split1 == 80);
+    CHECK(r.settings.shadow_distance * r.settings.shadow_split1 == vr.shadow_distance * vr.shadow_split1);  // 20 m both
+    CHECK(r.settings.shadow_splits == vr.shadow_splits);
+    CHECK(r.settings.shadow_atlas == vr.shadow_atlas);
+    CHECK(small == 20);
+    CHECK(r.overrides == std::vector<std::string>{"shadow-distance", "lod-scale", "impostor-scale"});
+    // Off: the level's values to the last field; on again: the same set.
+    lean_into(q, small, off, false);
+    CHECK(small == 0);
+    CHECK(resolve_quality(Quality::vr, q).settings == vr);
+    CHECK(resolve_quality(Quality::vr, q).overrides.empty());
+    lean_into(q, small, on, true);
+    CHECK(resolve_quality(Quality::vr, q).settings == r.settings);
+    // Options not in the set are kept through the toggle.
+    q.far_end = 2000;
+    lean_into(q, small, off, false);
+    CHECK(resolve_quality(Quality::vr, q).settings.far_end == 2000);
+
+    // Shrinking scales move the shaders first, growing ones the nodes first.
+    CHECK_FALSE(lean_scale_grows(500, 800, 350, 600));
+    CHECK(lean_scale_grows(350, 600, 500, 800));
+    CHECK(lean_scale_grows(500, 800, 350, 900));
+    CHECK_FALSE(lean_scale_grows(500, 800, 500, 800));
+}
+
+TEST_CASE("U504 r13 the right trigger switches --vr-lean: once a pull, focused only, the other inputs unchanged") {
+    VrState s;
+    VrInput in;
+    in.focused = true;
+    const VrGround g = [](double, double) { return 0.0; };
+    const VrConfig cfg;
+    const VrStart start;
+    in.trigger_right = 0.9;
+    VrEvents e = vr_step(s, in, 0.01, g, cfg, start);
+    CHECK(e.lean_step);
+    CHECK_FALSE(e.weather_step);
+    CHECK_FALSE(e.time_step);
+    CHECK_FALSE(vr_step(s, in, 0.01, g, cfg, start).lean_step);  // held: no second step
+    in.trigger_right = 0.1;
+    CHECK_FALSE(vr_step(s, in, 0.01, g, cfg, start).lean_step);
+    in.trigger_right = 0.95;
+    CHECK(vr_step(s, in, 0.01, g, cfg, start).lean_step);
+    // The left trigger still steps the weather alone.
+    in.trigger_right = 0.0;
+    in.trigger_left = 0.9;
+    e = vr_step(s, in, 0.01, g, cfg, start);
+    CHECK(e.weather_step);
+    CHECK_FALSE(e.lean_step);
+    // Not focused: nothing.
+    VrState u;
+    VrInput out;
+    out.trigger_right = 1.0;
+    CHECK_FALSE(vr_step(u, out, 0.01, g, cfg, start).lean_step);
 }

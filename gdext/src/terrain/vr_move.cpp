@@ -187,6 +187,7 @@ VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& g
     state.b_was = in.b;
     state.x_was = in.x_left;
     ev.weather_step = trigger_step(state.trigger_armed, in.trigger_left, in.focused);  // V3D-14 10.3 (r17)
+    ev.lean_step = trigger_step(state.lean_armed, in.trigger_right, in.focused);  // V3D-16 r13
     // The height follows the ground under the head (also when the player
     // walks in the room without the sticks).
     const VrVec3 h = origin_point(o, in.head.position);

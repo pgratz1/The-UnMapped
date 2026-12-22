@@ -67,6 +67,12 @@ extern const std::array<SpeciesInfo, SPECIES_SLOTS> SPECIES;
 // 6.3 far tier: the Terrain3D mesh id of each far slot, in id order: slots
 // 0 to 4, 13, 8, 9 (eight ids).
 inline constexpr std::array<int, 8> FAR_SLOTS = {0, 1, 2, 3, 4, 13, 8, 9};
+// V3D-16 r13 (--small-plant-shadows): a small plant is a shrub or a stump
+// whose target height is under `max_height_m`: juniper (6), low shrub (7),
+// dwarf pine (14), snowberry (15) and the stump (22) under 2 m; the broadleaf
+// bush (5, 2.5 m) and the lilac (23, 3 m) are large bushes. Trees (the young
+// spruce and the small pine too), dead trees, snags and rocks never are.
+[[nodiscard]] bool small_plant_slot(int slot, float max_height_m) noexcept;
 // The far id of a slot, or -1.
 [[nodiscard]] int far_id_of_slot(int slot) noexcept;
 

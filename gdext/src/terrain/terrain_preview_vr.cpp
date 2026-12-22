@@ -175,6 +175,14 @@ void TerrainPreview::vr_start() {
                 vr_test_weather_frames_.push_back(static_cast<int>(wsteps[i].to_int()));  // test only (V3D-14 10.3 r17)
             }
         }
+        // Test only (V3D-16 r13): UNMAPPED_VR_TEST_VRLEAN=<n>[,<m>...] pulls the right trigger in those frames.
+        vr_test_vrlean_frames_.clear();
+        const godot::PackedStringArray leans = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_VRLEAN").split(",", false);
+        for (int64_t i = 0; i < leans.size(); ++i) {
+            if (leans[i].is_valid_int()) {
+                vr_test_vrlean_frames_.push_back(static_cast<int>(leans[i].to_int()));
+            }
+        }
         vr_test_time_frames_.clear();
         const godot::PackedStringArray times = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_TIME").split(",", false);
         for (int64_t i = 0; i < times.size(); ++i) {
@@ -354,6 +362,7 @@ void TerrainPreview::vr_process(float dt) {
         in.b = vr_session_.right()->is_button_pressed("by_button");
         in.x_left = vr_session_.left()->is_button_pressed("ax_button");  // V3D-14 10.3: the time of day
         in.trigger_left = static_cast<double>(vr_session_.left()->get_float("trigger"));  // V3D-14 10.3 (r17): the weather
+        in.trigger_right = static_cast<double>(vr_session_.right()->get_float("trigger"));  // V3D-16 r13: --vr-lean on or off
     }
     for (const VrTestStick& t : vr_test_stick_) {
         if (vr_focused_ && vr_process_seen_ >= t.from && vr_process_seen_ < t.to) {
@@ -387,6 +396,9 @@ void TerrainPreview::vr_process(float dt) {
                                                  vr_test_time_frames_.end());
     if (vr_focused_ && std::find(vr_test_weather_frames_.begin(), vr_test_weather_frames_.end(), vr_process_seen_) != vr_test_weather_frames_.end()) {
         in.trigger_left = 1.0;  // test only: UNMAPPED_VR_TEST_WEATHER=<n>[,<m>...]
+    }
+    if (vr_focused_ && std::find(vr_test_vrlean_frames_.begin(), vr_test_vrlean_frames_.end(), vr_process_seen_) != vr_test_vrlean_frames_.end()) {
+        in.trigger_right = 1.0;  // test only: UNMAPPED_VR_TEST_VRLEAN=<n>[,<m>...]
     }
     // V3D-15 r10 (16.10): the left thumbstick's click toggles the position readout.
     {
@@ -590,6 +602,9 @@ void TerrainPreview::vr_process(float dt) {
     }
     if (ev.weather_step) {
         step_weather(1);  // V3D-14 10.3 (r17): the left trigger, the next weather
+    }
+    if (ev.lean_step) {
+        lean_set(!lean_);  // V3D-16 r13: the right trigger, --vr-lean on or off
     }
     if (tour_step != terrain::TourStep::none) {
         vr_tour_step(tour_step, in.head);

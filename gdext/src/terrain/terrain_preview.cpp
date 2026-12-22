@@ -590,6 +590,37 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                     refuse(arg + godot::String(" ") + text + terrain::RENDER_SCALE_REFUSAL);
                 }
             }
+        } else if (arg == "--small-plant-shadows") {
+            // V3D-16 r13: small plants cast the sun's shadow near the viewer only.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_small_plant_shadows(to_utf8(text))) {
+                small_shadows_m_ = *v;
+            } else {
+                refuse("--small-plant-shadows " + text + terrain::SMALL_PLANT_SHADOWS_REFUSAL);
+            }
+        } else if (arg == "--vr-lean") {
+            // V3D-16 r13: four values at once; an option after it overrides its value.
+            if (!lean_seen_) {
+                lean_off_set_ = terrain::lean_of(qover_, small_shadows_m_);
+            }
+            lean_seen_ = true;
+            terrain::lean_into(qover_, small_shadows_m_, terrain::lean_default(), true);
+        } else if (arg == "--vr-lean-at") {
+            // A measuring aid: --vr-lean switched (on, or off after --vr-lean) at that drawn frame.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            lean_at_.clear();
+            const godot::PackedStringArray items = text.split(",", true);
+            for (int64_t k = 0; k < items.size(); ++k) {
+                const auto v = terrain::parse_int_range(to_utf8(items[k]), 1, 1000000);
+                if (!v || (!lean_at_.empty() && *v <= lean_at_.back())) {
+                    lean_at_.clear();
+                    break;
+                }
+                lean_at_.push_back(*v);
+            }
+            if (lean_at_.empty()) {
+                refuse("--vr-lean-at " + text + ": a comma list of rising frame numbers from 1 to 1000000");
+            }
         } else if (arg == "--shadow-splits") {
             const godot::String text = has_one ? args[++i] : godot::String();
             qover_.shadow_splits = terrain::parse_shadow_splits(to_utf8(text));
@@ -1311,6 +1342,16 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     }
     if (look_v3d09_ && quality_ == terrain::Quality::vr) {
         refuse(terrain::LOOK_V3D09_VR_REFUSAL);
+    }
+    // V3D-16 r13: the two sets the toggle switches between. With --vr-lean
+    // the run starts on; without it the toggle's "on" is the default set.
+    lean_ = lean_seen_;
+    small_log_ = godot::OS::get_singleton()->get_environment("UNMAPPED_SMALL_SHADOWS_LOG") == "1";
+    if (lean_seen_) {
+        lean_on_set_ = terrain::lean_of(qover_, small_shadows_m_);
+    } else {
+        lean_off_set_ = terrain::lean_of(qover_, small_shadows_m_);
+        lean_on_set_ = terrain::lean_default();
     }
     {
         const terrain::ResolvedQuality rq = terrain::resolve_quality(look_v3d09_ ? terrain::Quality::flat : quality_, qover_);
