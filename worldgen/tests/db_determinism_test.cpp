@@ -336,11 +336,11 @@ struct GoldenCase {
 
 constexpr std::array<GoldenCase, 5> GOLDEN_CASES = {{
     // P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
-    {"empty-phrase", 0, "The Unmapped", "6441c877b6f2c7f915d697f241daa1e8c2ce17671931353fd2fd52e3da9827d3"},
-    {"empty-seed-0", 0, nullptr, "3f0faa8870a17e016c053678355d075bda6eb6cb6369b43d09075cb3172a4e57"},
-    {"empty-seed-1", 1, nullptr, "01c7c7bbf3c1f1966c1bd5aa20f639c5273790070614db0a6f0661208d0bb7a8"},
-    {"empty-seed-42", 42, nullptr, "a6386d45701c7526af88dd157bdab490c63db83e19f3dd14f6fd770b37512f5a"},
-    {"empty-seed-max", 18446744073709551615ULL, nullptr, "b67bb125982eea162620191d0c119ab577f79d0646bd7bc86b818be45f352dd6"},
+    {"empty-phrase", 0, "The Unmapped", "d629919a43c01873daa9560efb71fb1b89f67391892401a49d8011a1eac4a7aa"},
+    {"empty-seed-0", 0, nullptr, "46b59fb9a7f315b7cf0de0b2975f5171a3b6d398bc3731034af43946680cc59b"},
+    {"empty-seed-1", 1, nullptr, "6919a8a3f13a8b01e1e9b998849a5f4cbe371669aae8bb9e5d910c394526382a"},
+    {"empty-seed-42", 42, nullptr, "4380658fca5cf6287b3f06000922ae074bb1bd8fbcfd22c92b60214aea0d82c8"},
+    {"empty-seed-max", 18446744073709551615ULL, nullptr, "fdea42f116b1734dd87214888b2b44c5c93fd8fb3de38b8e926858bb7a12d29e"},
 }};
 
 constexpr bool golden_pending() {
