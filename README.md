@@ -50,7 +50,7 @@ The full design is in [`docs/design/design.md`](docs/design/design.md).
 
 ## Status
 
-The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.57.0, schema 33, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
+The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.58.0, schema 34, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
 
 What exists today:
 
@@ -80,7 +80,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-15 merged (performance for VR on 2026-11-30; the VR viewer, the prop room and water on 2026-12-07; mountains on 2026-12-12; atmosphere with sky, day and night, place moods, wind, mist and weather, and walking with collision on the flat screen and in VR, on 2026-12-20). Open: frame time near the budget on a 2048 map; one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
 | **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09, the stage close 2026-12-09; approved by Paul 2026-12-09 |
-| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records and P6-05 land marks merged 2026-12-14; P6-04a dungeon prizes merged 2026-12-15; P6-06 spellbooks and P6-06a ferries and mark sizes merged 2026-12-16; P6-07 quest hooks and chronicles merged 2026-12-17; P6-07b the findable floor merged 2026-12-17; P6-07a rock character merged 2026-12-18; P6-08 settlement plans merged 2026-12-18; P6-08b town plans on their streets merged 2026-12-19; P6-08c kit character and the faerie veil merged 2026-12-20; P6-08a creatures of place and land moods merged 2026-12-21 |
+| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records and P6-05 land marks merged 2026-12-14; P6-04a dungeon prizes merged 2026-12-15; P6-06 spellbooks and P6-06a ferries and mark sizes merged 2026-12-16; P6-07 quest hooks and chronicles merged 2026-12-17; P6-07b the findable floor merged 2026-12-17; P6-07a rock character merged 2026-12-18; P6-08 settlement plans merged 2026-12-18; P6-08b town plans on their streets merged 2026-12-19; P6-08c kit character and the faerie veil merged 2026-12-20; P6-08a creatures of place and land moods merged 2026-12-21; P6-08d the sky table merged 2026-12-22 |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
 
@@ -93,11 +93,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v16
+# worldgen report v17
 [meta]
-content_hash = 07b520f6ff1a4fe4e74694683daaba6273700d50f6b86d7f258a0a6c03707771
+content_hash = 4003bb2c39fc7e93d2414fb32dec141f2f2541696f884311abb184c34b39a8cc
 format = the-unmapped-world
-generator_version = 0.57.0
+generator_version = 0.58.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -108,11 +108,11 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,hooks
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,sky,hooks
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-132b03045d6d0df3995e808cdaffa9cae62e9cef351d77d62897eb9fb77587c1
+bdc8b2dc365676b352a830a657b1a77da0468bdf9e922825d446cc7b88e783d2
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

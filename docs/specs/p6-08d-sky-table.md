@@ -563,7 +563,9 @@ Further decisions of 2026-12-21: **P-2** constellations larger, names on the cha
 - The 2D viewer's Gods tab line and check Y0 (17) are not built.
 - MSVC is proven only by CI.
 - `gdext-terrain-check` ran 876 s of its 900 s limit (viewer notes); split it or raise the limit before the next stage adds terrain checks.
-- SY9's size bound is to be measured at validation.
+- SY9 as measured at validation: row payload about 13 KB, world file 40 KB larger; the lead restated the bound to a file growth of at most 48 KB (five small tables cost a page each plus their indexes).
+- Three older slow entries (`worldgen-tests-slow-floor`, `-slow-rock`, `worldgen-cli-tests-slow-other`) fail on identity goldens that do not exclude the tables added since 0.57.0 (validation F1); a test update for the phase close.
+- Round 3 (Paul's P-4, 2026-12-22): the Sheaf, the Claw and the Broken Tower redrawn (9.1; `docs/reviews/p6-08d-round2-notes.md`, "Round 3").
 
 ## Revision notes
 

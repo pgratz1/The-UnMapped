@@ -18,9 +18,18 @@ None.
 
 ### Not blocking
 
-None.
+| Id | Question | Recommendation | Where |
+| --- | --- | --- | --- |
 
 ## 2. Decided
+
+### P6-08d the sky table (answered by Paul in the session, 2026-12-21 and 2026-12-22)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-08d-1 to 6 | The moon: a month of 30 days, seven moons a year, the first new moon drawn per world (1); a tilt of 21.34 degrees so that days run 8 to 16 hours at latitude 52 (2); no stored background stars (3); creators of absent peoples leave their tides free, and creators are spread as evenly as the rules allow (4); the sixteen figures and their names (5); the camp rule counts across the turn of the year (6). This also closes Q-D20-8, the moon | Yes to all | Paul, 2026-12-21: "I agree with all recommendations, please go ahead" | `docs/specs/p6-08d-sky-table.md` 25 |
+| Q-P6-08d-P2 to P4 | The first sky charts: are the constellations the right size and shape? | Larger figures, names on the chart | Paul, 2026-12-21: "I agree, those are too small"; "Add more vertices (stars) to make the shapes more obvious". 2026-12-22: the figures "generally look fine", with the Broken Tower, the Claw and the Sheaf to be reworked; the redrawn sketches "look better" | spec 9.1, 24; `docs/reviews/p6-08d-round2-notes.md` |
+| Q-P6-08d-7 | Default worlds have 64 possible tide orders and tides 9 to 15 are nearly the same in every world. Should the even spread of creators be loosened so that calendars differ more? | Keep as built | Paul, 2026-12-22: "Keep it, variety in tides isn't a very important aspect of variety." The even spread stays |
 
 ### Seasons across the tides, moods and seasons, and sound (answered by Paul in the design conversation, 2026-12-21; design doc at a37c63a1)
 

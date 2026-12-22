@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.57.0 (schema 33, world report format v16, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.58.0 (schema 34, world report format v17, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v16
+# worldgen report v17
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = 07b520f6ff1a4fe4e74694683daaba6273700d50f6b86d7f258a0a6c03707771
+content_hash = 4003bb2c39fc7e93d2414fb32dec141f2f2541696f884311abb184c34b39a8cc
 creatures.bridge_river_class = 4
 creatures.fill_barrow = 300
 creatures.fill_battlefield = 150
@@ -50,7 +50,7 @@ creatures.river_class_min = 3
 creatures.successor_permille = 600
 creatures.town_clear_cells = 16
 format = the-unmapped-world
-generator_version = 0.57.0
+generator_version = 0.58.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
@@ -442,12 +442,57 @@ routes.bridge_cells = 156
 routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 33
+schema_version = 34
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
 sites.den_fallbacks = 0
 sites.fallbacks = 2
+sky.band_step_su = 1960
+sky.bands = 3
+sky.creator_gap_max = 4
+sky.creator_gap_min = 2
+sky.day_amp_min = 240
+sky.dec_max_su = 420
+sky.dec_min_su = 140
+sky.field_dec_min_su = -2660
+sky.field_dropped = 0
+sky.field_gap_su = 35
+sky.field_mag_max = 60
+sky.field_mag_min = 40
+sky.field_stars = 0
+sky.gap_min_su = 105
+sky.heart_mag_max = 15
+sky.heart_mag_min = 5
+sky.jitter_su = 8
+sky.latitude_su = 3640
+sky.loose_dropped = 0
+sky.loose_evil_max = 5
+sky.loose_evil_min = 3
+sky.loose_good_max = 2
+sky.loose_good_min = 1
+sky.loose_mag_max = 55
+sky.loose_mag_min = 35
+sky.loose_neutral_max = 3
+sky.loose_neutral_min = 2
+sky.loose_r_units = 8
+sky.moon_new = 0
+sky.moon_new_day = 25
+sky.moon_period = 30
+sky.order_level = 1
+sky.order_pick = 12
+sky.order_skeletons = 16
+sky.pantheon_full = 1
+sky.rot_max = 25
+sky.scale_max = 1000
+sky.scale_min = 850
+sky.spread = 1
+sky.star_gap_su = 14
+sky.star_mag_max = 40
+sky.star_mag_min = 16
+sky.tilt_su = 1494
+sky.unit_su = 105
+sky.warm_lag_days = 12
 spellbooks.guild_copy = 1
 spellbooks.lore_temple_copy = 1
 spellbooks.lost = 0
@@ -456,7 +501,7 @@ spellbooks.remnant = 1
 spellbooks.remnants = 0
 spellbooks.sanctum_copy = 1
 spellbooks.tomb_copy = 1
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,hooks
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,sky,hooks
 [tables]
 age = 6
 artifact = 7
@@ -491,7 +536,7 @@ guild_kind = 6
 land_mark = 323
 land_mood = 53
 layer = 20
-meta = 446
+meta = 491
 monster = 13
 monster_kind = 9
 pass = 3
@@ -519,6 +564,11 @@ settlement_race = 103
 site = 47
 site_layout = 182
 site_plan = 95
+sky_constellation = 15
+sky_day = 210
+sky_line = 204
+sky_star = 223
+sky_tide = 15
 spellbook = 11
 [layers]
 elevation i16 1024x1024 codec=1 bytes=1175180 min=-2306 max=19803
@@ -1013,9 +1063,28 @@ hearts = 16/6
 dwellers = 5/16/1/1/2/5
 friendly = 2/0
 floor = 0/0/0/0
+[sky]
+pantheon_full = 1
+order_level = 1
+order_skeletons = 16
+tides = 8/1/11/7/2/14/3/10/4/15/5/9/13/12/6
+tide_camps = 1/0/0/2/2/1/1/0/0/1/1/2/2/0/2
+creator_gaps = 2/4
+constellations = 15
+stars = 15/171/37/0
+lines = 204
+loose_dropped = 0
+field_dropped = 0
+moon = 30/25
+day_minutes = 480/960
+noon_alt_su = 1166/4154
+longest_day = 52
+shortest_day = 157
+warmest_day = 64
+coldest_day = 169
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-132b03045d6d0df3995e808cdaffa9cae62e9cef351d77d62897eb9fb77587c1
+bdc8b2dc365676b352a830a657b1a77da0468bdf9e922825d446cc7b88e783d2
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
