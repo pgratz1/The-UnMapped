@@ -660,8 +660,8 @@ presence 60 level 1 skeletons 120 pick 112 gaps 3 4 tides 2/1/12/3/7/14/4/10/8/1
 presence 61 level 1 skeletons 343 pick 321 gaps 2 4 tides 2/11/8/1/14/3/7/10/4/15/5/9/13/12/6 kinds 444323213431143
 presence 62 level 1 skeletons 105 pick 98 gaps 2 4 tides 8/1/2/12/7/14/3/10/4/15/5/9/13/11/6 kinds 443422313431143
 presence 63 level 1 skeletons 16 pick 14 gaps 2 4 tides 8/11/1/7/2/14/3/10/4/15/5/9/13/12/6 kinds 443232313431143
-hand level2 full 1 level 2 skeletons 3 pick 2 gaps 0 0 tides 4/1/15/13/7/14/8/6/2/12/5/9/10/3/11 kinds 444424214441144
-hand level3 full 1 level 3 skeletons 540 pick 505 gaps 0 0 tides 15/14/12/13/8/2/7/6/11/1/5/9/10/3/4 kinds 444424214441144
+hand level2 full 1 level 2 skeletons 3 pick 2 gaps 1 7 tides 4/1/15/13/7/14/8/6/2/12/5/9/10/3/11 kinds 444424214441144
+hand level3 full 1 level 3 skeletons 540 pick 505 gaps 1 6 tides 15/14/12/13/8/2/7/6/11/1/5/9/10/3/4 kinds 444424214441144
 hand fourteen full 0
 hand all6 full 1 level 1 skeletons 16 pick 14 gaps 2 4 tides 8/11/1/7/2/14/3/10/4/15/5/9/13/12/6 kinds 443232313431143
 hand all6-spread0 full 1 level 1 skeletons 5838 pick 5465 gaps 1 5 tides 8/11/1/14/2/7/12/10/15/3/4/9/13/5/6 kinds 443232414331133
@@ -735,12 +735,12 @@ case sky-small-0-512 report field_dropped = 0
 case sky-small-0-512 report moon = 30/15
 case sky-small-0-512 report day_minutes = 480/960
 case sky-small-0-512 report noon_alt_su = 1166/4154
-case sky-small-0-512 report longest_day = 51
-case sky-small-0-512 report shortest_day = 156
+case sky-small-0-512 report longest_day = 52
+case sky-small-0-512 report shortest_day = 157
 case sky-small-0-512 report warmest_day = 64
 case sky-small-0-512 report coldest_day = 169
-case sky-small-0-512 render 1 485dcd8692898fb0743cb2edc5c9c75147cb79569e653e64073acb3dd72dc562
-case sky-small-0-512 render 8 ea2a4b6637192d9a344abc7a473e5c45b28cc53ffdef0dbe4ae514dc93295c76
+case sky-small-0-512 render 1 45073a8372e2124aa164cd413fd8d033a76ea3653f6e33eac897b9d0e7ad0361
+case sky-small-0-512 render 8 f3e83b468c123baf8f655c6795bf6ba324a0a7fbdeb1b736eff79d8245ff0f22
 case sky-small-1-512 table sky_day 210 605e87dad0c75b8eba644f9d0c61504e92d4d539149ccbe6860ac07949a4c585
 case sky-small-1-512 table sky_tide 15 316f7dc662bbfd0cc1eecfd74bb62be3da239e0c772d81c49751f0c0f967fcef
 case sky-small-1-512 table sky_constellation 15 c364f1532fb131a855f3d86ae6436078c33aa1ed70e6431b76e3ce2fd6d811c6
@@ -770,12 +770,12 @@ case sky-small-1-512 report field_dropped = 0
 case sky-small-1-512 report moon = 30/13
 case sky-small-1-512 report day_minutes = 480/960
 case sky-small-1-512 report noon_alt_su = 1166/4154
-case sky-small-1-512 report longest_day = 51
-case sky-small-1-512 report shortest_day = 156
+case sky-small-1-512 report longest_day = 52
+case sky-small-1-512 report shortest_day = 157
 case sky-small-1-512 report warmest_day = 64
 case sky-small-1-512 report coldest_day = 169
-case sky-small-1-512 render 1 a8f2553de114bb0e291b7715e3419b658351d9d1bf8962fabeef9c814a567efd
-case sky-small-1-512 render 8 b93ebd827e9203dd327246d0689cdb3bf49a238920537760bcaf71930b9e6024
+case sky-small-1-512 render 1 baec1ea025e9ea2f7a253ca4565b58bea1e116d8c7fc40939dabcb27cc5dd75b
+case sky-small-1-512 render 8 ae3118aaf0140e0287a395a94fa6ca62c28c9b70b71ee16d3116cdc2f73a6bda
 case sky-small-2-512 table sky_day 210 7aac96fe3f396e7f2e222356493ee403ae32f4effede4668158e5e58009c4d7e
 case sky-small-2-512 table sky_tide 15 b7866cf3a4e2b0741a98f475ee9fca09e51f5b08e2415c3a85025d96176095de
 case sky-small-2-512 table sky_constellation 15 4781f5b19788ae227a6dbd5842c2a0213807b7d09faa9781445d1a0e66119e02
@@ -805,12 +805,12 @@ case sky-small-2-512 report field_dropped = 0
 case sky-small-2-512 report moon = 30/16
 case sky-small-2-512 report day_minutes = 480/960
 case sky-small-2-512 report noon_alt_su = 1166/4154
-case sky-small-2-512 report longest_day = 51
-case sky-small-2-512 report shortest_day = 156
+case sky-small-2-512 report longest_day = 52
+case sky-small-2-512 report shortest_day = 157
 case sky-small-2-512 report warmest_day = 64
 case sky-small-2-512 report coldest_day = 169
-case sky-small-2-512 render 1 7173fa96ca6ae3cc0326f5385b5aebddc606253032896afa71452fb68bc8f2d1
-case sky-small-2-512 render 8 9e737fc9b615be29efcefa2de6c1f05a979f683eee8f7b2cdce347e05936a72a
+case sky-small-2-512 render 1 d7870c2758a645a5c6d5d22f8a9555d1ce497ae1c4822fc152d8689454d9eca2
+case sky-small-2-512 render 8 795ae89b95d0ddc84809e737e43c175c7ff3a67460df8924c750dfe85c87a980
 case sky-small-3-512 table sky_day 210 306dcb76fe7baa0d78df0158cf7a452ca1fedd2f82f09eca6647d853193ac754
 case sky-small-3-512 table sky_tide 15 ff267353f8be480ed87dd1ae3f5d050f640fa1efbcdb5c1f535c1c4dadf774d4
 case sky-small-3-512 table sky_constellation 15 13b37edd240ad115c0968aae1b121269ba45f409db917f4bcadefeadd3fc49b0
@@ -840,12 +840,12 @@ case sky-small-3-512 report field_dropped = 0
 case sky-small-3-512 report moon = 30/20
 case sky-small-3-512 report day_minutes = 480/960
 case sky-small-3-512 report noon_alt_su = 1166/4154
-case sky-small-3-512 report longest_day = 51
-case sky-small-3-512 report shortest_day = 156
+case sky-small-3-512 report longest_day = 52
+case sky-small-3-512 report shortest_day = 157
 case sky-small-3-512 report warmest_day = 64
 case sky-small-3-512 report coldest_day = 169
-case sky-small-3-512 render 1 08513773feb1c3bba2a2ffdfdb4ab377eb7f084781bd47e3cb4d27e2a7e30487
-case sky-small-3-512 render 8 2b2ebcd4382eabfc7c7daa31dca99b45a278906054ee5632274cb77bc1e786ee
+case sky-small-3-512 render 1 e71d3d811c00d3317ca49a9898b6a51ca863caf7bdcacda8589a023d74d946eb
+case sky-small-3-512 render 8 d8ddb47049adbd07a64380bed84b277c388b95ae4c0374d674ffc12f3ce6f939
 case sky-small-4-512 table sky_day 210 70510420b1f5e7912518bf80397b28140d81b69f1c723c8655da0218c44be293
 case sky-small-4-512 table sky_tide 15 64c1755ea3d164d810c1a512c769143d6926158b8fe5c4ff8bfae82880c76a76
 case sky-small-4-512 table sky_constellation 15 408cff6fc6bc1db93987a61894449e240378ee2bd4a4fbe817ed7e259366933d
@@ -875,12 +875,12 @@ case sky-small-4-512 report field_dropped = 0
 case sky-small-4-512 report moon = 30/5
 case sky-small-4-512 report day_minutes = 480/960
 case sky-small-4-512 report noon_alt_su = 1166/4154
-case sky-small-4-512 report longest_day = 51
-case sky-small-4-512 report shortest_day = 156
+case sky-small-4-512 report longest_day = 52
+case sky-small-4-512 report shortest_day = 157
 case sky-small-4-512 report warmest_day = 64
 case sky-small-4-512 report coldest_day = 169
-case sky-small-4-512 render 1 31b8d25c3a0a0bc3f6e613494d66580bfb850bfb91f8198cd618ffef194c9dfe
-case sky-small-4-512 render 8 00be2e171bb6177ee7364d5efab6fe2605c6a9d66cea7d0afe58d38c55b49271
+case sky-small-4-512 render 1 4d46ee94dae474b405c47f64bd04bef2cceac09cc7f1ab0045747ba59f288468
+case sky-small-4-512 render 8 8c31fefd4b040f760b74aa60c167514a9383c935171b8c53e849fdfd7c241759
 case sky-field-0-512 table sky_day 210 091e06c4cfa6cf9e5904db0ca24eb01dd3d0cd26958e710ffc1ee4647ae286dd
 case sky-field-0-512 table sky_tide 15 4df0812bb0a2980b5fea32254d32af87f6d8f805769be9dfa8460e65a1005bb1
 case sky-field-0-512 table sky_constellation 15 5aff1b9bbbb072b343047818e57bbbb9fa40ba7867e3aa88c739e40f640a06d5
@@ -910,12 +910,12 @@ case sky-field-0-512 report field_dropped = 0
 case sky-field-0-512 report moon = 28/1
 case sky-field-0-512 report day_minutes = 480/960
 case sky-field-0-512 report noon_alt_su = 1166/4154
-case sky-field-0-512 report longest_day = 51
-case sky-field-0-512 report shortest_day = 156
+case sky-field-0-512 report longest_day = 52
+case sky-field-0-512 report shortest_day = 157
 case sky-field-0-512 report warmest_day = 64
 case sky-field-0-512 report coldest_day = 169
-case sky-field-0-512 render 1 9bd9014cdff5ecdae8ec5201a656ecb9bb43f86a92d47719630f99dbd464c79d
-case sky-field-0-512 render 8 1f7ca67ad2775977202fa690dac471845abcf8e5b5ab23f1074b7259b8a72c28
+case sky-field-0-512 render 1 b47c1a6caf29799977f4a8fb6f6676c4c367b57a24a674c0ec3a23664188e498
+case sky-field-0-512 render 8 ce839085376ef2b99a792146e0cb35671124d772f03cddf2db854c1665923fd9
 case shipped-0-1024 table sky_day 210 e1ed14db813988e3af8982ec0156ca24c5f4f7bc835ace89b6150aa6ad46dc0c
 case shipped-0-1024 table sky_tide 15 52755b55bf20829e83529c5ccfebb5280080b8ebb8941232a4bcf572169d6fa7
 case shipped-0-1024 table sky_constellation 15 fc109fe38b9e504e950786c95df948b1d75d7f58c03c9af272fd64c48d301726
@@ -945,12 +945,12 @@ case shipped-0-1024 report field_dropped = 0
 case shipped-0-1024 report moon = 30/15
 case shipped-0-1024 report day_minutes = 480/960
 case shipped-0-1024 report noon_alt_su = 1166/4154
-case shipped-0-1024 report longest_day = 51
-case shipped-0-1024 report shortest_day = 156
+case shipped-0-1024 report longest_day = 52
+case shipped-0-1024 report shortest_day = 157
 case shipped-0-1024 report warmest_day = 64
 case shipped-0-1024 report coldest_day = 169
-case shipped-0-1024 render 1 485dcd8692898fb0743cb2edc5c9c75147cb79569e653e64073acb3dd72dc562
-case shipped-0-1024 render 8 ea2a4b6637192d9a344abc7a473e5c45b28cc53ffdef0dbe4ae514dc93295c76
+case shipped-0-1024 render 1 45073a8372e2124aa164cd413fd8d033a76ea3653f6e33eac897b9d0e7ad0361
+case shipped-0-1024 render 8 f3e83b468c123baf8f655c6795bf6ba324a0a7fbdeb1b736eff79d8245ff0f22
 case shipped-1-1024 table sky_day 210 605e87dad0c75b8eba644f9d0c61504e92d4d539149ccbe6860ac07949a4c585
 case shipped-1-1024 table sky_tide 15 316f7dc662bbfd0cc1eecfd74bb62be3da239e0c772d81c49751f0c0f967fcef
 case shipped-1-1024 table sky_constellation 15 c364f1532fb131a855f3d86ae6436078c33aa1ed70e6431b76e3ce2fd6d811c6
@@ -980,12 +980,12 @@ case shipped-1-1024 report field_dropped = 0
 case shipped-1-1024 report moon = 30/13
 case shipped-1-1024 report day_minutes = 480/960
 case shipped-1-1024 report noon_alt_su = 1166/4154
-case shipped-1-1024 report longest_day = 51
-case shipped-1-1024 report shortest_day = 156
+case shipped-1-1024 report longest_day = 52
+case shipped-1-1024 report shortest_day = 157
 case shipped-1-1024 report warmest_day = 64
 case shipped-1-1024 report coldest_day = 169
-case shipped-1-1024 render 1 a8f2553de114bb0e291b7715e3419b658351d9d1bf8962fabeef9c814a567efd
-case shipped-1-1024 render 8 b93ebd827e9203dd327246d0689cdb3bf49a238920537760bcaf71930b9e6024
+case shipped-1-1024 render 1 baec1ea025e9ea2f7a253ca4565b58bea1e116d8c7fc40939dabcb27cc5dd75b
+case shipped-1-1024 render 8 ae3118aaf0140e0287a395a94fa6ca62c28c9b70b71ee16d3116cdc2f73a6bda
 reader base : ok
 reader_sql sk0-no-stage UPDATE meta SET value = replace(value, ',sky,', ',') WHERE key = 'stages'
 reader sk0-no-stage : sky: rows in a world without sky
@@ -1012,7 +1012,7 @@ reader sk5-meta : sky: meta: sky.order_pick is 999999 and does not fit the order
 reader_sql sk6-scale UPDATE sky_constellation SET scale = 1001 WHERE god = 3
 reader sk6-scale : sky: constellation of god 3 has a bad value
 reader_sql sk7-colour UPDATE sky_star SET colour = 3 WHERE id = 1
-reader sk7-colour : sky: star s1 has a bad value
+reader sk7-colour : sky: star s1 differs from the rule
 reader_sql sk7-close UPDATE sky_star SET ra = 14987, dec = 2222 WHERE id = 2
 reader sk7-close : sky: stars s1 and s2 are too close
 reader_sql sk8-line UPDATE sky_line SET b = 8 WHERE a = 1 AND b = 2

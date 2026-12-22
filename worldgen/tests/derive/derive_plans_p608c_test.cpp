@@ -303,8 +303,8 @@ TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 150 tuning fields, 172 me
     CHECK(kit_col_c("galleries") == 29U);
     CHECK(kit_col_c("great") == 41U);
     CHECK(kit_col_c("great_m") == 42U);
-    CHECK(golden_c("constant ") == std::vector<std::string>{"constant version 0.57.0", "constant schema 33", "constant report_header # worldgen report v16",
-                                                              "constant streams 176"});   // P6-08a (L-M1)
+    CHECK(golden_c("constant ") == std::vector<std::string>{"constant version 0.58.0", "constant schema 34", "constant report_header # worldgen report v17",
+                                                              "constant streams 180"});   // P6-08d (L-M1); P6-08a (L-M1)
     CHECK(golden_c("stream ") == std::vector<std::string>{"stream derive.plans.shape 169", "stream derive.plans.layout 170", "stream derive.plans.trunk 171",
                                                             "stream derive.plans.lot 172"});
     CHECK(golden_c("absent ").size() == 50U);

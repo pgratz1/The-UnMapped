@@ -93,7 +93,7 @@ TEST_CASE("cli P1-01 9.1, P1-00 10.3: a world with a pass (512, seed 42): rows, 
     auto opened = worldgen::db::WorldReader::open(u8(world));
     REQUIRE(opened.ok());
     const worldgen::db::WorldReader& w = opened.value();
-    CHECK(w.schema_version() == 33);   // P5-02 11.1
+    CHECK(w.schema_version() == 34);   // P5-02 11.1
     CHECK(w.table_columns("pass").value() == std::vector<std::string>{"id", "range_id", "kind", "capped", "col_x",
                                                                        "col_y", "saddle_dm", "col_dm", "path"});
     const auto raw = w.table_rows("pass");
@@ -167,29 +167,29 @@ TEST_CASE("cli P1-01 9.1, P1-00 10.3: a world with a pass (512, seed 42): rows, 
     const ProcessResult h = sb.cli({"hash", "--db", u8(world), "--detail"});
     REQUIRE(h.exit_code == EXIT_OK);
     const std::vector<std::string> hl = lines_of(h.out);
-    REQUIRE(hl.size() == 65U);  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05: land_mark;  // P6-04 12.1: four tables;  // P6-03: road;  // FA-03 12.1: guild_kind; thirty-four tables since schema 10 (P5-03 16.1)
+    REQUIRE(hl.size() == 70U);   // P6-08d 11: five sky tables;  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05: land_mark;  // P6-04 12.1: four tables;  // P6-03: road;  // FA-03 12.1: guild_kind; thirty-four tables since schema 10 (P5-03 16.1)
     const char* const names[] = {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "creature_kind", "creature_place", "creature_rule", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause",
                                  "event_kind", "event_kind_role", "event_kind_value", "event_participant",
                                  "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "land_mood", "layer", "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race", "race_biome",
                                  "race_relation", "region", "region_biome", "region_border", "region_control", "region_name",
-                                 "relation", "road", "rock_district", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "spellbook"};   // schema 10
+                                 "relation", "road", "rock_district", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "sky_constellation", "sky_day", "sky_line", "sky_star", "sky_tide", "spellbook"};   // schema 10
     for (std::size_t k = 0; k < 40; ++k) {   // schema 15: artifact tables
         CHECK(starts_with(hl[2 + k], std::string("table ") + names[k] + " "));
     }
     CHECK(hl[38] == "table pass " + worldgen::to_hex(p004::pass_table_hash(trows)));   // schema 9: four tables before
-    CHECK(hl[64] == "layer elevation " + gold.at("layer"));   // P6-03: road   // schema 10: 34 tables
-    CHECK(hl[64] == "layer elevation 590569e0db4d6bc84fd8e955ef77ab49bec2c82b5d383fd75d212800e31a3b91");  // 10.4.1
+    CHECK(hl[69] == "layer elevation " + gold.at("layer"));   // P6-03: road   // schema 10: 34 tables
+    CHECK(hl[69] == "layer elevation 590569e0db4d6bc84fd8e955ef77ab49bec2c82b5d383fd75d212800e31a3b91");  // 10.4.1
 
     // report: schema 2, the table, and the five pass keys right after
     // edge_parallel_run_m, equal to the test's own measure.
     const ProcessResult rep = sb.cli({"report", "--db", u8(world)});
     INFO("stderr: ", rep.err);
     REQUIRE(rep.exit_code == EXIT_OK);
-    CHECK(contains(rep.out, "\nschema_version = 33\n"));
+    CHECK(contains(rep.out, "\nschema_version = 34\n"));
     CHECK(contains(rep.out, "\ngenerator_version = " + std::string(worldgen::GENERATOR_VERSION) + "\n"));
-    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.57.0");  // P5-03; P5-03a; P5-04
+    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.58.0");  // P5-03; P5-03a; P5-04
     CHECK(contains(rep.out, "\n[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\nchronicle = 0\ncivilization = 0\nclimate = 0\ncreature_kind = 0\ncreature_place = 0\ncreature_rule = 0\nculture = 0\nderived_site = 0\ndungeon = 0\ndungeon_prize = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nland_mood = 0\nlayer = 1\nmeta = 17\nmonster = 0\nmonster_kind = 0\npass = " + std::to_string(rows.size()) +
-                                "\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nspellbook = 0\n[layers]\n"));
+                                "\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\n[layers]\n"));
     const std::vector<std::string> want =
         elev_test::report_pass_lines(worldgen::geo::Grid{512, 512}, *e, rows);
     std::string block;
@@ -216,7 +216,7 @@ TEST_CASE("cli P1-00 10.3: the pass keys of a world without a site, and with no 
     REQUIRE(g.exit_code == EXIT_OK);
     const ProcessResult rep = sb.cli({"report", "--db", u8(world)});
     REQUIRE(rep.exit_code == EXIT_OK);
-    CHECK(contains(rep.out, "\npass = 0\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nspellbook = 0\n[layers]\n"));
+    CHECK(contains(rep.out, "\npass = 0\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\n[layers]\n"));
     CHECK(contains(rep.out, "\npasses = 0\nnatural_gaps = 0\npasses_capped = 0\npass_col_m = n/a n/a n/a\n"
                             "passes_walkable = 0\n"));
     // --until none: no [geography] section, so no pass key, but the table.
@@ -225,7 +225,7 @@ TEST_CASE("cli P1-00 10.3: the pass keys of a world without a site, and with no 
             EXIT_OK);
     const ProcessResult rn = sb.cli({"report", "--db", u8(none)});
     REQUIRE(rn.exit_code == EXIT_OK);
-    CHECK(contains(rn.out, "\npass = 0\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nspellbook = 0\n[layers]\n"));
+    CHECK(contains(rn.out, "\npass = 0\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\n[layers]\n"));
     CHECK_FALSE(contains(rn.out, "passes ="));
     CHECK_FALSE(contains(rn.out, "[geography]"));
     const ProcessResult hn = sb.cli({"hash", "--db", u8(none), "--detail"});

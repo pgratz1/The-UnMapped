@@ -69,6 +69,13 @@ std::string sky_section_text(const SkyIndex& ix) {
             alt_lo = d.noon_alt < alt_lo ? d.noon_alt : alt_lo;
             alt_hi = d.noon_alt > alt_hi ? d.noon_alt : alt_hi;
         }
+        // Lead ruling L-2: midsummer (day 52) and midwinter (day 157) are the named days by definition (design section
+        // 7); the line names them when their day length is the year's maximum and minimum (it is in every table of 4,
+        // where days 51 to 54 and 156 to 159 tie), else the first day with the extreme.
+        if (days.size() >= 157U) {
+            longest = days[51].day_minutes == longest->day_minutes ? &days[51] : longest;
+            shortest = days[156].day_minutes == shortest->day_minutes ? &days[156] : shortest;
+        }
         out += line("day_minutes", num(shortest->day_minutes) + "/" + num(longest->day_minutes));
         out += line("noon_alt_su", num(alt_lo) + "/" + num(alt_hi));
         out += line("longest_day", num(longest->day));

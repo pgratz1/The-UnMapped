@@ -44,7 +44,9 @@ inline std::vector<std::string> identity_lines(const std::string& path) {
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || new_line(l) || hook_line(l)) continue;
+        // P6-08d (0.58.0): the five sky tables are newer than this identity and leave it too
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || new_line(l) || hook_line(l) ||
+            l.rfind("table sky_", 0) == 0) continue;
         out.push_back(l);
     }
     return out;
@@ -202,7 +204,8 @@ inline void check_until(std::uint64_t seed, std::int64_t size, const worldgen::d
     const auto cut = [](const std::string& path) {
         std::vector<std::string> out;
         for (const std::string& l : identity_lines(path)) {
-            if (l.rfind("table chronicle ", 0) != 0) out.push_back(l);
+            // P6-08d: the sky stage runs after creatures, so an --until run before it leaves the sky tables empty
+            if (l.rfind("table chronicle ", 0) != 0 && l.rfind("table sky_", 0) != 0) out.push_back(l);
         }
         return out;
     };

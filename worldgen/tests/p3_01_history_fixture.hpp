@@ -28,8 +28,8 @@ namespace history_fixture {
 // placename and name_filter and (P5-02 4.1, 4.2) of the required kinds beast
 // and monster, (FA-03 10.2) of the required kind guild, (P6-03 11, L-N3) of
 // the required kind derive, (P6-07) of the required kind quest_hook, (P6-08 14)
-// of the required kind plan_kit, in this order.
-inline constexpr std::string_view DIRECTORIES[] = {"artifacts", "beasts",       "cultures",   "derive",    "gods",
+// of the required kind plan_kit, (P6-08d 9) of the required kind asterism, in this order.
+inline constexpr std::string_view DIRECTORIES[] = {"artifacts", "asterisms",    "beasts",     "cultures",  "derive",    "gods",
                                                    "guilds",    "history",      "monsters",   "name_filters",
                                                    "placenames", "plan_kits",   "quest_hooks", "races"};
 

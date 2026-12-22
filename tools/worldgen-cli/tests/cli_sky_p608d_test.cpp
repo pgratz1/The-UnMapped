@@ -19,7 +19,7 @@
 #include "cli_test_support.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P608D_API 1   // (the same switch as worldgen/tests/derive/p6_08d_api.hpp)
+#define UNMAPPED_P608D_API 1   // (the same switch as worldgen/tests/derive/p6_08d_api.hpp)
 
 namespace {
 
@@ -112,19 +112,16 @@ TEST_CASE("cli P6-08d 16: render --sky 1 and --sky 8 write <stem>.sky-<t>.png, 1
     const fs::path db = make(sb, "w", 0, 512);
     for (const int t : {1, 8}) {
         CAPTURE(t);
+        // S-17, settled at integration (I-3): spec 16's file name <stem>.sky-<t>.png is the default output; an
+        // explicit --out PATH is used as given (P0-04 4), like every other render.
+        run_ok(sb, {"render", "--db", u8(db), "--sky", std::to_string(t)});
+        const fs::path got = sb.out_dir() / (u8(db.stem()) + ".sky-" + std::to_string(t) + ".png");
+        REQUIRE(fs::exists(got));
         const fs::path dir = sb.file("sky-" + std::to_string(t));
         fs::create_directories(dir);
         run_ok(sb, {"render", "--db", u8(db), "--sky", std::to_string(t), "--out", u8(dir / "s.png")});
-        fs::path got;
-        int n = 0;
-        for (const auto& e : fs::directory_iterator(dir)) {
-            if (e.path().extension() == ".png") {
-                got = e.path();
-                ++n;
-            }
-        }
-        REQUIRE(n == 1);
-        CHECK(u8(got.filename()).find(".sky-" + std::to_string(t) + ".png") != std::string::npos);   // S-17
+        REQUIRE(fs::exists(dir / "s.png"));
+        CHECK(read_bytes(dir / "s.png") == read_bytes(got));
         const Bytes b = read_bytes(got);
         REQUIRE(b.size() > 33U);
         const auto be32 = [&](std::size_t o) {

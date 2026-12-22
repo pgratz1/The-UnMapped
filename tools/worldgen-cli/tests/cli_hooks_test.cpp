@@ -23,7 +23,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || worldgen::GENERATOR_VERSION == std::string_view("0.57.0")));
+    return worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || worldgen::GENERATOR_VERSION == std::string_view("0.58.0"))));
 #else
     return false;
 #endif
@@ -55,7 +55,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db, bool k
     REQUIRE(r.exit_code == EXIT_OK);
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ")) continue;
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || (starts_with(line, "table creature_place ") || starts_with(line, "table sky_")) || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ")) continue;
         bool is_new = false;
         for (const auto& t : new_tables()) is_new = is_new || starts_with(line, "table " + t + " ");
         if (!keep_new && is_new) continue;
@@ -96,7 +96,7 @@ TEST_CASE("cli P6-07 9, 13, 15 invariant 1: the five tables in hash --detail, re
     const ProcessResult ru = sb.cli({"report", "--db", u8(until)});
     REQUIRE(rf.exit_code == EXIT_OK);
     REQUIRE(ru.exit_code == EXIT_OK);
-    CHECK(starts_with(rf.out, "# worldgen report v16"));
+    CHECK(starts_with(rf.out, "# worldgen report v17"));
     const auto ch = block_of(rf.out, "chronicles");
     REQUIRE(ch.size() == 6U);
     const std::vector<std::string> ck = {"chronicles = ", "by_kind = ", "by_state = ", "in_dungeons = ", "survived = "};

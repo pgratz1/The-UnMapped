@@ -64,6 +64,7 @@ inline wd::MemoryDirectory directory_from_disk(const std::filesystem::path& root
 // normative and committed; from 0.45.0 (P6-03 11) the required kind derive.
 inline const std::vector<wd::MemoryDirectory>& geography_directories() {
     static const std::vector<wd::MemoryDirectory> dirs = {
+        directory_from_disk(source_root() / "game" / "data", "asterisms"),   // P6-08d 9 (required)
         directory_from_disk(source_root() / "game" / "data", "biomes"),
         directory_from_disk(source_root() / "game" / "data", "creatures"),   // P6-08a 9
         directory_from_disk(source_root() / "game" / "data", "derive"),   // P6-03 11 (L-N3: required)

@@ -51,10 +51,10 @@ namespace p608aapi {
 namespace wd = worldgen::data;
 using p608a_f::I64;
 
-inline constexpr const char* GENERATOR_SPEC = "0.57.0";
-inline constexpr I64 SCHEMA_SPEC = 33;                                     // 13.1
+inline constexpr const char* GENERATOR_SPEC = "0.58.0";   // P6-08d (P6-08a: 0.57.0)
+inline constexpr I64 SCHEMA_SPEC = 34;   // P6-08d 11 (P6-08a: 33)                                     // 13.1
 inline constexpr I64 STREAMS_SPEC = 176;                                   // 12
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v16";  // 17
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v17";  // 17
 inline constexpr I64 GLYPH_CREATURE = 34, GLYPH_FOCUS = 35;                // 18
 inline constexpr I64 GLYPH_WARY = 36, GLYPH_FRIENDLY = 37;                 // 18 [r2]
 inline constexpr I64 TEMPLATE_T26 = 26, TARGET_CREATURE_PLACE = 13;        // 12a [r2]

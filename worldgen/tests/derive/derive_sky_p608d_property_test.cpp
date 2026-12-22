@@ -34,7 +34,8 @@ void check_world(const std::string& path, const Tuning& t, bool shipped_data = t
     CHECK(w.meta_int("sky.order_level") == 1);   // invariant 2
     const auto fp = floor_problems(w);
     CHECK_MESSAGE(fp.empty(), (fp.empty() ? std::string() : fp[0]));
-    // SY8 on the stored day table (S-16: by 15's definition the first day with the extreme day_minutes is 51 and 156)
+    // SY8 on the stored day table (lead ruling L-2: midsummer 52 and midwinter 157 by definition; their day length is the
+    // year's maximum and minimum, though days 51 to 54 and 156 to 159 tie)
     I64 dmin = 100000, dmax = -1, amin = 100000, amax = -1;
     bool dark = false, full = false;
     for (const DayRow& r : w.days) {
@@ -51,8 +52,8 @@ void check_world(const std::string& path, const Tuning& t, bool shipped_data = t
     CHECK(amax == 4154);
     CHECK(dark);
     CHECK(full);
-    CHECK(w.days[51][7] == 960);    // day 52 holds the longest day
-    CHECK(w.days[156][7] == 480);   // day 157 the shortest
+    CHECK(w.days[51][7] == dmax);    // L-2: midsummer, day 52, holds the year's longest day
+    CHECK(w.days[156][7] == dmin);   // L-2: midwinter, day 157, the shortest
 }
 void same_bytes(const std::string& a, const std::string& b) {
     CHECK(dbtest::file_sha256(a) == dbtest::file_sha256(b));

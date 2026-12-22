@@ -1,4 +1,4 @@
-# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.57.0.
+# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.58.0.
 # Written by worldgen/tests/reference/p4_browser_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges), T2 (t2-markers) and T3 (t3-browser).
@@ -354,7 +354,7 @@ t3-browser table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235
 t3-browser table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t3-browser table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 t3-browser table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t3-browser table meta 6b5fa13f1660e66d7dc399a38c30e8b2d447ad846ddc28bb8c57f3aff3008efc
+t3-browser table meta a4cd771497ebafffc6dc7fe801e2d95efbed5d1fcfdf3f8685cfe0622b964783
 t3-browser table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t3-browser table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -382,5 +382,10 @@ t3-browser table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30
 t3-browser table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 t3-browser table site_layout d86e8112f3c4c4442126f8e9f44f16867da487f29052bf91b810457db34209a4
 t3-browser table site_plan cbb032642036ec7043fa4529f06c9c9d8b12fa70ea6799a19ca8321a808d86fa
+t3-browser table sky_constellation a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
+t3-browser table sky_day 220dde27afee4d537cac96d85d6546f825153b90e828931b74e103807541bc42
+t3-browser table sky_line 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+t3-browser table sky_star a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
+t3-browser table sky_tide f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 t3-browser table spellbook 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 groups 582fb3e28d12fb4331e0c5d94af3342c6ba3e65c1ea4f231260ed7e501f6fead

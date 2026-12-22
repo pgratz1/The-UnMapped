@@ -22,7 +22,7 @@ inline std::vector<std::string> earlier_tables(const std::string& path) {
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table land_mood ", 0) == 0 || l.rfind("table creature_kind ", 0) == 0 || l.rfind("table creature_rule ", 0) == 0 || l.rfind("table creature_place ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table spellbook ", 0) == 0 || l.rfind("table chronicle ", 0) == 0 || l.rfind("table quest_", 0) == 0) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table land_mood ", 0) == 0 || l.rfind("table creature_kind ", 0) == 0 || l.rfind("table creature_rule ", 0) == 0 || (l.rfind("table creature_place ", 0) == 0 || l.rfind("table sky_", 0) == 0) || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table spellbook ", 0) == 0 || l.rfind("table chronicle ", 0) == 0 || l.rfind("table quest_", 0) == 0) continue;
         out.push_back(l);
     }
     return out;

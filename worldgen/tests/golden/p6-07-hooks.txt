@@ -5,16 +5,16 @@
 # with worldgen/tests/data/hooks (18.3). Table hashes as the earlier goldens (sha256 of <Q columns, then 0x01 and
 # <q per cell); quest_template's text columns are left out of its hash (titles are data: the shipped titles are
 # the engineer's, so shipped cases print no `template` lines).
-constant version 0.57.0
-constant schema 33
-constant report_header # worldgen report v16
+constant version 0.58.0
+constant schema 34
+constant report_header # worldgen report v17
 constant streams 165
 constant empty_world_pages 69
 constant ddl_statements 54
 constant stage hooks
 constant stage_index 17
 constant template_count 26
-constant schema_refusal world schema version 27, this build reads 33
+constant schema_refusal world schema version 27, this build reads 34
 template 1 relic_lost class 1 form recover target 10 cap 64 params site:9,cast_out:0,carried:0,monster:8
 template 2 relic_hoarded class 1 form recover target 10 cap 64 params monster:8,lair:9
 template 3 regalia_held class 1 form recover target 10 cap 64 params keeper:3,taken:20

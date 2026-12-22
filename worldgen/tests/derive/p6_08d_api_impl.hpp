@@ -16,15 +16,14 @@
 #include "worldgen/derive/sky.hpp"           // SkyTuning, sky_sin_q30 .. sky_cos_q14, sky_rdiv, sky_day_rows, sky_lst,
                                              // sky_tide_order, sky_tuning_from, SKY_* (12)
 #include "worldgen/inspect/report.hpp"       // build_report
-#include "worldgen/inspect/sky_index.hpp"    // SkyIndex, SkyDay, sky_season_word, sky_tide_text (12)
-#include "worldgen/inspect/sky_draw.hpp"     // GUESS: render_sky(index, tide) (16; spec names src/inspect/sky_draw.cpp)
+#include "worldgen/inspect/sky_index.hpp"    // SkyIndex, SkyDay, sky_season_word, sky_tide_text (12), render_sky (16)
 
 namespace p608dapi {
 
-namespace wr = worldgen::derive;   // GUESS: the namespace of worldgen/derive/sky.hpp (as rock.hpp)
+namespace wr = worldgen::derive;   // the namespace of worldgen/derive/sky.hpp
 namespace wi = worldgen::inspect;
 
-// GUESS: SkyTuning has one integer member per field of 8, named as the field.
+// SkyTuning has one integer member per field of 8, named as the field.
 #define P608D_SKY_FIELDS(X)                                                                                                 \
     X(latitude_su) X(tilt_su) X(day_amp_min) X(warm_lag_days) X(moon_period) X(moon_new) X(spread) X(dec_min_su)          \
     X(dec_max_su) X(rot_max) X(scale_min) X(scale_max) X(unit_su) X(jitter_su) X(heart_mag_min) X(heart_mag_max)           \
@@ -52,12 +51,12 @@ inline I64 engine_cos_q30(I64 n, I64 m) { return static_cast<I64>(wr::sky_cos_q3
 inline I64 engine_sin_q14(I64 n, I64 m) { return static_cast<I64>(wr::sky_sin_q14(n, m)); }
 inline I64 engine_cos_q14(I64 n, I64 m) { return static_cast<I64>(wr::sky_cos_q14(n, m)); }
 inline I64 engine_rdiv(I64 a, I64 b) { return static_cast<I64>(wr::sky_rdiv(a, b)); }
-inline I64 engine_lst(I64 day, I64 minute) { return static_cast<I64>(wr::sky_lst(static_cast<int>(day), static_cast<int>(minute))); }
+inline I64 engine_lst(I64 day, I64 minute) { return static_cast<I64>(wr::sky_lst(day, minute)); }
 inline Tuning engine_default_tuning() { return from_tuning(wr::SkyTuning{}); }
-inline Tuning sky_tuning(const wd::ContentSet& content) { return from_tuning(wr::sky_tuning_from(content)); }   // GUESS
+inline Tuning sky_tuning(const wd::ContentSet& content) { return from_tuning(wr::sky_tuning_from(content)); }
 inline std::vector<std::array<I64, 12>> engine_day_rows(const Tuning& t, std::uint64_t seed) {
     std::vector<std::array<I64, 12>> out;
-    for (const auto& r : wr::sky_day_rows(to_tuning(t), seed)) {   // GUESS: rows with the members of SkyDay (12)
+    for (const auto& r : wr::sky_day_rows(to_tuning(t), seed)) {   // db::SkyDayRow
         out.push_back({static_cast<I64>(r.day), static_cast<I64>(r.tide), static_cast<I64>(r.tide_day), static_cast<I64>(r.season),
                        static_cast<I64>(r.sun), static_cast<I64>(r.sun_dec), static_cast<I64>(r.noon_alt),
                        static_cast<I64>(r.day_minutes), static_cast<I64>(r.warmth), static_cast<I64>(r.midnight_ra),
@@ -85,7 +84,7 @@ inline Order engine_tide_order(const std::vector<HGod>& gods, const std::vector<
         r.awakening_year = x.awakening;
         rs.push_back(r);
     }
-    // GUESS: spans of the rows; the result has level, skeletons, pick, gap_min, gap_max, god_of_tide[15], kind[15] and is
+    // spans of the rows; the result has level, skeletons, pick, gap_min, gap_max, god_of_tide[15], kind[15] and is
     // empty (level 0) when the pantheon is not full.
     const auto o = wr::sky_tide_order(std::span<const worldgen::db::GodRow>(gs), std::span<const worldgen::db::RaceRow>(rs), seed,
                                       to_tuning(t));
@@ -103,9 +102,9 @@ inline Order engine_tide_order(const std::vector<HGod>& gods, const std::vector<
     }
     return out;
 }
-inline std::vector<std::pair<std::string, I64>> engine_constants() {   // GUESS: the names of the SKY_* constants
+inline std::vector<std::pair<std::string, I64>> engine_constants() {   // the SKY_* constants (run_limit: SKY_CAMP_RUN)
     return {{"days", static_cast<I64>(wr::SKY_DAYS)},       {"tides", static_cast<I64>(wr::SKY_TIDES)},
-            {"tide_days", static_cast<I64>(wr::SKY_TIDE_DAYS)}, {"run_limit", static_cast<I64>(wr::SKY_RUN_LIMIT)}};
+            {"tide_days", static_cast<I64>(wr::SKY_TIDE_DAYS)}, {"run_limit", static_cast<I64>(wr::SKY_CAMP_RUN)}};
 }
 inline std::vector<std::string> data_messages(const std::string& root) {
     const history_test::Load l = history_test::load_disk(std::filesystem::path(root));
@@ -185,8 +184,9 @@ inline std::optional<std::vector<std::uint8_t>> engine_render_sky(const std::str
     const Loaded& l = cached_index(path);
     if (!l.index) return std::nullopt;
     try {
-        const auto px = wi::render_sky(*l.index, tide);   // GUESS: RGBA bytes, 1024 x 1024 x 4, row-major from the top
-        return std::vector<std::uint8_t>(px.begin(), px.end());
+        wi::SkyPicture px = wi::render_sky(*l.index, tide);   // RGBA, 1024 x 1024 x 4, row-major from the top
+        if (px.width != 1024 || px.height != 1024) return std::nullopt;
+        return std::move(px.rgba);
     } catch (...) {
         return std::nullopt;
     }

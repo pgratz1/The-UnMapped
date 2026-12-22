@@ -303,6 +303,26 @@ inline constexpr std::string_view DDL_CREATURE_PLACE =
     "INTEGER NOT NULL, rule INTEGER NOT NULL, site INTEGER NOT NULL, ref INTEGER NOT NULL, region INTEGER NOT NULL, x "
     "INTEGER NOT NULL, y INTEGER NOT NULL, count INTEGER NOT NULL, event INTEGER NOT NULL, mood INTEGER NOT NULL, "
     "floor INTEGER NOT NULL) STRICT";
+// P6-08d 11 (schema 34)
+inline constexpr std::string_view DDL_SKY_DAY =
+    "CREATE TABLE sky_day (day INTEGER PRIMARY KEY, tide INTEGER NOT NULL, tide_day INTEGER NOT NULL, season "
+    "INTEGER NOT NULL, sun INTEGER NOT NULL, sun_dec INTEGER NOT NULL, noon_alt INTEGER NOT NULL, day_minutes "
+    "INTEGER NOT NULL, warmth INTEGER NOT NULL, midnight_ra INTEGER NOT NULL, moon_age INTEGER NOT NULL, moon_lit "
+    "INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_SKY_TIDE =
+    "CREATE TABLE sky_tide (tide INTEGER PRIMARY KEY, god INTEGER NOT NULL, first_day INTEGER NOT NULL, camp "
+    "INTEGER NOT NULL, kind INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_SKY_CONSTELLATION =
+    "CREATE TABLE sky_constellation (god INTEGER PRIMARY KEY, tide INTEGER NOT NULL, asterism TEXT NOT NULL, name "
+    "TEXT NOT NULL, ra INTEGER NOT NULL, dec INTEGER NOT NULL, rotation INTEGER NOT NULL, scale INTEGER NOT NULL, "
+    "stars INTEGER NOT NULL, lines INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_SKY_STAR =
+    "CREATE TABLE sky_star (id INTEGER PRIMARY KEY, god INTEGER NOT NULL, role INTEGER NOT NULL, seq INTEGER NOT "
+    "NULL, gx INTEGER NOT NULL, gy INTEGER NOT NULL, ra INTEGER NOT NULL, dec INTEGER NOT NULL, mag INTEGER NOT "
+    "NULL, colour INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_SKY_LINE =
+    "CREATE TABLE sky_line (a INTEGER NOT NULL, b INTEGER NOT NULL, god INTEGER NOT NULL, PRIMARY KEY (a, b)) "
+    "STRICT, WITHOUT ROWID";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -416,7 +436,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.57.0"},
+        {"generator_version", "0.58.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -427,7 +447,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "33"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "34"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -639,6 +659,11 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("site", DDL_SITE);
     table("site_layout", DDL_SITE_LAYOUT);   // P6-04 12.1
     table("site_plan", DDL_SITE_PLAN);   // P6-08 16
+    table("sky_constellation", DDL_SKY_CONSTELLATION);   // P6-08d 11
+    table("sky_day", DDL_SKY_DAY);
+    table("sky_line", DDL_SKY_LINE);
+    table("sky_star", DDL_SKY_STAR);
+    table("sky_tide", DDL_SKY_TIDE);
     table("spellbook", DDL_SPELLBOOK);   // P6-06 8.1
     return e.digest();
 }
@@ -709,6 +734,11 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"site", empty_site_table_hash()},
         {"site_layout", empty_table_hash(2)},   // P6-04 12.1
         {"site_plan", empty_table_hash(24)},   // P6-08 16; P6-08c (L-M1); r5 sliver
+        {"sky_constellation", empty_table_hash(10)},   // P6-08d 11
+        {"sky_day", empty_table_hash(12)},
+        {"sky_line", empty_table_hash(3)},
+        {"sky_star", empty_table_hash(10)},
+        {"sky_tide", empty_table_hash(5)},
         {"spellbook", empty_table_hash(8)},   // P6-06 8.1
     };
 }
@@ -742,11 +772,11 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v16\n"
+    "# worldgen report v17\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.57.0\n"
+    "generator_version = 0.58.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -757,7 +787,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 33\n"
+    "schema_version = 34\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -812,7 +842,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "settlement_census = 0\n"
     "settlement_race = 0\n"
     "site = 0\n"
-    "site_layout = 0\nsite_plan = 0\nspellbook = 0\n"
+    "site_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\n"
     "[layers]\n"
     "(none)\n";
 

@@ -52,7 +52,7 @@ using eng::Tables;
 // bytes) is the spec writer's measurement with Python's SQLite 3.46.1 and
 // is UNCONFIRMED with the vendored SQLite; the engineer records the
 // confirmed figure in 16.5, and this is the one constant to change.
-inline constexpr std::int64_t EMPTY_WORLD_PAGES = 81;   // P6-08a 13.1 (schema 33: four tables);   // P6-07 9.1 (schema 28: five hook tables)   // P6-06 8.1 (schema 26: spellbook); P6-04a 12.1 (schema 25: dungeon_prize); P6-05 9.1 (schema 24: land_mark); P6-04 12.1 (schema 23: four tables); P6-03 13.1 (schema 22: road);   // FA-03 L-G1 (schema 18: guild_kind and its index);   // P5-11 (schema 15: three tables);   // 45 at schema 10 (P5-03 16.1: two tables);   // P5-02 11.1 (r1): 35 + the roots of five tables and two indexes + one sqlite_schema page
+inline constexpr std::int64_t EMPTY_WORLD_PAGES = 86;   // P6-08d 11 (schema 34: five sky tables);   // P6-08a 13.1 (schema 33: four tables);   // P6-07 9.1 (schema 28: five hook tables)   // P6-06 8.1 (schema 26: spellbook); P6-04a 12.1 (schema 25: dungeon_prize); P6-05 9.1 (schema 24: land_mark); P6-04 12.1 (schema 23: four tables); P6-03 13.1 (schema 22: road);   // FA-03 L-G1 (schema 18: guild_kind and its index);   // P5-11 (schema 15: three tables);   // 45 at schema 10 (P5-03 16.1: two tables);   // P5-02 11.1 (r1): 35 + the roots of five tables and two indexes + one sqlite_schema page
 inline constexpr std::int64_t EMPTY_WORLD_BYTES = EMPTY_WORLD_PAGES * 4096;
 
 // The thirteen tables of 9.1 in DDL order, and in hash --detail order.

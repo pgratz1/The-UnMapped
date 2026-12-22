@@ -348,7 +348,7 @@ TEST_CASE("pipeline: no stages gives the P0 empty world; a stage that writes not
 TEST_CASE("stages P1-00 3, P3-03 4.3: the stage names, in run order") {
     const std::vector<std::string_view> names(st::STAGE_NAMES.begin(), st::STAGE_NAMES.end());
     CHECK(names == std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes", "resources", "regions",
-                                                 "chronology", "history", "routes", "sites", "marks", "spellbooks", "rock", "plans", "moods", "creatures", "hooks"});   // P6-07 3: hooks last; P6-06 3: spellbooks; P6-03 3: routes after history
+                                                 "chronology", "history", "routes", "sites", "marks", "spellbooks", "rock", "plans", "moods", "creatures", "sky", "hooks"});   // P6-07 3: hooks last; P6-06 3: spellbooks; P6-03 3: routes after history
     CHECK(st::UNTIL_NONE == "none");
     // Implemented: elevation (P1-01), hydrology (P1-02), climate (P1-03),
     // biomes (P1-04), resources (P1-05), regions (P1-06), chronology
@@ -442,7 +442,7 @@ TEST_CASE("generate P0-04 5.1, P1-00 10.1: planned_stages") {
     p.content_hash = worldgen::sha256(std::string_view{});
     CHECK(worldgen::planned_stages(p) == std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes",
                                                                         "resources", "regions", "chronology",
-                                                                        "history", "routes", "sites", "marks", "spellbooks", "rock", "plans", "moods", "creatures", "hooks"});  // every stage (P6-03 3; P6-07 3)
+                                                                        "history", "routes", "sites", "marks", "spellbooks", "rock", "plans", "moods", "creatures", "sky", "hooks"});  // every stage (P6-03 3; P6-07 3)
     p.until = std::string("regions");
     CHECK(worldgen::planned_stages(p) ==
           std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes", "resources", "regions"});

@@ -30,9 +30,9 @@ using I64 = std::int64_t;
 inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- 7, 8, 10: the spec's constants ---------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.57.0";   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
-inline constexpr I64 SCHEMA = 33;                               // 8: no DDL change
-inline constexpr const char* REPORT_HEADER = "# worldgen report v16";
+inline constexpr const char* VERSION = "0.58.0";   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
+inline constexpr I64 SCHEMA = 34;   // P6-08d 11 (P6-08a: 33)                               // 8: no DDL change
+inline constexpr const char* REPORT_HEADER = "# worldgen report v17";
 inline constexpr I64 STREAMS = 165;                             // 8: no new stream
 inline constexpr I64 PRIZES_FIELDS = 45;                        // 7.1
 inline constexpr I64 HOOKS_FIELDS = 15;                         // 7.2
@@ -294,7 +294,7 @@ inline bool moved_table_line(const std::string& l, bool with_dungeon) {
             if (l.rfind(t, 0) == 0) return true;
         }
     }
-    return l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table land_mood ", 0) == 0 || l.rfind("table creature_kind ", 0) == 0 || l.rfind("table creature_rule ", 0) == 0 || l.rfind("table creature_place ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0;
+    return l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table land_mood ", 0) == 0 || l.rfind("table creature_kind ", 0) == 0 || l.rfind("table creature_rule ", 0) == 0 || (l.rfind("table creature_place ", 0) == 0 || l.rfind("table sky_", 0) == 0) || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0;
 }
 inline std::vector<std::string> identity_problems(const std::string& now, const std::string& old) {
     std::vector<std::string> bad;

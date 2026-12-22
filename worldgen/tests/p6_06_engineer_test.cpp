@@ -113,6 +113,6 @@ TEST_CASE("p6-06 engineer: invariants on seed 0 at 512") {
     MESSAGE("books " << h.tables.books.size() << ", copies " << ix.rows().size());
     auto report = wi::build_report(r);
     REQUIRE(report.ok());
-    CHECK(report.value().rfind("# worldgen report v16", 0) == 0);
+    CHECK(report.value().rfind("# worldgen report v17", 0) == 0);
     CHECK(report.value().find("[spellbooks]\nbooks = ") != std::string::npos);
 }

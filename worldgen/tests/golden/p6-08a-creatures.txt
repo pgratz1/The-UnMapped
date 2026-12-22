@@ -4,9 +4,9 @@
 # the prizes-small worlds S = 0 to 4 read with worldgen/tests/data/creatures (23.4), shipped-S-1024 the shipped
 # worlds S = 0, 1 read with the transcribed roster of 11.1 and the spec's tunings (T-4). `creature_kind_numeric`
 # hashes the kind rows without name, plural and noun. Grid results are the `expect` lines of grids.txt.
-constant version 0.57.0
-constant schema 33
-constant report_header # worldgen report v16
+constant version 0.58.0
+constant schema 34
+constant report_header # worldgen report v17
 constant streams 176
 constant stream 173 derive.moods.focus
 constant stream 174 derive.creatures.fill

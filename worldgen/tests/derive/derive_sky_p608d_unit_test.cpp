@@ -9,6 +9,7 @@
 // every god's asterism and the sky-field case 300 field stars), and the data checks in derive_sky_p608d_test.cpp.
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -302,6 +303,25 @@ TEST_CASE("P6-08d 5.3: the order does not depend on the order of the input rows"
     const auto b = p608dapi::engine_tide_order(g, r, 11, shipped_tuning());
     CHECK(a.god == b.god);
     CHECK(a.pick == b.pick);
+}
+
+TEST_CASE("P6-08d 20 SY4 (lead ruling L-1): default worlds use at least 8 distinct tide orders over seeds 0 to 199") {
+    // Every default world has the same god and race rows (all six peoples present, P3-03: the awakening order never
+    // changes), so the order of a default world depends on its seed only. SY4 as the spec writes it cannot hold (tests
+    // notes, finding 1): with the spread filter the rules allow 16 skeletons and 64 orders (5,838 skeletons and 23,352
+    // orders without it); the reference measures 62 distinct orders over seeds 0 to 199.
+    P608D_REQUIRE_INTEGRATED();
+    std::set<std::array<I64, 16>> seen;
+    for (std::uint64_t seed = 0; seed < 200; ++seed) {
+        const auto o = p608dapi::engine_tide_order(shipped_gods(), shipped_races(63), seed, shipped_tuning());
+        REQUIRE(o.full);
+        CHECK(o.level == 1);
+        CHECK(o.skeletons == 16);
+        seen.insert(o.god);
+    }
+    MESSAGE("distinct tide orders over seeds 0 to 199: " << seen.size());
+    CHECK(seen.size() >= 8U);
+    CHECK(seen.size() == 62U);   // the reference's count (p6_08d_sky_reference.py tide_order on the same rows)
 }
 
 }  // TEST_SUITE

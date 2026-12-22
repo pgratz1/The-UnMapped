@@ -380,8 +380,11 @@ def tide_order(gods, races, seed, t):
             else:
                 kind[tt] = 4
         gmin = gmax = 0
-        if level == 1 and p >= 2:   # S-4: gaps only at level 1
-            gmin, gmax = creator_gaps(comb)
+        # S-4, settled at integration (I-1): spec 11.3 gives 0 only when p <= 1; at every level the gaps are the cyclic
+        # gaps between the tides of the present creators (as the engine reads it; at level 1 these are comb's)
+        present = sorted(tt for tt in range(1, TIDES + 1) if god_of[tt] in {c["id"] for c in ordered_creators(gods, races)})
+        if len(present) >= 2:
+            gmin, gmax = creator_gaps(present)
         return dict(level=level, skeletons=C, pick=ix, gap_min=gmin, gap_max=gmax, god_of_tide=god_of, kind=kind,
                     creators=[c["id"] for c in creators])
     raise AssertionError("level 3 is never empty")
@@ -789,7 +792,10 @@ def sky_block(res):
     na = [r[6] for r in days]
     wm = [r[8] for r in days]
     L += ["day_minutes = %d/%d" % (min(dm), max(dm)), "noon_alt_su = %d/%d" % (min(na), max(na)),
-          "longest_day = %d" % (dm.index(max(dm)) + 1), "shortest_day = %d" % (dm.index(min(dm)) + 1),
+          # L-2 (lead): midsummer 52 and midwinter 157 are named by definition; the line names them when their day
+          # length is the year's maximum and minimum, else the first day with the extreme
+          "longest_day = %d" % (52 if len(dm) >= 157 and dm[51] == max(dm) else dm.index(max(dm)) + 1),
+          "shortest_day = %d" % (157 if len(dm) >= 157 and dm[156] == min(dm) else dm.index(min(dm)) + 1),
           "warmest_day = %d" % (wm.index(max(wm)) + 1), "coldest_day = %d" % (wm.index(min(wm)) + 1)]
     return L
 
@@ -817,7 +823,9 @@ def render_sky(res, tide, t):
         if 0 <= x < W and 0 <= y < W:
             o = (y * W + x) * 4
             buf[o:o + 4] = bytes((c[0], c[1], c[2], 255))
-    for i in range(12):
+    # 12 px inward from the ring: the ring pixel itself (y = 12) is not one of them (settled at integration, I-4,
+    # as the engine reads spec 16)
+    for i in range(1, 13):
         put(512, 12 + i, (90, 90, 100))      # N (top)
         put(512, 1012 - i, (90, 90, 100))    # S (bottom)
         put(12 + i, 512, (90, 90, 100))      # E (left)
@@ -1047,10 +1055,12 @@ def tables_problem(w, stages_has_sky, t, defs=None):
         sid, g, role, seq, gx, gy, ra, dec, mag, col = s
         ok = (sid == prev + 1 and 0 <= ra < TURN and -6300 <= dec <= 6300 and role in (1, 2, 3, 4)
               and col in (0, 1, 2, 3) and 0 <= mag <= 60)
+        # SK7 tests colour only for range (spec 13: "role, colour and mag in range"); a colour that is in range but
+        # not the rule's is SK10's "differs from the rule" (settled at integration, I-2, as the engine reads it)
         if ok and role == 4:
-            ok = g == 0 and col == 0
+            ok = g == 0
         elif ok:
-            ok = g in gid and (col == (gid[g]["camp"] + 1 if role == 1 else 0))
+            ok = g in gid
         if not ok:
             return P + "star s%d has a bad value" % sid
         prev = sid
