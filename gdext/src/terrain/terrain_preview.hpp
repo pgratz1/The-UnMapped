@@ -1936,6 +1936,9 @@ private:
     void water_set_corruption();
     godot::MeshInstance3D* low_fog_ = nullptr;
     godot::Ref<godot::ShaderMaterial> low_fog_mat_;
+    // V3D-16 r10 (part 4): the pass's text without the march, drawn instead of low_fog_ while no mist is in reach.
+    godot::MeshInstance3D* low_fog_lite_ = nullptr;
+    godot::Ref<godot::ShaderMaterial> low_fog_lite_mat_;
     struct LowGroundCell {
         int x = 0, y = 0;
         double level = 0.0;
@@ -1968,7 +1971,15 @@ public:
     // Sets both shaders for a mode (the option's, or --attribute-sky-haze's flip); a change compiles in the background.
     void sky_haze_apply(terrain::SkyHazeMode mode);
     [[nodiscard]] std::string low_fog_code() const;  // the pass's shader text before --sky-haze
+    // The text with --sky-haze's patch in sky mode (patched: it applied).
+    [[nodiscard]] std::string low_fog_pass_code(std::string code, bool& patched) const;
+    [[nodiscard]] bool low_fog_lite_allowed() const;  // V3D-16 r10: the lite material is made
     [[nodiscard]] terrain::SkyHazeMode sky_haze_mode() const noexcept { return sky_haze_mode_; }
+    // V3D-16 r10 (part 4): the lite material drawn now, and the switches between the two so far.
+    [[nodiscard]] bool low_fog_lite_visible() const { return low_fog_lite_ != nullptr && low_fog_lite_->is_visible(); }
+    [[nodiscard]] int low_fog_switches() const noexcept { return low_fog_switches_; }
+    // Sets the lite option (the run's, or --attribute-low-fog-lite's flip); the next update draws by it.
+    void low_fog_lite_apply(terrain::LowFogLite opt) noexcept { low_fog_lite_applied_ = opt; }
     [[nodiscard]] double sky_haze_fade() const noexcept { return sky_haze_fade_; }
     // V3D-14 6.14 (r9): fairy motes (terrain_preview_motes.cpp). The check
     // calls motes_update with its own head positions.
@@ -2042,10 +2053,16 @@ private:
     void mist_build_task();
     void mist_take_build();
     void mist_set_uniforms();
+    [[nodiscard]] bool mist_clear_now(const godot::Vector3& head) const;  // V3D-16 r10: terrain::mist_clear round the head
     double low_fog_top_ = 0.0;
     terrain::SkyHazeMode sky_haze_mode_ = terrain::SKY_HAZE_DEFAULT;  // --sky-haze (V3D-16 r9)
     terrain::SkyHazeMode sky_haze_applied_ = terrain::SKY_HAZE_DEFAULT;  // the mode the shaders hold now
     bool attrib_sky_haze_ = false;  // --attribute-sky-haze: the mode flipped as a class
+    terrain::LowFogLite low_fog_lite_opt_ = terrain::LOW_FOG_LITE_DEFAULT;  // --low-fog-lite (V3D-16 r10)
+    terrain::LowFogLite low_fog_lite_applied_ = terrain::LOW_FOG_LITE_DEFAULT;  // what the pass draws by now
+    bool attrib_low_fog_lite_ = false;  // --attribute-low-fog-lite: the option flipped as a class
+    int low_fog_switches_ = 0;
+    int low_fog_lite_last_ = -1;  // 1: lite drawn at the last update, 0: full, -1: none yet
     bool sky_haze_patched_ = false;  // the sky shader holds the haze
     bool sky_haze_pass_patched_ = false;  // the low-fog pass holds pass_fade
     double sky_haze_fade_ = 1.0;

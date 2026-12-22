@@ -1196,6 +1196,18 @@ ShaderPatch patch_sky_haze_pass(std::string code) {
     return out;
 }
 
+// --- r10 (part 4): --low-fog-lite --------------------------------------------------------------
+
+std::optional<LowFogLite> parse_low_fog_lite(const std::string& text) {
+    if (text == "on") {
+        return LowFogLite::on;
+    }
+    if (text == "off") {
+        return LowFogLite::off;
+    }
+    return std::nullopt;
+}
+
 double sky_haze_fade_step(double fade, double dt, bool wanted) noexcept {
     if (!wanted) {
         return 0.0;

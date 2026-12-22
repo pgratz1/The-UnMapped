@@ -208,6 +208,16 @@ void TerrainPreview::wind_update(const godot::Vector3& head, bool wait) {
     mist_quarter_ = q;
 }
 
+bool TerrainPreview::mist_clear_now(const godot::Vector3& head) const {
+    // V3D-16 r10 (part 4): no mist within the march's reach of the head (the window and factors the march reads now).
+    if (!scene_.layout || !mist_window_.valid()) {
+        return true;
+    }
+    const int n = scene_.layout->n;
+    const float origin = scene_.layout->origin;
+    return terrain::mist_clear(mist_window_, nearest_cell(head.x, origin, n), nearest_cell(head.z, origin, n), mist_time_now(), mist_weather_pm_);
+}
+
 void TerrainPreview::mist_set_uniforms() {
     // The low-fog pass's march (7.5); low_fog_update calls it while the pass is drawn.
     if (!low_fog_mat_.is_valid() || !mist_built()) {

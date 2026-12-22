@@ -1143,6 +1143,18 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--sky-haze " + text + godot::String(terrain::SKY_HAZE_REFUSAL));
             }
+        } else if (arg == "--low-fog-lite") {
+            // V3D-16 r10 (part 4): the low-fog pass without the march while no mist is in reach (on, the default) or never (off).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_low_fog_lite(to_utf8(text))) {
+                low_fog_lite_opt_ = *v;
+                low_fog_lite_applied_ = *v;
+                if (*v == terrain::LowFogLite::off) {
+                    godot::UtilityFunctions::print("TerrainPreview: low fog lite: off");
+                }
+            } else {
+                refuse("--low-fog-lite " + text + godot::String(terrain::LOW_FOG_LITE_REFUSAL));
+            }
         } else if (arg == "--ground-equal-cells") {
             // V3D-16 r8 (part 2b): four equal control cells shaded with one read.
             const godot::String text = has_one ? args[++i] : godot::String();
@@ -1170,6 +1182,10 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         } else if (arg == "--attribute-sky-haze") {
             // V3D-16 r9: the sky haze's mode flipped against the run's own, measured as a class.
             attrib_sky_haze_ = true;
+            attrib_ground_given_ = true;
+        } else if (arg == "--attribute-low-fog-lite") {
+            // V3D-16 r10: the lite option flipped against the run's own, measured as a class.
+            attrib_low_fog_lite_ = true;
             attrib_ground_given_ = true;
         } else if (arg == "--attribute-ground-equal") {
             // V3D-16 r8: the equal-cells shortcut flipped against the run's own, measured as a class.
@@ -1248,6 +1264,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         attrib_ground_far_.clear();
         attrib_ground_equal_ = false;
         attrib_sky_haze_ = false;
+        attrib_low_fog_lite_ = false;
     }
     if (cost_ground_ != 0 && option_given("--check")) {
         refuse("--cost-ground cannot be combined with --check");

@@ -154,6 +154,7 @@ void TerrainPreview::cost_set_hidden(terrain::CostMask mask) {
     };
     single(sea_, CostClass::water);
     single(low_fog_, CostClass::lowfog);
+    single(low_fog_lite_, CostClass::lowfog);
     single(precip_[0].node, CostClass::precip);
     single(precip_[1].node, CostClass::precip);
     single(motes_, CostClass::motes);
@@ -341,6 +342,7 @@ TerrainPreview::CostCensus TerrainPreview::cost_census(terrain::CostClass c) con
             break;
         case CostClass::lowfog:
             single(low_fog_);
+            single(low_fog_lite_);
             break;
         case CostClass::sky:
             if (godot::Environment* env = environment_of(self)) {
@@ -404,7 +406,8 @@ void TerrainPreview::attrib_start() {
                                                                   : terrain::attribute_classes(hide_opt_, attrib_only_);
     const std::size_t n_classes = attrib_classes_.size();
     const std::size_t n_slots =
-        n_classes + attrib_ground_.size() + attrib_ground_far_.size() + (attrib_ground_equal_ ? 1u : 0u) + (attrib_sky_haze_ ? 1u : 0u);
+        n_classes + attrib_ground_.size() + attrib_ground_far_.size() + (attrib_ground_equal_ ? 1u : 0u) + (attrib_sky_haze_ ? 1u : 0u) +
+        (attrib_low_fog_lite_ ? 1u : 0u);
     // --perf-frames n (the checks): n frames a measure and at most n a wait.
     const int frames = perf_frames_cap_ > 0 ? perf_frames_cap_ : terrain::ATTRIB_FRAMES;
     const int wait = std::min(frames, terrain::ATTRIB_WAIT);
@@ -431,14 +434,20 @@ void TerrainPreview::attrib_start() {
     }
     if (attrib_ground_equal_) {
         // r8: the shortcut flipped against the run's own in its hidden steps.
-        const std::size_t at = n_slots - 1 - (attrib_sky_haze_ ? 1u : 0u);
+        const std::size_t at = n_slots - 1 - (attrib_sky_haze_ ? 1u : 0u) - (attrib_low_fog_lite_ ? 1u : 0u);
         attrib_results_[at].cls = terrain::CostClass::terrain;
         attrib_results_[at].name = "ground:equal-cells";
     }
     if (attrib_sky_haze_) {
-        // r9: the sky haze's mode flipped against the run's own in its hidden steps (the last slot).
+        // r9: the sky haze's mode flipped against the run's own in its hidden steps (the last slot but r10's).
+        const std::size_t at = n_slots - 1 - (attrib_low_fog_lite_ ? 1u : 0u);
+        attrib_results_[at].cls = terrain::CostClass::lowfog;
+        attrib_results_[at].name = sky_haze_mode_ == terrain::SkyHazeMode::pass ? "lowfog:sky-haze-sky" : "lowfog:sky-haze-pass";
+    }
+    if (attrib_low_fog_lite_) {
+        // r10: the lite option flipped against the run's own in its hidden steps (the last slot).
         attrib_results_[n_slots - 1].cls = terrain::CostClass::lowfog;
-        attrib_results_[n_slots - 1].name = sky_haze_mode_ == terrain::SkyHazeMode::pass ? "lowfog:sky-haze-sky" : "lowfog:sky-haze-pass";
+        attrib_results_[n_slots - 1].name = low_fog_lite_opt_ == terrain::LowFogLite::off ? "lowfog:lite-on" : "lowfog:lite-off";
     }
     if ((!attrib_ground_.empty() || !attrib_ground_far_.empty() || attrib_ground_equal_) && !ground_shader_.is_valid()) {
         godot::UtilityFunctions::push_warning("TerrainPreview: --attribute-ground: the ground has no shader override; only mesh is measured");
@@ -512,9 +521,11 @@ void TerrainPreview::attrib_sample() {
         return;
     }
     const terrain::AttribStep& st = attrib_plan_[attrib_step_];
-    const bool haze_slot = attrib_sky_haze_ && static_cast<std::size_t>(st.slot) + 1 == attrib_results_.size();  // r9
-    const bool ground_slot = !haze_slot && static_cast<std::size_t>(st.slot) >= attrib_classes_.size();
-    const terrain::CostClass cls = haze_slot     ? terrain::CostClass::lowfog
+    const std::size_t lite_n = attrib_low_fog_lite_ ? 1u : 0u;
+    const bool lite_slot = attrib_low_fog_lite_ && static_cast<std::size_t>(st.slot) + 1 == attrib_results_.size();  // r10
+    const bool haze_slot = attrib_sky_haze_ && static_cast<std::size_t>(st.slot) + 1 + lite_n == attrib_results_.size();  // r9
+    const bool ground_slot = !haze_slot && !lite_slot && static_cast<std::size_t>(st.slot) >= attrib_classes_.size();
+    const terrain::CostClass cls = haze_slot || lite_slot ? terrain::CostClass::lowfog
                                    : ground_slot ? terrain::CostClass::terrain
                                                  : attrib_classes_[static_cast<std::size_t>(st.slot)];
     if (attrib_count_ == 0) {
@@ -523,7 +534,11 @@ void TerrainPreview::attrib_sample() {
                 sky_haze_mode_ == terrain::SkyHazeMode::pass ? terrain::SkyHazeMode::sky : terrain::SkyHazeMode::pass;
             sky_haze_apply(haze_slot && st.hidden ? flip : sky_haze_mode_);
         }
-        const terrain::CostMask want = hide_opt_ | (st.hidden && !ground_slot && !haze_slot ? terrain::cost_bit(cls) : 0u);
+        if (attrib_low_fog_lite_) {
+            const terrain::LowFogLite flip = low_fog_lite_opt_ == terrain::LowFogLite::on ? terrain::LowFogLite::off : terrain::LowFogLite::on;
+            low_fog_lite_apply(lite_slot && st.hidden ? flip : low_fog_lite_opt_);
+        }
+        const terrain::CostMask want = hide_opt_ | (st.hidden && !ground_slot && !haze_slot && !lite_slot ? terrain::cost_bit(cls) : 0u);
         if (want != cost_hidden_) {
             cost_set_hidden(want);
         }
@@ -555,7 +570,7 @@ void TerrainPreview::attrib_sample() {
     if (st.measure) {
         terrain::AttribClassResult& r = attrib_results_[static_cast<std::size_t>(st.slot)];
         (st.hidden ? r.without : r.base).push_back(terrain::attrib_measure(attrib_frames_));
-        if (st.round == 0 && st.hidden && !ground_slot && !haze_slot) {
+        if (st.round == 0 && st.hidden && !ground_slot && !haze_slot && !lite_slot) {
             // T302: the hidden class drawn by nothing; every other class as at the start.
             const CostCensus hidden = cost_census(cls);
             bool others = true;

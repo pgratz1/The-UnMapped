@@ -916,3 +916,108 @@ TEST_CASE("U497 r9 --sky-haze: the shader text") {
         CHECK_FALSE(patch_sky_haze_pass(pp.code).ok);
     }
 }
+
+TEST_CASE("U498 r10 --low-fog-lite: the values and mist_clear") {
+    CHECK(parse_low_fog_lite("on") == LowFogLite::on);
+    CHECK(parse_low_fog_lite("off") == LowFogLite::off);
+    CHECK_FALSE(parse_low_fog_lite("").has_value());
+    CHECK_FALSE(parse_low_fog_lite("On").has_value());
+    CHECK_FALSE(parse_low_fog_lite("pass").has_value());
+    CHECK(LOW_FOG_LITE_DEFAULT == LowFogLite::on);  // r10: on by default, the same pixels
+    CHECK(std::string(LOW_FOG_LITE_REFUSAL) == ": on or off");
+    // Which material: lite only with the option on, the march built, and the march off or clear.
+    CHECK(low_fog_lite_drawn(LowFogLite::on, true, false, false));
+    CHECK(low_fog_lite_drawn(LowFogLite::on, true, true, true));
+    CHECK_FALSE(low_fog_lite_drawn(LowFogLite::on, true, true, false));
+    CHECK_FALSE(low_fog_lite_drawn(LowFogLite::on, false, false, true));
+    CHECK_FALSE(low_fog_lite_drawn(LowFogLite::off, true, false, true));
+    // The reach: the march samples within MIST_RANGE_M plus half a coarse
+    // interval (|dir.x| or |dir.z| at least 0.6 where the x or z planes
+    // weigh), the linear filter one 16 m cell further, the head up to half a
+    // cell from its cell's centre; all inside MIST_CLEAR_CELLS.
+    CHECK((MIST_RANGE_M + 0.5 * MIST_COARSE_M / 0.6 + 16.0 + 8.0) / 16.0 < static_cast<double>(MIST_CLEAR_CELLS));
+    CHECK((MIST_SPLIT_M + 0.5 * MIST_FINE_M / 0.6) < MIST_RANGE_M);
+    CHECK(MIST_SLICE_Y_M / MIST_Y_FROM < MIST_COARSE_M / 0.6);
+    // The limit: m at most 1 per mille, half of what the march skips.
+    CHECK(static_cast<double>(MIST_CLEAR_LIMIT) / 1.0e12 <= 0.001);
+    CHECK(low_fog_mist_shader_code(true).find("if (m <= 0.002 ||") != std::string::npos);
+    MistWindow w;
+    w.cx = 100;
+    w.cy = 100;
+    w.n = 300;
+    w.cells.assign(static_cast<std::size_t>(MIST_WINDOW) * MIST_WINDOW, MistCell{});
+    const auto cell = [&w](int x, int y) -> MistCell& {
+        return w.cells[static_cast<std::size_t>((y - w.y0()) * MIST_WINDOW + (x - w.x0()))];
+    };
+    const MistTime f{1000, 1000, 1000};
+    CHECK(mist_clear(w, 100, 100, f, 1000));
+    cell(105, 95).bog = 1;  // m = 1 per mille: clear
+    CHECK(mist_clear(w, 100, 100, f, 1000));
+    cell(105, 95).bog = 2;  // 2 per mille, inside the box: not clear
+    CHECK_FALSE(mist_clear(w, 100, 100, f, 1000));
+    CHECK(mist_clear(w, 99, 100, f, 1000));   // six cells away: outside the box
+    CHECK(mist_clear(w, 100, 100, f, 0));     // no weather: none
+    CHECK(mist_clear(w, 100, 100, MistTime{0, 1000, 1000}, 1000));  // bog's time factor 0
+    cell(105, 95).fairy = 1000;               // cleared by the fairies (the texture holds 0)
+    CHECK(mist_clear(w, 100, 100, f, 1000));
+    cell(105, 95) = MistCell{};
+    cell(100, 100).evil = 3;
+    CHECK_FALSE(mist_clear(w, 100, 100, MistTime{0, 1000, 0}, 1000));
+    CHECK(mist_clear(w, 100, 100, MistTime{1000, 300, 1000}, 1000));  // 3 x 300 = 0.9 per mille
+    cell(100, 100) = MistCell{};
+    cell(97, 104).water = 1000;
+    CHECK_FALSE(mist_clear(w, 100, 100, MistTime{0, 0, 1000}, 1000));
+    // Cells outside the map count as clear (the window holds 0 there).
+    cell(97, 104) = MistCell{};
+    cell(103, 100).bog = 1000;
+    CHECK_FALSE(mist_clear(w, 100, 100, f, 1000));
+    MistWindow edge = w;
+    edge.n = 101;  // cell 103 is off the map
+    CHECK(mist_clear(edge, 100, 100, f, 1000));
+    CHECK(mist_clear(MistWindow{}, 100, 100, f, 1000));
+}
+
+TEST_CASE("U499 r10 --low-fog-lite: the lite text is the full text without the march") {
+    const std::string plain = low_fog_shader_code();
+    CHECK(low_fog_mist_shader_code(false) == plain);
+    const std::string full = low_fog_mist_shader_code(true);
+    // Take out what the march adds; the rest is the plain text, so with the
+    // march adding nothing (tw = 0 or mist_on false) both draw the same.
+    std::string back = full;
+    const auto erase_span = [&back](const std::string& from, const std::string& to, bool keep_to) {
+        const std::size_t a = back.find(from);
+        REQUIRE(a != std::string::npos);
+        const std::size_t b = back.find(to, a);
+        REQUIRE(b != std::string::npos);
+        back.erase(a, b - a + (keep_to ? 0 : to.size()));
+    };
+    const auto swap_once = [&back](const std::string& from, const std::string& to) {
+        const std::size_t a = back.find(from);
+        REQUIRE(a != std::string::npos);
+        CHECK(back.find(from, a + 1) == std::string::npos);
+        back.replace(a, from.size(), to);
+    };
+    {
+        // The uniforms, through the end of the mist_gate line.
+        const std::size_t a = back.find("global uniform float unmapped_wind_time;\n");
+        REQUIRE(a != std::string::npos);
+        const std::size_t g = back.find("uniform vec3 mist_gate = vec3(", a);
+        REQUIRE(g != std::string::npos);
+        back.erase(a, back.find('\n', g) + 1 - a);
+    }
+    erase_span("const int MIST_XZ_MAX", "void fragment() {\n", true);
+    swap_once("\tfloat a = 0.0;\n\tfloat tl = 0.0;\n", "\tfloat a = 0.0;\n");
+    swap_once("\t\ttl = density * p;\n\t\ta = 1.0 - exp(-tl);\n", "\t\ta = 1.0 - exp(-density * p);\n");
+    erase_span("\tvec3 col = fog_colour;\n\tif (mist_on) {\n", "\t\t}\n\t}\n", false);
+    swap_once("\tALBEDO = col;\n", "\tALBEDO = fog_colour;\n");
+    CHECK(back == plain);
+    // The march's block changes the colour and alpha only where its optical depth is above 0.
+    const std::size_t blk = full.find("\tif (mist_on) {\n\t\tfloat tw = mist_tau(eye, dir, dist);\n\t\tif (tw > 0.0) {\n");
+    CHECK(blk != std::string::npos);
+    // Both texts take --sky-haze's patch the same way.
+    const ShaderPatch pl = patch_sky_haze_pass(plain);
+    const ShaderPatch pf = patch_sky_haze_pass(full);
+    CHECK(pl.ok);
+    CHECK(pf.ok);
+    CHECK(pf.code.size() - full.size() == pl.code.size() - plain.size());
+}

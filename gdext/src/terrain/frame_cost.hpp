@@ -489,4 +489,25 @@ struct ShaderPatch {
 // once 0 while it is not (it then holds nothing visible).
 [[nodiscard]] double sky_haze_fade_step(double fade, double dt, bool wanted) noexcept;
 
+// --- r10 (part 4): --low-fog-lite, the pass without the march while no mist is near --------------
+// The low-fog pass's shader holds the mist's march (V3D-14 7.5), which costs
+// the full-view pass most of its time even while it runs no step. `on` (the
+// default): a second material with the pass's text without the march
+// (low_fog_shader_code()) is drawn instead while the march would add nothing
+// (its mist_on false, or mist_clear() round the head), the full one as soon
+// as mist comes within reach; both are made and drawn (as no-ops) at start-up,
+// so the switch compiles nothing. The two give the same pixels: with no mist
+// the march's text leaves the colour and alpha as the plain text's.
+// `off`: the full text always (the pass as in part 3).
+enum class LowFogLite : int { off = 0, on = 1 };
+[[nodiscard]] std::optional<LowFogLite> parse_low_fog_lite(const std::string& text);
+inline constexpr const char* LOW_FOG_LITE_REFUSAL = ": on or off";
+inline constexpr LowFogLite LOW_FOG_LITE_DEFAULT = LowFogLite::on;
+// Whether the lite material is the one drawn: the option on, the march built
+// into the full text (else that text is already the plain one), and the march
+// either off (its uniform) or clear of mist round the head.
+[[nodiscard]] constexpr bool low_fog_lite_drawn(LowFogLite opt, bool mist_built, bool mist_uniform_on, bool mist_clear) noexcept {
+    return opt == LowFogLite::on && mist_built && (!mist_uniform_on || mist_clear);
+}
+
 }  // namespace unmapped::terrain
