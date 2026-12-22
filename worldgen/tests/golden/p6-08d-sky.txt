@@ -696,7 +696,7 @@ asterism hand 1 1 orc axe
 asterism_messages shipped 0
 asterism shape axe 11 12 8
 asterism shape banner 11 11 6
-asterism shape broken_tower 14 14 8
+asterism shape broken_tower 15 16 7
 asterism shape claw 14 13 2
 asterism shape crown 11 12 6
 asterism shape hammer 11 13 9
@@ -705,7 +705,7 @@ asterism shape lamp 12 16 10
 asterism shape moth 14 17 2
 asterism shape mountain 11 12 4
 asterism shape ring 10 11 10
-asterism shape sheaf 13 12 7
+asterism shape sheaf 13 13 13
 asterism shape shield 11 14 11
 asterism shape stag 15 15 7
 asterism shape tree 14 13 7
@@ -779,9 +779,9 @@ tuning_message several sky: scale_min above scale_max
 tuning_message several sky: field_mag_min above field_mag_max
 case sky-small-0-512 table sky_day 210 e1ed14db813988e3af8982ec0156ca24c5f4f7bc835ace89b6150aa6ad46dc0c
 case sky-small-0-512 table sky_tide 15 52755b55bf20829e83529c5ccfebb5280080b8ebb8941232a4bcf572169d6fa7
-case sky-small-0-512 table sky_constellation 15 242524340e24a55c3f1525e230e48f780219c5d76811a817a94831eddf33d6dd
-case sky-small-0-512 table sky_star 227 1016ee3649c70898f61ab5034a9ac9b00e64fe27886877060645a6dd80909a9e
-case sky-small-0-512 table sky_line 201 82e8a55cdb22a6fff4bfd97787c0ba8ea38aa134856fc4e19ffe04ef1cd660e0
+case sky-small-0-512 table sky_constellation 15 89d2d7c0f5e0c3f357ba56cd6ff6e0202b6e72e43dc248c96d1dbcac1cee2831
+case sky-small-0-512 table sky_star 228 0dfdcba356612410ea1099d5945d4d4f8d31becd0500abe7522415f9cc16dd82
+case sky-small-0-512 table sky_line 204 ad866fb8a695d97f515bc46ec4c6f23212d2bf450aa399ed5815712106ffb9e9
 case sky-small-0-512 meta sky.creator_gap_max 4
 case sky-small-0-512 meta sky.creator_gap_min 2
 case sky-small-0-512 meta sky.field_dropped 0
@@ -799,8 +799,8 @@ case sky-small-0-512 report tides = 15/1/11/2/14/3/7/10/4/8/5/9/13/12/6
 case sky-small-0-512 report tide_camps = 1/0/0/2/1/1/2/0/0/1/1/2/2/0/2
 case sky-small-0-512 report creator_gaps = 2/4
 case sky-small-0-512 report constellations = 15
-case sky-small-0-512 report stars = 15/170/42/0
-case sky-small-0-512 report lines = 201
+case sky-small-0-512 report stars = 15/171/42/0
+case sky-small-0-512 report lines = 204
 case sky-small-0-512 report loose_dropped = 0
 case sky-small-0-512 report field_dropped = 0
 case sky-small-0-512 report moon = 30/15
@@ -810,13 +810,13 @@ case sky-small-0-512 report longest_day = 52
 case sky-small-0-512 report shortest_day = 157
 case sky-small-0-512 report warmest_day = 64
 case sky-small-0-512 report coldest_day = 169
-case sky-small-0-512 render 1 30c84fb097c1e68467866ad4cf41bd0b1d6f4e5c65bbfcd89c31e25342e9c140
-case sky-small-0-512 render 8 63b6a8972e90b82c1c0ec3c2b87a6a35930c34864e941f07649ec0e37c7b6e96
+case sky-small-0-512 render 1 d165f8225d686d7bcf00bb93bada15d5e18628d08b91c78b53970c9e88da4546
+case sky-small-0-512 render 8 2f223d139e9e731f6db84130fe37e8ce92c792734baba3d771110dd98c7a597c
 case sky-small-1-512 table sky_day 210 605e87dad0c75b8eba644f9d0c61504e92d4d539149ccbe6860ac07949a4c585
 case sky-small-1-512 table sky_tide 15 316f7dc662bbfd0cc1eecfd74bb62be3da239e0c772d81c49751f0c0f967fcef
-case sky-small-1-512 table sky_constellation 15 1e04043de54d1edffbbbec4b993d1b5f3ec9addf9ff47245fc8b63d3c99daa2f
-case sky-small-1-512 table sky_star 227 f3ba59779e7bb55769d56e34b74b1de1179e15b590e2f2444623eaed8639bdc6
-case sky-small-1-512 table sky_line 201 c73164ed6d743685fb5fbf6bedbdfd6883bd77219b3fed4be48d5d33a5dfa8c4
+case sky-small-1-512 table sky_constellation 15 3e76223f249d7552153a4ab3c61f883522f9a7d6474535b38c83b0f16212df5f
+case sky-small-1-512 table sky_star 228 3574ecc91a426684794fac32b7195ff150ff7e49ee09d2e01c4976e66f0a8626
+case sky-small-1-512 table sky_line 204 3f140f45d8610e3414bdb11649f38e829ff799e7760cbb38db54027fe5b0a688
 case sky-small-1-512 meta sky.creator_gap_max 4
 case sky-small-1-512 meta sky.creator_gap_min 2
 case sky-small-1-512 meta sky.field_dropped 0
@@ -834,8 +834,8 @@ case sky-small-1-512 report tides = 12/1/15/2/7/14/3/10/4/8/5/9/13/11/6
 case sky-small-1-512 report tide_camps = 0/0/1/2/2/1/1/0/0/1/1/2/2/0/2
 case sky-small-1-512 report creator_gaps = 2/4
 case sky-small-1-512 report constellations = 15
-case sky-small-1-512 report stars = 15/170/42/0
-case sky-small-1-512 report lines = 201
+case sky-small-1-512 report stars = 15/171/42/0
+case sky-small-1-512 report lines = 204
 case sky-small-1-512 report loose_dropped = 0
 case sky-small-1-512 report field_dropped = 0
 case sky-small-1-512 report moon = 30/13
@@ -845,13 +845,13 @@ case sky-small-1-512 report longest_day = 52
 case sky-small-1-512 report shortest_day = 157
 case sky-small-1-512 report warmest_day = 64
 case sky-small-1-512 report coldest_day = 169
-case sky-small-1-512 render 1 229d3b8476b03ec9c716f087345a68cc21cc6848212a501e465d1152f1d6d5ef
-case sky-small-1-512 render 8 edf31fa60f0414dcdbf16901525ed28a1ba7023ab5ab0efcd5931860a864622f
+case sky-small-1-512 render 1 60ddb3505cbc12250a117b22a91e759e0fad45d8a0ebb3bbf05e799c0685e833
+case sky-small-1-512 render 8 a132e6dbe7ab02ab1f232d32666154e020b0e0901aa0abc1e36a66b7e2c3a737
 case sky-small-2-512 table sky_day 210 7aac96fe3f396e7f2e222356493ee403ae32f4effede4668158e5e58009c4d7e
 case sky-small-2-512 table sky_tide 15 b7866cf3a4e2b0741a98f475ee9fca09e51f5b08e2415c3a85025d96176095de
-case sky-small-2-512 table sky_constellation 15 116b9e2a6c258e30e64ae1daf36ac90c0dc028e5f20f52c01841391ba88f2a67
-case sky-small-2-512 table sky_star 227 d8604d61606baa6d9556390294f16bc93b2dd8f6ae9ec237c1cf2e8b1f926f51
-case sky-small-2-512 table sky_line 201 9643028d4ad1c9663d9dc7d2e4694c0aaa8740f60b2ee344e8241af1cebaa87f
+case sky-small-2-512 table sky_constellation 15 61019c9a45173eb3fe0c0325b21f78f93def96dd3a1cc91369a7cb0165ee8328
+case sky-small-2-512 table sky_star 228 6253755d51297ec957885ecaeedf95061377fffa6574f72921e5d7d1920e6f4e
+case sky-small-2-512 table sky_line 204 a406c1f3bf1621caf193e9a484a6e246eda7645486d548b1f685bb7362b5d34f
 case sky-small-2-512 meta sky.creator_gap_max 4
 case sky-small-2-512 meta sky.creator_gap_min 2
 case sky-small-2-512 meta sky.field_dropped 0
@@ -869,8 +869,8 @@ case sky-small-2-512 report tides = 11/1/15/2/7/14/3/10/4/8/5/9/13/12/6
 case sky-small-2-512 report tide_camps = 0/0/1/2/2/1/1/0/0/1/1/2/2/0/2
 case sky-small-2-512 report creator_gaps = 2/4
 case sky-small-2-512 report constellations = 15
-case sky-small-2-512 report stars = 15/170/42/0
-case sky-small-2-512 report lines = 201
+case sky-small-2-512 report stars = 15/171/42/0
+case sky-small-2-512 report lines = 204
 case sky-small-2-512 report loose_dropped = 0
 case sky-small-2-512 report field_dropped = 0
 case sky-small-2-512 report moon = 30/16
@@ -880,13 +880,13 @@ case sky-small-2-512 report longest_day = 52
 case sky-small-2-512 report shortest_day = 157
 case sky-small-2-512 report warmest_day = 64
 case sky-small-2-512 report coldest_day = 169
-case sky-small-2-512 render 1 34b89c01a6d31800ec5434dad4061c72ee861f93ae15e6da8753651f6e3fb55b
-case sky-small-2-512 render 8 280d1943d23cf5c90a201294bfa5a4c367b7bf02a6395e4800630eb53c48414c
+case sky-small-2-512 render 1 cfcf1ab802a1450daa00662804286ebf182f3a8625fee4ebb857f20e9a707e9c
+case sky-small-2-512 render 8 14db95b9a0b5e16ddee958ebfe222b3fe85562c6b1f6b529d1c9d77dc36574a9
 case sky-small-3-512 table sky_day 210 306dcb76fe7baa0d78df0158cf7a452ca1fedd2f82f09eca6647d853193ac754
 case sky-small-3-512 table sky_tide 15 ff267353f8be480ed87dd1ae3f5d050f640fa1efbcdb5c1f535c1c4dadf774d4
-case sky-small-3-512 table sky_constellation 15 7063ff23d727cd7e77a2549416f26abdc6c254843f2e9b80c4ffe821ca65e241
-case sky-small-3-512 table sky_star 226 ffa7a57d16f51e747c40a864efdc2a1651493a1489b603430d08a58cb5fa994a
-case sky-small-3-512 table sky_line 201 6dbbe43b258b5461851c17b5d8af737514948021226e92c1d5af0269e335e6fe
+case sky-small-3-512 table sky_constellation 15 e54d13e8b7a79cf71dcce29059f562f4c05c2e762b3a8ef6a78cc0a3e9589d31
+case sky-small-3-512 table sky_star 227 4f5be934d602c74fa4cdd89761a9f852ececf4546bb82c5e85e4d4f64cd34d01
+case sky-small-3-512 table sky_line 204 4ca5be72c786a081ea589708e62ceffdf7e410375c7990872d08e9d28456bce1
 case sky-small-3-512 meta sky.creator_gap_max 4
 case sky-small-3-512 meta sky.creator_gap_min 2
 case sky-small-3-512 meta sky.field_dropped 0
@@ -904,8 +904,8 @@ case sky-small-3-512 report tides = 11/8/1/7/2/14/3/10/4/15/5/9/13/12/6
 case sky-small-3-512 report tide_camps = 0/1/0/2/2/1/1/0/0/1/1/2/2/0/2
 case sky-small-3-512 report creator_gaps = 2/4
 case sky-small-3-512 report constellations = 15
-case sky-small-3-512 report stars = 15/170/41/0
-case sky-small-3-512 report lines = 201
+case sky-small-3-512 report stars = 15/171/41/0
+case sky-small-3-512 report lines = 204
 case sky-small-3-512 report loose_dropped = 0
 case sky-small-3-512 report field_dropped = 0
 case sky-small-3-512 report moon = 30/20
@@ -915,13 +915,13 @@ case sky-small-3-512 report longest_day = 52
 case sky-small-3-512 report shortest_day = 157
 case sky-small-3-512 report warmest_day = 64
 case sky-small-3-512 report coldest_day = 169
-case sky-small-3-512 render 1 eb8f420a124b4deb5adfb59441618fea092268a88f7e561d58bb8e5a2fbc436d
-case sky-small-3-512 render 8 f8e85040e5d4fd3add5aaf55ca6884e07884fab92601ad8d64ea3f9c8f5bd014
+case sky-small-3-512 render 1 7f82c97cefd1ce4522bf9a68f165edb889decf1aa27653495051418f3b411b61
+case sky-small-3-512 render 8 55a2d98c7facc6fa09179f3e27e761adcf612711c8d129cad2f0d6d63f687608
 case sky-small-4-512 table sky_day 210 70510420b1f5e7912518bf80397b28140d81b69f1c723c8655da0218c44be293
 case sky-small-4-512 table sky_tide 15 64c1755ea3d164d810c1a512c769143d6926158b8fe5c4ff8bfae82880c76a76
-case sky-small-4-512 table sky_constellation 15 625cb02c30d5da8ebc969824ebe7b575d40c8c45b4c8d905e6e2e243f03e0f23
-case sky-small-4-512 table sky_star 224 3591c484354c21b58aced64db91c289c3634621337c147850fd93010a458fa5c
-case sky-small-4-512 table sky_line 201 ad67c6609e50f534c11c5833d99f5629ef769a420c8a69a6a2eecde19b8d7a83
+case sky-small-4-512 table sky_constellation 15 e951e8e98b760b9886998664ebb35d63a6d5c1181590de57ef9bd5b1bd1d6510
+case sky-small-4-512 table sky_star 225 c8979fe8e71fd84359ab31118747238627e7e22806f5becd07d7b4bb08af1d10
+case sky-small-4-512 table sky_line 204 d0a18edec781300381de88529e9de2c5facd7cd055c1f47790d46dcb9624b24f
 case sky-small-4-512 meta sky.creator_gap_max 4
 case sky-small-4-512 meta sky.creator_gap_min 2
 case sky-small-4-512 meta sky.field_dropped 0
@@ -939,8 +939,8 @@ case sky-small-4-512 report tides = 15/12/1/7/2/14/3/10/4/8/5/9/13/11/6
 case sky-small-4-512 report tide_camps = 1/0/0/2/2/1/1/0/0/1/1/2/2/0/2
 case sky-small-4-512 report creator_gaps = 2/4
 case sky-small-4-512 report constellations = 15
-case sky-small-4-512 report stars = 15/170/39/0
-case sky-small-4-512 report lines = 201
+case sky-small-4-512 report stars = 15/171/39/0
+case sky-small-4-512 report lines = 204
 case sky-small-4-512 report loose_dropped = 0
 case sky-small-4-512 report field_dropped = 0
 case sky-small-4-512 report moon = 30/5
@@ -950,13 +950,13 @@ case sky-small-4-512 report longest_day = 52
 case sky-small-4-512 report shortest_day = 157
 case sky-small-4-512 report warmest_day = 64
 case sky-small-4-512 report coldest_day = 169
-case sky-small-4-512 render 1 d4d7169214cee5e31d75729f529f3b61fb89f1ca26cdbadbb0232439a9b585f5
-case sky-small-4-512 render 8 de73d32c5790980c86adbde5c75aad476fda35319df4774b11f64b38384089f0
+case sky-small-4-512 render 1 6e2615e1372f62c2c4553ed6a582df46671783e477dbc4a3762ddbd3cda5d26a
+case sky-small-4-512 render 8 c004c3514ebb1a827fbfc40eb214fb0560f7749c3f10b958529bdef714df3066
 case sky-field-0-512 table sky_day 210 091e06c4cfa6cf9e5904db0ca24eb01dd3d0cd26958e710ffc1ee4647ae286dd
 case sky-field-0-512 table sky_tide 15 4df0812bb0a2980b5fea32254d32af87f6d8f805769be9dfa8460e65a1005bb1
-case sky-field-0-512 table sky_constellation 15 c572605ceecafe81a0d7ed26abfaa45af443a6181561793b14b724add5c27436
-case sky-field-0-512 table sky_star 527 7a2d35bbe821c19cfd934eac681689f86acb7138e36891295ba6d18e9e2f1a1c
-case sky-field-0-512 table sky_line 201 82e8a55cdb22a6fff4bfd97787c0ba8ea38aa134856fc4e19ffe04ef1cd660e0
+case sky-field-0-512 table sky_constellation 15 a451102e73d39d82a0cda06237880043499d37d2fca3cf44883bcea021dbbcf5
+case sky-field-0-512 table sky_star 528 49839a123652ca09155ef96ad50632335ff67a25231d0311e4f3905c13065ce2
+case sky-field-0-512 table sky_line 204 ad866fb8a695d97f515bc46ec4c6f23212d2bf450aa399ed5815712106ffb9e9
 case sky-field-0-512 meta sky.creator_gap_max 5
 case sky-field-0-512 meta sky.creator_gap_min 1
 case sky-field-0-512 meta sky.field_dropped 0
@@ -974,8 +974,8 @@ case sky-field-0-512 report tides = 11/12/15/1/8/14/7/10/2/3/4/9/13/5/6
 case sky-field-0-512 report tide_camps = 0/0/1/0/1/1/2/0/2/1/0/2/2/1/2
 case sky-field-0-512 report creator_gaps = 1/5
 case sky-field-0-512 report constellations = 15
-case sky-field-0-512 report stars = 15/170/42/300
-case sky-field-0-512 report lines = 201
+case sky-field-0-512 report stars = 15/171/42/300
+case sky-field-0-512 report lines = 204
 case sky-field-0-512 report loose_dropped = 0
 case sky-field-0-512 report field_dropped = 0
 case sky-field-0-512 report moon = 28/1
@@ -985,13 +985,13 @@ case sky-field-0-512 report longest_day = 52
 case sky-field-0-512 report shortest_day = 157
 case sky-field-0-512 report warmest_day = 64
 case sky-field-0-512 report coldest_day = 169
-case sky-field-0-512 render 1 8f570899ecc3d22c05fbccdebbff8a6f3cf879ebe780127d1b1fef3585401656
-case sky-field-0-512 render 8 28372a1a94af6742290a57856f3ec5b1f2e982e2be12e333a9330025ab3d191d
+case sky-field-0-512 render 1 fe3ea058ced51b45874b835ad0b11f8dd19352e157d346bb352223787cc7a53b
+case sky-field-0-512 render 8 ec506de8eb4d815f23c39124e05f02ef9372e70536c0f1e2e98ab452b4b337d0
 case shipped-0-1024 table sky_day 210 e1ed14db813988e3af8982ec0156ca24c5f4f7bc835ace89b6150aa6ad46dc0c
 case shipped-0-1024 table sky_tide 15 52755b55bf20829e83529c5ccfebb5280080b8ebb8941232a4bcf572169d6fa7
-case shipped-0-1024 table sky_constellation 15 242524340e24a55c3f1525e230e48f780219c5d76811a817a94831eddf33d6dd
-case shipped-0-1024 table sky_star 227 1016ee3649c70898f61ab5034a9ac9b00e64fe27886877060645a6dd80909a9e
-case shipped-0-1024 table sky_line 201 82e8a55cdb22a6fff4bfd97787c0ba8ea38aa134856fc4e19ffe04ef1cd660e0
+case shipped-0-1024 table sky_constellation 15 89d2d7c0f5e0c3f357ba56cd6ff6e0202b6e72e43dc248c96d1dbcac1cee2831
+case shipped-0-1024 table sky_star 228 0dfdcba356612410ea1099d5945d4d4f8d31becd0500abe7522415f9cc16dd82
+case shipped-0-1024 table sky_line 204 ad866fb8a695d97f515bc46ec4c6f23212d2bf450aa399ed5815712106ffb9e9
 case shipped-0-1024 meta sky.creator_gap_max 4
 case shipped-0-1024 meta sky.creator_gap_min 2
 case shipped-0-1024 meta sky.field_dropped 0
@@ -1009,8 +1009,8 @@ case shipped-0-1024 report tides = 15/1/11/2/14/3/7/10/4/8/5/9/13/12/6
 case shipped-0-1024 report tide_camps = 1/0/0/2/1/1/2/0/0/1/1/2/2/0/2
 case shipped-0-1024 report creator_gaps = 2/4
 case shipped-0-1024 report constellations = 15
-case shipped-0-1024 report stars = 15/170/42/0
-case shipped-0-1024 report lines = 201
+case shipped-0-1024 report stars = 15/171/42/0
+case shipped-0-1024 report lines = 204
 case shipped-0-1024 report loose_dropped = 0
 case shipped-0-1024 report field_dropped = 0
 case shipped-0-1024 report moon = 30/15
@@ -1020,13 +1020,13 @@ case shipped-0-1024 report longest_day = 52
 case shipped-0-1024 report shortest_day = 157
 case shipped-0-1024 report warmest_day = 64
 case shipped-0-1024 report coldest_day = 169
-case shipped-0-1024 render 1 30c84fb097c1e68467866ad4cf41bd0b1d6f4e5c65bbfcd89c31e25342e9c140
-case shipped-0-1024 render 8 63b6a8972e90b82c1c0ec3c2b87a6a35930c34864e941f07649ec0e37c7b6e96
+case shipped-0-1024 render 1 d165f8225d686d7bcf00bb93bada15d5e18628d08b91c78b53970c9e88da4546
+case shipped-0-1024 render 8 2f223d139e9e731f6db84130fe37e8ce92c792734baba3d771110dd98c7a597c
 case shipped-1-1024 table sky_day 210 605e87dad0c75b8eba644f9d0c61504e92d4d539149ccbe6860ac07949a4c585
 case shipped-1-1024 table sky_tide 15 316f7dc662bbfd0cc1eecfd74bb62be3da239e0c772d81c49751f0c0f967fcef
-case shipped-1-1024 table sky_constellation 15 1e04043de54d1edffbbbec4b993d1b5f3ec9addf9ff47245fc8b63d3c99daa2f
-case shipped-1-1024 table sky_star 227 f3ba59779e7bb55769d56e34b74b1de1179e15b590e2f2444623eaed8639bdc6
-case shipped-1-1024 table sky_line 201 c73164ed6d743685fb5fbf6bedbdfd6883bd77219b3fed4be48d5d33a5dfa8c4
+case shipped-1-1024 table sky_constellation 15 3e76223f249d7552153a4ab3c61f883522f9a7d6474535b38c83b0f16212df5f
+case shipped-1-1024 table sky_star 228 3574ecc91a426684794fac32b7195ff150ff7e49ee09d2e01c4976e66f0a8626
+case shipped-1-1024 table sky_line 204 3f140f45d8610e3414bdb11649f38e829ff799e7760cbb38db54027fe5b0a688
 case shipped-1-1024 meta sky.creator_gap_max 4
 case shipped-1-1024 meta sky.creator_gap_min 2
 case shipped-1-1024 meta sky.field_dropped 0
@@ -1044,8 +1044,8 @@ case shipped-1-1024 report tides = 12/1/15/2/7/14/3/10/4/8/5/9/13/11/6
 case shipped-1-1024 report tide_camps = 0/0/1/2/2/1/1/0/0/1/1/2/2/0/2
 case shipped-1-1024 report creator_gaps = 2/4
 case shipped-1-1024 report constellations = 15
-case shipped-1-1024 report stars = 15/170/42/0
-case shipped-1-1024 report lines = 201
+case shipped-1-1024 report stars = 15/171/42/0
+case shipped-1-1024 report lines = 204
 case shipped-1-1024 report loose_dropped = 0
 case shipped-1-1024 report field_dropped = 0
 case shipped-1-1024 report moon = 30/13
@@ -1055,8 +1055,8 @@ case shipped-1-1024 report longest_day = 52
 case shipped-1-1024 report shortest_day = 157
 case shipped-1-1024 report warmest_day = 64
 case shipped-1-1024 report coldest_day = 169
-case shipped-1-1024 render 1 229d3b8476b03ec9c716f087345a68cc21cc6848212a501e465d1152f1d6d5ef
-case shipped-1-1024 render 8 edf31fa60f0414dcdbf16901525ed28a1ba7023ab5ab0efcd5931860a864622f
+case shipped-1-1024 render 1 60ddb3505cbc12250a117b22a91e759e0fad45d8a0ebb3bbf05e799c0685e833
+case shipped-1-1024 render 8 a132e6dbe7ab02ab1f232d32666154e020b0e0901aa0abc1e36a66b7e2c3a737
 reader base : ok
 reader_sql sk0-no-stage UPDATE meta SET value = replace(value, ',sky,', ',') WHERE key = 'stages'
 reader sk0-no-stage : sky: rows in a world without sky
@@ -1092,10 +1092,10 @@ reader_sql sk8-line UPDATE sky_line SET b = 15 WHERE a = 1 AND b = 2
 reader sk8-line : sky: line s1-s15 has a bad value
 reader_sql sk8-connected UPDATE sky_line SET a = 1, b = 5 WHERE a = 1 AND b = 2
 reader sk8-connected : sky: figure of god 1 is not connected
-reader_sql sk9-overlap UPDATE sky_star SET ra = 18424, dec = 1965 WHERE id = 15
+reader_sql sk9-overlap UPDATE sky_star SET ra = 18662, dec = 2465 WHERE id = 15
 reader sk9-overlap : sky: constellations of gods 1 and 2 overlap at s15 and s18
-reader_sql sk10-mag UPDATE sky_star SET mag = 54 WHERE id = 227
-reader sk10-mag : sky: star s227 differs from the rule
+reader_sql sk10-mag UPDATE sky_star SET mag = 54 WHERE id = 228
+reader sk10-mag : sky: star s228 differs from the rule
 reader_sql sk10-moon UPDATE meta SET value = '16' WHERE key = 'sky.moon_new_day'
 reader sk10-moon : sky: meta: sky.moon_new_day is 16 and does not fit the stars
 reader_sql sk10-loose UPDATE meta SET value = '1' WHERE key = 'sky.loose_dropped'

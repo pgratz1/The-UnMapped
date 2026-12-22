@@ -255,7 +255,7 @@ The grid points and lines are in the TOML files, which are the source; a line ma
 
 | id | name | domain, camp, race | stars | lines | heart (star index) |
 | --- | --- | --- | --- | --- | --- |
-| `sheaf` | the Sheaf | harvest, any, any | 13 | 12 | 7 (top ear) |
+| `sheaf` | the Sheaf | harvest, any, any | 13 | 13 | 13 (the binding) |
 | `ring` | the Ring | oaths, any, any | 10 | 11 | 10 (the gem) |
 | `lamp` | the Lamp | lore, any, any | 12 | 16 | 10 (flame tip) |
 | `hammer` | the Hammer | craft, any, any | 11 | 13 | 9 (striking face) |
@@ -263,7 +263,7 @@ The grid points and lines are in the TOML files, which are the source; a line ma
 | `shield` | the Shield | war, neutral, any | 11 | 14 | 11 (boss) |
 | `banner` | the Banner | war, evil, any | 11 | 11 | 6 (top tail) |
 | `hourglass` | the Hourglass | death, any, any | 13 | 16 | 9 (waist) |
-| `broken_tower` | the Broken Tower | ruin, any, any | 14 | 14 | 8 (top of the standing wall) |
+| `broken_tower` | the Broken Tower | ruin, any, any | 15 | 16 | 7 (the breach) |
 | `tree` | the Tree | creation, any, elf | 14 | 13 | 7 (crown) |
 | `claw` | the Claw | creation, any, goblin | 14 | 13 | 2 (palm) |
 | `mountain` | the Mountain | creation, any, dwarf | 11 | 12 | 4 (peak) |
