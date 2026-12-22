@@ -1132,6 +1132,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--ground-blend-far " + text + godot::String(terrain::GROUND_BLEND_FAR_REFUSAL));
             }
+        } else if (arg == "--ground-equal-cells") {
+            // V3D-16 r8 (part 2b): four equal control cells shaded with one read.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_ground_equal_cells(to_utf8(text))) {
+                ground_equal_ = *v;
+            } else {
+                refuse("--ground-equal-cells " + text + godot::String(terrain::GROUND_EQUAL_CELLS_REFUSAL));
+            }
         } else if (arg == "--ground-blend-far-pick") {
             const godot::String text = has_one ? args[++i] : godot::String();
             if (const auto v = terrain::parse_ground_far_pick(to_utf8(text))) {
@@ -1148,6 +1156,10 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--attribute-ground-far " + text + godot::String(terrain::ATTRIBUTE_GROUND_FAR_REFUSAL));
             }
+        } else if (arg == "--attribute-ground-equal") {
+            // V3D-16 r8: the equal-cells shortcut flipped against the run's own, measured as a class.
+            attrib_ground_equal_ = true;
+            attrib_ground_given_ = true;
         } else if (arg == "--tour-run") {
             // V3D-16 5.5: the tour's places as a scripted run.
             if (!has_one || args[i + 1].begins_with("--")) {
@@ -1219,6 +1231,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         refuse("--attribute-ground needs --attribute");
         attrib_ground_.clear();
         attrib_ground_far_.clear();
+        attrib_ground_equal_ = false;
     }
     if (cost_ground_ != 0 && option_given("--check")) {
         refuse("--cost-ground cannot be combined with --check");

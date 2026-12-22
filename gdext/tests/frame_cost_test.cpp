@@ -721,3 +721,135 @@ TEST_CASE("U493 r7 --ground-blend-far: the shader text") {
     // A distance with a fraction is written with one decimal.
     CHECK(patch_ground_blend_far(code, 62.5f).code.find("UNM_BLEND_FAR = 62.5;") != std::string::npos);
 }
+
+TEST_CASE("U494 r8 --ground-equal-cells: the values") {
+    CHECK(parse_ground_equal_cells("on") == GroundEqualMode::on);
+    CHECK(parse_ground_equal_cells("off") == GroundEqualMode::off);
+    CHECK(parse_ground_equal_cells("show") == GroundEqualMode::show);
+    CHECK_FALSE(parse_ground_equal_cells("").has_value());
+    CHECK_FALSE(parse_ground_equal_cells("1").has_value());
+    CHECK_FALSE(parse_ground_equal_cells("On").has_value());
+    CHECK(GROUND_EQUAL_CELLS_DEFAULT == GroundEqualMode::off);  // r8: identical but no gain
+}
+
+TEST_CASE("U495 r8 --ground-equal-cells: the shader text") {
+    // unm_accumulate_projected and fragment() cut to the anchors (Terrain3D 1.1.0 with the V3D-13 insertions).
+    const std::string acc =
+        "\t\tmat.albedo_height = fma(alb, vec4(id_weight), mat.albedo_height);\n"
+        "\t\tmat.normal_rough = fma(nrm, vec4(id_weight), mat.normal_rough);\n"
+        "\t\tmat.normal_map_depth = fma(_texture_normal_depth_array[id], id_weight, mat.normal_map_depth);\n"
+        "\t\tmat.ao = fma(ao, id_weight, mat.ao);\n"
+        "\t\tmat.ao_affect = fma(_texture_ao_affect_array[id], id_weight, mat.ao_affect);\n"
+        "\t\tmat.total_weight += id_weight;\n";
+    const std::string fn =
+        "void unm_accumulate_projected(vec3 base_ddx, vec3 base_ddy, const mat3 TNB, const float weight, const ivec3 index,\n"
+        "\t\t\tconst uint control, const vec2 texture_weight, const ivec2 texture_id, const vec3 i_normal,\n"
+        "\t\t\tfloat h, inout material mat, const bool unm_side, const float unm_pw) {\n"
+        "\tvec3 i_vertex = v_vertex;\n"
+        "\t#define FAST_WORLD_NORMAL(n) fma(TNB[0], vec3(n.x), TNB[1] * vec3(n.y))\n"
+        "\tfloat control_scale = DECODE_SCALE(control);\n"
+        "\th *= control_scale;\n"
+        "\tvec2 i_pos = fma(_region_locations[index.z], vec2(_region_size), vec2(index.xy));\n"
+        "\ti_pos *= _vertex_spacing * control_scale;\n"
+        "\tif (unm_side) { // UNMAPPED V3D-13 r20 steep projection // sqrt(0.5)\n"
+        "\t\tvec2 xz = round(normalize(-i_normal.xz) * 1.3065629648763765); // sqrt(1.0 + sqrt(0.5))\n"
+        "\t\txz *= abs(xz.x) + abs(xz.y) > 1.5 ? 0.7071067811865475 : 1.0; // sqrt(0.5)\n"
+        "\t\txz = vec2(-xz.y, xz.x);\n"
+        "\t\ti_pos = floor(vec2(dot(i_pos, xz), -h));\n"
+        "\t}\n"
+        "\tfloat c_angle = DECODE_ANGLE(control);\n\tvec2 c_cs_angle = vec2(cos(c_angle), sin(c_angle));\n"
+        "\ti_pos = rotate_vec2(i_pos, c_cs_angle);\n"
+        "\tfloat sharpness = mat.unm_sharp; // UNMAPPED V3D-13 r7 kind sharpness\n"
+        "\tif (blend < 1.0) {\n"
+        "\t\tvec2 uv_center = floor(fma(i_pos, vec2(id_scale), vec2(0.5)));\n"
+        "\t\tvec4 alb = textureGrad(_texture_array_albedo, vec3(id_uv, float(id)), id_dd.xy, id_dd.zw);\n"
+        "\t\tfloat id_weight = exp2(sharpness * log2(weight + id_w + alb.a)) * weight * unm_pw;\n" +
+        acc +
+        "\t}\n"
+        "\tif (blend > 0.0 && texture_id[1] != texture_id[0]) {\n"
+        "\t\tvec2 uv_center = floor(fma(i_pos, vec2(id_scale), vec2(0.5)));\n"
+        "\t\tfloat id_weight = exp2(sharpness * log2(weight + id_w + alb.a * clamp(world_normal, 0., 1.))) * weight * unm_pw;\n" +
+        acc + "\t}\n}\n";
+    const std::string frag =
+        "void fragment() {\n"
+        "\tbool bilerp = region_mip < 4.0 && any(greaterThan(ivec4(index[0].z, index[1].z, index[2].z, index[3].z), ivec4(-1)));\n"
+        "\tuvec4 control = uvec4(floatBitsToUint(texelFetch(_control_maps, index[3], 0).r));\n"
+        "\tif (bilerp) {\n\t\tcontrol = uvec4(\n\t\tcontrol[3]);\n\t}\n"
+        "\tif (bilerp) {\n\t\tt_weights = {vec2(0), vec2(0), vec2(0), vec2(0)};\n\t\tweights_id_0 *= weights;\n\t\tweights_id_1 *= weights;\n\t}\n"
+        "\tmaterial mat = material(vec4(0.0), vec4(0.0), 0., 0., 0., 0., fma(60., mix(blend_sharpness, 0.100, unm_kind_share(control, weights)), 4.));\n"
+        "\tvec4 unm_p = unm_projections(unm_pn, v_vertex, length(VERTEX));\n"
+        "\tfor (int unm_k = int(unm_p.z); unm_k <= int(unm_p.w); unm_k++) {\n"
+        "\t// 2 - 4 lookups, 2 - 6 if dual scale texture\n"
+        "\taccumulate_material(base_ddx, base_ddy, TNB, weights[3], index[3], control[3], t_weights[3],\n"
+        "\t\ttexture_ids[3], unm_v, h[3], mat, unm_k > 0, unm_w); // UNMAPPED V3D-13 r20 steep projection\n"
+        "\tif (bilerp) {\n"
+        "\t\taccumulate_material(base_ddx, base_ddy, TNB, weights[2], index[2], control[2], t_weights[2],\n"
+        "\t\t\ttexture_ids[2], unm_v, h[2], mat, unm_k > 0, unm_w); // UNMAPPED V3D-13 r20 steep projection\n"
+        "\t\taccumulate_material(base_ddx, base_ddy, TNB, weights[1], index[1], control[1], t_weights[1],\n"
+        "\t\t\ttexture_ids[1], unm_v, h[1], mat, unm_k > 0, unm_w); // UNMAPPED V3D-13 r20 steep projection\n"
+        "\t\taccumulate_material(base_ddx, base_ddy, TNB, weights[0], index[0], control[0], t_weights[0],\n"
+        "\t\t\ttexture_ids[0], unm_v, h[0], mat, unm_k > 0, unm_w); // UNMAPPED V3D-13 r20 steep projection\n"
+        "\t}\n"
+        "\t\t}\n"
+        "\tugr_s = ugr_s * unm_gr_strength(control, weights);\n"
+        "}\n";
+    const std::string code = fn + "\n" + frag;
+    auto count = [](const std::string& s, const std::string& t) {
+        int n = 0;
+        for (std::size_t at = s.find(t); at != std::string::npos; at = s.find(t, at + 1)) {
+            ++n;
+        }
+        return n;
+    };
+    // Off: the text untouched.
+    const GroundEqualPatch off = patch_ground_equal_cells(code, GroundEqualMode::off);
+    CHECK(off.code == code);
+    CHECK(off.missing.empty());
+    const GroundEqualPatch on = patch_ground_equal_cells(code, GroundEqualMode::on);
+    REQUIRE(on.missing.empty());
+    const std::string& c = on.code;
+    // The original function is kept as it is, the copy and the centres follow it, before fragment().
+    CHECK(c.find(fn) == 0);
+    CHECK(c.find("void unm_accumulate_equal4(") == fn.size());
+    CHECK(c.find("const vec4 unm_w4,") != std::string::npos);
+    CHECK(count(c, "#define FAST_WORLD_NORMAL") == 1);  // the copy keeps no #define of its own (Godot refuses one defined twice)
+    CHECK(c.find("vec4 unm_cell_centres(") < c.find("void fragment() {"));
+    // The copy stores each texture's reads, then accumulates them once per weight with the original lines.
+    CHECK(count(c, "unm_e0 = true;") == 1);
+    CHECK(count(c, "unm_e1 = true;") == 1);
+    CHECK(count(c, "float id_weight = exp2(sharpness * log2(weight + id_w + alb.a)) * weight * unm_pw;") == 2);
+    CHECK(count(c, "float id_weight = exp2(sharpness * log2(weight + id_w + alb.a * clamp(world_normal, 0., 1.))) * weight * unm_pw;") == 2);
+    CHECK(count(c, "mat.total_weight += id_weight;") == 4);
+    CHECK(c.find("float weight = unm_w4[unm_j];") != std::string::npos);
+    // The test: the whole packed value of the four cells and their detiling centres.
+    CHECK(c.find("bool unm_eq4 = bilerp && all(equal(control.xyz, control.www));") != std::string::npos);
+    CHECK(c.find("bool unm_eq4") < c.find("vec4 unm_p = unm_projections"));
+    CHECK(count(c, "unm_cell_centres(index[") == 4);
+    // Cells 3, 2, 1, 0 in Terrain3D's order; the four calls kept in the else branch.
+    CHECK(c.find("unm_accumulate_equal4(base_ddx, base_ddy, TNB, vec4(weights[3], weights[2], weights[1], weights[0]), index[3]") != std::string::npos);
+    CHECK(count(c, "accumulate_material(base_ddx, base_ddy, TNB, weights[") == 4);
+    CHECK(c.find("} else {") < c.find("accumulate_material(base_ddx, base_ddy, TNB, weights[3]"));
+    CHECK(c.find("EMISSION") == std::string::npos);
+    // --cost-ground still finds its anchors (the sharpness lines in both functions).
+    const GroundPatch sp = patch_cost_ground(c, ground_bit(GroundPart::sharpness));
+    CHECK(sp.missing.empty());
+    CHECK(sp.code.find("exp2(") == std::string::npos);
+    // With --ground-blend-far: the far blend's branch and weights.
+    const GroundFarPatch fp = patch_ground_blend_far(code, 80.0f);
+    REQUIRE(fp.missing.empty());
+    const GroundEqualPatch both = patch_ground_equal_cells(fp.code, GroundEqualMode::on);
+    REQUIRE(both.missing.empty());
+    CHECK(both.code.find("bool unm_eq4 = unm_bt && all(equal(control.xyz, control.www));") != std::string::npos);
+    CHECK(both.code.find("vec4(unm_tw[3], unm_tw[2], unm_tw[1], unm_tw[0])") != std::string::npos);
+    // show: the key colours at the end of fragment().
+    const GroundEqualPatch sh = patch_ground_equal_cells(code, GroundEqualMode::show);
+    REQUIRE(sh.missing.empty());
+    CHECK(sh.code.find("unm_eq_n++;") != std::string::npos);
+    CHECK(sh.code.rfind("EMISSION = unm_eq_m > 0") > sh.code.find("ugr_s = ugr_s"));
+    // A missing anchor: nothing changed, the anchor named.
+    std::string broken = code;
+    broken.replace(broken.find("-h));"), 5, "h));");  // a Terrain3D upgrade that changed a line the centres repeat
+    const GroundEqualPatch miss = patch_ground_equal_cells(broken, GroundEqualMode::on);
+    CHECK(miss.code == broken);
+    CHECK_FALSE(miss.missing.empty());
+}

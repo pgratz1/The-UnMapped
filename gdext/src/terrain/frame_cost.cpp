@@ -530,6 +530,211 @@ GroundFarPatch patch_ground_blend_far(std::string code, float metres, GroundFarP
     return out;
 }
 
+// --- r8 (part 2b): --ground-equal-cells ----------------------------------------------------------
+
+std::optional<GroundEqualMode> parse_ground_equal_cells(const std::string& text) {
+    if (text == "on") {
+        return GroundEqualMode::on;
+    }
+    if (text == "off") {
+        return GroundEqualMode::off;
+    }
+    if (text == "show") {
+        return GroundEqualMode::show;
+    }
+    return std::nullopt;
+}
+
+namespace {
+
+// Replace the one occurrence of `from` in `s` (false, s unchanged, when it is not there exactly once).
+bool replace_once(std::string& s, std::string_view from, std::string_view to) {
+    const std::size_t at = s.find(from);
+    if (at == std::string::npos || s.find(from, at + 1) != std::string::npos) {
+        return false;
+    }
+    s.replace(at, from.size(), to);
+    return true;
+}
+
+// unm_accumulate_projected's texture weight lines (first and second
+// texture) and the accumulation that follows each.
+constexpr std::string_view EQ_W0 = "\t\tfloat id_weight = exp2(sharpness * log2(weight + id_w + alb.a)) * weight * unm_pw;\n";
+constexpr std::string_view EQ_W1 = "\t\tfloat id_weight = exp2(sharpness * log2(weight + id_w + alb.a * clamp(world_normal, 0., 1.))) * weight * unm_pw;\n";
+constexpr std::string_view EQ_ACC =
+    "\t\tmat.albedo_height = fma(alb, vec4(id_weight), mat.albedo_height);\n"
+    "\t\tmat.normal_rough = fma(nrm, vec4(id_weight), mat.normal_rough);\n"
+    "\t\tmat.normal_map_depth = fma(_texture_normal_depth_array[id], id_weight, mat.normal_map_depth);\n"
+    "\t\tmat.ao = fma(ao, id_weight, mat.ao);\n"
+    "\t\tmat.ao_affect = fma(_texture_ao_affect_array[id], id_weight, mat.ao_affect);\n"
+    "\t\tmat.total_weight += id_weight;\n";
+// The lines of unm_accumulate_projected that place a cell's detiling centre;
+// unm_cell_centres repeats them, so each must be there as written.
+constexpr std::array<std::string_view, 12> EQ_CENTRE_LINES = {{
+    "\tfloat control_scale = DECODE_SCALE(control);\n",
+    "\th *= control_scale;\n",
+    "\tvec2 i_pos = fma(_region_locations[index.z], vec2(_region_size), vec2(index.xy));\n",
+    "\ti_pos *= _vertex_spacing * control_scale;\n",
+    "\tif (unm_side) {",
+    "\t\tvec2 xz = round(normalize(-i_normal.xz) * 1.3065629648763765); // sqrt(1.0 + sqrt(0.5))\n",
+    "\t\txz *= abs(xz.x) + abs(xz.y) > 1.5 ? 0.7071067811865475 : 1.0; // sqrt(0.5)\n",
+    "\t\txz = vec2(-xz.y, xz.x);\n",
+    "\t\ti_pos = floor(vec2(dot(i_pos, xz), -h));\n",
+    "\tfloat c_angle = DECODE_ANGLE(control);\n\tvec2 c_cs_angle = vec2(cos(c_angle), sin(c_angle));\n",
+    "\ti_pos = rotate_vec2(i_pos, c_cs_angle);\n",
+    "\t\tvec2 uv_center = floor(fma(i_pos, vec2(id_scale), vec2(0.5)));\n",
+}};
+
+}  // namespace
+
+GroundEqualPatch patch_ground_equal_cells(std::string code, GroundEqualMode mode) {
+    GroundEqualPatch out;
+    if (mode == GroundEqualMode::off) {
+        out.code = std::move(code);
+        return out;
+    }
+    const std::string mark(GROUND_EQUAL_MARK);
+    auto miss = [&out](std::string_view what) { out.missing += std::string(out.missing.empty() ? "" : ", ") + std::string(what); };
+    // 1. unm_accumulate_projected, the function the four accumulate_material calls end in.
+    const std::string_view fn_head = "void unm_accumulate_projected(";
+    const std::size_t f0 = code.find(fn_head);
+    const std::size_t f1 = f0 == std::string::npos ? std::string::npos : code.find("\n}\n", f0);
+    std::string fn = f1 == std::string::npos ? std::string() : code.substr(f0, f1 + 3 - f0);
+    if (fn.empty()) {
+        miss("unm_accumulate_projected");
+    }
+    for (const std::string_view line : EQ_CENTRE_LINES) {
+        if (!fn.empty() && fn.find(line) == std::string::npos) {
+            miss(line.substr(line.find_first_not_of('\t'), 24));
+        }
+    }
+    // 2. Its copy for four equal cells: the weight is a vec4 of the four
+    // cells' weights (3, 2, 1, 0); each texture block keeps its reads and
+    // stores the result; a loop over the four weights then accumulates them
+    // with the original lines, in the original order.
+    std::string eq = fn;
+    const std::string w0 = std::string(EQ_W0) + std::string(EQ_ACC);
+    const std::string w1 = std::string(EQ_W1) + std::string(EQ_ACC);
+    const std::string_view sharp = "\tfloat sharpness = mat.unm_sharp; // UNMAPPED V3D-13 r7 kind sharpness\n";
+    if (!fn.empty()) {
+        if (!replace_once(eq, fn_head, "void unm_accumulate_equal4(")) {
+            miss("unm_accumulate_projected(");
+        }
+        if (!replace_once(eq, "const float weight,", "const vec4 unm_w4,")) {
+            miss("const float weight,");
+        }
+        if (!replace_once(eq, sharp,
+                          std::string(sharp) + "\t" + mark +
+                              ": the two texture reads kept for the four weights\n"
+                              "\tbool unm_e0 = false; int unm_ei0 = 0; float unm_ew0 = 0.0; vec4 unm_ea0 = vec4(0.0); vec4 unm_en0 = vec4(0.0); float unm_eo0 = 0.0;\n"
+                              "\tbool unm_e1 = false; int unm_ei1 = 0; float unm_ew1 = 0.0; vec4 unm_ea1 = vec4(0.0); vec4 unm_en1 = vec4(0.0); float unm_eo1 = 0.0;\n")) {
+            miss("float sharpness = mat.unm_sharp;");
+        }
+        if (!replace_once(eq, w0, "\t\tunm_e0 = true; unm_ei0 = id; unm_ew0 = id_w; unm_ea0 = alb; unm_en0 = nrm; unm_eo0 = ao; " + mark + "\n")) {
+            miss("float id_weight (first texture)");
+        }
+        if (!replace_once(eq, w1, "\t\tunm_e1 = true; unm_ei1 = id; unm_ew1 = id_w; unm_ea1 = alb; unm_en1 = nrm; unm_eo1 = ao; " + mark + "\n")) {
+            miss("float id_weight (second texture)");
+        }
+        const std::string loop = "\tfor (int unm_j = 0; unm_j < 4; unm_j++) { " + mark +
+                                 ": cells 3, 2, 1, 0 as Terrain3D calls them\n"
+                                 "\t\tfloat weight = unm_w4[unm_j];\n"
+                                 "\t\tif (unm_e0) {\n"
+                                 "\t\tint id = unm_ei0; float id_w = unm_ew0; vec4 alb = unm_ea0; vec4 nrm = unm_en0; float ao = unm_eo0;\n" +
+                                 w0 +
+                                 "\t\t}\n"
+                                 "\t\tif (unm_e1) {\n"
+                                 "\t\tint id = unm_ei1; float id_w = unm_ew1; vec4 alb = unm_ea1; vec4 nrm = unm_en1; float ao = unm_eo1;\n" +
+                                 w1 + "\t\t}\n\t}\n";
+        eq.insert(eq.size() - 2, loop);  // before the closing "}\n"
+        // A #define inside the original (FAST_WORLD_NORMAL) stays in force for
+        // the copy; defined twice, Godot's preprocessor refuses the shader.
+        for (std::size_t at = eq.find("#define "); at != std::string::npos; at = eq.find("#define ", at)) {
+            const std::size_t bol = eq.rfind('\n', at) + 1;
+            const std::size_t eol = eq.find('\n', at);
+            eq.erase(bol, eol == std::string::npos ? std::string::npos : eol + 1 - bol);
+            at = bol;
+        }
+    }
+    // 3. A cell's detiling centres, as unm_accumulate_projected places them
+    // (xy: the first texture's, zw: the second's when it is drawn).
+    const std::string centres =
+        "\n" + mark +
+        ": a cell's detiling centres, as unm_accumulate_projected places them\n"
+        "vec4 unm_cell_centres(const ivec3 index, const uint control, const ivec2 texture_id, const vec3 i_normal, float h, const bool unm_side) {\n"
+        "\tfloat control_scale = DECODE_SCALE(control);\n"
+        "\th *= control_scale;\n"
+        "\tvec2 i_pos = fma(_region_locations[index.z], vec2(_region_size), vec2(index.xy));\n"
+        "\ti_pos *= _vertex_spacing * control_scale;\n"
+        "\tif (unm_side) {\n"
+        "\t\tvec2 xz = round(normalize(-i_normal.xz) * 1.3065629648763765);\n"
+        "\t\txz *= abs(xz.x) + abs(xz.y) > 1.5 ? 0.7071067811865475 : 1.0;\n"
+        "\t\txz = vec2(-xz.y, xz.x);\n"
+        "\t\ti_pos = floor(vec2(dot(i_pos, xz), -h));\n"
+        "\t}\n"
+        "\tfloat c_angle = DECODE_ANGLE(control);\n"
+        "\tvec2 c_cs_angle = vec2(cos(c_angle), sin(c_angle));\n"
+        "\ti_pos = rotate_vec2(i_pos, c_cs_angle);\n"
+        "\tfloat blend = DECODE_BLEND(control);\n"
+        "\tvec2 c0 = floor(fma(i_pos, vec2(_texture_uv_scale_array[texture_id[0]]), vec2(0.5)));\n"
+        "\tvec2 c1 = (blend > 0.0 && texture_id[1] != texture_id[0]) ? floor(fma(i_pos, vec2(_texture_uv_scale_array[texture_id[1]]), vec2(0.5))) : vec2(0.0);\n"
+        "\treturn vec4(c0, c1);\n"
+        "}\n";
+    // 4. fragment(): the test before the projection loop, and the branch round
+    // Terrain3D's four calls (after --ground-blend-far its branch and weights).
+    const bool far = code.find(GROUND_BLEND_FAR_MARK) != std::string::npos;
+    const std::string bt = far ? "unm_bt" : "bilerp";
+    const std::string w = far ? "unm_tw" : "weights";
+    const bool show = mode == GroundEqualMode::show;
+    const std::string_view proj = "\tvec4 unm_p = unm_projections(unm_pn, v_vertex, length(VERTEX));\n";
+    const std::string_view calls = "\t// 2 - 4 lookups, 2 - 6 if dual scale texture\n\taccumulate_material(base_ddx, base_ddy, TNB, ";
+    const std::string_view calls_end = "texture_ids[0], unm_v, h[0], mat, unm_k > 0, unm_w); // UNMAPPED V3D-13 r20 steep projection\n\t}\n";
+    std::string c = code;
+    if (!replace_once(c, proj,
+                      "\tbool unm_eq4 = " + bt + " && all(equal(control.xyz, control.www)); " + mark + "\n" +
+                          (show ? "\tint unm_eq_n = 0; int unm_eq_m = 0; int unm_eq_y = 0; " + mark + " (show)\n" : std::string()) + std::string(proj))) {
+        miss("vec4 unm_p = unm_projections");
+    }
+    const std::string open = "\t" + mark +
+                             ": one read of the texture set where the four cells and their detiling centres are equal\n"
+                             "\tbool unm_one = unm_eq4;\n"
+                             "\tif (unm_one) {\n"
+                             "\t\tvec4 unm_c3 = unm_cell_centres(index[3], control[3], texture_ids[3], unm_v, h[3], unm_k > 0);\n"
+                             "\t\tunm_one = all(equal(unm_cell_centres(index[2], control[2], texture_ids[2], unm_v, h[2], unm_k > 0), unm_c3)) &&\n"
+                             "\t\t\tall(equal(unm_cell_centres(index[1], control[1], texture_ids[1], unm_v, h[1], unm_k > 0), unm_c3)) &&\n"
+                             "\t\t\tall(equal(unm_cell_centres(index[0], control[0], texture_ids[0], unm_v, h[0], unm_k > 0), unm_c3));\n"
+                             "\t}\n"
+                             "\tif (unm_one) {\n" +
+                             (show ? std::string("\t\tunm_eq_n++;\n") : std::string()) + "\t\tunm_accumulate_equal4(base_ddx, base_ddy, TNB, vec4(" + w + "[3], " + w +
+                             "[2], " + w + "[1], " + w +
+                             "[0]), index[3], control[3], t_weights[3],\n"
+                             "\t\t\ttexture_ids[3], unm_v, h[3], mat, unm_k > 0, unm_w);\n"
+                             "\t} else {\n" +
+                             (show ? "\tif (unm_eq4) { unm_eq_y++; } else if (" + bt + ") { unm_eq_m++; }\n" : std::string()) + std::string(calls);
+    if (!replace_once(c, calls, open)) {
+        miss("// 2 - 4 lookups");
+    }
+    if (!replace_once(c, calls_end, std::string(calls_end) + "\t} " + mark + "\n")) {
+        miss("texture_ids[0], unm_v, h[0]");
+    }
+    if (!out.missing.empty()) {
+        out.code = std::move(code);
+        return out;
+    }
+    // The copy and the centres straight after the original (whose helpers they use).
+    c.insert(c.find(fn) + fn.size(), eq + centres);
+    if (show) {
+        if (const std::size_t last = c.rfind('}'); last != std::string::npos) {
+            c.insert(last, "\t" + mark +
+                               " (show): magenta every projection one read, yellow four equal cells with different detiling centres, green four different cells, blue Terrain3D's one cell\n"
+                               "\tALBEDO = vec3(0.0);\n"
+                               "\tEMISSION = unm_eq_m > 0 ? vec3(0.0, 4.0, 0.0) : (unm_eq_y > 0 ? vec3(4.0, 4.0, 0.0) : (unm_eq_n > 0 ? vec3(4.0, 0.0, 4.0) : vec3(0.0, 0.0, 4.0)));\n");
+        }
+    }
+    out.code = std::move(c);
+    return out;
+}
+
 float stone_node_range(float range, float lod_scale, float spread, float soft, float reach) noexcept {
     const float out = range / std::max(0.05f, lod_scale) * lod_scale * (1.0f + 0.5f * spread) * (1.0f + soft);
     return out + reach + STONE_RANGE_MARGIN_M;

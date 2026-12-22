@@ -403,7 +403,7 @@ void TerrainPreview::attrib_start() {
     attrib_classes_ = attrib_ground_given_ && !attrib_only_given_ ? std::vector<terrain::CostClass>{}
                                                                   : terrain::attribute_classes(hide_opt_, attrib_only_);
     const std::size_t n_classes = attrib_classes_.size();
-    const std::size_t n_slots = n_classes + attrib_ground_.size() + attrib_ground_far_.size();
+    const std::size_t n_slots = n_classes + attrib_ground_.size() + attrib_ground_far_.size() + (attrib_ground_equal_ ? 1u : 0u);
     // --perf-frames n (the checks): n frames a measure and at most n a wait.
     const int frames = perf_frames_cap_ > 0 ? perf_frames_cap_ : terrain::ATTRIB_FRAMES;
     const int wait = std::min(frames, terrain::ATTRIB_WAIT);
@@ -428,7 +428,12 @@ void TerrainPreview::attrib_start() {
         attrib_results_[n_classes + attrib_ground_.size() + i].cls = terrain::CostClass::terrain;
         attrib_results_[n_classes + attrib_ground_.size() + i].name = name;
     }
-    if ((!attrib_ground_.empty() || !attrib_ground_far_.empty()) && !ground_shader_.is_valid()) {
+    if (attrib_ground_equal_) {
+        // r8: the shortcut flipped against the run's own in its hidden steps.
+        attrib_results_[n_slots - 1].cls = terrain::CostClass::terrain;
+        attrib_results_[n_slots - 1].name = "ground:equal-cells";
+    }
+    if ((!attrib_ground_.empty() || !attrib_ground_far_.empty() || attrib_ground_equal_) && !ground_shader_.is_valid()) {
         godot::UtilityFunctions::push_warning("TerrainPreview: --attribute-ground: the ground has no shader override; only mesh is measured");
     }
     godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
@@ -509,9 +514,10 @@ void TerrainPreview::attrib_sample() {
         }
         // r6: a ground part's slot turns that part off in its hidden steps.
         const std::size_t g = ground_slot ? static_cast<std::size_t>(st.slot) - attrib_classes_.size() : 0u;
-        const bool far_slot = ground_slot && g >= attrib_ground_.size();
-        cost_ground_apply(st.hidden && ground_slot && !far_slot ? terrain::ground_bit(attrib_ground_[g]) : 0u,
-                          st.hidden && far_slot ? attrib_ground_far_[g - attrib_ground_.size()] : -1.0f);
+        const bool equal_slot = ground_slot && g >= attrib_ground_.size() + attrib_ground_far_.size();
+        const bool far_slot = ground_slot && !equal_slot && g >= attrib_ground_.size();
+        cost_ground_apply(st.hidden && ground_slot && !far_slot && !equal_slot ? terrain::ground_bit(attrib_ground_[g]) : 0u,
+                          st.hidden && far_slot ? attrib_ground_far_[g - attrib_ground_.size()] : -1.0f, st.hidden && equal_slot);
         attrib_frames_.clear();
     }
     if (st.measure && attrib_count_ > 0) {
@@ -583,19 +589,36 @@ void TerrainPreview::attrib_finish() {
     get_tree()->quit(0);
 }
 
+// --- r8 (part 2b): --ground-equal-cells -----------------------------------------------------------
+
+std::string TerrainPreview::ground_equal_apply(std::string code, terrain::GroundEqualMode mode) const {
+    if (mode == terrain::GroundEqualMode::off) {
+        return code;
+    }
+    terrain::GroundEqualPatch ep = terrain::patch_ground_equal_cells(std::move(code), mode);
+    if (!ep.missing.empty()) {
+        godot::UtilityFunctions::push_warning(godot::String::utf8(("TerrainPreview: --ground-equal-cells: not applied; anchors not found: " + ep.missing).c_str()));
+    }
+    return std::move(ep.code);
+}
+
 // --- r6 (part 1b): the ground's parts --------------------------------------------------------------
 
-void TerrainPreview::cost_ground_apply(terrain::GroundMask m, float far_m) {
+void TerrainPreview::cost_ground_apply(terrain::GroundMask m, float far_m, bool equal_flip) {
     m |= cost_ground_;
     const terrain::GroundMask mesh = terrain::ground_bit(terrain::GroundPart::mesh);
     const terrain::GroundMask text = m & ~mesh;
     const float far = far_m < 0.0f ? ground_blend_far_ : far_m;
-    if (ground_shader_.is_valid() && (text != ground_applied_ || far != ground_far_applied_)) {
-        // r7: the far blend first (its text keeps every part's anchor), then the parts.
+    // r8: the run's shortcut, or (equal_flip) on when the run's is off and off otherwise.
+    const terrain::GroundEqualMode eq =
+        !equal_flip ? ground_equal_ : (ground_equal_ == terrain::GroundEqualMode::off ? terrain::GroundEqualMode::on : terrain::GroundEqualMode::off);
+    if (ground_shader_.is_valid() && (text != ground_applied_ || far != ground_far_applied_ || eq != ground_equal_applied_)) {
+        // r7: the far blend first (its text keeps every part's anchor), r8 the shortcut, then the parts.
         const terrain::GroundFarPatch fp = terrain::patch_ground_blend_far(ground_code_, far, ground_far_pick_);
-        ground_shader_->set_code(to_godot(terrain::patch_cost_ground(fp.code, text).code));
+        ground_shader_->set_code(to_godot(terrain::patch_cost_ground(ground_equal_apply(fp.code, eq), text).code));
         ground_applied_ = text;
         ground_far_applied_ = fp.missing.empty() ? far : 0.0f;
+        ground_equal_applied_ = eq;
     }
     if (terrain_ != nullptr) {
         const std::int64_t now = terrain_->get("mesh_size");

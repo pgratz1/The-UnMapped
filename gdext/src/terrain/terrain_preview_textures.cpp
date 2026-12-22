@@ -470,6 +470,15 @@ void TerrainPreview::install_rock_shader() {
             godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: --ground-blend-far: not applied; anchors not found: " + fp.missing));
         }
     }
+    // V3D-16 r8 (part 2b): --ground-equal-cells, after the far blend.
+    ground_equal_applied_ = ground_equal_;
+    if (ground_equal_ != terrain::GroundEqualMode::off) {
+        const std::size_t before = code.size();
+        code = ground_equal_apply(code, ground_equal_);
+        if (code.size() != before) {
+            godot::UtilityFunctions::print("TerrainPreview: ground equal cells: ", ground_equal_ == terrain::GroundEqualMode::show ? "show" : "on");
+        }
+    }
     if ((cost_ground_ & ~terrain::ground_bit(terrain::GroundPart::mesh)) != 0) {
         const terrain::GroundPatch gp = terrain::patch_cost_ground(code, cost_ground_);
         godot::UtilityFunctions::print("TerrainPreview: --cost-ground: ", static_cast<int64_t>(gp.replaced), " substitutions",

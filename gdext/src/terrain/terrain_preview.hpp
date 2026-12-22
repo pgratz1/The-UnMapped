@@ -1604,11 +1604,17 @@ private:
     terrain::GroundFarPick ground_far_pick_ = terrain::GroundFarPick::dither;  // --ground-blend-far-pick (dither by default)
     float ground_far_applied_ = 0.0f;                    // the far blend in the code now set
     std::vector<float> attrib_ground_far_;              // distances measured as classes ground:far<D>
+    // r8 (part 2b): --ground-equal-cells (off by default; on: the four-cell result read once where the cells are equal).
+    terrain::GroundEqualMode ground_equal_ = terrain::GROUND_EQUAL_CELLS_DEFAULT;
+    terrain::GroundEqualMode ground_equal_applied_ = terrain::GROUND_EQUAL_CELLS_DEFAULT;  // the mode in the code now set
+    bool attrib_ground_equal_ = false;                  // --attribute-ground-equal: the shortcut flipped as a class
+    // The shortcut on code (unchanged when off or an anchor is missing).
+    [[nodiscard]] std::string ground_equal_apply(std::string code, terrain::GroundEqualMode mode) const;
     godot::Ref<godot::Shader> ground_shader_;           // the ground's override (install_rock_shader)
     std::string ground_code_;                           // its code before any part is turned off
     terrain::GroundMask ground_applied_ = 0;            // the parts off in the code now set
     std::int64_t ground_mesh_size_ = 0;                 // Terrain3D's mesh_size before `mesh`
-    void cost_ground_apply(terrain::GroundMask m, float far_m = -1.0f);  // far_m < 0: --ground-blend-far's
+    void cost_ground_apply(terrain::GroundMask m, float far_m = -1.0f, bool equal_flip = false);  // far_m < 0: --ground-blend-far's; equal_flip: the shortcut against the run's
     void attrib_start();
     void attrib_process();
     void attrib_drawn();

@@ -199,6 +199,44 @@ inline constexpr const char* GROUND_FAR_PICK_REFUSAL = ": floor or dither";
 [[nodiscard]] std::optional<std::vector<float>> parse_attribute_ground_far(const std::string& text);
 inline constexpr const char* ATTRIBUTE_GROUND_FAR_REFUSAL = ": a comma list of up to 8 distances in metres from 10 to 2000";
 
+// --- r8 (part 2b): --ground-equal-cells, four equal control cells shaded once -------------------
+// Where the four control cells a ground pixel blends hold the same packed
+// value (texture ids, blend, angle, scale, hole and every other bit) AND
+// every texture they draw has the same detiling centre in all four cells
+// (Terrain3D detiles per control cell: uv_center comes from the cell's
+// index, and on side projections from its height, so four equal cells
+// usually draw four differently rotated and shifted copies of one texture),
+// the texture set is read once and the four bilinear weights are applied to
+// that one read in Terrain3D's own order (cells 3, 2, 1, 0; first texture
+// then second), with the same height-blend expression per weight. The
+// result is the four-cell result, arithmetic for arithmetic; only the
+// texture reads of cells 2, 1 and 0 are skipped. The reads use explicit
+// gradients (textureGrad from base_ddx and base_ddy, computed before any
+// branch), so the branch can flip between neighbouring pixels without a mip
+// seam. Applied after --ground-blend-far (then the far blend's branch and
+// weights are used) and before --cost-ground (whose substitutions also
+// reach the copy).
+enum class GroundEqualMode : int { off = 0, on = 1, show = 2 };
+// on, off or show (on, and the ground drawn in key colours: magenta where
+// every projection took the shortcut, yellow where the four cells were equal
+// but their detiling centres were not, green where the four cells differ,
+// blue where Terrain3D's one-cell path ran).
+[[nodiscard]] std::optional<GroundEqualMode> parse_ground_equal_cells(const std::string& text);
+inline constexpr const char* GROUND_EQUAL_CELLS_REFUSAL = ": on, off or show";
+// Off by default: pixel-identical (r8), but it fires on at most about 1 % of
+// ground pixels (the blend byte of the control word differs between
+// neighbouring cells almost everywhere, and the detiling centres differ
+// between cells for every texture repeating under about 16 m) and saved
+// nothing measurable (-0.10 to +0.01 ms at stops 2, 6, 7, 8, 9).
+inline constexpr GroundEqualMode GROUND_EQUAL_CELLS_DEFAULT = GroundEqualMode::off;
+inline constexpr std::string_view GROUND_EQUAL_MARK = "// UNMAPPED V3D-16 r8 ground equal cells";
+struct GroundEqualPatch {
+    std::string code;
+    std::string missing;  // the anchors not found, comma separated ("" when every one was; the code is then unchanged)
+};
+// The ground shader with the shortcut (off: unchanged). All or nothing.
+[[nodiscard]] GroundEqualPatch patch_ground_equal_cells(std::string code, GroundEqualMode mode);
+
 // r5 (part 1): the stones along water in tiles of STONE_TILE_M (they were in
 // the 512 m water tiles, whose nodes drew every stone of the tile out to
 // 512 m with each stone beyond the range collapsed by its shader: about a
