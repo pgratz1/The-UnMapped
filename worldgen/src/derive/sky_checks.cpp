@@ -204,7 +204,8 @@ std::optional<std::string> check_constellations(const SkyTables& tb, const SkyCh
         }
         const std::int64_t tide = tide_of_god(tb.tides, c.god);
         const bool bad = k >= gods.size() || c.god != gods[k].id || c.tide != tide || tide == 0 ||
-                         c.ra != sky_centre_ra(tide) || c.dec < t.dec_min_su || c.dec > t.dec_max_su ||
+                         c.ra != sky_centre_ra(tide) || c.dec < sky_band_dec_min(t, tide) ||
+                         c.dec > sky_band_dec_min(t, tide) + t.dec_max_su - t.dec_min_su ||
                          c.rotation < -t.rot_max || c.rotation > t.rot_max || c.scale < t.scale_min ||
                          c.scale > t.scale_max || c.stars != stars || c.lines != lines;
         if (bad) {

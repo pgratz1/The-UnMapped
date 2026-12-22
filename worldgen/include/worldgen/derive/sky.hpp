@@ -92,8 +92,9 @@ inline constexpr std::int64_t SKY_ROLE_FIELD = 4;
 struct SkyTuning {
     std::int64_t latitude_su = 3640, tilt_su = 1494, day_amp_min = 240, warm_lag_days = 12;
     std::int64_t moon_period = 30, moon_new = 0, spread = 1;
-    std::int64_t dec_min_su = 1540, dec_max_su = 2800, rot_max = 25, scale_min = 750, scale_max = 1000;
-    std::int64_t unit_su = 60, jitter_su = 8;
+    std::int64_t dec_min_su = 140, dec_max_su = 420, bands = 3, band_step_su = 1960;
+    std::int64_t rot_max = 25, scale_min = 850, scale_max = 1000;
+    std::int64_t unit_su = 105, jitter_su = 8;
     std::int64_t heart_mag_min = 5, heart_mag_max = 15, star_mag_min = 16, star_mag_max = 40;
     std::int64_t loose_mag_min = 35, loose_mag_max = 55;
     std::int64_t loose_good_min = 1, loose_good_max = 2, loose_neutral_min = 2, loose_neutral_max = 3;
@@ -105,9 +106,9 @@ struct SkyTuning {
     friend bool operator==(const SkyTuning&, const SkyTuning&) = default;
 };
 
-// 8: the fields in the table's order, with the loader's ranges. The table
-// lists 34 fields (its text says 36; implementation notes).
-inline constexpr std::size_t SKY_FIELD_COUNT = 34;
+// 8: the fields in the table's order, with the loader's ranges: the 34 of
+// the table and, after dec_max_su, bands and band_step_su (round 2 notes).
+inline constexpr std::size_t SKY_FIELD_COUNT = 36;
 struct SkyFieldSpec {
     std::string_view name;
     std::int64_t min = 0, max = 0;
@@ -216,6 +217,15 @@ struct SkyFigure {
 };
 [[nodiscard]] SkyFigure sky_figure(std::uint64_t seed, const SkyTuning& t, std::int64_t god, std::int64_t camp,
                                    std::int64_t tide, std::span<const SkyGridPoint> points, std::int64_t heart_seq);
+// 6.2 (round 2): the declination band of tide t, t mod bands, and the
+// lowest centre declination of that band, dec_min_su + band * band_step_su.
+[[nodiscard]] std::int64_t sky_band_of(const SkyTuning& t, std::int64_t tide) noexcept;
+[[nodiscard]] std::int64_t sky_band_dec_min(const SkyTuning& t, std::int64_t tide) noexcept;
+// 8 (round 2): the highest centre declination any band allows, and its bound.
+inline constexpr std::int64_t SKY_DEC_TOP_MAX_SU = 4900;
+[[nodiscard]] constexpr std::int64_t sky_dec_top(const SkyTuning& t) noexcept {
+    return t.dec_max_su + (t.bands - 1) * t.band_step_su;
+}
 // 6.2: the centre right ascension of tide t.
 [[nodiscard]] std::int64_t sky_centre_ra(std::int64_t tide) noexcept;
 // 6.7: the field stars (god 0, ids 0) against the given constellation stars.

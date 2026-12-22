@@ -1,4 +1,4 @@
-// P6-08d 8 and 9 (generator 0.58.0): the tuning definition derive.sky, 34
+// P6-08d 8 and 9 (generator 0.58.0): the tuning definition derive.sky, 36
 // required integer fields in the table's order, with the check sky_ranges;
 // the data kind asterism with the kind checks asterism_shape and
 // asterism_fit_unique.
@@ -35,8 +35,8 @@ Schema point_schema() {
 
 Schema line_schema() {
     std::vector<Field> f;
-    f.push_back(Field::required("a", Type::integer(1, 12)));
-    f.push_back(Field::required("b", Type::integer(1, 12)));
+    f.push_back(Field::required("a", Type::integer(1, 16)));
+    f.push_back(Field::required("b", Type::integer(1, 16)));
     return Schema(std::move(f));
 }
 
@@ -78,9 +78,9 @@ Schema asterism_schema() {
     f.push_back(Field::required("domain", Type::enumeration(words(derive::sky_domain_words()))));
     f.push_back(Field::required("camp", Type::enumeration(words(camps))));
     f.push_back(Field::required("race", Type::string(32, id_grammar())));
-    f.push_back(Field::required("heart", Type::integer(1, 12)));
-    f.push_back(Field::required("stars", Type::array(Type::record(point_schema()), 3, 12)));
-    f.push_back(Field::required("lines", Type::array(Type::record(line_schema()), 2, 16)));
+    f.push_back(Field::required("heart", Type::integer(1, 16)));
+    f.push_back(Field::required("stars", Type::array(Type::record(point_schema()), 3, 16)));
+    f.push_back(Field::required("lines", Type::array(Type::record(line_schema()), 2, 24)));
     return Schema(std::move(f));
 }
 

@@ -1,9 +1,9 @@
-# Asterism (spec P6-08d 9.1). Generator 0.58.0.
+# Asterism (spec P6-08d 9.1; figure of round 2, docs/reviews/p6-08d-round2-notes.md). Generator 0.58.0.
 [asterism.sheaf]
 name = "the Sheaf"
 domain = "harvest"
 camp = "any"
 race = "any"
-heart = 4
-stars = [{ x = 0, y = -7 }, { x = 0, y = -2 }, { x = -4, y = 6 }, { x = 0, y = 7 }, { x = 4, y = 6 }, { x = -2, y = -2 }, { x = 2, y = -2 }]
-lines = [{ a = 1, b = 2 }, { a = 2, b = 3 }, { a = 2, b = 4 }, { a = 2, b = 5 }, { a = 2, b = 6 }, { a = 2, b = 7 }]
+heart = 7
+stars = [{ x = 0, y = -3 }, { x = -3, y = -8 }, { x = 3, y = -8 }, { x = 0, y = -8 }, { x = -6, y = 5 }, { x = -3, y = 7 }, { x = 0, y = 8 }, { x = 3, y = 7 }, { x = 6, y = 5 }, { x = -2, y = -3 }, { x = 2, y = -3 }, { x = -4, y = 1 }, { x = 4, y = 1 }]
+lines = [{ a = 10, b = 1 }, { a = 1, b = 11 }, { a = 10, b = 2 }, { a = 11, b = 3 }, { a = 1, b = 4 }, { a = 1, b = 12 }, { a = 12, b = 5 }, { a = 1, b = 6 }, { a = 1, b = 7 }, { a = 1, b = 8 }, { a = 1, b = 13 }, { a = 13, b = 9 }]

@@ -36,6 +36,7 @@ constexpr std::array<SkyFieldSpec, SKY_FIELD_COUNT> FIELDS = {{
     {"latitude_su", 0, 5600},     {"tilt_su", 0, 3500},           {"day_amp_min", 0, 360},
     {"warm_lag_days", 0, 52},     {"moon_period", 0, 60},         {"moon_new", 0, 60},
     {"spread", 0, 1},             {"dec_min_su", -2000, 4200},    {"dec_max_su", -2000, 4200},
+    {"bands", 1, 3},              {"band_step_su", 0, 3000},
     {"rot_max", 0, 180},          {"scale_min", 500, 1000},       {"scale_max", 500, 1000},
     {"unit_su", 10, 120},         {"jitter_su", 0, 30},           {"heart_mag_min", 0, 60},
     {"heart_mag_max", 0, 60},     {"star_mag_min", 0, 60},        {"star_mag_max", 0, 60},
@@ -50,7 +51,8 @@ constexpr std::array<SkyFieldSpec, SKY_FIELD_COUNT> FIELDS = {{
 std::int64_t* field_ptr(SkyTuning& t, std::size_t k) noexcept {
     std::int64_t* const all[SKY_FIELD_COUNT] = {
         &t.latitude_su,       &t.tilt_su,           &t.day_amp_min,    &t.warm_lag_days,  &t.moon_period,
-        &t.moon_new,          &t.spread,            &t.dec_min_su,     &t.dec_max_su,     &t.rot_max,
+        &t.moon_new,          &t.spread,            &t.dec_min_su,     &t.dec_max_su,     &t.bands,
+        &t.band_step_su,      &t.rot_max,
         &t.scale_min,         &t.scale_max,         &t.unit_su,        &t.jitter_su,      &t.heart_mag_min,
         &t.heart_mag_max,     &t.star_mag_min,      &t.star_mag_max,   &t.loose_mag_min,  &t.loose_mag_max,
         &t.loose_good_min,    &t.loose_good_max,    &t.loose_neutral_min, &t.loose_neutral_max,
@@ -181,6 +183,9 @@ std::optional<std::string> sky_ranges_problem(const SkyTuning& t) {
     }
     if (t.moon_new > t.moon_period) {
         add("sky: moon_new above moon_period");
+    }
+    if (sky_dec_top(t) > SKY_DEC_TOP_MAX_SU) {
+        add("sky: dec_max_su + (bands - 1) * band_step_su must be at most 4900");
     }
     if (sky_div(t.unit_su * t.scale_min, 1000) < 3 * t.jitter_su + t.star_gap_su + 3) {
         // U+00D7 as UTF-8 bytes (lint rule non-ascii-literal).

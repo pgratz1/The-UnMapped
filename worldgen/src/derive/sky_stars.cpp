@@ -210,6 +210,14 @@ std::optional<std::size_t> sky_asterism_for(std::span<const SkyAsterism> asteris
 
 // --- 6 ------------------------------------------------------------------------------------
 
+std::int64_t sky_band_of(const SkyTuning& t, std::int64_t tide) noexcept {
+    return t.bands >= 1 ? sky_mod(tide, t.bands) : 0;
+}
+
+std::int64_t sky_band_dec_min(const SkyTuning& t, std::int64_t tide) noexcept {
+    return t.dec_min_su + sky_band_of(t, tide) * t.band_step_su;
+}
+
 std::int64_t sky_centre_ra(std::int64_t tide) noexcept {
     return sky_mod(1680 * tide + 11820, SKY_TURN_SU);
 }
@@ -224,7 +232,7 @@ SkyFigure sky_figure(std::uint64_t seed, const SkyTuning& t, std::int64_t god, s
     SkyFigure f;
     const std::int64_t rc = sky_centre_ra(tide);
     f.ra = rc;
-    f.dec = t.dec_min_su + pick_in(key, 1, god, 0, 0, t.dec_max_su - t.dec_min_su + 1);
+    f.dec = sky_band_dec_min(t, tide) + pick_in(key, 1, god, 0, 0, t.dec_max_su - t.dec_min_su + 1);
     f.rotation = pick_in(key, 1, god, 1, 0, 2 * t.rot_max + 1) - t.rot_max;
     const std::int64_t c = sky_cos_q14(70 * f.rotation, SKY_TURN_SU);
     const std::int64_t s = sky_sin_q14(70 * f.rotation, SKY_TURN_SU);
