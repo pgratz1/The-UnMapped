@@ -835,6 +835,23 @@ if(NOT _ntours EQUAL 2 OR _out MATCHES "back to the start")
     message("${_out}")
     message(FATAL_ERROR "terrain check: T125 expected exactly two tour moves and no 'back to the start'")
 endif()
+# V3D-16 r12: a tour jump turns the origin so that the head faces the place's
+# heading. UNMAPPED_VR_TEST_HEAD_YAW turns the head 195 deg in the room: the
+# lines still give the places' headings (before r12: 195 and 285).
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_TOUR=5,10
+    UNMAPPED_VR_TEST_HEAD_YAW=195
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 20
+    --tour "${WORK_DIR}/tour.txt"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+foreach(_re "TerrainPreview: vr: \\[test: the head turned 195 deg in the room\\]"
+            "TerrainPreview: vr: tour 1/2 First: cell 100 100, heading 0\n"
+            "TerrainPreview: vr: tour 2/2 Second place: cell 300 200, heading 90\n")
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "${_re}")
+        message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T311 a tour jump with the head turned does not face the place's heading: no '${_re}'")
+    endif()
+endforeach()
+message("---- T311 a tour jump faces the head along the place's heading (the head turned 195 deg in the room)")
 file(WRITE "${WORK_DIR}/tour-bad.txt" "Good: --at 1 1\n\nBad: --at 1\n")
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1
     "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --tour "${WORK_DIR}/tour-bad.txt"

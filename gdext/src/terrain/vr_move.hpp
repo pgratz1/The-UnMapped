@@ -157,6 +157,13 @@ using VrGround = std::function<double(double, double)>;
 // to the heading, at once at its height (foot: foot_height; above: ground +
 // value; alt: max(value, ground)) and in fly mode for above and alt.
 [[nodiscard]] VrState vr_start_state(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg);
+// V3D-16 r12: a tour jump. As vr_start_state, but the origin is turned so
+// that the head's own level facing (walk_direction of its axes in the
+// origin's space, so the player may stand turned any way in the room) ends
+// up on the start's heading; the head's pitch and roll stay the player's.
+// tour_origin_yaw is that yaw (radians, in (-pi, pi]).
+[[nodiscard]] double tour_origin_yaw(double heading_deg, const VrVec3& head_forward, const VrVec3& head_up) noexcept;
+[[nodiscard]] VrState tour_start_state(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg);
 
 // One frame (5.3): buttons on their press edge, snap turn, walking or
 // flying, ground following. dt is clamped to at most 0.05 s.

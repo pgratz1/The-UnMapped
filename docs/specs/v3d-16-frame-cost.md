@@ -1,6 +1,6 @@
 # V3D-16 Frame cost
 
-Status: **r3, part 0 as built (2026-12-20); r1 draft, r2 answers; r4 to r11 see the revision notes.** Sixteenth stage of the 3D terrain viewer track, on top of V3D-14 r22 and V3D-15 r11 ("V3D-1n m" refers to their sections). It answers Paul's expectation that the frame "will get significantly worse as we go to adding towns, animals, NPCs", and the design's targets: 90 Hz in VR with no dropped frames while streaming, 60 Hz or better on the flat screen (design 8), and about 1.5 ms of the VR frame for atmosphere (design 12, "Clock, sky and weather"; proposals, "The digest of 2026-12-20 applied to the design doc").
+Status: **r3, part 0 as built (2026-12-20); r1 draft, r2 answers; r4 to r12 see the revision notes.** Sixteenth stage of the 3D terrain viewer track, on top of V3D-14 r22 and V3D-15 r11 ("V3D-1n m" refers to their sections). It answers Paul's expectation that the frame "will get significantly worse as we go to adding towns, animals, NPCs", and the design's targets: 90 Hz in VR with no dropped frames while streaming, 60 Hz or better on the flat screen (design 8), and about 1.5 ms of the VR frame for atmosphere (design 12, "Clock, sky and weather"; proposals, "The digest of 2026-12-20 applied to the design doc").
 
 **No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only, no GDScript; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored and unpatched; no new dependency. Owner: viewer engineer.
 
@@ -429,3 +429,36 @@ Paul answered all six on 2026-12-20: "Yes to all recommendations". So: the targe
   - Savings measured on the real display (the laptop, stereo proxy, 2026-12-22): ground blend at 80 m 0.61 / 0.57 ms at stops 7 / 8, 0.20 ms at stop 6; sky haze 0.28 / 0.30 / 0.29 ms at stops 2 / 6 / 7 on top of `--low-fog-lite`; `--low-fog-lite` 0.57 / 0.52 / 0.17 / 0.33 ms at stops 2 / 6 / 7 / 8.
   - Pixels (1920 x 1200 `flat`, noon, stops 2, 6 and 8): `--sky-haze pass --ground-blend-far 0` against the build before r11 with no option, and the new default against the build before r11 with `--ground-blend-far 80 --sky-haze sky`: 0 differing pixels in all six pairs.
   - Measuring after the flip: `--attribute-sky-haze` measures the flip against the run's own (class `lowfog:sky-haze-pass` by default); `--attribute-ground-far` accepts `0`, the far blend off, as the class `ground:far-off`. Check T186 expects the pass's `sky_haze` at 0 while the sky shader draws the haze. Unit tests U492 and U496 hold the defaults. README, "part 5".
+- r12 (2026-12-22): part 6, the tour jump's heading in VR and the fairy stream's cost (viewer engineer). **No new drawing option was built: no switchable candidate reached 0.3 ms at stop 5 on the virtual display.** Two candidates made of existing options are put to Paul with pictures; the largest item found needs a decision.
+  - **Tour jump (VR).** In the headset of 2026-12-22 the head did not face a stop's heading after a jump (stop 5 wanted 54, the head faced 249; other stops off by 20 to 85 deg): the jump turned the origin to the heading whatever way the player stood in the room. Now `tour_start_state` (`vr_move.*`, no Godot types) turns the origin by `tour_origin_yaw` so that the head's own level facing (`walk_direction` of its axes) lands on the stop's heading; the pitch stays the player's, the head stays over the place. The start pose, "back to the start" and the flat tour are unchanged. Unit test U500 (wrap-around, the head turned any way, looking straight down); check T311 (the stereo proxy's test path with the head's pose turned 195 deg by the test hook `UNMAPPED_VR_TEST_HEAD_YAW`: the `vr: tour N/M` lines give the places' headings). **Not tested in a headset.**
+  - **Measuring tool `--attribute-names`** (with `--attribute`): nodes by name as classes `name:<label>` (`<label>=<root>:<glob>[+...]`, roots near, boulders, cover, water; `*` any run, `#` digits), and a `kinds` census of the roots at the settle (nodes, instances, triangles, and those within their visibility range). Unit test U501.
+  - **Stop 5, costly view** (`--at 278 859 --heading 50 --pitch -25 --above 4.0`, noon, clear, stereo proxy 2368 x 2536, quality `vr`, virtual display on the laptop's RTX 4090; 4 rounds of 300 frames, p10 medians; **times are direction only**, primitives and calls exact). Base 10.9 ms, 10.38 M primitives, 3,172 calls; passes opaque 5.9, transparent 1.65, shadow 0.97 ms.
+
+    | class | saves ms | primitives M | calls |
+    | --- | --- | --- | --- |
+    | near (plant models) | 1.30 | 10.38 -> 1.81 | 3,172 -> 2,667 |
+    | impostors | 1.10 (1.33 for Terrain3D's far cards alone, 0.0 for the near tier's cards) | -> 9.76 | -> 940 |
+    | shadows | 0.65 (pass 0.97 -> 0) | -> 6.99 | -> 2,950 |
+    | whitewater | 0.30 (transparent pass 1.67 -> 0.76) | -> 10.35 | -> 3,158 |
+    | terrain | 0.29 | -> 9.86 | -> 3,110 |
+    | water | 0.20 | -> 10.27 | -> 3,099 |
+    | motes | 0.14 | same | -> 3,171 |
+    | cover, markers, casters-near | 0.10, 0.09, 0.09 (casters-near: shadow pass 0.96 -> 0.43, 3.1 M) | | |
+    | rocks, bog, lowfog, sky, precip, sway, casters-rocks, casters-terrain | within +-0.1 | | |
+
+    Inside the classes. Near: LOD 0 alone -0.01 ms (4.6 M primitives, 258 calls), LOD 1 alone 0.03 ms (4.0 M, 246 calls), LOD 2 and up 0.12, shadow cards 0.12: the halves save nothing alone and 1.3 ms together, so the cost is the pixels the plants cover, not their triangles. The census: silver birch (slot 17) holds 5.7 M of the 8.2 M model triangles in range, its LOD 1 (about 6,000 triangles) 4.3 M. White water: the stream ribbons are all of it (transparent pass 1.66 -> 0.76); the white sheet 0 (not stacked here), stones 0. Shader substitutions: the ribbons' foam 0.30 ms of the transparent pass, the flow normals 0.11; the frame moved by under 0.1 ms in both. Water tiles 0, cover LOD 0 0.05, LOD 1 0, boulders 0.
+  - **Candidates measured as whole runs** (base p10 of a run; stops 3 and 4 at the tour's poses and pitches):
+
+    | candidate | stop 5 | stop 3 | stop 4 |
+    | --- | --- | --- | --- |
+    | default | 10.85, 10.91 ms; 10.38 M; 3,172 calls | 10.64; 3.79 M; 2,167 | 8.46; 2.73 M; 2,196 |
+    | `--lod-scale 350 --impostor-scale 600` (plants by distance: models to 90 m, LOD 0 nearer) | -0.09 to -0.15 ms; 6.48 M; 2,969 | -0.24; 2.83 M; 2,039 | -0.29; 2.00 M; 2,108 |
+    | `--far-end 2000` (far cards to 2 km, `vr` has 4 km) | -0.20 to -0.26; 10.00 M; 1,505 | -0.76; 3.41 M; 981 | -0.64; 2.27 M; 959 |
+    | `--far-end 1000` | -0.13 to -0.19; 9.90 M; 1,145 | | |
+    | `--hide whitewater` (reference) | -0.06 to -0.12 | -0.04 | 0.00 |
+
+    Neither candidate reaches 0.3 ms at stop 5, so no flag was built for them; they are existing options and change no default.
+  - **Ruled out.** A cap on near plants by distance or count (6.2): 3.9 M fewer primitives move the frame by 0.1 ms here. Cheaper or merged lower water layers (6.1): the sheet and tiles cost nothing at stop 5, the ribbons' foam and flow under 0.1 ms of the frame. Shadows of near plants: 0.09 ms. Motes: 0.14 ms.
+  - **The largest item, and it needs a decision:** Terrain3D's instancer draws the far tree cards in 32 m cells (`CELL_SIZE`, a constant of the vendored source): 2,219 draw calls for 0.57 M primitives at stop 5, 1.1 to 1.3 ms when hidden, and the near tier already draws its own cards out to its radius. Reducing it needs either our own far-card tiles (larger MultiMeshes, outside Terrain3D) or a change to the vendored instancer; both are outside this part.
+  - **The virtual display cannot rank small items at this stop.** Its frame time stays at 10.8 to 10.9 ms while 3.9 M primitives or the whole white water come and go, and the pass times move against each other (white water hidden: transparent -0.9, opaque +0.5 ms). The headset's 13 to 14.6 ms against 9.8 ms looking away is not reproduced. The candidates need a run on the real display (README, "part 6").
+  - Pictures (1920 x 1200, quality `vr` since the candidates are set against its values; `--wind-time 0 --water-time 0 --precip off --fairy-motes off`; off left, on right; differing pixels any / over 8 of 255): `pair-plants-stop3.png` 2.78 % / 0.97 %, `-stop4` 2.65 % / 0.65 %, `-stop5` 21.75 % / 6.77 % (the birch crowns' LOD); `pair-farend-stop3.png` 0.00 % (max 2), `-stop4` 0.37 % / 0.01 %, `-stop5` 0 pixels, `-stop7` (the ridge from the air) 0 pixels. These views hold little land past 2 km; a far view from a height is not among them. The default: this build against part 5's pictures at stops 2, 6 and 8 (`flat`): 0 differing pixels.

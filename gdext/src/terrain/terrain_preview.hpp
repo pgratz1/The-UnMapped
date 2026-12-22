@@ -1521,6 +1521,7 @@ private:
     // stereo proxy has no tracked head): the view swings left and right
     // about the origin's yaw as a turning head would.
     double vr_test_look_amp_ = 0.0;
+    double vr_test_head_yaw_ = 0.0;  // V3D-16 r12, test only: UNMAPPED_VR_TEST_HEAD_YAW
     double vr_test_look_rate_ = 0.0;
     double vr_test_look_t_ = 0.0;
     std::string replay_path_;
@@ -1569,7 +1570,12 @@ private:
     void cost_set_hidden(terrain::CostMask mask);       // apply a new hidden set (a full sweep)
     void cost_hide_node(godot::GeometryInstance3D* node, terrain::CostRoot root);  // a node just made
     void cost_sweep(godot::Node* root, terrain::CostRoot kind, bool recurse);
-    void cost_apply_node(godot::GeometryInstance3D* node, const terrain::CostNodeClass& k);
+    void cost_apply_node(godot::GeometryInstance3D* node, const terrain::CostNodeClass& k, bool name_hidden = false);
+    // r12: --attribute-names. cost_name_hidden_ is the name class whose nodes are hidden now (-1: none).
+    std::vector<terrain::NameClass> attrib_names_;
+    int cost_name_hidden_ = -1;
+    [[nodiscard]] bool cost_name_hides(terrain::CostRoot root, const godot::StringName& name) const;
+    void attrib_kinds_census() const;
     void cost_frame();  // end of near_frame: newly placed rocks while a hide is on
     // One class's census: nodes drawn (in the tree, visible and on a layer),
     // instances in them, and nodes casting; for the classes without nodes

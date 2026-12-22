@@ -170,6 +170,123 @@ CostMask cost_mask_of(std::span<const CostClass> classes) noexcept {
 
 std::string hide_conflict_refusal(std::span<const std::string> given) { return conflict("--hide", HIDE_CONFLICTS, given); }
 
+bool name_glob_match(std::string_view glob, std::string_view name) noexcept {
+    if (glob.empty()) {
+        return name.empty();
+    }
+    const char g = glob[0];
+    if (g == '*') {
+        for (std::size_t k = 0; k <= name.size(); ++k) {
+            if (name_glob_match(glob.substr(1), name.substr(k))) {
+                return true;
+            }
+        }
+        return false;
+    }
+    if (g == '#') {
+        std::size_t k = 0;
+        while (k < name.size() && name[k] >= '0' && name[k] <= '9') {
+            ++k;
+            if (name_glob_match(glob.substr(1), name.substr(k))) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return !name.empty() && name[0] == g && name_glob_match(glob.substr(1), name.substr(1));
+}
+
+std::optional<std::vector<NameClass>> parse_attribute_names(const std::string& text) {
+    std::vector<NameClass> out;
+    std::size_t at = 0;
+    while (at <= text.size()) {
+        const std::size_t comma = std::min(text.find(',', at), text.size());
+        const std::string item = text.substr(at, comma - at);
+        at = comma + 1;
+        const std::size_t eq = item.find('=');
+        if (eq == std::string::npos || eq == 0) {
+            return std::nullopt;
+        }
+        NameClass c;
+        c.label = item.substr(0, eq);
+        for (const char ch : c.label) {
+            if (!((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-')) {
+                return std::nullopt;
+            }
+        }
+        std::size_t g = eq + 1;
+        while (g <= item.size()) {
+            const std::size_t plus = std::min(item.find('+', g), item.size());
+            const std::string one = item.substr(g, plus - g);
+            g = plus + 1;
+            const std::size_t colon = one.find(':');
+            if (colon == std::string::npos || colon + 1 >= one.size()) {
+                return std::nullopt;
+            }
+            const std::string root = one.substr(0, colon);
+            NameGlob ng;
+            if (root == "near") {
+                ng.root = CostRoot::near;
+            } else if (root == "boulders") {
+                ng.root = CostRoot::boulders;
+            } else if (root == "cover") {
+                ng.root = CostRoot::cover;
+            } else if (root == "water") {
+                ng.root = CostRoot::water;
+            } else {
+                return std::nullopt;
+            }
+            ng.glob = one.substr(colon + 1);
+            c.globs.push_back(std::move(ng));
+        }
+        for (const NameClass& o : out) {
+            if (o.label == c.label) {
+                return std::nullopt;
+            }
+        }
+        out.push_back(std::move(c));
+    }
+    if (out.empty() || out.size() > 32) {
+        return std::nullopt;
+    }
+    return out;
+}
+
+bool name_class_matches(const NameClass& c, CostRoot root, std::string_view name) noexcept {
+    for (const NameGlob& g : c.globs) {
+        if (g.root == root && name_glob_match(g.glob, name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string name_kind_key(CostRoot root, std::string_view name) {
+    if (root == CostRoot::water) {
+        return std::string(name.substr(0, name.find('_')));
+    }
+    std::string out;
+    std::size_t i = 0;
+    if (!name.empty()) {
+        out += name[0];
+        i = 1;
+        while (i < name.size() && name[i] >= '0' && name[i] <= '9') {
+            ++i;
+        }
+    }
+    std::size_t end = name.size();
+    while (end > i && name[end - 1] >= '0' && name[end - 1] <= '9') {
+        --end;
+    }
+    if (end > i && end < name.size() && name[end - 1] == 't') {
+        --end;
+    } else {
+        end = name.size();
+    }
+    out += name.substr(i, end - i);
+    return out;
+}
+
 CostNodeClass cost_node_class(CostRoot root, std::string_view name, bool shadow_only_setting) noexcept {
     CostNodeClass k;
     switch (root) {

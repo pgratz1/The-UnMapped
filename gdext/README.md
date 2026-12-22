@@ -1400,3 +1400,26 @@ Unit tests U496 (values, fade) and U497 (shader text).
 Unit tests U498 (the option, `low_fog_lite_drawn`, `mist_clear` and its reach) and U499 (the lite text is the full text without what the march adds).
 
 **V3D-16 part 5: two options made the default** (spec `docs/specs/v3d-16-frame-cost.md` r11). Paul's decision of 2026-12-22, after a headset tour with `--ground-blend-far 80 --sky-haze sky` ("generally I'd say that the changes are fine, really not much if any significant loss in visual quality"): `--sky-haze` defaults to `sky` and `--ground-blend-far` to 80 m with the `dither` pick, in every quality level and view (flat and VR). `--sky-haze pass --ground-blend-far 0` gives the look before r11 to the pixel; `--low-fog-lite` stays on. `--attribute-sky-haze` measures the flip against the run's own (now the class `lowfog:sky-haze-pass`), and `--attribute-ground-far 0` measures the far blend off (class `ground:far-off`). Check T186 expects the low-fog pass's `sky_haze` at 0 while the sky shader draws the haze. Pictures (1920 x 1200 `flat`, noon, stops 2, 6 and 8): the new build with `--sky-haze pass --ground-blend-far 0` against the build before r11 with no option, and the new default against the build before r11 with `--ground-blend-far 80 --sky-haze sky`: 0 differing pixels in all six pairs (`~/.cache/the-unmapped/out/v3d16/part5/shots/`). Savings on the real display (laptop, stereo proxy, 2026-12-22): ground blend at 80 m 0.61 / 0.57 ms at stops 7 / 8 and 0.20 ms at stop 6; sky haze 0.28 / 0.30 / 0.29 ms at stops 2 / 6 / 7 on top of `--low-fog-lite`. Unit tests U492 and U496 hold the new defaults.
+
+**V3D-16 part 6: the tour jump's heading in VR, and the fairy stream's cost** (spec `docs/specs/v3d-16-frame-cost.md` r12). No drawing default changes and no drawing option was added: this build's default pictures at stops 2, 6 and 8 equal part 5's to the pixel.
+
+**Tour jump (VR).** A jump of `--tour` turns the origin so that the head, turned any way in the room, faces the place's `--heading`; the pitch stays the player's (`terrain::tour_start_state` and `tour_origin_yaw` in `src/terrain/vr_move.*`, plain C++; unit test U500). The start pose, "back to the start" and the flat tour are as before. The `vr: tour N/M ...: cell x y, heading h` line prints the head's heading after the jump, now the place's. Test hook `UNMAPPED_VR_TEST_HEAD_YAW=<deg>` turns the head's pose in the stereo proxy's test path (check T311). Not tested in a headset.
+
+**`--attribute-names <list>`** (with `--attribute`; a measuring tool): each item `<label>=<root>:<glob>[+<root>:<glob>...]` is measured as a class `name:<label>` whose hidden steps take the matching nodes off every render layer. Roots `near`, `boulders`, `cover`, `water`; in a glob `*` is any run of characters and `#` one or more digits. Node names: near `n<cell>s<slot>v<variant>l<lod>t<tile>` and `n<cell>s<slot>l<lod>` (models), `n<cell>i<class>` (cards), `n<cell>h<class>` (shadow cards); cover `c<cell>k<kind>l<lod>`; water `Inland0_`, `Inland1_`, `Ribbons_<tile>_<band>`, `Sheet_<tile>`, `Stones_`, `Springs_`. Without `--attribute-only` only the names are measured. At the settle it prints `UNMAPPED-ATTRIB v1: <label> kinds <root> <kind>: nodes, instances, triangles; in range: ...` per kind of node (the cell and tile numbers left out). Refused beside `--attribute-ground` and its relatives. Unit test U501.
+
+```
+P="<godot> --path <build>/game res://viewer3d/terrain_preview.tscn -- <world.db>"
+$P --attribute s5 --at 278 859 --heading 50 --pitch -25 --above 4.0 --time noon --weather clear --stereo-proxy 2368x2536 --quality vr \
+   --attribute-names 'birch-lod1=near:n#s17v#l1*,ribbons=water:Ribbons_*,sheet=water:Sheet_*'
+```
+
+**What it found at stop 5** (virtual display, direction only; the table is in the spec's r12): near plants 1.30 ms, Terrain3D's far cards 1.1 to 1.3 ms for 2,219 draw calls of 0.57 M primitives, shadows 0.65, white water 0.30 (all of it the stream ribbons), everything else under 0.3. Halving the plants' triangles moves the frame by 0.1 ms. Two candidates made of existing options, for a run on the real display and the headset:
+
+```
+gdext/tools/frame_cost.sh --attribute 3,4,5 --extra "--attribute-only motes"                                        # the base, real display
+gdext/tools/frame_cost.sh --attribute 3,4,5 --extra "--attribute-only motes --far-end 2000"                         # far cards to 2 km
+gdext/tools/frame_cost.sh --attribute 3,4,5 --extra "--attribute-only motes --lod-scale 350 --impostor-scale 600"   # plants by distance
+gdext/tools/vr_view.sh <world.db> --tour "$PWD/gdext/tools/tours/frame-cost-1024.txt" --time noon --weather clear --far-end 2000
+```
+
+(each `frame_cost.sh` run takes a few minutes a stop; compare the `BASE GPU` lines.) Virtual display, stops 5 / 3 / 4: `--far-end 2000` saves 0.2 / 0.76 / 0.64 ms and 1,200 to 1,700 draw calls; `--lod-scale 350 --impostor-scale 600` 0.1 / 0.24 / 0.29 ms and 0.7 to 3.9 M primitives. Pictures off against on (1920 x 1200, quality `vr`): `~/.cache/the-unmapped/out/v3d16/part6/pair-plants-stop{3,4,5}.png` and `pair-farend-stop{3,4,5,7}.png`.

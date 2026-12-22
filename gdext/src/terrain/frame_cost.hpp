@@ -88,6 +88,31 @@ struct CostNodeClass {
 [[nodiscard]] bool cost_node_hidden(const CostNodeClass& k, CostMask hidden) noexcept;
 [[nodiscard]] bool cost_node_uncast(const CostNodeClass& k, CostMask hidden) noexcept;
 
+// --- r12 (part 6): --attribute-names, nodes hidden by name -------------------------------------
+// A measuring tool: "<label>=<root>:<glob>[+<root>:<glob>...][,<label>=...]",
+// roots near, boulders, cover, water; each label is measured by --attribute as
+// a class "name:<label>" whose hidden steps take the matching nodes off every
+// render layer (so also out of the shadow pass). In a glob `*` is any run of
+// characters, `#` one or more digits, anything else itself: near:n#s3v#l0*
+// is species slot 3's LOD 0 in every near cell, water:Sheet_* the white sheet.
+struct NameGlob {
+    CostRoot root = CostRoot::near;
+    std::string glob;
+};
+struct NameClass {
+    std::string label;
+    std::vector<NameGlob> globs;
+};
+[[nodiscard]] bool name_glob_match(std::string_view glob, std::string_view name) noexcept;
+[[nodiscard]] std::optional<std::vector<NameClass>> parse_attribute_names(const std::string& text);
+inline constexpr const char* ATTRIBUTE_NAMES_REFUSAL =
+    ": a comma list of <label>=<root>:<glob>[+<root>:<glob>...], roots near, boulders, cover or water (in a glob * is any run, # digits)";
+[[nodiscard]] bool name_class_matches(const NameClass& c, CostRoot root, std::string_view name) noexcept;
+// A node's kind for the census: its name without the cell's number after the
+// first letter and without a tile's "t<k>" at the end (n12s3v1l0t4 -> ns3v1l0),
+// a water node's up to its first "_" (Ribbons_12_0 -> Ribbons).
+[[nodiscard]] std::string name_kind_key(CostRoot root, std::string_view name);
+
 // --- r5 (part 1): --look-v3d15, the off switches of the parts -----------------------------------
 // Each item draws as before its part (spec 6: the before picture one option
 // away; part 1's fix changes no pixel, so the item gives its before cost).

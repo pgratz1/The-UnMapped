@@ -1113,6 +1113,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--attribute-only " + text + godot::String(terrain::HIDE_REFUSAL));
             }
+        } else if (arg == "--attribute-names") {
+            // V3D-16 r12: --attribute measures nodes by name (a measuring tool).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_attribute_names(to_utf8(text))) {
+                attrib_names_ = *v;
+            } else {
+                refuse("--attribute-names " + text + godot::String(terrain::ATTRIBUTE_NAMES_REFUSAL));
+            }
         } else if (arg == "--cost-ground" || arg == "--attribute-ground") {
             // V3D-16 r6 (part 1b): parts of the ground's shading off for the
             // whole run, or measured one at a time by --attribute.
@@ -1265,6 +1273,11 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         attrib_ground_equal_ = false;
         attrib_sky_haze_ = false;
         attrib_low_fog_lite_ = false;
+    }
+    if (!attrib_names_.empty() && (attrib_label_.is_empty() || attrib_ground_given_)) {
+        refuse(attrib_label_.is_empty() ? "--attribute-names needs --attribute"
+                                        : "--attribute-names cannot be combined with --attribute-ground, -ground-far, -ground-equal, -sky-haze or -low-fog-lite");
+        attrib_names_.clear();
     }
     if (cost_ground_ != 0 && option_given("--check")) {
         refuse("--cost-ground cannot be combined with --check");

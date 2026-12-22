@@ -1028,3 +1028,44 @@ TEST_CASE("U499 r10 --low-fog-lite: the lite text is the full text without the m
     CHECK(pf.ok);
     CHECK(pf.code.size() - full.size() == pl.code.size() - plain.size());
 }
+
+TEST_CASE("U501 r12 --attribute-names: globs, the list and the census key") {
+    CHECK(name_glob_match("n#s3v#l0*", "n12s3v1l0t4"));
+    CHECK(name_glob_match("n#s3v#l0*", "n12s3v1l0"));
+    CHECK_FALSE(name_glob_match("n#s3v#l0*", "n12s13v1l0t4"));  // # is digits only
+    CHECK_FALSE(name_glob_match("n#s3v#l0*", "n12s3v1l1t4"));
+    CHECK_FALSE(name_glob_match("n#s3v#l0*", "ns3v1l0"));        // # needs one digit
+    CHECK(name_glob_match("Sheet_*", "Sheet_17"));
+    CHECK_FALSE(name_glob_match("Sheet_*", "Ribbons_17_0"));
+    CHECK(name_glob_match("Ribbons_#_2", "Ribbons_17_2"));
+    CHECK_FALSE(name_glob_match("Ribbons_#_2", "Ribbons_17_1"));
+    CHECK(name_glob_match("*", ""));
+    CHECK(name_glob_match("", ""));
+    CHECK_FALSE(name_glob_match("", "a"));
+    CHECK(name_glob_match("*l0*", "n1s2l0t3"));
+
+    const auto v = parse_attribute_names("lod0=near:n#s#l0*+near:n#s#v#l0*,sheet=water:Sheet_*,reeds=cover:c#k10l*");
+    REQUIRE(v);
+    REQUIRE(v->size() == 3);
+    CHECK((*v)[0].label == "lod0");
+    REQUIRE((*v)[0].globs.size() == 2);
+    CHECK((*v)[0].globs[1].glob == "n#s#v#l0*");
+    CHECK((*v)[1].globs[0].root == CostRoot::water);
+    CHECK(name_class_matches((*v)[0], CostRoot::near, "n4s7v2l0t1"));
+    CHECK(name_class_matches((*v)[0], CostRoot::near, "n4s7l0t1"));
+    CHECK_FALSE(name_class_matches((*v)[0], CostRoot::near, "n4s7l1t1"));
+    CHECK_FALSE(name_class_matches((*v)[0], CostRoot::cover, "n4s7l0t1"));  // another root
+    CHECK(name_class_matches((*v)[2], CostRoot::cover, "c9k10l1"));
+    CHECK_FALSE(name_class_matches((*v)[2], CostRoot::cover, "c9k1l1"));
+    for (const char* bad : {"", "a", "a=", "a=near", "a=near:", "a=sky:x", "=near:x", "A=near:x", "a=near:x,a=near:y", "a=near:x,"}) {
+        CAPTURE(bad);
+        CHECK_FALSE(parse_attribute_names(bad));
+    }
+
+    CHECK(name_kind_key(CostRoot::near, "n12s3v1l0t4") == "ns3v1l0");
+    CHECK(name_kind_key(CostRoot::near, "n12s3l2") == "ns3l2");
+    CHECK(name_kind_key(CostRoot::near, "n12i3") == "ni3");
+    CHECK(name_kind_key(CostRoot::cover, "c7k10l1") == "ck10l1");
+    CHECK(name_kind_key(CostRoot::water, "Ribbons_12_0") == "Ribbons");
+    CHECK(name_kind_key(CostRoot::water, "Inland0_3") == "Inland0");
+}

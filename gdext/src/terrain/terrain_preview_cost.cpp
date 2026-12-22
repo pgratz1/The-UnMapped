@@ -7,9 +7,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <map>
+#include <unordered_map>
 #include <string>
 
+#include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/display_server.hpp>
+#include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/environment.hpp>
 #include <godot_cpp/classes/fog_volume.hpp>
@@ -75,10 +79,15 @@ TerrainPreview::CostSpan::~CostSpan() {
 
 // --- 5.3 Hiding -------------------------------------------------------------------------------
 
-void TerrainPreview::cost_apply_node(godot::GeometryInstance3D* node, const terrain::CostNodeClass& k) {
+bool TerrainPreview::cost_name_hides(terrain::CostRoot root, const godot::StringName& name) const {
+    return cost_name_hidden_ >= 0 &&
+           terrain::name_class_matches(attrib_names_[static_cast<std::size_t>(cost_name_hidden_)], root, to_utf8(godot::String(name)));
+}
+
+void TerrainPreview::cost_apply_node(godot::GeometryInstance3D* node, const terrain::CostNodeClass& k, bool name_hidden) {
     const std::uint64_t id = node->get_instance_id();
     const std::uint32_t mask = node->get_layer_mask();
-    if (terrain::cost_node_hidden(k, cost_hidden_)) {
+    if (name_hidden || terrain::cost_node_hidden(k, cost_hidden_)) {
         if (mask != 0) {
             cost_masks_[id] = mask;
             node->set_layer_mask(0);
@@ -104,7 +113,7 @@ void TerrainPreview::cost_apply_node(godot::GeometryInstance3D* node, const terr
 
 void TerrainPreview::cost_hide_node(godot::GeometryInstance3D* node, terrain::CostRoot root) {
     const terrain::CostNodeClass k = terrain::cost_node_class(root, to_utf8(node->get_name()), node->get_cast_shadows_setting() == CAST_ONLY);
-    cost_apply_node(node, k);
+    cost_apply_node(node, k, cost_name_hides(root, node->get_name()));
 }
 
 void TerrainPreview::cost_sweep(godot::Node* root, terrain::CostRoot kind, bool recurse) {
@@ -118,7 +127,7 @@ void TerrainPreview::cost_sweep(godot::Node* root, terrain::CostRoot kind, bool 
             // A node this sweep uncast keeps its class by the setting it had.
             const auto it = cost_casts_.find(gi->get_instance_id());
             const bool shadow_only = it != cost_casts_.end() ? it->second == static_cast<int>(CAST_ONLY) : gi->get_cast_shadows_setting() == CAST_ONLY;
-            cost_apply_node(gi, terrain::cost_node_class(kind, to_utf8(gi->get_name()), shadow_only));
+            cost_apply_node(gi, terrain::cost_node_class(kind, to_utf8(gi->get_name()), shadow_only), cost_name_hides(kind, gi->get_name()));
         }
         if (recurse && child->get_child_count() > 0) {
             cost_sweep(child, kind, true);
@@ -404,9 +413,12 @@ void TerrainPreview::attrib_start() {
     // r6: with --attribute-ground and no --attribute-only, only the ground's parts are measured.
     attrib_classes_ = attrib_ground_given_ && !attrib_only_given_ ? std::vector<terrain::CostClass>{}
                                                                   : terrain::attribute_classes(hide_opt_, attrib_only_);
+    if (!attrib_names_.empty() && !attrib_only_given_) {
+        attrib_classes_.clear();  // r12: with --attribute-names and no --attribute-only, only the names
+    }
     const std::size_t n_classes = attrib_classes_.size();
     const std::size_t n_slots =
-        n_classes + attrib_ground_.size() + attrib_ground_far_.size() + (attrib_ground_equal_ ? 1u : 0u) + (attrib_sky_haze_ ? 1u : 0u) +
+        n_classes + attrib_names_.size() + attrib_ground_.size() + attrib_ground_far_.size() + (attrib_ground_equal_ ? 1u : 0u) + (attrib_sky_haze_ ? 1u : 0u) +
         (attrib_low_fog_lite_ ? 1u : 0u);
     // --perf-frames n (the checks): n frames a measure and at most n a wait.
     const int frames = perf_frames_cap_ > 0 ? perf_frames_cap_ : terrain::ATTRIB_FRAMES;
@@ -420,6 +432,11 @@ void TerrainPreview::attrib_start() {
     attrib_results_.assign(n_slots, terrain::AttribClassResult{});
     for (std::size_t i = 0; i < n_classes; ++i) {
         attrib_results_[i].cls = attrib_classes_[i];
+    }
+    for (std::size_t i = 0; i < attrib_names_.size(); ++i) {
+        // r12: nodes by name (refused beside the ground's and the low fog's classes, so these are the last slots).
+        attrib_results_[n_classes + i].cls = terrain::CostClass::near;
+        attrib_results_[n_classes + i].name = "name:" + attrib_names_[i].label;
     }
     for (std::size_t i = 0; i < attrib_ground_.size(); ++i) {
         attrib_results_[n_classes + i].cls = terrain::CostClass::terrain;
@@ -497,6 +514,9 @@ void TerrainPreview::attrib_process() {
                                            ": nodes made ", static_cast<int64_t>(attrib_nodes_made_), ", freed ",
                                            static_cast<int64_t>(attrib_nodes_freed_), "; hidden by --hide: ",
                                            static_cast<int64_t>(hide_opt_));
+            if (!attrib_names_.empty()) {
+                attrib_kinds_census();
+            }
             for (int k = 0; k < terrain::COST_CLASS_COUNT; ++k) {
                 godot::UtilityFunctions::print(terrain::ATTRIB_PREFIX, attrib_label_, " census at the start: class ",
                                                terrain::COST_CLASS_NAMES[static_cast<std::size_t>(k)], ": ",
@@ -507,6 +527,87 @@ void TerrainPreview::attrib_process() {
     }
     if (headless() && attrib_phase_ == 2) {
         attrib_sample();  // nothing is drawn: a process frame is a frame
+    }
+}
+
+void TerrainPreview::attrib_kinds_census() const {
+    // r12: what the roots hold by kind of node, to choose --attribute-names:
+    // nodes, instances and triangles (instances x the mesh's), and of them
+    // those whose visibility range holds the camera (to the box's centre, as
+    // Godot measures; not culled by the view).
+    struct Row {
+        std::uint64_t nodes = 0, instances = 0, tris = 0, in_nodes = 0, in_instances = 0, in_tris = 0;
+    };
+    const godot::Vector3 eye(fly_.x, fly_.y, fly_.z);
+    std::unordered_map<std::uint64_t, std::uint64_t> mesh_tris;
+    auto tris_of = [&mesh_tris](const godot::Ref<godot::Mesh>& mesh) -> std::uint64_t {
+        if (mesh.is_null()) {
+            return 0;
+        }
+        const auto it = mesh_tris.find(mesh->get_instance_id());
+        if (it != mesh_tris.end()) {
+            return it->second;
+        }
+        std::uint64_t n = 0;
+        if (const godot::Ref<godot::ArrayMesh> am = mesh; am.is_valid()) {
+            for (int32_t sfc = 0; sfc < am->get_surface_count(); ++sfc) {
+                const int32_t idx = am->surface_get_array_index_len(sfc);
+                n += static_cast<std::uint64_t>(idx > 0 ? idx : am->surface_get_array_len(sfc)) / 3u;
+            }
+        } else {
+            n = static_cast<std::uint64_t>(mesh->get_faces().size()) / 3u;
+        }
+        mesh_tris[mesh->get_instance_id()] = n;
+        return n;
+    };
+    const std::array<std::pair<godot::Node*, terrain::CostRoot>, 4> roots = {{{near_root_, terrain::CostRoot::near},
+                                                                             {boulders_root_, terrain::CostRoot::boulders},
+                                                                             {cover_root_, terrain::CostRoot::cover},
+                                                                             {inland_water_, terrain::CostRoot::water}}};
+    const std::array<const char*, 4> root_names = {"near", "boulders", "cover", "water"};
+    for (std::size_t r = 0; r < roots.size(); ++r) {
+        godot::Node* root = roots[r].first;
+        if (root == nullptr) {
+            continue;
+        }
+        std::map<std::string, Row> rows;
+        for (int32_t i = 0; i < root->get_child_count(); ++i) {
+            auto* gi = godot::Object::cast_to<godot::GeometryInstance3D>(root->get_child(i));
+            if (gi == nullptr || !gi->is_visible_in_tree() || gi->get_layer_mask() == 0) {
+                continue;
+            }
+            std::uint64_t inst = 1, tris = 0;
+            if (auto* mmi = godot::Object::cast_to<godot::MultiMeshInstance3D>(gi); mmi != nullptr) {
+                const godot::Ref<godot::MultiMesh> mm = mmi->get_multimesh();
+                if (mm.is_null()) {
+                    continue;
+                }
+                inst = static_cast<std::uint64_t>(std::max(0, mm->get_instance_count()));
+                tris = inst * tris_of(mm->get_mesh());
+            } else if (auto* mi = godot::Object::cast_to<godot::MeshInstance3D>(gi); mi != nullptr) {
+                tris = tris_of(mi->get_mesh());
+            }
+            const godot::AABB box = gi->get_global_transform().xform(gi->get_aabb());
+            const float d = eye.distance_to(box.get_center());
+            const float begin = gi->get_visibility_range_begin(), end = gi->get_visibility_range_end();
+            const bool in_range = d >= begin - gi->get_visibility_range_begin_margin() && (end <= 0.0f || d <= end + gi->get_visibility_range_end_margin());
+            Row& row = rows[terrain::name_kind_key(roots[r].second, to_utf8(godot::String(gi->get_name())))];
+            ++row.nodes;
+            row.instances += inst;
+            row.tris += tris;
+            if (in_range) {
+                ++row.in_nodes;
+                row.in_instances += inst;
+                row.in_tris += tris;
+            }
+        }
+        for (const auto& [key, row] : rows) {
+            godot::UtilityFunctions::print(terrain::ATTRIB_PREFIX, attrib_label_, " kinds ", root_names[r], " ", to_godot(key), ": nodes ",
+                                           static_cast<int64_t>(row.nodes), ", instances ", static_cast<int64_t>(row.instances), ", triangles ",
+                                           static_cast<int64_t>(row.tris), "; in range: nodes ", static_cast<int64_t>(row.in_nodes),
+                                           ", instances ", static_cast<int64_t>(row.in_instances), ", triangles ",
+                                           static_cast<int64_t>(row.in_tris));
+        }
     }
 }
 
@@ -529,8 +630,10 @@ void TerrainPreview::attrib_sample() {
     const std::size_t lite_n = attrib_low_fog_lite_ ? 1u : 0u;
     const bool lite_slot = attrib_low_fog_lite_ && static_cast<std::size_t>(st.slot) + 1 == attrib_results_.size();  // r10
     const bool haze_slot = attrib_sky_haze_ && static_cast<std::size_t>(st.slot) + 1 + lite_n == attrib_results_.size();  // r9
-    const bool ground_slot = !haze_slot && !lite_slot && static_cast<std::size_t>(st.slot) >= attrib_classes_.size();
+    const bool name_slot = !attrib_names_.empty() && static_cast<std::size_t>(st.slot) >= attrib_classes_.size();  // r12
+    const bool ground_slot = !name_slot && !haze_slot && !lite_slot && static_cast<std::size_t>(st.slot) >= attrib_classes_.size();
     const terrain::CostClass cls = haze_slot || lite_slot ? terrain::CostClass::lowfog
+                                   : name_slot ? terrain::CostClass::near
                                    : ground_slot ? terrain::CostClass::terrain
                                                  : attrib_classes_[static_cast<std::size_t>(st.slot)];
     if (attrib_count_ == 0) {
@@ -543,8 +646,11 @@ void TerrainPreview::attrib_sample() {
             const terrain::LowFogLite flip = low_fog_lite_opt_ == terrain::LowFogLite::on ? terrain::LowFogLite::off : terrain::LowFogLite::on;
             low_fog_lite_apply(lite_slot && st.hidden ? flip : low_fog_lite_opt_);
         }
-        const terrain::CostMask want = hide_opt_ | (st.hidden && !ground_slot && !haze_slot && !lite_slot ? terrain::cost_bit(cls) : 0u);
-        if (want != cost_hidden_) {
+        const terrain::CostMask want =
+            hide_opt_ | (st.hidden && !name_slot && !ground_slot && !haze_slot && !lite_slot ? terrain::cost_bit(cls) : 0u);
+        const int want_name = st.hidden && name_slot ? st.slot - static_cast<int>(attrib_classes_.size()) : -1;
+        if (want != cost_hidden_ || want_name != cost_name_hidden_) {
+            cost_name_hidden_ = want_name;
             cost_set_hidden(want);
         }
         // r6: a ground part's slot turns that part off in its hidden steps.
@@ -575,7 +681,7 @@ void TerrainPreview::attrib_sample() {
     if (st.measure) {
         terrain::AttribClassResult& r = attrib_results_[static_cast<std::size_t>(st.slot)];
         (st.hidden ? r.without : r.base).push_back(terrain::attrib_measure(attrib_frames_));
-        if (st.round == 0 && st.hidden && !ground_slot && !haze_slot && !lite_slot) {
+        if (st.round == 0 && st.hidden && !name_slot && !ground_slot && !haze_slot && !lite_slot) {
             // T302: the hidden class drawn by nothing; every other class as at the start.
             const CostCensus hidden = cost_census(cls);
             bool others = true;
@@ -608,6 +714,7 @@ void TerrainPreview::attrib_finish() {
         return;
     }
     attrib_phase_ = 3;
+    cost_name_hidden_ = -1;
     cost_set_hidden(hide_opt_);
     for (const terrain::AttribClassResult& r : attrib_results_) {
         godot::UtilityFunctions::print(to_godot(terrain::attrib_line(to_utf8(attrib_label_), r)));
