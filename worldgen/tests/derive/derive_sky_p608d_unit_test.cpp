@@ -9,6 +9,7 @@
 // every god's asterism and the sky-field case 300 field stars), and the data checks in derive_sky_p608d_test.cpp.
 
 #include <algorithm>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -251,6 +252,79 @@ TEST_CASE("P6-08d 8, 12: SkyTuning{} is the shipped tuning and the SKY_* constan
         if (name == "tide_days") CHECK(v == 14);
         if (name == "run_limit") CHECK(v == 2);
     }
+}
+
+TEST_CASE("P6-08d 6.2 (round 2 notes 1): the port's bands equal the golden; three shipped bands put cyclic neighbours apart") {
+    const auto gold = golden_with("band ");
+    REQUIRE(gold.size() == 45U);   // shipped, bands2, bands1: fifteen tides each
+    const std::map<std::string, std::map<std::string, I64>> edits = {
+        {"shipped", {}}, {"bands2", {{"bands", 2}, {"band_step_su", 700}}}, {"bands1", {{"bands", 1}, {"band_step_su", 3000}}}};
+    for (const std::string& l : gold) {
+        CAPTURE(l);
+        const auto w = words(l);
+        Tuning t = shipped_tuning();
+        for (const auto& [k, v] : edits.at(w[1])) t[k] = v;
+        const I64 tide = std::stoll(w[2]);
+        CHECK(band_of(t, tide) == std::stoll(w[3]));
+        CHECK(band_dec_min(t, tide) == std::stoll(w[4]));
+        CHECK(band_dec_max(t, tide) == std::stoll(w[5]));
+    }
+    for (const std::string& l : golden_with("dec_top ")) {
+        CAPTURE(l);
+        const auto w = words(l);
+        Tuning t = shipped_tuning();
+        for (const auto& [k, v] : edits.at(w[1])) t[k] = v;
+        CHECK(dec_top(t) == std::stoll(w[2]));
+    }
+    // the notes' figures: shipped bands 140 to 420, 2100 to 2380, 4060 to 4340; tides 3, 6, 9, 12, 15 in band 0; every
+    // cyclic neighbour pair (15 and 1 too) in different bands; the shipped top 4340 is below 4900
+    const Tuning t = shipped_tuning();
+    CHECK(band_dec_min(t, 3) == 140);
+    CHECK(band_dec_max(t, 3) == 420);
+    CHECK(band_dec_min(t, 1) == 2100);
+    CHECK(band_dec_max(t, 1) == 2380);
+    CHECK(band_dec_min(t, 2) == 4060);
+    CHECK(band_dec_max(t, 2) == 4340);
+    CHECK(dec_top(t) == 4340);
+    for (I64 tide = 1; tide <= TIDES; ++tide) {
+        CHECK(band_of(t, tide) != band_of(t, tide % TIDES + 1));
+        CHECK((band_of(t, tide) == 0) == (tide % 3 == 0));
+    }
+}
+
+TEST_CASE("P6-08d 6.2, 8 (round 2): the engine's sky_band_of, sky_band_dec_min, sky_dec_top and their constants equal the port") {
+    P608D_REQUIRE_INTEGRATED();
+    CHECK(p608dapi::engine_field_count() == static_cast<I64>(fields().size()));
+    CHECK(p608dapi::engine_dec_top_max() == DEC_TOP_MAX_SU);
+    for (const auto& edit : std::vector<std::map<std::string, I64>>{
+             {}, {{"bands", 2}, {"band_step_su", 700}}, {{"bands", 1}, {"band_step_su", 3000}}, {{"bands", 3}, {"band_step_su", 0}},
+             {{"dec_min_su", -2000}, {"dec_max_su", -1000}, {"bands", 3}, {"band_step_su", 2950}}}) {
+        Tuning t = shipped_tuning();
+        for (const auto& [k, v] : edit) t[k] = v;
+        CHECK(p608dapi::engine_dec_top(t) == dec_top(t));
+        for (I64 tide = 1; tide <= TIDES; ++tide) {
+            CAPTURE(tide);
+            CHECK(p608dapi::engine_band_of(t, tide) == band_of(t, tide));
+            CHECK(p608dapi::engine_band_dec_min(t, tide) == band_dec_min(t, tide));
+        }
+    }
+}
+
+TEST_CASE("P6-08d 9.1 (round 2 notes 4): the golden's sixteen figures, 10 to 15 stars, within the raised limits") {
+    const auto& sh = shapes();
+    REQUIRE(sh.size() == 16U);
+    for (const auto& [id, x] : sh) {
+        CAPTURE(id);
+        CHECK(x.stars >= (id == "ring" ? 10 : 11));
+        CHECK(x.stars <= 15);
+        CHECK(x.lines >= 10);
+        CHECK(x.lines <= 24);
+        CHECK(x.heart >= 1);
+        CHECK(x.heart <= x.stars);
+    }
+    CHECK(sh.at("stag").stars == 15);
+    CHECK(sh.at("moth").lines == 17);
+    CHECK(sh.at("sheaf").heart == 7);
 }
 
 TEST_CASE("P6-08d 5.3, 5.4, 20 SY3: sky_tide_order gives level 1 for all 63 presence sets of the shipped six, as the golden") {

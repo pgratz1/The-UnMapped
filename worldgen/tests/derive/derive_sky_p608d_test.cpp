@@ -1,6 +1,6 @@
 // P6-08d the sky table (docs/specs/p6-08d-sky-table.md r1), 22.1 `worldgen-tests-sky`: the data kind `asterism` and its
-// check `asterism_shape` (9), the tuning check `sky_ranges` (8), the schema-34 refusal of 33 (11.1), the 43 meta keys
-// (11.3, tests notes S-1), the reader checks SK0 to SK10 on corrupt copies of a sky-small world through SkyIndex::load with
+// check `asterism_shape` (9), the tuning check `sky_ranges` (8) with round 2's band check, the schema-34 refusal of 33
+// (11.1), the 45 meta keys (11.3; round 2 adds `bands` and `band_step_su`), the reader checks SK0 to SK10 on corrupt copies of a sky-small world through SkyIndex::load with
 // the exact first error (13; the SQL and the messages are the golden's `reader` lines, from the reference), SkyIndex's
 // queries and sky_tide_text (12), world report v17's header and [sky] block (15), and render_sky's buffer (16; its hashes
 // are the golden test's).
@@ -115,8 +115,8 @@ TEST_SUITE("derive") {
 // --- 8, 9, 22.4: data ---------------------------------------------------------------------------------------------------------
 
 TEST_CASE("P6-08d 8, 22.4: the fixture files hold every field of 8 in order, within range") {
-    CHECK(fields().size() == 34U);   // S-1: 8's table lists 34 fields (its text says 36)
-    CHECK(meta_keys().size() == 43U);   // S-1: 34 + 9 (11.3 says 45)
+    CHECK(fields().size() == 36U);      // round 2 notes 1: r1's 34 and bands, band_step_su
+    CHECK(meta_keys().size() == 45U);   // 36 + 9 (the numbers of the spec's prose)
     CHECK(std::is_sorted(meta_keys().begin(), meta_keys().end()));
     for (const std::string name : {"sky-small", "sky-field", "sky-tight", "sky-overlap"}) {
         CAPTURE(name);
@@ -135,6 +135,11 @@ TEST_CASE("P6-08d 8, 22.4: the fixture files hold every field of 8 in order, wit
     CHECK(fld.at("moon_period") == 28);
     CHECK(fld.at("moon_new") == 1);
     CHECK(fld.at("spread") == 0);
+    CHECK(fld.at("bands") == 2);
+    // every fixture but sky-tight passes the band check of round 2 (sky-tight and sky-overlap have one band: the r1 rule)
+    for (const std::string name : {"sky-small", "sky-field", "sky-tight", "sky-overlap"}) CHECK(dec_top(fixture_tuning(name)) <= DEC_TOP_MAX_SU);
+    CHECK(fixture_tuning("sky-tight").at("bands") == 1);
+    CHECK(fixture_tuning("sky-overlap").at("bands") == 1);
 }
 
 TEST_CASE("P6-08d 8: the shipped data root loads, and sky_ranges gives the golden's messages on edited tunings") {
@@ -144,7 +149,8 @@ TEST_CASE("P6-08d 8: the shipped data root loads, and sky_ranges gives the golde
     // the golden's `tuning_message <case> <message>` (the reference's bad_tunings)
     const std::map<std::string, Tuning> edits = {
         {"dec", {{"dec_min_su", 3000}, {"dec_max_su", 2000}}}, {"heart", {{"heart_mag_max", 16}}},
-        {"moon", {{"moon_period", 28}, {"moon_new", 29}}}, {"spacing", {{"jitter_su", 15}}},
+        {"moon", {{"moon_period", 28}, {"moon_new", 29}}}, {"spacing", {{"jitter_su", 30}}},
+        {"dec_top", {{"band_step_su", 3000}}}, {"dec_top_moon", {{"band_step_su", 2241}, {"moon_new", 31}}},
         {"tight", {{"dec_max_su", 4200}, {"scale_min", 1000}, {"jitter_su", 20}}},
         {"several", {{"scale_min", 900}, {"scale_max", 800}, {"field_mag_min", 59}, {"field_mag_max", 40}}}};
     for (const auto& [name, e] : edits) {
@@ -165,6 +171,59 @@ TEST_CASE("P6-08d 8: the shipped data root loads, and sky_ranges gives the golde
     CHECK_FALSE(messages_with_tuning(tuning_text(t)).empty());
     // the fixture sky-tight as written is refused (S-14)
     CHECK(any_has(messages_with_tuning(file_text(fixture_path("sky-tight"))), "must be at least 3"));
+}
+
+TEST_CASE("P6-08d 8 (round 2 notes 1): the band check refuses a top above 4900, at its edge, in order after the moon check") {
+    P608D_REQUIRE_INTEGRATED();
+    const std::string msg = "sky: dec_max_su + (bands - 1) * band_step_su must be at most 4900";
+    REQUIRE(golden_with("tuning_message dec_top ") == std::vector<std::string>{"tuning_message dec_top " + msg});
+    // shipped 420 + 2 x 2240 = 4900 passes; 2241 gives 4902 and is refused
+    Tuning t = shipped_tuning();
+    t["band_step_su"] = 2240;
+    CHECK(dec_top(t) == 4900);
+    CHECK(messages_with_tuning(tuning_text(t)).empty());
+    t["band_step_su"] = 2241;
+    CHECK(any_has(messages_with_tuning(tuning_text(t)), msg));
+    // one band: the top is dec_max_su whatever the step
+    t["bands"] = 1;
+    t["band_step_su"] = 3000;
+    CHECK(messages_with_tuning(tuning_text(t)).empty());
+    t["dec_max_su"] = 4200;
+    t["dec_min_su"] = 4200;
+    CHECK(messages_with_tuning(tuning_text(t)).empty());
+    // two bands: 4200 + 1 x 700 = 4900 passes, 701 is refused
+    t["bands"] = 2;
+    t["band_step_su"] = 700;
+    CHECK(messages_with_tuning(tuning_text(t)).empty());
+    t["band_step_su"] = 701;
+    CHECK(any_has(messages_with_tuning(tuning_text(t)), msg));
+    // the moon check's message comes before the band check's (the golden's dec_top_moon, in order)
+    const auto want = golden_with("tuning_message dec_top_moon ");
+    REQUIRE(want.size() == 2U);
+    Tuning u = shipped_tuning();
+    u["band_step_su"] = 2241;
+    u["moon_new"] = 31;
+    // the loader may give both in one message: compare their places in the joined text
+    const auto ms = messages_with_tuning(tuning_text(u));
+    const std::string joined = all(ms);
+    const std::size_t at_moon = joined.find("moon_new above moon_period"), at_top = joined.find(msg);
+    REQUIRE_MESSAGE(at_moon != std::string::npos, joined);
+    REQUIRE_MESSAGE(at_top != std::string::npos, joined);
+    CHECK_MESSAGE(at_moon < at_top, joined);
+    // a range outside the loader's: bands 0 and 4, band_step_su -1 and 3001
+    for (const auto& [k, v] : std::vector<std::pair<std::string, I64>>{{"bands", 0}, {"bands", 4}, {"band_step_su", -1}, {"band_step_su", 3001}}) {
+        CAPTURE(k);
+        CAPTURE(v);
+        Tuning x = shipped_tuning();
+        x[k] = v;
+        CHECK_FALSE(messages_with_tuning(tuning_text(x)).empty());
+    }
+    // a file without the two round 2 fields is refused (both are required)
+    std::string without;
+    for (const Field& f : fields()) {
+        if (f.name != "bands" && f.name != "band_step_su") without += f.name + " = " + d(shipped_tuning().at(f.name)) + "\n";
+    }
+    CHECK_FALSE(messages_with_tuning("[derive.sky]\n" + without).empty());
 }
 
 TEST_CASE("P6-08d 9: asterism_shape gives the golden's messages on hand definitions") {

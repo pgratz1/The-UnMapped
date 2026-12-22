@@ -78,12 +78,14 @@ SEASON_WORDS = ("spring", "summer", "autumn", "winter")
 KIND_WORDS = {1: "fixed", 2: "war", 3: "creator", 4: "free"}
 IMG = 1024
 
-# --- tuning derive.sky (8): name, lo, hi, shipped. 34 fields as the table lists them (S-1: the text says 36) -----------
+# --- tuning derive.sky (8): name, lo, hi, shipped. 36 fields: the 34 of r1's table and, after dec_max_su, `bands` and
+# `band_step_su` (round 2, docs/reviews/p6-08d-round2-notes.md 1; shipped dec 140 to 420, scale_min 850, unit_su 105) ----
 FIELDS = [
     ("latitude_su", 0, 5600, 3640), ("tilt_su", 0, 3500, 1494), ("day_amp_min", 0, 360, 240), ("warm_lag_days", 0, 52, 12),
     ("moon_period", 0, 60, 30), ("moon_new", 0, 60, 0), ("spread", 0, 1, 1),
-    ("dec_min_su", -2000, 4200, 1540), ("dec_max_su", -2000, 4200, 2800), ("rot_max", 0, 180, 25),
-    ("scale_min", 500, 1000, 750), ("scale_max", 500, 1000, 1000), ("unit_su", 10, 120, 60), ("jitter_su", 0, 30, 8),
+    ("dec_min_su", -2000, 4200, 140), ("dec_max_su", -2000, 4200, 420), ("bands", 1, 3, 3), ("band_step_su", 0, 3000, 1960),
+    ("rot_max", 0, 180, 25),
+    ("scale_min", 500, 1000, 850), ("scale_max", 500, 1000, 1000), ("unit_su", 10, 120, 105), ("jitter_su", 0, 30, 8),
     ("heart_mag_min", 0, 60, 5), ("heart_mag_max", 0, 60, 15), ("star_mag_min", 0, 60, 16), ("star_mag_max", 0, 60, 40),
     ("loose_mag_min", 0, 60, 35), ("loose_mag_max", 0, 60, 55),
     ("loose_good_min", 0, 8, 1), ("loose_good_max", 0, 8, 2), ("loose_neutral_min", 0, 8, 2), ("loose_neutral_max", 0, 8, 3),
@@ -99,6 +101,26 @@ PAIRS = [("dec_min_su", "dec_max_su"), ("scale_min", "scale_max"), ("heart_mag_m
          ("field_mag_min", "field_mag_max")]
 EXTRA_META = ("pantheon_full", "order_level", "order_skeletons", "order_pick", "creator_gap_min", "creator_gap_max",
               "moon_new_day", "loose_dropped", "field_dropped")
+
+
+DEC_TOP_MAX_SU = 4900   # round 2 notes 1: the highest band's top declination
+
+
+def band_of(t, tide):
+    """Round 2 notes 1: the band of tide t is t mod bands (bands 1: every tide band 0, the r1 rule)."""
+    return tide % t["bands"]
+
+
+def band_dec_min(t, tide):
+    return t["dec_min_su"] + band_of(t, tide) * t["band_step_su"]
+
+
+def band_dec_max(t, tide):
+    return t["dec_max_su"] + band_of(t, tide) * t["band_step_su"]
+
+
+def dec_top(t):
+    return t["dec_max_su"] + (t["bands"] - 1) * t["band_step_su"]
 
 
 def shipped_tuning():
@@ -408,39 +430,41 @@ def _a(name, dom, camp, race, stars, heart, lines):
                 lines=[dict(a=a, b=b) for a, b in lines])
 
 
-SHIPPED_ASTERISMS = {
-    "sheaf": _a("the Sheaf", "harvest", "any", "any", [(0, -7), (0, -2), (-4, 6), (0, 7), (4, 6), (-2, -2), (2, -2)], 4,
-                [(1, 2), (2, 3), (2, 4), (2, 5), (2, 6), (2, 7)]),
-    "ring": _a("the Ring", "oaths", "any", "any", [(0, 6), (5, 3), (5, -3), (0, -6), (-5, -3), (-5, 3)], 1,
-               [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (1, 6)]),
-    "lamp": _a("the Lamp", "lore", "any", "any", [(-5, -4), (5, -4), (3, 0), (-3, 0), (7, 1), (0, 3), (0, 7)], 7,
-               [(1, 2), (2, 3), (3, 4), (1, 4), (3, 5), (4, 6), (3, 6), (6, 7)]),
-    "hammer": _a("the Hammer", "craft", "any", "any", [(0, -7), (0, -2), (0, 3), (-5, 3), (5, 3), (5, 7), (-5, 7)], 6,
-                 [(1, 2), (2, 3), (3, 4), (3, 5), (5, 6), (6, 7), (4, 7)]),
-    "stag": _a("the Stag", "wild", "any", "any", [(0, -6), (0, 0), (-3, 3), (-5, 7), (-7, 4), (3, 3), (5, 7), (7, 4)], 2,
-               [(1, 2), (2, 3), (3, 4), (3, 5), (2, 6), (6, 7), (6, 8)]),
-    "shield": _a("the Shield", "war", "neutral", "any", [(-5, 6), (0, 6), (5, 6), (5, 0), (0, -7), (-5, 0), (0, 1)], 7,
-                 [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (1, 6), (2, 7)]),
-    "banner": _a("the Banner", "war", "evil", "any", [(-4, -7), (-4, 2), (-4, 7), (5, 7), (2, 4), (5, 1)], 4,
-                 [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (2, 6)]),
-    "hourglass": _a("the Hourglass", "death", "any", "any", [(-5, 7), (5, 7), (0, 0), (-5, -7), (5, -7)], 3,
-                    [(1, 2), (2, 3), (1, 3), (4, 5), (3, 5), (3, 4)]),
-    "broken_tower": _a("the Broken Tower", "ruin", "any", "any", [(-4, -7), (4, -7), (4, 4), (1, 1), (-1, 6), (-4, 5)], 5,
-                       [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (1, 6)]),
-    "tree": _a("the Tree", "creation", "any", "elf", [(0, -7), (0, -1), (0, 5), (-5, 1), (5, 1), (-3, 7), (3, 7)], 3,
-               [(1, 2), (2, 3), (2, 4), (2, 5), (3, 6), (3, 7)]),
-    "claw": _a("the Claw", "creation", "any", "goblin", [(0, -5), (0, 0), (-6, 4), (-2, 7), (2, 7), (6, 4)], 1,
-               [(1, 2), (2, 3), (2, 4), (2, 5), (2, 6)]),
-    "mountain": _a("the Mountain", "creation", "any", "dwarf", [(-7, -5), (-3, 4), (0, 0), (3, 6), (7, -5), (0, -5)], 4,
-                   [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (1, 6)]),
-    "moth": _a("the Moth", "creation", "any", "faerie", [(0, 3), (0, -3), (-6, 6), (-5, -4), (6, 6), (5, -4)], 1,
-               [(1, 2), (1, 3), (3, 4), (2, 4), (1, 5), (5, 6), (2, 6)]),
-    "crown": _a("the Crown", "creation", "any", "human", [(-6, -3), (6, -3), (6, 4), (3, 0), (0, 6), (-3, 0), (-6, 4)], 5,
-                [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (1, 7)]),
-    "axe": _a("the Axe", "creation", "any", "orc", [(0, -7), (0, 2), (0, 6), (6, 6), (6, 1)], 4,
-              [(1, 2), (2, 3), (3, 4), (4, 5), (2, 5)]),
-    "wanderer": _a("the Wanderer", "any", "any", "any", [(-6, -2), (-2, 1), (2, -1), (6, 2)], 2, [(1, 2), (2, 3), (3, 4)]),
+# Round 2 (P-3, notes 4): the sixteen figures are the data's (`game/data/asterisms/`, the data is the source). The reference
+# reads them and holds the notes' table of counts and hearts, which the data must match (`selfcheck`, `golden`).
+NOTES_ASTERISMS = {   # id: (name, stars, lines, heart)
+    "sheaf": ("the Sheaf", 13, 12, 7), "ring": ("the Ring", 10, 11, 10), "lamp": ("the Lamp", 12, 16, 10),
+    "hammer": ("the Hammer", 11, 13, 9), "stag": ("the Stag", 15, 15, 7), "shield": ("the Shield", 11, 14, 11),
+    "banner": ("the Banner", 11, 11, 6), "hourglass": ("the Hourglass", 13, 16, 9),
+    "broken_tower": ("the Broken Tower", 14, 14, 8), "tree": ("the Tree", 14, 13, 7), "claw": ("the Claw", 14, 13, 2),
+    "mountain": ("the Mountain", 11, 12, 4), "moth": ("the Moth", 14, 17, 2), "crown": ("the Crown", 11, 12, 6),
+    "axe": ("the Axe", 11, 12, 8), "wanderer": ("the Wanderer", 11, 10, 1),
 }
+ASTERISM_STARS_MAX = 16   # round 2 notes 3: stars 3 to 16, lines 2 to 24, heart and line ends 1 to 16
+ASTERISM_LINES_MAX = 24
+
+
+def asterism_table_problems(defs):
+    """The shipped figures against the notes' table (4): counts, heart, name, at most 16 stars and 24 lines, and the
+    nearest two grid points at least 2 units apart (the basis of the within-figure gap of notes 2)."""
+    out = []
+    if sorted(defs) != sorted(NOTES_ASTERISMS):
+        out.append("ids %s" % sorted(defs))
+    for aid, (name, ns, nl, heart) in sorted(NOTES_ASTERISMS.items()):
+        a = defs.get(aid)
+        if a is None:
+            continue
+        got = (a["name"], len(a["stars"]), len(a["lines"]), a["heart"])
+        if got != (name, ns, nl, heart):
+            out.append("%s: %s, notes %s" % (aid, got, (name, ns, nl, heart)))
+        if not (3 <= ns <= ASTERISM_STARS_MAX and 2 <= nl <= ASTERISM_LINES_MAX):
+            out.append("%s: counts outside the limits" % aid)
+        st = [(p["x"], p["y"]) for p in a["stars"]]
+        d2 = min((st[i][0] - st[j][0]) ** 2 + (st[i][1] - st[j][1]) ** 2
+                 for i in range(len(st)) for j in range(i + 1, len(st)))
+        if d2 < 4:
+            out.append("%s: grid points closer than 2" % aid)
+    return out
 
 
 def read_asterism_dir(root):
@@ -455,6 +479,9 @@ def read_asterism_dir(root):
                 for k, rec in tomllib.load(f).get("asterism", {}).items():
                     out[k] = rec
     return out
+
+
+SHIPPED_ASTERISMS = read_asterism_dir(os.path.join(REPO, "game", "data"))
 
 
 def asterisms_of(data_root=None):
@@ -530,6 +557,8 @@ def tuning_messages(t):
         out.append("sky: heart_mag_max must be below star_mag_min")
     if t["moon_new"] > t["moon_period"]:
         out.append("sky: moon_new above moon_period")
+    if dec_top(t) > DEC_TOP_MAX_SU:   # round 2 notes 1: after the moon check, before the spacing check
+        out.append("sky: dec_max_su + (bands - 1) * band_step_su must be at most %d" % DEC_TOP_MAX_SU)
     if t["unit_su"] * t["scale_min"] // 1000 < 3 * t["jitter_su"] + t["star_gap_su"] + 3:
         out.append("sky: unit_su × scale_min div 1000 must be at least 3 × jitter_su + star_gap_su + 3")
     return out
@@ -583,7 +612,7 @@ def constellations(gods, races, order, seed, t, defs):
         aid = choose_asterism(defs, g, rk)
         a = defs[aid]
         rc = centre_ra(tt)
-        dc = t["dec_min_su"] + pick(draw(KS, 1, gi, 0, 0), t["dec_max_su"] - t["dec_min_su"] + 1)
+        dc = band_dec_min(t, tt) + pick(draw(KS, 1, gi, 0, 0), t["dec_max_su"] - t["dec_min_su"] + 1)   # round 2: the band
         rot = pick(draw(KS, 1, gi, 1, 0), 2 * t["rot_max"] + 1) - t["rot_max"]
         C = cos_q14(70 * rot, TURN)
         S = sin_q14(70 * rot, TURN)
@@ -800,6 +829,105 @@ def sky_block(res):
     return L
 
 
+# --- round 2 (notes 5): chart labels -----------------------------------------------------------------------------------------
+# The 5 x 7 font: rows of 5 bits, bit 4 the left column. Capitals are the sky chart's own table; small letters, digits,
+# apostrophe and hyphen are the plan font's (P6-08); anything else, the space included, is blank. Data copied from the
+# two tables the notes name (a font has no rule to derive it from).
+FONT_CAPS = (
+    (0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11), (0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E),
+    (0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E), (0x1C, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1C),
+    (0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F), (0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10),
+    (0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F), (0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11),
+    (0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E), (0x07, 0x02, 0x02, 0x02, 0x02, 0x12, 0x0C),
+    (0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11), (0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F),
+    (0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11), (0x11, 0x11, 0x19, 0x15, 0x13, 0x11, 0x11),
+    (0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E), (0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10),
+    (0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D), (0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11),
+    (0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E), (0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04),
+    (0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E), (0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04),
+    (0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0A), (0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11),
+    (0x11, 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04), (0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F))
+FONT_SMALL = (
+    (0x00, 0x00, 0x0E, 0x01, 0x0F, 0x11, 0x0F), (0x10, 0x10, 0x16, 0x19, 0x11, 0x11, 0x1E),
+    (0x00, 0x00, 0x0E, 0x10, 0x10, 0x11, 0x0E), (0x01, 0x01, 0x0D, 0x13, 0x11, 0x11, 0x0F),
+    (0x00, 0x00, 0x0E, 0x11, 0x1F, 0x10, 0x0E), (0x06, 0x09, 0x08, 0x1C, 0x08, 0x08, 0x08),
+    (0x00, 0x00, 0x0F, 0x11, 0x0F, 0x01, 0x0E), (0x10, 0x10, 0x16, 0x19, 0x11, 0x11, 0x11),
+    (0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E), (0x02, 0x00, 0x06, 0x02, 0x02, 0x12, 0x0C),
+    (0x10, 0x10, 0x12, 0x14, 0x18, 0x14, 0x12), (0x0C, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E),
+    (0x00, 0x00, 0x1A, 0x15, 0x15, 0x11, 0x11), (0x00, 0x00, 0x16, 0x19, 0x11, 0x11, 0x11),
+    (0x00, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E), (0x00, 0x00, 0x1E, 0x11, 0x1E, 0x10, 0x10),
+    (0x00, 0x00, 0x0F, 0x11, 0x0F, 0x01, 0x01), (0x00, 0x00, 0x16, 0x19, 0x10, 0x10, 0x10),
+    (0x00, 0x00, 0x0F, 0x10, 0x0E, 0x01, 0x1E), (0x08, 0x08, 0x1C, 0x08, 0x08, 0x09, 0x06),
+    (0x00, 0x00, 0x11, 0x11, 0x11, 0x13, 0x0D), (0x00, 0x00, 0x11, 0x11, 0x11, 0x0A, 0x04),
+    (0x00, 0x00, 0x11, 0x11, 0x15, 0x15, 0x0A), (0x00, 0x00, 0x11, 0x0A, 0x04, 0x0A, 0x11),
+    (0x00, 0x00, 0x11, 0x11, 0x0F, 0x01, 0x0E), (0x00, 0x00, 0x1F, 0x02, 0x04, 0x08, 0x1F))
+FONT_DIGITS = (
+    (0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E), (0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E),
+    (0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F), (0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E),
+    (0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02), (0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E),
+    (0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E), (0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08),
+    (0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E), (0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C))
+LABEL_SCALE = 2
+LABEL_GAP = 8
+LABEL_RADIUS = 496
+LABEL_HALO = (8, 10, 24)
+
+
+def glyph(ch):
+    if "A" <= ch <= "Z":
+        return FONT_CAPS[ord(ch) - 65]
+    if "a" <= ch <= "z":
+        return FONT_SMALL[ord(ch) - 97]
+    if "0" <= ch <= "9":
+        return FONT_DIGITS[ord(ch) - 48]
+    if ch == "'":
+        return (0x04, 0x04, 0x08, 0, 0, 0, 0)
+    if ch == "-":
+        return (0, 0, 0, 0x1F, 0, 0, 0)
+    return (0,) * 7
+
+
+def draw_label(put, text, pts, colour):
+    """Notes 5: below the visible figure stars' box, above it when the box's bottom corners leave the disc of 496 and
+    the top ones do not, then clamped across at the text's middle row; halo pass, then glyph pass; pixels only within
+    radius 499 (and on the canvas, which `put` checks)."""
+    f = LABEL_SCALE
+    x0 = min(p[0] for p in pts)
+    x1 = max(p[0] for p in pts)
+    y0 = min(p[1] for p in pts)
+    y1 = max(p[1] for p in pts)
+    n = len(text)
+    w = (6 * n - 1) * f
+    h = 7 * f
+
+    def inside(x, y):
+        return (x - 512) ** 2 + (y - 512) ** 2 <= LABEL_RADIUS ** 2
+    lx = (x0 + x1) // 2 - w // 2
+    ly = y1 + LABEL_GAP
+    if not (inside(lx, ly + h) and inside(lx + w, ly + h)):
+        a = y0 - LABEL_GAP - h
+        if inside(lx, a) and inside(lx + w, a):
+            ly = a
+    m = ly + h // 2 - 512
+    if m * m < LABEL_RADIUS ** 2:
+        half = isqrt(LABEL_RADIUS ** 2 - m * m)
+        lx = min(max(lx, 512 - half), 512 + half - w)
+    for pas in (0, 1):
+        for k, ch in enumerate(text):
+            g = glyph(ch)
+            for gy in range(7):
+                for gx in range(5):
+                    if not (g[gy] >> (4 - gx)) & 1:
+                        continue
+                    bx = lx + (6 * k + gx) * f
+                    by = ly + gy * f
+                    lo, hi = (-1, f) if pas == 0 else (0, f - 1)
+                    for py in range(by + lo, by + hi + 1):
+                        for px in range(bx + lo, bx + hi + 1):
+                            if (px - 512) ** 2 + (py - 512) ** 2 <= 499 * 499:
+                                put(px, py, LABEL_HALO if pas == 0 else colour)
+
+
 # --- 16: render --sky ---------------------------------------------------------------------------------------------------------
 
 def render_sky(res, tide, t):
@@ -866,12 +994,26 @@ def render_sky(res, tide, t):
             if e2 <= dx:
                 err += dx
                 y0 += sy
+    # round 2 (notes 5): other lines 1 px in (90, 105, 160); the tide's own four times, offsets (0,0), (1,0), (0,1), (1,1)
     for want_own in (False, True):
         for a, b, g in res["sky_line"]:
             if (g == own) != want_own:
                 continue
             if a in pos and b in pos:
-                line(pos[a], pos[b], (230, 190, 90) if want_own else (60, 70, 110))
+                if want_own:
+                    for ox, oy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                        line((pos[a][0] + ox, pos[a][1] + oy), (pos[b][0] + ox, pos[b][1] + oy), (230, 190, 90))
+                else:
+                    line(pos[a], pos[b], (90, 105, 160))
+    # labels (notes 5): constellations with a visible figure or heart star, others first then the own, god ascending
+    for want_own in (False, True):
+        for c in res["sky_constellation"]:
+            g = c[0]
+            if (g == own) != want_own:
+                continue
+            pts = [pos[s[0]] for s in res["sky_star"] if s[1] == g and s[2] in (1, 2) and s[0] in pos]
+            if pts:
+                draw_label(put, c[3], pts, (255, 220, 140) if want_own else (150, 165, 215))
     colours = {0: (235, 235, 235), 1: (255, 210, 120), 2: (170, 200, 255), 3: (255, 110, 90)}
     for s in res["sky_star"]:
         if s[0] not in pos:
@@ -1044,7 +1186,7 @@ def tables_problem(w, stages_has_sky, t, defs=None):
         return P + "constellation of god %d has a bad value" % g
     for r, g in zip(cons, gods_sorted):
         god, tide, _aid, _name, ra, dec, rot, scale, ns, nl = r
-        if (god != g or tide != tide_of[g] or ra != centre_ra(tide) or not t["dec_min_su"] <= dec <= t["dec_max_su"]
+        if (god != g or tide != tide_of[g] or ra != centre_ra(tide) or not band_dec_min(t, tide) <= dec <= band_dec_max(t, tide)
                 or not -t["rot_max"] <= rot <= t["rot_max"] or not t["scale_min"] <= scale <= t["scale_max"]
                 or ns != nstars.get(g, 0) or nl != nlines.get(g, 0)):
             return P + "constellation of god %d has a bad value" % (god if god in gid else g)
@@ -1200,6 +1342,12 @@ def corruptions(res, w):
         out.append(("sk5-order", swap(*same)))
     out.append(("sk5-meta", "UPDATE meta SET value = '999999' WHERE key = 'sky.order_pick'"))
     out.append(("sk6-scale", "UPDATE sky_constellation SET scale = 1001 WHERE god = 3"))
+    # round 2 (SK6 amended): a centre inside [dec_min_su, dec_max_su] but outside its own tide's band (the first god whose
+    # tide is not in band 0 moved to band 0's lowest declination)
+    m = res["meta"]
+    if m["sky.bands"] > 1:
+        c = next(c for c in res["sky_constellation"] if c[1] % m["sky.bands"] != 0)
+        out.append(("sk6-band", "UPDATE sky_constellation SET dec = %d WHERE god = %d" % (m["sky.dec_min_su"], c[0])))
     fig2 = next(s for s in stars if s[2] == 2)
     out.append(("sk7-colour", "UPDATE sky_star SET colour = 3 WHERE id = %d" % fig2[0]))
     g1 = [s for s in stars if s[1] == stars[0][1] and s[2] in (1, 2)]
@@ -1402,6 +1550,15 @@ def vector_lines():
         g = dict(id=99, camp=camp, domain=dom, race=0)
         L.append("asterism hand %d %d %s %s" % (dom, camp, rk or "-", choose_asterism(SHIPPED_ASTERISMS, g, rk)))
     L += ["asterism_messages shipped %d" % len(asterism_messages(SHIPPED_ASTERISMS))]
+    # round 2: the figures' counts (notes 4) and the bands (notes 1) of the shipped tuning and of two hand tunings
+    for aid in sorted(SHIPPED_ASTERISMS):
+        a = SHIPPED_ASTERISMS[aid]
+        L.append("asterism shape %s %d %d %d" % (aid, len(a["stars"]), len(a["lines"]), a["heart"]))
+    for name, edits in (("shipped", {}), ("bands2", dict(bands=2, band_step_su=700)), ("bands1", dict(bands=1, band_step_su=3000))):
+        tb = dict(t, **edits)
+        L.append("dec_top %s %d" % (name, dec_top(tb)))
+        for tide in range(1, TIDES + 1):
+            L.append("band %s %d %d %d %d" % (name, tide, band_of(tb, tide), band_dec_min(tb, tide), band_dec_max(tb, tide)))
     for name, defs in bad_asterisms().items():
         for m in asterism_messages(defs):
             L.append("asterism_message %s %s" % (name, m))
@@ -1427,8 +1584,11 @@ def bad_asterisms():
 
 
 def bad_tunings():
+    # round 2: `spacing` needs jitter 30 with unit_su 105 and scale_min 850 (89 < 3 x 30 + 14 + 3); `dec_top` is the band
+    # check of notes 1 (420 + 2 x 3000 > 4900); `dec_top_moon` gives the moon message before it
     return {"dec": dict(dec_min_su=3000, dec_max_su=2000), "heart": dict(heart_mag_max=16),
-            "moon": dict(moon_period=28, moon_new=29), "spacing": dict(jitter_su=15),
+            "moon": dict(moon_period=28, moon_new=29), "spacing": dict(jitter_su=30),
+            "dec_top": dict(band_step_su=3000), "dec_top_moon": dict(band_step_su=2241, moon_new=31),
             "tight": dict(dec_max_su=4200, scale_min=1000, jitter_su=20),
             "several": dict(scale_min=900, scale_max=800, field_mag_min=61 - 2, field_mag_max=40)}
 
@@ -1448,13 +1608,16 @@ def world_lines(name, res, t):
 
 def golden_text(inputs=INPUTS):
     _shipped_gods(inputs)
-    L = ["# P6-08d the sky table: golden vectors (docs/specs/p6-08d-sky-table.md r1, 22.3).",
+    L = ["# P6-08d the sky table: golden vectors (docs/specs/p6-08d-sky-table.md r1, 22.3, with the round 2 rules of",
+         "# docs/reviews/p6-08d-round2-notes.md: bands, the sixteen figures of game/data/asterisms, the labelled chart).",
          "# Written by worldgen/tests/reference/p6_08d_sky_reference.py golden from the spec alone; never from C++ output.",
          "# World cases read the god and race rows and the seed of 0.57.0 worlds (the stage reads nothing else, 2.2):",
          "# sky-small-S-512 seeds 0 to 4 at 512 (shipped data, worldgen/tests/data/sky/sky-small), sky-field-0-512 (seed 0",
          "# at 512 with worldgen/tests/data/sky/sky-field), shipped-S-1024 seeds 0 and 1 at 1024. Table hashes: each row",
          "# its columns joined by `|`, LF after each, sha256. `render` lines hash the raw RGBA buffer of `render --sky`.",
          "# Hand pantheons and presence sets use seed 7; `presence <mask>`: bit r-1 for race r present."]
+    if asterism_table_problems(SHIPPED_ASTERISMS):
+        fatal("the shipped asterisms differ from the round 2 notes: %s" % asterism_table_problems(SHIPPED_ASTERISMS)[0])
     L += vector_lines()
     for name, inp, tname in GOLDEN_CASES:
         p = os.path.join(inputs, inp + ".db")
@@ -1513,6 +1676,9 @@ def invariants(res, w, t):
             bad.append("H4")
     if separation_problem(res["sky_star"], t):
         bad.append(separation_problem(res["sky_star"], t))
+    for c in res["sky_constellation"]:
+        if not band_dec_min(t, c[1]) <= c[5] <= band_dec_max(t, c[1]):
+            bad.append("god %d dec %d outside its band" % (c[0], c[5]))
     for g in gods:
         fs = [s for s in res["sky_star"] if s[1] == g and s[2] in (1, 2)]
         hearts = [s for s in fs if s[2] == 1]
@@ -1536,8 +1702,13 @@ def floor_problems(res):
         nl = sum(1 for ln in res["sky_line"] if ln[2] == c[0])
         if fig < 5 or nl < 5 or loose < 1:
             bad.append("god %d figure %d lines %d loose %d" % (c[0], fig, nl, loose))
-        if not 1540 <= c[5] <= 2800:
-            bad.append("god %d dec %d" % (c[0], c[5]))
+        # round 2 (notes 1, 2): the centre in its tide's band of the shipped tuning, culminating at least 40 degrees
+        # (2800 su) at the shipped latitude
+        t = shipped_tuning()
+        if not band_dec_min(t, c[1]) <= c[5] <= band_dec_max(t, c[1]):
+            bad.append("god %d dec %d outside the band of tide %d" % (c[0], c[5], c[1]))
+        if 6300 - abs(t["latitude_su"] - c[5]) < 2800:
+            bad.append("god %d culminates below 40 degrees" % c[0])
     if sum(1 for s in res["sky_star"] if s[2] != 4) < 90:
         bad.append("stars below 90")
     return bad
@@ -1728,7 +1899,7 @@ def selfcheck(inputs=INPUTS):
     ex_camps = [None] + ["GNE".index(c) for c in "NGGEENNGGNNEEGE"]
     if h5_first_violation(ex_camps):
         fails.append("5.4 example breaks H5")
-    # the shipped asterisms: every shipped god its own, checks clean, 5 to 8 stars and lines
+    # the shipped asterisms: every shipped god its own, checks clean, the notes' counts (round 2, 4)
     if asterism_messages(SHIPPED_ASTERISMS):
         fails.append("shipped asterisms: %s" % asterism_messages(SHIPPED_ASTERISMS))
     names = set()
@@ -1737,9 +1908,7 @@ def selfcheck(inputs=INPUTS):
         names.add(choose_asterism(SHIPPED_ASTERISMS, g, rk))
     if len(names) != 15 or "wanderer" in names:
         fails.append("shipped gods' asterisms: %s" % sorted(names))
-    for aid, a in SHIPPED_ASTERISMS.items():
-        if aid != "wanderer" and not (5 <= len(a["stars"]) <= 8 and 5 <= len(a["lines"]) <= 8):
-            fails.append("asterism %s size" % aid)
+    fails += ["asterism table: %s" % m for m in asterism_table_problems(SHIPPED_ASTERISMS)]
     if tuning_messages(t):
         fails.append("shipped tuning: %s" % tuning_messages(t))
     for name in ("sky-small", "sky-field"):

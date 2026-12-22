@@ -2,14 +2,16 @@
 
 // P6-08d the sky table (docs/specs/p6-08d-sky-table.md r1): the test writer's checks, a port of the parts of the
 // reference (worldgen/tests/reference/p6_08d_sky_reference.py) that the C++ tests need: the integer sine of 2.1, the day
-// row of 4, the 34 tuning fields and the 43 meta keys of 8 and 11.3 (tests notes S-1), the golden file, the table lines,
-// and the invariants of 19 on stored rows (H1 to H5, hearts, connected figures, the separation of 7, the floor SY5 and
-// the height SY6). It uses only library API that exists before P6-08d (the world reader, sha256), so it compiles now;
+// row of 4, the 36 tuning fields and the 45 meta keys of 8 and 11.3 (round 2: `bands` and `band_step_su`), the bands of
+// 6.2 (docs/reviews/p6-08d-round2-notes.md 1), the golden file, the table lines, and the invariants of 19 on stored rows
+// (H1 to H5, hearts, connected figures, the separation of 7, each centre in its tide's band, the floor SY5, the height SY6
+// with culmination at least 40 degrees, and figures of the asterisms' star counts). It uses only library API that exists before P6-08d (the world reader, sha256), so it compiles now;
 // the golden test ties the port to the reference. Never edit expected values here to make a C++ test pass.
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <map>
 #include <optional>
@@ -83,7 +85,7 @@ inline I64 sin_q14(I64 n, I64 m) { return fdiv(sin_q30(n, m) + (I64{1} << 15), I
 inline I64 cos_q14(I64 n, I64 m) { return fdiv(cos_q30(n, m) + (I64{1} << 15), I64{1} << 16); }
 inline I64 lst(I64 day, I64 minute) { return fmod(120 * (day - 1) + 12660 + fdiv(minute * 25320, 1440), TURN); }
 
-// --- 8: the tuning (34 fields as the table lists them; S-1: the text says 36) -------------------------------------------------
+// --- 8: the tuning (36 fields: r1's table and, after dec_max_su, bands and band_step_su; round 2 notes 1) -----------------------
 struct Field {
     std::string name;
     I64 lo, hi, shipped;
@@ -92,8 +94,9 @@ inline const std::vector<Field>& fields() {
     static const std::vector<Field> f = {
         {"latitude_su", 0, 5600, 3640}, {"tilt_su", 0, 3500, 1494}, {"day_amp_min", 0, 360, 240}, {"warm_lag_days", 0, 52, 12},
         {"moon_period", 0, 60, 30}, {"moon_new", 0, 60, 0}, {"spread", 0, 1, 1},
-        {"dec_min_su", -2000, 4200, 1540}, {"dec_max_su", -2000, 4200, 2800}, {"rot_max", 0, 180, 25},
-        {"scale_min", 500, 1000, 750}, {"scale_max", 500, 1000, 1000}, {"unit_su", 10, 120, 60}, {"jitter_su", 0, 30, 8},
+        {"dec_min_su", -2000, 4200, 140}, {"dec_max_su", -2000, 4200, 420}, {"bands", 1, 3, 3}, {"band_step_su", 0, 3000, 1960},
+        {"rot_max", 0, 180, 25},
+        {"scale_min", 500, 1000, 850}, {"scale_max", 500, 1000, 1000}, {"unit_su", 10, 120, 105}, {"jitter_su", 0, 30, 8},
         {"heart_mag_min", 0, 60, 5}, {"heart_mag_max", 0, 60, 15}, {"star_mag_min", 0, 60, 16}, {"star_mag_max", 0, 60, 40},
         {"loose_mag_min", 0, 60, 35}, {"loose_mag_max", 0, 60, 55},
         {"loose_good_min", 0, 8, 1}, {"loose_good_max", 0, 8, 2}, {"loose_neutral_min", 0, 8, 2}, {"loose_neutral_max", 0, 8, 3},
@@ -108,6 +111,12 @@ inline Tuning shipped_tuning() {
     for (const Field& f : fields()) t[f.name] = f.shipped;
     return t;
 }
+// --- 6.2 (round 2 notes 1): the band of a tide is tide mod bands; its centres lie in [dec_min_su, dec_max_su] + band x step
+inline constexpr I64 DEC_TOP_MAX_SU = 4900;
+inline I64 band_of(const Tuning& t, I64 tide) { return fmod(tide, t.at("bands")); }
+inline I64 band_dec_min(const Tuning& t, I64 tide) { return t.at("dec_min_su") + band_of(t, tide) * t.at("band_step_su"); }
+inline I64 band_dec_max(const Tuning& t, I64 tide) { return t.at("dec_max_su") + band_of(t, tide) * t.at("band_step_su"); }
+inline I64 dec_top(const Tuning& t) { return t.at("dec_max_su") + (t.at("bands") - 1) * t.at("band_step_su"); }
 inline const std::vector<std::string>& extra_meta() {
     static const std::vector<std::string> e = {"pantheon_full", "order_level", "order_skeletons", "order_pick", "creator_gap_min",
                                                "creator_gap_max", "moon_new_day", "loose_dropped", "field_dropped"};
@@ -447,6 +456,53 @@ inline std::vector<std::string> invariants(const World& w, const Tuning& t) {
             if (a.god != b.god && closer(v[i], v[j], t.at("gap_min_su"))) bad.push_back("s" + d(a.id) + " and s" + d(b.id) + " overlap");
         }
     }
+    // 6.2 (round 2): every centre in its tide's band (SK6 as amended)
+    for (const Cells& c : w.constellations) {
+        const I64 tide = c[1].integer, dec = c[5].integer;
+        if (dec < band_dec_min(t, tide) || dec > band_dec_max(t, tide)) {
+            bad.push_back("god " + d(c[0].integer) + " dec " + d(dec) + " outside the band of tide " + d(tide));
+        }
+    }
+    return bad;
+}
+// Round 2 notes 4: the golden's `asterism shape <id> <stars> <lines> <heart>` (from the reference, which holds the notes'
+// table and reads game/data/asterisms).
+struct Shape {
+    I64 stars = 0, lines = 0, heart = 0;
+};
+inline const std::map<std::string, Shape>& shapes() {
+    static const std::map<std::string, Shape> m = [] {
+        std::map<std::string, Shape> out;
+        for (const std::string& l : golden_with("asterism shape ")) {
+            const auto w = words(l);
+            out[w[2]] = {std::stoll(w[3]), std::stoll(w[4]), std::stoll(w[5])};
+        }
+        return out;
+    }();
+    return m;
+}
+// Every constellation of a world with the shipped asterisms: its figure (roles 1 and 2) has the asterism's star count, its
+// heart is star seq `heart`, and it has the asterism's line count.
+inline std::vector<std::string> figure_problems(const World& w) {
+    std::vector<std::string> bad;
+    for (const Cells& c : w.constellations) {
+        const I64 g = c[0].integer;
+        const auto it = shapes().find(c[2].bytes);
+        if (it == shapes().end()) {
+            bad.push_back("god " + d(g) + ": asterism " + c[2].bytes + " not in the golden");
+            continue;
+        }
+        I64 fig = 0, heart_seq = 0, nl = 0;
+        for (const Star& s : w.stars) {
+            if (s.god != g || (s.role != 1 && s.role != 2)) continue;
+            ++fig;
+            if (s.role == 1) heart_seq = s.seq;
+        }
+        for (const auto& l : w.lines) nl += l[2] == g ? 1 : 0;
+        if (fig != it->second.stars || heart_seq != it->second.heart || nl != it->second.lines) {
+            bad.push_back("god " + d(g) + " (" + c[2].bytes + "): figure " + d(fig) + " heart " + d(heart_seq) + " lines " + d(nl));
+        }
+    }
     return bad;
 }
 // SY5 (floor) and SY6 (height) with the shipped data.
@@ -466,7 +522,12 @@ inline std::vector<std::string> floor_problems(const World& w) {
         }
         for (const auto& l : w.lines) nl += l[2] == g ? 1 : 0;
         if (fig < 5 || nl < 5 || loose < 1) bad.push_back("god " + d(g) + ": figure " + d(fig) + " lines " + d(nl) + " loose " + d(loose));
-        if (c[5].integer < 1540 || c[5].integer > 2800) bad.push_back("god " + d(g) + " dec " + d(c[5].integer));
+        // SY6 (round 2 notes 1, 2): the centre in its tide's shipped band, culminating at least 40 degrees (2800 su) at the
+        // shipped latitude
+        const Tuning st = shipped_tuning();
+        const I64 tide = c[1].integer, dec = c[5].integer;
+        if (dec < band_dec_min(st, tide) || dec > band_dec_max(st, tide)) bad.push_back("god " + d(g) + " dec " + d(dec));
+        if (6300 - std::abs(st.at("latitude_su") - dec) < 2800) bad.push_back("god " + d(g) + " culminates below 40 degrees");
     }
     for (const Star& s : w.stars) con_stars += s.role != 4 ? 1 : 0;
     if (con_stars < 90) bad.push_back("constellation stars " + d(con_stars));

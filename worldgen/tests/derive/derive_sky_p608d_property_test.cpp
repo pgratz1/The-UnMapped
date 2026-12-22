@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -26,9 +28,11 @@ void check_world(const std::string& path, const Tuning& t, bool shipped_data = t
     CAPTURE(path);
     const World w = load_world(path);
     REQUIRE(w.ran_sky());
-    const auto bad = invariants(w, t);
+    const auto bad = invariants(w, t);   // with round 2's bands: every centre in its tide's band
     CHECK_MESSAGE(bad.empty(), (bad.empty() ? std::string() : bad[0]));
     CHECK(p608dapi::index_problem(path).empty());   // SK0 to SK10: every table equals the recomputation (invariant 4)
+    const auto fig = figure_problems(w);           // round 2 notes 4: each figure has its asterism's stars, heart and lines
+    CHECK_MESSAGE(fig.empty(), (fig.empty() ? std::string() : fig[0]));
     if (!shipped_data) return;
     CHECK(w.meta_int("sky.pantheon_full") == 1);
     CHECK(w.meta_int("sky.order_level") == 1);   // invariant 2
@@ -106,6 +110,48 @@ TEST_CASE("P6-08d 19, 23 R-1: --races elf,orc seeds 0 to 4 at 512 (creators of a
         }
         CHECK(elf < orc);
     }
+}
+
+TEST_CASE("P6-08d round 2 notes 1, 2: shipped seeds 0 to 9 at 512 and dwarf,human,goblin 0 to 4: bands, culmination, separation") {
+    // For each world: every constellation in its tide's band; the lowest centre culminates at least 40 degrees (2800 su) at
+    // latitude 52; the smallest separation between stars of different constellations at least gap_min_su (105) and between
+    // stars of one constellation at least star_gap_su (14); every cyclic neighbour pair of tides in different bands; and
+    // figures of the asterisms' star counts.
+    P608D_REQUIRE_INTEGRATED();
+    const Tuning t = shipped_tuning();
+    std::vector<std::string> paths;
+    for (std::uint64_t seed = 0; seed < 10; ++seed) paths.push_back(p608dapi::generated(seed, 512, p608dapi::shipped(), "shipped-" + std::to_string(seed) + "-512"));
+    for (std::uint64_t seed = 0; seed < 5; ++seed) {
+        paths.push_back(p608dapi::generated_races(seed, 512, p608dapi::shipped(), "dhg-" + std::to_string(seed), "dwarf,human,goblin"));
+    }
+    I64 lowest = 100000;
+    for (const std::string& path : paths) {
+        CAPTURE(path);
+        const World w = load_world(path);
+        REQUIRE(w.constellations.size() == 15U);
+        std::map<I64, I64> band_at;
+        for (const Cells& c : w.constellations) {
+            const I64 tide = c[1].integer, dec = c[5].integer;
+            CHECK(dec >= band_dec_min(t, tide));
+            CHECK(dec <= band_dec_max(t, tide));
+            CHECK(6300 - std::abs(t.at("latitude_su") - dec) >= 2800);
+            lowest = std::min(lowest, dec);
+            band_at[tide] = band_of(t, tide);
+        }
+        for (I64 tide = 1; tide <= TIDES; ++tide) CHECK(band_at.at(tide) != band_at.at(tide % TIDES + 1));
+        std::vector<Vec3> v;
+        for (const Star& s : w.stars) v.push_back(unit_vec(s.ra, s.dec));
+        for (std::size_t i = 0; i < w.stars.size(); ++i) {
+            for (std::size_t j = i + 1; j < w.stars.size(); ++j) {
+                const Star &a = w.stars[i], &b = w.stars[j];
+                if (a.role == 4 || b.role == 4) continue;
+                CHECK_FALSE(closer(v[i], v[j], a.god == b.god ? t.at("star_gap_su") : t.at("gap_min_su")));
+            }
+        }
+        const auto fig = figure_problems(w);
+        CHECK_MESSAGE(fig.empty(), (fig.empty() ? std::string() : fig[0]));
+    }
+    CHECK(lowest >= 140);   // 90 - |52 - 2| = 40 degrees at the lowest possible centre
 }
 
 TEST_CASE("P6-08d 19 invariant 6: two runs and threads 1 and 4 give the same bytes") {

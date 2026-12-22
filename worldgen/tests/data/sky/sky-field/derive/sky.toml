@@ -1,4 +1,4 @@
-# P6-08d 22.4 sky-field: field_stars 300, moon_period 28, moon_new 1, spread 0; the others shipped.
+# P6-08d 22.4 sky-field: field_stars 300, moon_period 28, moon_new 1, spread 0; round 2: bands 2 (step 1960) over dec 140 to 420 with r1's smaller figures (unit_su 60, scale_min 750); the others shipped.
 [derive.sky]
 latitude_su = 3640
 tilt_su = 1494
@@ -7,8 +7,10 @@ warm_lag_days = 12
 moon_period = 28
 moon_new = 1
 spread = 0
-dec_min_su = 1540
-dec_max_su = 2800
+dec_min_su = 140
+dec_max_su = 420
+bands = 2
+band_step_su = 1960
 rot_max = 25
 scale_min = 750
 scale_max = 1000

@@ -4853,7 +4853,7 @@ ASTERISM_058 = (("name", STR), ("domain", STR), ("camp", STR), ("race", STR), ("
 
 def kinds_058():
     """P6-08d 8, 9: the 0.57.0 kinds with the data kind asterism (directory asterisms; fields in the order of
-    kinds_sky.cpp, domain and camp as their words) and the id sky of the fixed-id kind derive (34 required integers in
+    kinds_sky.cpp, domain and camp as their words) and the id sky of the fixed-id kind derive (36 required integers in
     the order of the P6-08d reference's FIELDS)."""
     global KINDS_058
     if KINDS_058 is None:

@@ -125,6 +125,13 @@ inline I64 engine_sin_q14(I64 n, I64 m);
 inline I64 engine_cos_q14(I64 n, I64 m);
 inline I64 engine_rdiv(I64 a, I64 b);
 inline I64 engine_lst(I64 day, I64 minute);
+// engine_band_of, engine_band_dec_min, engine_dec_top, engine_dec_top_max, engine_field_count: sky_band_of,
+//   sky_band_dec_min, sky_dec_top, SKY_DEC_TOP_MAX_SU and SKY_FIELD_COUNT (round 2 notes 1).
+inline I64 engine_band_of(const Tuning& t, I64 tide);
+inline I64 engine_band_dec_min(const Tuning& t, I64 tide);
+inline I64 engine_dec_top(const Tuning& t);
+inline I64 engine_dec_top_max();
+inline I64 engine_field_count();
 inline Tuning engine_default_tuning();
 inline Tuning sky_tuning(const wd::ContentSet& content);
 inline std::vector<std::array<I64, 12>> engine_day_rows(const Tuning& t, std::uint64_t seed);
@@ -152,6 +159,11 @@ inline I64 engine_sin_q14(I64, I64) { return 0; }
 inline I64 engine_cos_q14(I64, I64) { return 0; }
 inline I64 engine_rdiv(I64, I64) { return 0; }
 inline I64 engine_lst(I64, I64) { return 0; }
+inline I64 engine_band_of(const Tuning&, I64) { return 0; }
+inline I64 engine_band_dec_min(const Tuning&, I64) { return 0; }
+inline I64 engine_dec_top(const Tuning&) { return 0; }
+inline I64 engine_dec_top_max() { return 0; }
+inline I64 engine_field_count() { return 0; }
 inline Tuning engine_default_tuning() { return {}; }
 inline Tuning sky_tuning(const wd::ContentSet&) { return p608d_f::shipped_tuning(); }
 inline std::vector<std::array<I64, 12>> engine_day_rows(const Tuning&, std::uint64_t) { return {}; }

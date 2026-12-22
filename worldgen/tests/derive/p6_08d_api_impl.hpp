@@ -26,7 +26,7 @@ namespace wi = worldgen::inspect;
 // SkyTuning has one integer member per field of 8, named as the field.
 #define P608D_SKY_FIELDS(X)                                                                                                 \
     X(latitude_su) X(tilt_su) X(day_amp_min) X(warm_lag_days) X(moon_period) X(moon_new) X(spread) X(dec_min_su)          \
-    X(dec_max_su) X(rot_max) X(scale_min) X(scale_max) X(unit_su) X(jitter_su) X(heart_mag_min) X(heart_mag_max)           \
+    X(dec_max_su) X(bands) X(band_step_su) X(rot_max) X(scale_min) X(scale_max) X(unit_su) X(jitter_su) X(heart_mag_min) X(heart_mag_max)           \
     X(star_mag_min) X(star_mag_max) X(loose_mag_min) X(loose_mag_max) X(loose_good_min) X(loose_good_max)                  \
     X(loose_neutral_min) X(loose_neutral_max) X(loose_evil_min) X(loose_evil_max) X(loose_r_units) X(star_gap_su)          \
     X(gap_min_su) X(field_stars) X(field_mag_min) X(field_mag_max) X(field_gap_su) X(field_dec_min_su)
@@ -52,6 +52,11 @@ inline I64 engine_sin_q14(I64 n, I64 m) { return static_cast<I64>(wr::sky_sin_q1
 inline I64 engine_cos_q14(I64 n, I64 m) { return static_cast<I64>(wr::sky_cos_q14(n, m)); }
 inline I64 engine_rdiv(I64 a, I64 b) { return static_cast<I64>(wr::sky_rdiv(a, b)); }
 inline I64 engine_lst(I64 day, I64 minute) { return static_cast<I64>(wr::sky_lst(day, minute)); }
+inline I64 engine_band_of(const Tuning& t, I64 tide) { return static_cast<I64>(wr::sky_band_of(to_tuning(t), tide)); }
+inline I64 engine_band_dec_min(const Tuning& t, I64 tide) { return static_cast<I64>(wr::sky_band_dec_min(to_tuning(t), tide)); }
+inline I64 engine_dec_top(const Tuning& t) { return static_cast<I64>(wr::sky_dec_top(to_tuning(t))); }
+inline I64 engine_dec_top_max() { return static_cast<I64>(wr::SKY_DEC_TOP_MAX_SU); }
+inline I64 engine_field_count() { return static_cast<I64>(wr::SKY_FIELD_COUNT); }
 inline Tuning engine_default_tuning() { return from_tuning(wr::SkyTuning{}); }
 inline Tuning sky_tuning(const wd::ContentSet& content) { return from_tuning(wr::sky_tuning_from(content)); }
 inline std::vector<std::array<I64, 12>> engine_day_rows(const Tuning& t, std::uint64_t seed) {

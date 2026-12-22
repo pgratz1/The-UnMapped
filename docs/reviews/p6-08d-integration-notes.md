@@ -56,3 +56,30 @@ These fail only because the world file's bytes moved, for the validation special
 - The reference's full `golden` of `p4_markers_reference.py` stops in `p6_05_land_marks_reference.py` ("e43 has no place"), older than this stage.
 - `p6_06a_ferries_reference.py` and `p6_07b_floor_reference.py` carry a stale `SCHEMA = 30` line (unused by their goldens).
 - `p6-08a-creatures.txt` keeps `constant streams 176`, that stage's count, checked only against its own adapter constant.
+
+## Round 2
+
+The test writer's work after the engine's round 2 (commit 09dfccd7, rules in `docs/reviews/p6-08d-round2-notes.md`, taken as the spec's next revision). No engine or shipped-data change.
+
+### What moved
+
+- **Reference** (`p6_08d_sky_reference.py`, written from the notes): 36 fields (`bands` 1..3 shipped 3 and `band_step_su` 0..3000 shipped 1960 after `dec_max_su`; shipped `dec_min_su` 140, `dec_max_su` 420, `scale_min` 850, `unit_su` 105), 45 meta keys; `band_of`, `band_dec_min`, `band_dec_max`, `dec_top`; the centre declination from the band's base; the data check `sky: dec_max_su + (bands - 1) * band_step_su must be at most 4900` after the moon check and before the spacing check; SK6 against the tide's band; the chart's line colours, the own lines drawn four times, the labels (placement, clamp, halo and glyph passes, 5 x 7 font). The sixteen figures are read from `game/data/asterisms/` (the data is the source) and checked against the notes' table of names, counts and hearts (`NOTES_ASTERISMS`), the limits of 16 stars and 24 lines and a nearest grid distance of at least 2. The font bitmaps are copied as data from the two tables the notes name (`sky_glyph`, `plan_font_5x7`); a font has no rule to derive. `invariants` checks each centre in its band; `floor_problems` (SY6) the shipped band and a culmination of at least 40 degrees.
+- **Golden** `p6-08d-sky.txt`, from the reference only (`golden`, then `golden --check` matches): 148 lines in, 75 out. New lines `asterism shape` (16), `band` (45) and `dec_top` (3), tuning cases `dec_top` and `dec_top_moon`, reader case `sk6-band` (a constellation outside its band but inside `[dec_min_su, dec_max_su]`: `sky: constellation of god 1 has a bad value`); every world case's tables, `[sky]` and render hashes moved.
+- **Fixtures**: `sky-small` = the new shipped tuning (so the `--until sky` test still compares it with shipped); `sky-field` bands 2, step 1960 over dec 140 to 420 with r1's figures (`unit_su` 60, `scale_min` 750; it passes on seeds 0 to 4, whereas bands 2 over r1's 1540 to 2800 put tides 15 and 1 in one high band and overlapped on seeds 2 to 4); `sky-tight` and `sky-overlap` with `bands` 1, `band_step_su` 0 (the r1 rule).
+- **Test data roots**: `derive/sky.toml` of `creatures`, `ferry`, `geo`, `geo-small`, `marks`, `rock`, `routes` and `sites` is the shipped file again, and `asterisms/` of `ferry`, `geo` and `geo-small` the shipped sixteen (`derive_ferries_p606a_test.cpp` requires the ferry root to be the shipped data except `bridge_cells`; the roots were copies of the shipped data at r1 too).
+- **By L-M1**: `p3-01-data.txt` (the three content hashes, from `p3_data_reference.py golden`; game/data `004752c3…`, equal to the engine's), and the P5-04 listing hash in `history_alliances_data_test.cpp`. No other golden line moved.
+- **C++ tests**: `p6_08d_checks.hpp` (36 fields, the band functions, the band in `invariants`, SY6 band and culmination, `shapes()` and `figure_problems` from the golden's `asterism shape` lines); the adapter binds `bands`, `band_step_su`, `sky_band_of`, `sky_band_dec_min`, `sky_dec_top`, `SKY_DEC_TOP_MAX_SU` and `SKY_FIELD_COUNT`. New cases: the band data check at its edge (4900 passes, 4902 refused; one band; two bands 700 and 701), after the moon message, the loader's ranges of the two fields and a file without them; the port's bands against the golden and the engine's band functions against the port; the sixteen shapes within the limits; a property over shipped seeds 0 to 9 and `dwarf,human,goblin` seeds 0 to 4 at 512 (centre in its band, culmination at least 40 degrees, cyclic neighbours in different bands, separations at or above `gap_min_su` and `star_gap_su`, figures of the asterisms' stars, heart and lines); `figure_problems` also in every property world.
+
+### Readings
+
+- **R2-1.** The brief asked that `sky-tight` keep making the separation fatal fire. Under L-5 and S-14 `sky-tight` tests the range refusal (the spacing message), and `sky-overlap` reaches the fatal (seeds 0 to 4). Kept as ruled.
+- **R2-2.** The engine gives the moon and band messages in one message text, so the order test compares places in the joined messages.
+- **R2-3.** The `spacing` tuning case now needs `jitter_su` 30 (with shipped 105 and 850 the old 15 passes), and `tight` (shipped bands with `dec_max_su` 4200) now gives the band message, not the spacing one.
+- The notes' separation script (`sep.py`) is not reproduced; the property and `check-world` measure the separation on generated worlds instead.
+
+### Results
+
+- `check-world --cli` on seeds 0 to 19 at 1024 and seeds 0 to 4 at 512 with `--races elf,orc` and `dwarf,human,goblin`: 30 of 30 with 0 differences. `selfcheck` ok. No disagreement between the engine and the notes.
+- `linux-gcc-release`, full default suite (`-j 4`, 2,481 s): 213 of 215 entries pass; `worldgen-tests-other` and `worldgen-cli-tests-other` fail only on the world-file hash pins (`db_determinism_test`, `stages_pipeline_test`, `cli_golden_test`, `cli_p1_generate_test`), the validation specialist's.
+- `linux-clang-release`, the entries matching `sky|golden|partition` (29): all pass.
+- Determinism lint: self-test and full run, 0 findings.
