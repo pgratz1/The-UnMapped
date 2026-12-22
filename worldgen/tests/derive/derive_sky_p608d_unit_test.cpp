@@ -324,7 +324,7 @@ TEST_CASE("P6-08d 9.1 (round 2 notes 4): the golden's sixteen figures, 10 to 15 
     }
     CHECK(sh.at("stag").stars == 15);
     CHECK(sh.at("moth").lines == 17);
-    CHECK(sh.at("sheaf").heart == 7);
+    CHECK(sh.at("sheaf").heart == 13);   // round 3 (the binding)
 }
 
 TEST_CASE("P6-08d 5.3, 5.4, 20 SY3: sky_tide_order gives level 1 for all 63 presence sets of the shipped six, as the golden") {

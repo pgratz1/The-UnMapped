@@ -95,3 +95,19 @@ Order of drawing: background, ring and ticks as before; then lines; then labels;
 - The chart is stereographic about the zenith, so a constellation near the zenith (band 2 at latitude 52, which holds tide 8, the Sheaf) draws at about 4.4 px per degree and looks smaller than one near the horizon (up to about 9 px per degree). Not changed.
 - The chart is held overhead (east left), so every figure appears mirrored left to right against its grid drawing; shapes still read.
 - For the auditor: `sky_draw.cpp` uses `isqrt_u64` on a non-negative argument below 2^18; label positions are int64 throughout; no floating point.
+
+## Round 3 (2026-12-22): three figures redrawn
+
+Paul approved new sketches of the Sheaf, the Claw and the Broken Tower. Data only: `stars`, `lines` and `heart` of `game/data/asterisms/{sheaf,claw,broken_tower}.toml` (and the copies in the test data roots `ferry`, `geo` and `geo-small`); no engine change, generator still 0.58.0. These rows replace the three in the table of section 4:
+
+| id | stars | lines | heart (star index) | nearest grid points | span |
+| --- | --- | --- | --- | --- | --- |
+| `sheaf` | 13 | 13 | 13 (the binding) | 3.16 | 17.5 |
+| `claw` | 14 | 13 | 2 (palm) | 3.16 | 17.2 |
+| `broken_tower` | 15 | 16 | 7 (the breach) | 2.0 | 16.2 |
+
+- **Moved against the sketch.** Two rubble stars of the Broken Tower lay outside radius 9 (x^2 + y^2 = 100, refused by `asterism_shape`): star 13 (6,-8) is (5,-7) and star 15 (8,-6) is (7,-5), each one unit on both axes, the smallest move that lands inside the circle. The Sheaf and the Claw are as sketched.
+- **Re-recorded.** `p6-08d-sky.txt` from the reference (`golden`, then `golden --check` matches, `selfcheck` ok; 61 lines: the two `asterism shape` lines and the tables, `[sky]` block and render hashes of the eight world cases), after `NOTES_ASTERISMS` took the three new counts and hearts; `p3-01-data.txt` from `p3_data_reference.py golden` (game/data `4003bb2c...`) and the listing pin of `history_alliances_data_test.cpp`; the 23 world-file hashes of `p0-worlds.txt`, `p1-worlds.txt` and `p3-worlds.txt`, after `world-hashes.sh local linux-gcc-release linux-clang-release` agreed on all 23 cases. The empty-world pins of `db_determinism_test.cpp` and `stages_pipeline_test.cpp` carry the content hash of no data and do not move. `derive_sky_p608d_unit_test.cpp` expects the Sheaf's heart 13. Spec 9.1's table rows for the Sheaf and the Broken Tower.
+- **Checks.** Lint 0 findings; `check-world --cli` on seeds 0 to 9 at 1024: 0 differences; `linux-gcc-release` full default suite 215 of 215; `linux-clang-release` entries matching `sky|golden|partition` 29 of 29; `world-hashes.sh expect` ok on both. `p3_data_reference.py check` exits 1 on its old spec-listing comparisons (races, cultures, monsters against the P3 listings), which this round did not touch; its `golden` command is the one that records.
+- **Measured** (seeds 0 to 19 at 1024, `linux-gcc-release`): figure diameter min 20.5, median 23.3, max 26.6 degrees; nearest stars of two constellations 6.73 degrees (471 su; bound 105); nearest two stars of one constellation 31.3 su (bound 14); lowest culmination 40.0 degrees; `sky.loose_dropped` 0 in every world.
+- **Images** (`~/.cache/the-unmapped/out/p6-08d/round3/`): `asterisms.png` (the sixteen), `seed0-sky-8.png` (the Sheaf's tide), `seed0-sky-13.png` (the Broken Tower's), `seed0-sky-4.png` (the Claw's, the goblin creator's tide in seed 0).

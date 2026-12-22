@@ -433,10 +433,10 @@ def _a(name, dom, camp, race, stars, heart, lines):
 # Round 2 (P-3, notes 4): the sixteen figures are the data's (`game/data/asterisms/`, the data is the source). The reference
 # reads them and holds the notes' table of counts and hearts, which the data must match (`selfcheck`, `golden`).
 NOTES_ASTERISMS = {   # id: (name, stars, lines, heart)
-    "sheaf": ("the Sheaf", 13, 12, 7), "ring": ("the Ring", 10, 11, 10), "lamp": ("the Lamp", 12, 16, 10),
+    "sheaf": ("the Sheaf", 13, 13, 13), "ring": ("the Ring", 10, 11, 10), "lamp": ("the Lamp", 12, 16, 10),
     "hammer": ("the Hammer", 11, 13, 9), "stag": ("the Stag", 15, 15, 7), "shield": ("the Shield", 11, 14, 11),
     "banner": ("the Banner", 11, 11, 6), "hourglass": ("the Hourglass", 13, 16, 9),
-    "broken_tower": ("the Broken Tower", 14, 14, 8), "tree": ("the Tree", 14, 13, 7), "claw": ("the Claw", 14, 13, 2),
+    "broken_tower": ("the Broken Tower", 15, 16, 7), "tree": ("the Tree", 14, 13, 7), "claw": ("the Claw", 14, 13, 2),
     "mountain": ("the Mountain", 11, 12, 4), "moth": ("the Moth", 14, 17, 2), "crown": ("the Crown", 11, 12, 6),
     "axe": ("the Axe", 11, 12, 8), "wanderer": ("the Wanderer", 11, 10, 1),
 }
