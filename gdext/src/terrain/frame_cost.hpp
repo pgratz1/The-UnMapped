@@ -156,6 +156,49 @@ struct GroundPatch {
 // in the background while Godot draws with its ubershader).
 inline constexpr int ATTRIB_GROUND_WAIT = 120;
 
+// --- r7 (part 2a): --ground-blend-far, one control cell past a distance -------------------------
+// A real option (off by default at every quality level): past D metres from
+// the eye the ground takes Terrain3D's one-cell path (the control cell at the
+// floor of the pixel's position: one texture set instead of four, no control
+// blend), its existing branch, so pixels past D really skip the three other
+// cells' texture reads. Smooth normals and the bilinear colour map are kept
+// (five height reads and three colour reads, cheap). In the band from
+// GROUND_BLEND_FAR_BAND_START * D to D the four cells' weights fade into
+// that one cell's (the four-cell path still runs there), so at D the two
+// paths give the same material and no line shows. 0 = off: the shader text
+// is untouched.
+inline constexpr float GROUND_BLEND_FAR_MIN_M = 10.0f;
+inline constexpr float GROUND_BLEND_FAR_MAX_M = 2000.0f;
+inline constexpr float GROUND_BLEND_FAR_BAND_START = 0.75f;
+// "0" (off) or metres from GROUND_BLEND_FAR_MIN_M to GROUND_BLEND_FAR_MAX_M; nullopt otherwise.
+[[nodiscard]] std::optional<float> parse_ground_blend_far(const std::string& text);
+inline constexpr const char* GROUND_BLEND_FAR_REFUSAL = ": 0 (off) or a distance in metres from 10 to 2000";
+// The marker of the insertion (and of each line it changes).
+inline constexpr std::string_view GROUND_BLEND_FAR_MARK = "// UNMAPPED V3D-16 r7 ground blend far";
+struct GroundFarPatch {
+    std::string code;
+    std::string missing;  // the anchors not found, comma separated ("" when every one was; the code is then unchanged)
+};
+// The ground shader with the far blend at `metres` (0: unchanged). Applied
+// before patch_cost_ground (its text keeps every --cost-ground anchor). All
+// or nothing: when an anchor is missing the code is returned unchanged.
+// Which one cell past D: `floor` the cell at the floor of the position
+// (Terrain3D's own one-cell path: texture edges follow the cell grid in
+// steps), `dither` one of the four drawn by a hash of the world position on a
+// GROUND_BLEND_FAR_DITHER_M lattice with the bilinear weights as chances (edges
+// keep their course as a fine speckle; the hash is fixed to the ground, so it
+// does not crawl with the eye).
+enum class GroundFarPick : int { floor = 0, dither = 1 };
+inline constexpr float GROUND_BLEND_FAR_DITHER_M = 0.25f;
+[[nodiscard]] std::optional<GroundFarPick> parse_ground_far_pick(const std::string& text);
+inline constexpr const char* GROUND_FAR_PICK_REFUSAL = ": floor or dither";
+[[nodiscard]] GroundFarPatch patch_ground_blend_far(std::string code, float metres, GroundFarPick pick = GroundFarPick::floor);
+// --attribute-ground-far <list>: comma list of distances (each as for
+// --ground-blend-far but not 0; at most 8, no repeats), measured as classes
+// "ground:far<D>" beside --attribute-ground's parts.
+[[nodiscard]] std::optional<std::vector<float>> parse_attribute_ground_far(const std::string& text);
+inline constexpr const char* ATTRIBUTE_GROUND_FAR_REFUSAL = ": a comma list of up to 8 distances in metres from 10 to 2000";
+
 // r5 (part 1): the stones along water in tiles of STONE_TILE_M (they were in
 // the 512 m water tiles, whose nodes drew every stone of the tile out to
 // 512 m with each stone beyond the range collapsed by its shader: about a

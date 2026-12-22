@@ -624,3 +624,100 @@ TEST_CASE("U491 r6 --cost-ground: the shader text") {
     r.name = "ground:steep";
     CHECK(attrib_line("s6", r).rfind("UNMAPPED-ATTRIB v1: s6 class ground:steep: gpu base ", 0) == 0);
 }
+
+TEST_CASE("U492 r7 --ground-blend-far and --attribute-ground-far: the values") {
+    CHECK(parse_ground_blend_far("0") == 0.0f);
+    CHECK(parse_ground_blend_far("80") == 80.0f);
+    CHECK(parse_ground_blend_far("10") == 10.0f);
+    CHECK(parse_ground_blend_far("2000") == 2000.0f);
+    CHECK(parse_ground_blend_far("62.5") == 62.5f);
+    CHECK_FALSE(parse_ground_blend_far(""));
+    CHECK_FALSE(parse_ground_blend_far("9"));
+    CHECK_FALSE(parse_ground_blend_far("2001"));
+    CHECK_FALSE(parse_ground_blend_far("-80"));
+    CHECK_FALSE(parse_ground_blend_far("80m"));
+    const auto list = parse_attribute_ground_far("40,80,160");
+    REQUIRE(list);
+    REQUIRE(list->size() == 3);
+    CHECK((*list)[0] == 40.0f);
+    CHECK((*list)[2] == 160.0f);
+    CHECK_FALSE(parse_attribute_ground_far("0"));  // off is no distance to measure
+    CHECK_FALSE(parse_attribute_ground_far("40,40"));
+    CHECK_FALSE(parse_attribute_ground_far("40,"));
+    CHECK_FALSE(parse_attribute_ground_far("10,20,30,40,50,60,70,80,90"));
+    CHECK(parse_attribute_ground_far("10,20,30,40,50,60,70,80"));
+    // Off by default in every quality level: no level names it (the option is the only way in).
+    CHECK(std::string(GROUND_BLEND_FAR_REFUSAL).find("0 (off)") != std::string::npos);
+    CHECK(parse_ground_far_pick("floor") == GroundFarPick::floor);
+    CHECK(parse_ground_far_pick("dither") == GroundFarPick::dither);
+    CHECK_FALSE(parse_ground_far_pick("nearest"));
+}
+
+TEST_CASE("U493 r7 --ground-blend-far: the shader text") {
+    // The anchors in the order of the real fragment() (Terrain3D 1.1.0 with the V3D-13 insertions).
+    const std::string code =
+        "\tbool bilerp = region_mip < 4.0 && any(greaterThan(ivec4(index[0].z, index[1].z, index[2].z, index[3].z), ivec4(-1)));\n"
+        "\tif (bilerp) {\n\t\tvec4 col_map[4];\n\t}\n"
+        "\tuvec4 control = uvec4(floatBitsToUint(texelFetch(_control_maps, index[3], 0).r));\n"
+        "\tif (bilerp) {\n\t\tcontrol = uvec4(\n\t\tcontrol[3]);\n\t}\n"
+        "\tif (bilerp) {\n\t\tt_weights = {vec2(0), vec2(0), vec2(0), vec2(0)};\n\t\tweights_id_0 *= weights;\n\t\tweights_id_1 *= weights;\n\t}\n"
+        "\tmaterial mat = material(vec4(0.0), vec4(0.0), 0., 0., 0., 0., fma(60., mix(blend_sharpness, 0.100, unm_kind_share(control, weights)), 4.));\n"
+        "\taccumulate_material(base_ddx, base_ddy, TNB, weights[3], index[3], control[3]);\n"
+        "\tif (bilerp) {\n\t\taccumulate_material(base_ddx, base_ddy, TNB, weights[2], index[2], control[2]);\n"
+        "\t\taccumulate_material(base_ddx, base_ddy, TNB, weights[1], index[1], control[1]);\n"
+        "\t\taccumulate_material(base_ddx, base_ddy, TNB, weights[0], index[0], control[0]);\n\t}\n"
+        "\tugr_s = ugr_s * unm_gr_strength(control, weights);\n";
+    // Off: the text untouched (today's look, pixel for pixel).
+    const GroundFarPatch off = patch_ground_blend_far(code, 0.0f);
+    CHECK(off.code == code);
+    CHECK(off.missing.empty());
+    const GroundFarPatch on = patch_ground_blend_far(code, 80.0f);
+    REQUIRE(on.missing.empty());
+    const std::string& c = on.code;
+    CHECK(c.find("const float UNM_BLEND_FAR = 80.0;") != std::string::npos);
+    CHECK(c.find("float unm_bf = bilerp ? smoothstep(0.75 * UNM_BLEND_FAR, UNM_BLEND_FAR, length(VERTEX)) : 0.0;") != std::string::npos);
+    CHECK(c.find("bool unm_bt = bilerp && unm_bf < 1.0;") != std::string::npos);
+    CHECK(c.find("vec4 unm_tw = mix(weights, vec4(0.0, 0.0, 0.0, 1.0), unm_bf);") != std::string::npos);
+    // The colour map's and the normals' branch keeps Terrain3D's choice; the
+    // control, weight and texture branches take the far blend's.
+    CHECK(c.find("\tif (bilerp) {\n\t\tvec4 col_map[4];") != std::string::npos);
+    auto count = [&c](const std::string& t) {
+        int n = 0;
+        for (std::size_t at = c.find(t); at != std::string::npos; at = c.find(t, at + 1)) {
+            ++n;
+        }
+        return n;
+    };
+    CHECK(count("if (bilerp) {") == 1);
+    CHECK(count("if (unm_bt) { // UNMAPPED V3D-16 r7 ground blend far") == 3);
+    CHECK(count("TNB, weights[") == 0);
+    CHECK(count("TNB, unm_tw[") == 4);
+    CHECK(count("(control, unm_tw)") == 2);
+    CHECK(count("weights_id_0 *= unm_tw;") == 1);
+    // The insertion comes straight after Terrain3D's choice, before any use.
+    CHECK(c.find("bool unm_bt") > c.find("bool bilerp"));
+    CHECK(c.find("bool unm_bt") < c.find("if (bilerp) {"));
+    // --cost-ground still finds its anchors in the patched text (bilerp, second, ...).
+    CHECK(patch_cost_ground(c, ground_bit(GroundPart::bilerp)).missing.empty());
+    // A missing anchor: nothing changed, the anchor named.
+    std::string broken = code;
+    broken.erase(broken.find("any(greaterThan"), 4);  // a Terrain3D upgrade that changed the line
+    const GroundFarPatch miss = patch_ground_blend_far(broken, 80.0f);
+    CHECK(miss.code == broken);
+    CHECK(miss.missing == "bool bilerp = region_mip");
+    // dither: the cell drawn by a hash, swapped into slot 3 past D before the control read.
+    const GroundFarPatch dz = patch_ground_blend_far(code, 80.0f, GroundFarPick::dither);
+    REQUIRE(dz.missing.empty());
+    CHECK(dz.code.find("int unm_fc = 3;") != std::string::npos);
+    CHECK(dz.code.find("floor(v_vertex.xz * 4.0)") != std::string::npos);
+    CHECK(dz.code.find("vec4 unm_tw = mix(weights, vec4(equal(ivec4(0, 1, 2, 3), ivec4(unm_fc))), unm_bf);") != std::string::npos);
+    const std::size_t sw = dz.code.find("if (!unm_bt && unm_fc != 3) {");
+    REQUIRE(sw != std::string::npos);
+    CHECK(sw < dz.code.find("uvec4 control = uvec4(floatBitsToUint(texelFetch(_control_maps, index[3], 0).r));"));
+    CHECK(dz.code.find("index[3] = index[unm_fc];") != std::string::npos);
+    CHECK(c.find("unm_fc") == std::string::npos);  // floor has none of it
+    CHECK(dz.code.find("int unm_k") == std::string::npos);  // unm_k is the steep projection's loop variable
+    CHECK(patch_ground_blend_far(code, 0.0f, GroundFarPick::dither).code == code);
+    // A distance with a fraction is written with one decimal.
+    CHECK(patch_ground_blend_far(code, 62.5f).code.find("UNM_BLEND_FAR = 62.5;") != std::string::npos);
+}

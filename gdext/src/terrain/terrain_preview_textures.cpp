@@ -455,6 +455,21 @@ void TerrainPreview::install_rock_shader() {
     // off (measuring only; with no part given the code is unchanged).
     ground_shader_ = shader;
     ground_code_ = code;
+    // V3D-16 r7 (part 2a): --ground-blend-far, one control cell past a
+    // distance (0, the default: the code is untouched).
+    ground_far_applied_ = 0.0f;
+    if (ground_blend_far_ > 0.0f) {
+        const terrain::GroundFarPatch fp = terrain::patch_ground_blend_far(code, ground_blend_far_, ground_far_pick_);
+        if (fp.missing.empty()) {
+            code = fp.code;
+            ground_far_applied_ = ground_blend_far_;
+            godot::UtilityFunctions::print("TerrainPreview: ground blend far: one control cell past ", static_cast<double>(ground_blend_far_),
+                                           " m, faded in from ", static_cast<double>(ground_blend_far_ * terrain::GROUND_BLEND_FAR_BAND_START), " m; cell ",
+                                           ground_far_pick_ == terrain::GroundFarPick::dither ? "dither" : "floor");
+        } else {
+            godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: --ground-blend-far: not applied; anchors not found: " + fp.missing));
+        }
+    }
     if ((cost_ground_ & ~terrain::ground_bit(terrain::GroundPart::mesh)) != 0) {
         const terrain::GroundPatch gp = terrain::patch_cost_ground(code, cost_ground_);
         godot::UtilityFunctions::print("TerrainPreview: --cost-ground: ", static_cast<int64_t>(gp.replaced), " substitutions",

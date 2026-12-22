@@ -1124,6 +1124,30 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse(arg + godot::String(" ") + text + godot::String(terrain::COST_GROUND_REFUSAL));
             }
+        } else if (arg == "--ground-blend-far") {
+            // V3D-16 r7 (part 2a): one control cell past a distance (0 off, the default).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_ground_blend_far(to_utf8(text))) {
+                ground_blend_far_ = *v;
+            } else {
+                refuse("--ground-blend-far " + text + godot::String(terrain::GROUND_BLEND_FAR_REFUSAL));
+            }
+        } else if (arg == "--ground-blend-far-pick") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_ground_far_pick(to_utf8(text))) {
+                ground_far_pick_ = *v;
+            } else {
+                refuse("--ground-blend-far-pick " + text + godot::String(terrain::GROUND_FAR_PICK_REFUSAL));
+            }
+        } else if (arg == "--attribute-ground-far") {
+            // V3D-16 r7: the far blend at each distance measured as a class.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_attribute_ground_far(to_utf8(text))) {
+                attrib_ground_far_ = *v;
+                attrib_ground_given_ = true;
+            } else {
+                refuse("--attribute-ground-far " + text + godot::String(terrain::ATTRIBUTE_GROUND_FAR_REFUSAL));
+            }
         } else if (arg == "--tour-run") {
             // V3D-16 5.5: the tour's places as a scripted run.
             if (!has_one || args[i + 1].begins_with("--")) {
@@ -1194,6 +1218,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     if (attrib_ground_given_ && attrib_label_.is_empty()) {
         refuse("--attribute-ground needs --attribute");
         attrib_ground_.clear();
+        attrib_ground_far_.clear();
     }
     if (cost_ground_ != 0 && option_given("--check")) {
         refuse("--cost-ground cannot be combined with --check");

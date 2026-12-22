@@ -403,7 +403,7 @@ void TerrainPreview::attrib_start() {
     attrib_classes_ = attrib_ground_given_ && !attrib_only_given_ ? std::vector<terrain::CostClass>{}
                                                                   : terrain::attribute_classes(hide_opt_, attrib_only_);
     const std::size_t n_classes = attrib_classes_.size();
-    const std::size_t n_slots = n_classes + attrib_ground_.size();
+    const std::size_t n_slots = n_classes + attrib_ground_.size() + attrib_ground_far_.size();
     // --perf-frames n (the checks): n frames a measure and at most n a wait.
     const int frames = perf_frames_cap_ > 0 ? perf_frames_cap_ : terrain::ATTRIB_FRAMES;
     const int wait = std::min(frames, terrain::ATTRIB_WAIT);
@@ -421,7 +421,14 @@ void TerrainPreview::attrib_start() {
         attrib_results_[n_classes + i].cls = terrain::CostClass::terrain;
         attrib_results_[n_classes + i].name = std::string("ground:") + terrain::ground_part_name(attrib_ground_[i]);
     }
-    if (!attrib_ground_.empty() && !ground_shader_.is_valid()) {
+    for (std::size_t i = 0; i < attrib_ground_far_.size(); ++i) {
+        // r7: the far blend at a distance (its hidden steps set it, its shown steps the run's own).
+        char name[32];
+        std::snprintf(name, sizeof name, "ground:far%g", static_cast<double>(attrib_ground_far_[i]));
+        attrib_results_[n_classes + attrib_ground_.size() + i].cls = terrain::CostClass::terrain;
+        attrib_results_[n_classes + attrib_ground_.size() + i].name = name;
+    }
+    if ((!attrib_ground_.empty() || !attrib_ground_far_.empty()) && !ground_shader_.is_valid()) {
         godot::UtilityFunctions::push_warning("TerrainPreview: --attribute-ground: the ground has no shader override; only mesh is measured");
     }
     godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
@@ -501,7 +508,10 @@ void TerrainPreview::attrib_sample() {
             cost_set_hidden(want);
         }
         // r6: a ground part's slot turns that part off in its hidden steps.
-        cost_ground_apply(st.hidden && ground_slot ? terrain::ground_bit(attrib_ground_[static_cast<std::size_t>(st.slot) - attrib_classes_.size()]) : 0u);
+        const std::size_t g = ground_slot ? static_cast<std::size_t>(st.slot) - attrib_classes_.size() : 0u;
+        const bool far_slot = ground_slot && g >= attrib_ground_.size();
+        cost_ground_apply(st.hidden && ground_slot && !far_slot ? terrain::ground_bit(attrib_ground_[g]) : 0u,
+                          st.hidden && far_slot ? attrib_ground_far_[g - attrib_ground_.size()] : -1.0f);
         attrib_frames_.clear();
     }
     if (st.measure && attrib_count_ > 0) {
@@ -575,13 +585,17 @@ void TerrainPreview::attrib_finish() {
 
 // --- r6 (part 1b): the ground's parts --------------------------------------------------------------
 
-void TerrainPreview::cost_ground_apply(terrain::GroundMask m) {
+void TerrainPreview::cost_ground_apply(terrain::GroundMask m, float far_m) {
     m |= cost_ground_;
     const terrain::GroundMask mesh = terrain::ground_bit(terrain::GroundPart::mesh);
     const terrain::GroundMask text = m & ~mesh;
-    if (ground_shader_.is_valid() && text != ground_applied_) {
-        ground_shader_->set_code(to_godot(terrain::patch_cost_ground(ground_code_, text).code));
+    const float far = far_m < 0.0f ? ground_blend_far_ : far_m;
+    if (ground_shader_.is_valid() && (text != ground_applied_ || far != ground_far_applied_)) {
+        // r7: the far blend first (its text keeps every part's anchor), then the parts.
+        const terrain::GroundFarPatch fp = terrain::patch_ground_blend_far(ground_code_, far, ground_far_pick_);
+        ground_shader_->set_code(to_godot(terrain::patch_cost_ground(fp.code, text).code));
         ground_applied_ = text;
+        ground_far_applied_ = fp.missing.empty() ? far : 0.0f;
     }
     if (terrain_ != nullptr) {
         const std::int64_t now = terrain_->get("mesh_size");

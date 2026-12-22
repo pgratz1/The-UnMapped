@@ -411,6 +411,125 @@ GroundPatch patch_cost_ground(std::string code, GroundMask mask) {
     return out;
 }
 
+// --- r7 (part 2a): --ground-blend-far ----------------------------------------------------------
+
+std::optional<float> parse_ground_blend_far(const std::string& text) {
+    if (text == "0") {
+        return 0.0f;
+    }
+    const std::optional<double> v = decimal(text, static_cast<double>(GROUND_BLEND_FAR_MIN_M), static_cast<double>(GROUND_BLEND_FAR_MAX_M));
+    if (!v) {
+        return std::nullopt;
+    }
+    return static_cast<float>(*v);
+}
+
+std::optional<std::vector<float>> parse_attribute_ground_far(const std::string& text) {
+    std::vector<float> out;
+    std::size_t at = 0;
+    while (true) {
+        const std::size_t comma = text.find(',', at);
+        const std::string item = text.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+        const std::optional<float> v = parse_ground_blend_far(item);
+        if (!v || *v <= 0.0f || std::find(out.begin(), out.end(), *v) != out.end() || out.size() >= 8) {
+            return std::nullopt;
+        }
+        out.push_back(*v);
+        if (comma == std::string::npos) {
+            return out;
+        }
+        at = comma + 1;
+    }
+}
+
+std::optional<GroundFarPick> parse_ground_far_pick(const std::string& text) {
+    if (text == "floor") {
+        return GroundFarPick::floor;
+    }
+    if (text == "dither") {
+        return GroundFarPick::dither;
+    }
+    return std::nullopt;
+}
+
+GroundFarPatch patch_ground_blend_far(std::string code, float metres, GroundFarPick pick) {
+    GroundFarPatch out;
+    if (!(metres > 0.0f)) {
+        out.code = std::move(code);
+        return out;
+    }
+    const std::string mark(GROUND_BLEND_FAR_MARK);
+    char d[32];
+    std::snprintf(d, sizeof d, "%.1f", static_cast<double>(metres));
+    char b[32];
+    std::snprintf(b, sizeof b, "%.2f", static_cast<double>(GROUND_BLEND_FAR_BAND_START));
+    // Terrain3D's choice of the four-cell path, then the far blend: unm_bf is 0
+    // before the band and 1 past D (and 0 wherever Terrain3D takes its one-cell
+    // path itself, which is left as it is); unm_bt the four-cell branch; unm_tw
+    // the four cells' weights faded into cell 3 (the floor cell, the one-cell
+    // path's own) across the band.
+    char dm[32];
+    std::snprintf(dm, sizeof dm, "%.2f", static_cast<double>(GROUND_BLEND_FAR_DITHER_M));
+    char dq[32];
+    std::snprintf(dq, sizeof dq, "%.1f", 1.0 / static_cast<double>(GROUND_BLEND_FAR_DITHER_M));
+    const std::string insert = std::string("\n\t") + mark + ": past UNM_BLEND_FAR m one control cell (spec V3D-16 r7)\n" +
+                               "\tconst float UNM_BLEND_FAR = " + d + ";\n" + "\tfloat unm_bf = bilerp ? smoothstep(" + b +
+                               " * UNM_BLEND_FAR, UNM_BLEND_FAR, length(VERTEX)) : 0.0;\n" + "\tbool unm_bt = bilerp && unm_bf < 1.0;\n" +
+                               (pick == GroundFarPick::dither
+                                    ? std::string("\t// dither: the cell drawn by a hash of the position (lattice ") + dm +
+                                          " m), the bilinear weights its chances\n" + "\tint unm_fc = 3;\n" + "\tif (unm_bf > 0.0) {\n" +
+                                          "\t\tuvec2 unm_q = uvec2(ivec2(floor(v_vertex.xz * " + dq + ")) + ivec2(1 << 20));\n" +
+                                          "\t\tuint unm_h = (unm_q.x * 1664525u) ^ (unm_q.y * 1013904223u);\n" +
+                                          "\t\tunm_h ^= unm_h >> 16u; unm_h *= 0x7feb352du; unm_h ^= unm_h >> 15u; unm_h *= 0x846ca68bu; unm_h ^= unm_h >> 16u;\n" +
+                                          "\t\tfloat unm_r = float(unm_h & 0xFFFFFFu) * (1.0 / 16777216.0);\n" +
+                                          "\t\tunm_fc = unm_r < weights[0] ? 0 : (unm_r < weights[0] + weights[1] ? 1 : (unm_r < weights[0] + weights[1] + weights[2] ? 2 : 3));\n" +
+                                          "\t}\n" + "\tvec4 unm_tw = mix(weights, vec4(equal(ivec4(0, 1, 2, 3), ivec4(unm_fc))), unm_bf);"
+                                    : std::string("\tvec4 unm_tw = mix(weights, vec4(0.0, 0.0, 0.0, 1.0), unm_bf);"));
+    struct Edit {
+        std::string_view from;
+        std::string to;
+        bool all;
+    };
+    const std::string ctl = "uvec4 control = uvec4(floatBitsToUint(texelFetch(_control_maps, index[3], 0).r));";
+    const std::string swap = pick == GroundFarPick::dither
+                                 ? "if (!unm_bt && unm_fc != 3) { " + mark + ": the drawn cell takes slot 3\n\t\tindex[3] = index[unm_fc];\n\t\th[3] = h[unm_fc];\n" +
+                                       "\t\tunm_tw = vec4(0.0, 0.0, 0.0, 1.0);\n\t}\n\t" + ctl
+                                 : ctl;
+    const std::array<Edit, 7> edits = {{
+        {"uvec4 control = uvec4(floatBitsToUint(texelFetch(_control_maps, index[3], 0).r));", swap, false},
+        {"bool bilerp = region_mip < 4.0 && any(greaterThan(ivec4(index[0].z, index[1].z, index[2].z, index[3].z), ivec4(-1)));",
+         "bool bilerp = region_mip < 4.0 && any(greaterThan(ivec4(index[0].z, index[1].z, index[2].z, index[3].z), ivec4(-1)));" + insert, false},
+        {"if (bilerp) {\n\t\tcontrol = uvec4(", "if (unm_bt) { " + mark + "\n\t\tcontrol = uvec4(", false},
+        {"if (bilerp) {\n\t\tt_weights = {vec2(0), vec2(0), vec2(0), vec2(0)};\n\t\tweights_id_0 *= weights;\n\t\tweights_id_1 *= weights;",
+         "if (unm_bt) { " + mark + "\n\t\tt_weights = {vec2(0), vec2(0), vec2(0), vec2(0)};\n\t\tweights_id_0 *= unm_tw;\n\t\tweights_id_1 *= unm_tw;", false},
+        {"if (bilerp) {\n\t\taccumulate_material(", "if (unm_bt) { " + mark + "\n\t\taccumulate_material(", false},
+        {"TNB, weights[", "TNB, unm_tw[", true},
+        {"(control, weights)", "(control, unm_tw)", true},
+    }};
+    // All or nothing: every anchor must be there (once, or at least once for the `all` ones).
+    for (const Edit& e : edits) {
+        const std::size_t first = code.find(e.from);
+        const bool ok = first != std::string::npos && (e.all || code.find(e.from, first + 1) == std::string::npos);
+        if (!ok) {
+            out.missing += std::string(out.missing.empty() ? "" : ", ") + std::string(e.from.substr(0, std::min<std::size_t>(e.from.size(), 24)));
+        }
+    }
+    if (!out.missing.empty()) {
+        out.code = std::move(code);
+        return out;
+    }
+    for (const Edit& e : edits) {
+        for (std::size_t at = code.find(e.from); at != std::string::npos; at = code.find(e.from, at + e.to.size())) {
+            code.replace(at, e.from.size(), e.to);
+            if (!e.all) {
+                break;
+            }
+        }
+    }
+    out.code = std::move(code);
+    return out;
+}
+
 float stone_node_range(float range, float lod_scale, float spread, float soft, float reach) noexcept {
     const float out = range / std::max(0.05f, lod_scale) * lod_scale * (1.0f + 0.5f * spread) * (1.0f + soft);
     return out + reach + STONE_RANGE_MARGIN_M;

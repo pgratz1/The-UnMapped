@@ -1356,3 +1356,19 @@ Measuring only; with neither option below the ground's shader and mesh are as be
 **What the sweep found** (spec r6, virtual display, direction only): nearly all of the ground's cost is its fragment shading (`flat` saves 1.8 to 3.5 ms, the half mesh 0.2 to 1); the bilinear blend of four control cells is the largest part (1.1 to 2.0 ms), then the side projections on steep ground (up to 1.5 at stop 7) and the normal textures (up to 1.5 at stop 8); the mountain stops cost more because the ground covers 43 to 73 % of the pixels against 29 % in the dense wood. `colormap-once` is pixel-identical and saves nothing measurable.
 
 Unit tests U490 (the parts and the option) and U491 (the substitutions).
+
+### V3D-16 frame cost, part 2a: one control cell past a distance (spec V3D-16 r7)
+
+An option, **off by default at every quality level** (no quality level sets it); with it off the ground shader's text is untouched, so the look is today's to the byte. Code: `parse_ground_blend_far`, `parse_ground_far_pick`, `patch_ground_blend_far` and `parse_attribute_ground_far` in `src/terrain/frame_cost.*` (plain C++); applied in `install_rock_shader` before `--cost-ground`'s substitutions.
+
+**`--ground-blend-far <m>`** (0 off, the default; else 10 to 2000): past D metres from the eye the ground takes Terrain3D's one-cell path (one control cell's texture set instead of four, no control blend) through Terrain3D's own branch, so pixels past D really skip the other three cells' texture reads. Smooth normals and the bilinear colour map are kept (five height and three colour reads, cheap). From 0.75 D to D the four cells' weights fade into that one cell's, so at D both paths give the same material and no line shows. Prints `TerrainPreview: ground blend far: one control cell past <D> m, faded in from <0.75 D> m; cell <pick>`; if a Terrain3D upgrade moved an anchor, a warning names it and nothing is changed.
+
+**`--ground-blend-far-pick dither|floor`**: which cell. `dither` (the default) draws one of the four by a hash of the world position on a 0.25 m lattice with the bilinear weights as chances: texture edges keep their course as a fine speckle fixed to the ground. `floor` is Terrain3D's own (the floor cell): edges follow the cell grid in sawtooth steps, plainly visible at 80 to 160 m.
+
+**`--attribute-ground-far <list>`** (with `--attribute`; up to 8 distances): each distance measured as a class `ground:far<D>` (its hidden steps set the far blend at D with the run's pick, its shown steps the run's own), beside or without `--attribute-ground`'s parts.
+
+**What it saves** (spec r7, virtual display, direction only): about 1.5 ms at the open mountain stops 7 and 8 at D 40 to 160, nothing measurable in the wood or on the near slope (stops 2, 6, 9). Pictures and walk check in the spec's r7 note.
+
+**`--tour-run`, frames not drawn** (r7): the tour steps only after a drawn frame. When the window cannot draw (minimised or hidden), Godot runs its loop every 6.9 ms without drawing; the run prints `tour run: place <n>: no frame drawn (...); the tour waits`, then `drawing again after <s> s (<k> frames held); the place starts again`. `gdext-trace stops` (and the run's summary) adds `stop <i>: short: <n> still frames (under 300); its figures are no measure` under a stop with too few still frames.
+
+Unit tests U492 (the values) and U493 (the shader text); U481 (the short line).

@@ -1599,11 +1599,16 @@ private:
     terrain::GroundMask cost_ground_ = 0;               // --cost-ground: parts off for the whole run
     std::vector<terrain::GroundPart> attrib_ground_;    // --attribute-ground: parts measured one at a time
     bool attrib_ground_given_ = false;
+    // r7 (part 2a): --ground-blend-far (0 off) and --attribute-ground-far.
+    float ground_blend_far_ = 0.0f;
+    terrain::GroundFarPick ground_far_pick_ = terrain::GroundFarPick::dither;  // --ground-blend-far-pick (dither by default)
+    float ground_far_applied_ = 0.0f;                    // the far blend in the code now set
+    std::vector<float> attrib_ground_far_;              // distances measured as classes ground:far<D>
     godot::Ref<godot::Shader> ground_shader_;           // the ground's override (install_rock_shader)
     std::string ground_code_;                           // its code before any part is turned off
     terrain::GroundMask ground_applied_ = 0;            // the parts off in the code now set
     std::int64_t ground_mesh_size_ = 0;                 // Terrain3D's mesh_size before `mesh`
-    void cost_ground_apply(terrain::GroundMask m);
+    void cost_ground_apply(terrain::GroundMask m, float far_m = -1.0f);  // far_m < 0: --ground-blend-far's
     void attrib_start();
     void attrib_process();
     void attrib_drawn();
