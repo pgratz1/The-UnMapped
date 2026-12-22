@@ -403,7 +403,8 @@ void TerrainPreview::attrib_start() {
     attrib_classes_ = attrib_ground_given_ && !attrib_only_given_ ? std::vector<terrain::CostClass>{}
                                                                   : terrain::attribute_classes(hide_opt_, attrib_only_);
     const std::size_t n_classes = attrib_classes_.size();
-    const std::size_t n_slots = n_classes + attrib_ground_.size() + attrib_ground_far_.size() + (attrib_ground_equal_ ? 1u : 0u);
+    const std::size_t n_slots =
+        n_classes + attrib_ground_.size() + attrib_ground_far_.size() + (attrib_ground_equal_ ? 1u : 0u) + (attrib_sky_haze_ ? 1u : 0u);
     // --perf-frames n (the checks): n frames a measure and at most n a wait.
     const int frames = perf_frames_cap_ > 0 ? perf_frames_cap_ : terrain::ATTRIB_FRAMES;
     const int wait = std::min(frames, terrain::ATTRIB_WAIT);
@@ -430,8 +431,14 @@ void TerrainPreview::attrib_start() {
     }
     if (attrib_ground_equal_) {
         // r8: the shortcut flipped against the run's own in its hidden steps.
-        attrib_results_[n_slots - 1].cls = terrain::CostClass::terrain;
-        attrib_results_[n_slots - 1].name = "ground:equal-cells";
+        const std::size_t at = n_slots - 1 - (attrib_sky_haze_ ? 1u : 0u);
+        attrib_results_[at].cls = terrain::CostClass::terrain;
+        attrib_results_[at].name = "ground:equal-cells";
+    }
+    if (attrib_sky_haze_) {
+        // r9: the sky haze's mode flipped against the run's own in its hidden steps (the last slot).
+        attrib_results_[n_slots - 1].cls = terrain::CostClass::lowfog;
+        attrib_results_[n_slots - 1].name = sky_haze_mode_ == terrain::SkyHazeMode::pass ? "lowfog:sky-haze-sky" : "lowfog:sky-haze-pass";
     }
     if ((!attrib_ground_.empty() || !attrib_ground_far_.empty() || attrib_ground_equal_) && !ground_shader_.is_valid()) {
         godot::UtilityFunctions::push_warning("TerrainPreview: --attribute-ground: the ground has no shader override; only mesh is measured");
@@ -505,10 +512,18 @@ void TerrainPreview::attrib_sample() {
         return;
     }
     const terrain::AttribStep& st = attrib_plan_[attrib_step_];
-    const bool ground_slot = static_cast<std::size_t>(st.slot) >= attrib_classes_.size();
-    const terrain::CostClass cls = ground_slot ? terrain::CostClass::terrain : attrib_classes_[static_cast<std::size_t>(st.slot)];
+    const bool haze_slot = attrib_sky_haze_ && static_cast<std::size_t>(st.slot) + 1 == attrib_results_.size();  // r9
+    const bool ground_slot = !haze_slot && static_cast<std::size_t>(st.slot) >= attrib_classes_.size();
+    const terrain::CostClass cls = haze_slot     ? terrain::CostClass::lowfog
+                                   : ground_slot ? terrain::CostClass::terrain
+                                                 : attrib_classes_[static_cast<std::size_t>(st.slot)];
     if (attrib_count_ == 0) {
-        const terrain::CostMask want = hide_opt_ | (st.hidden && !ground_slot ? terrain::cost_bit(cls) : 0u);
+        if (attrib_sky_haze_) {
+            const terrain::SkyHazeMode flip =
+                sky_haze_mode_ == terrain::SkyHazeMode::pass ? terrain::SkyHazeMode::sky : terrain::SkyHazeMode::pass;
+            sky_haze_apply(haze_slot && st.hidden ? flip : sky_haze_mode_);
+        }
+        const terrain::CostMask want = hide_opt_ | (st.hidden && !ground_slot && !haze_slot ? terrain::cost_bit(cls) : 0u);
         if (want != cost_hidden_) {
             cost_set_hidden(want);
         }
@@ -540,7 +555,7 @@ void TerrainPreview::attrib_sample() {
     if (st.measure) {
         terrain::AttribClassResult& r = attrib_results_[static_cast<std::size_t>(st.slot)];
         (st.hidden ? r.without : r.base).push_back(terrain::attrib_measure(attrib_frames_));
-        if (st.round == 0 && st.hidden && !ground_slot) {
+        if (st.round == 0 && st.hidden && !ground_slot && !haze_slot) {
             // T302: the hidden class drawn by nothing; every other class as at the start.
             const CostCensus hidden = cost_census(cls);
             bool others = true;

@@ -1962,7 +1962,14 @@ public:
     [[nodiscard]] bool water_murk_on() const noexcept { return murk_on_set_ == 1; }
     [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& low_fog_material() const noexcept { return low_fog_mat_; }
     [[nodiscard]] int shadow_filter_sets() const noexcept { return shadow_filter_sets_; }
-    void low_fog_update(const godot::Vector3& head);
+    void low_fog_update(const godot::Vector3& head, bool jump = false);
+    // V3D-16 r9 (part 3): --sky-haze; the sky shader draws the haze (sky mode, and the atmosphere's sky in use).
+    [[nodiscard]] bool sky_haze_in_sky() const noexcept { return sky_haze_applied_ == terrain::SkyHazeMode::sky && sky_haze_patched_ && !look13_.sky; }
+    // Sets both shaders for a mode (the option's, or --attribute-sky-haze's flip); a change compiles in the background.
+    void sky_haze_apply(terrain::SkyHazeMode mode);
+    [[nodiscard]] std::string low_fog_code() const;  // the pass's shader text before --sky-haze
+    [[nodiscard]] terrain::SkyHazeMode sky_haze_mode() const noexcept { return sky_haze_mode_; }
+    [[nodiscard]] double sky_haze_fade() const noexcept { return sky_haze_fade_; }
     // V3D-14 6.14 (r9): fairy motes (terrain_preview_motes.cpp). The check
     // calls motes_update with its own head positions.
     void motes_update(const godot::Vector3& head, bool force);
@@ -2036,6 +2043,13 @@ private:
     void mist_take_build();
     void mist_set_uniforms();
     double low_fog_top_ = 0.0;
+    terrain::SkyHazeMode sky_haze_mode_ = terrain::SKY_HAZE_DEFAULT;  // --sky-haze (V3D-16 r9)
+    terrain::SkyHazeMode sky_haze_applied_ = terrain::SKY_HAZE_DEFAULT;  // the mode the shaders hold now
+    bool attrib_sky_haze_ = false;  // --attribute-sky-haze: the mode flipped as a class
+    bool sky_haze_patched_ = false;  // the sky shader holds the haze
+    bool sky_haze_pass_patched_ = false;  // the low-fog pass holds pass_fade
+    double sky_haze_fade_ = 1.0;
+    godot::Color sky_haze_global_{0.0f, 0.0f, 0.0f, -1.0f};  // the last value set (a -1: none yet)
     bool fairy_motes_on_ = true;               // --fairy-motes
     std::optional<double> wind_time_opt_;      // --wind-time (R4)
     // r13: the mist's drift summed per frame (mist_set_uniforms).

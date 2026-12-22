@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "terrain/moods.hpp"
 #include "terrain/weather.hpp"
 
 namespace unmapped::terrain {
@@ -1126,6 +1127,80 @@ std::string flat_summary_line(const FlatSummary& v) {
     s += "; own over " + b.b_text + " " + num(own_over) + "; interval over " + b.b15_text + " " + num(over15) + ", over " + b.b2_text + " " +
          num(over2) + " (excused " + num(excused) + ")";
     return s;
+}
+
+
+// --- r9 (part 3): --sky-haze -------------------------------------------------------------------
+
+std::optional<SkyHazeMode> parse_sky_haze(const std::string& text) {
+    if (text == "pass") {
+        return SkyHazeMode::pass;
+    }
+    if (text == "sky") {
+        return SkyHazeMode::sky;
+    }
+    return std::nullopt;
+}
+
+namespace {
+
+std::string glsl_num(double v) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.4f", v);
+    return buf;
+}
+
+}  // namespace
+
+ShaderPatch patch_sky_haze_sky(std::string code) {
+    ShaderPatch out;
+    const std::string u_anchor = "uniform float atm_horizon_blend = 0.0;\n";
+    // The end of sky(): the clouds' mix, the view-only block's and the function's braces.
+    const std::string end_anchor = "\t\t\tCOLOR = mix(COLOR, cl.rgb * exposure, atm_cloud);\n\t\t}\n\t}\n}\n";
+    const std::size_t u = code.find(u_anchor);
+    const std::size_t e = code.find(end_anchor);
+    if (u == std::string::npos || e == std::string::npos || code.find(u_anchor, u + 1) != std::string::npos ||
+        code.find(end_anchor, e + 1) != std::string::npos || code.find(SKY_HAZE_MARK) != std::string::npos) {
+        out.code = std::move(code);
+        return out;
+    }
+    const std::string block = std::string("\t") + std::string(SKY_HAZE_MARK) +
+                              ": the canopy's haze, as the low-fog pass drew it on the sky pixels.\n"
+                              "\tif (!AT_CUBEMAP_PASS && " + SKY_HAZE_GLOBAL + ".a > 0.0) {\n"
+                              "\t\tfloat hz = " + SKY_HAZE_GLOBAL + ".a * mix(" + glsl_num(SKY_HAZE_TOP) + ", 1.0, exp(-max(EYEDIR.y, 0.0) / 0.25));\n"
+                              "\t\tCOLOR = mix(COLOR, " + SKY_HAZE_GLOBAL + ".rgb, min(hz, " + glsl_num(LOW_FOG_MAX_ALPHA) + "));\n"
+                              "\t}\n";
+    // Insert before the function's closing brace (the last line of the anchor).
+    code.insert(e + end_anchor.size() - 2, block);
+    code.insert(u + u_anchor.size(), std::string("global uniform vec4 ") + SKY_HAZE_GLOBAL + ";\n");
+    out.code = std::move(code);
+    out.ok = true;
+    return out;
+}
+
+ShaderPatch patch_sky_haze_pass(std::string code) {
+    ShaderPatch out;
+    const std::string u_anchor = "uniform float sky_haze_top = 0.4;\n";
+    const std::string a_anchor = "\tALPHA = min(a, max_alpha);\n";
+    const std::size_t u = code.find(u_anchor);
+    const std::size_t a = code.find(a_anchor);
+    if (u == std::string::npos || a == std::string::npos || code.find(a_anchor, a + 1) != std::string::npos ||
+        code.find(SKY_HAZE_MARK) != std::string::npos) {
+        out.code = std::move(code);
+        return out;
+    }
+    code.replace(a, a_anchor.size(), "\tALPHA = min(a, max_alpha) * pass_fade;\n");
+    code.insert(u + u_anchor.size(), std::string(SKY_HAZE_MARK) + "\nuniform float pass_fade = 1.0;\n");
+    out.code = std::move(code);
+    out.ok = true;
+    return out;
+}
+
+double sky_haze_fade_step(double fade, double dt, bool wanted) noexcept {
+    if (!wanted) {
+        return 0.0;
+    }
+    return std::clamp(fade + std::max(dt, 0.0) / SKY_HAZE_FADE_S, 0.0, 1.0);
 }
 
 }  // namespace unmapped::terrain

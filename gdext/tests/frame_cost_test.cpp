@@ -8,9 +8,11 @@
 #include <string>
 #include <vector>
 
+#include "terrain/atmosphere.hpp"
 #include "terrain/frame_cost.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/weather.hpp"
+#include "terrain/wind.hpp"
 
 using namespace unmapped::terrain;
 
@@ -852,4 +854,65 @@ TEST_CASE("U495 r8 --ground-equal-cells: the shader text") {
     const GroundEqualPatch miss = patch_ground_equal_cells(broken, GroundEqualMode::on);
     CHECK(miss.code == broken);
     CHECK_FALSE(miss.missing.empty());
+}
+
+TEST_CASE("U496 r9 --sky-haze: the values and the fade") {
+    CHECK(parse_sky_haze("pass") == SkyHazeMode::pass);
+    CHECK(parse_sky_haze("sky") == SkyHazeMode::sky);
+    CHECK_FALSE(parse_sky_haze("").has_value());
+    CHECK_FALSE(parse_sky_haze("Sky").has_value());
+    CHECK_FALSE(parse_sky_haze("on").has_value());
+    CHECK(SKY_HAZE_DEFAULT == SkyHazeMode::pass);  // r9: off by default, the look as before
+    CHECK(std::string(SKY_HAZE_REFUSAL) == ": pass or sky");
+    // The fade: from 0 to 1 over SKY_HAZE_FADE_S, at once 0 when not wanted.
+    CHECK(sky_haze_fade_step(0.0, 0.0, true) == 0.0);
+    CHECK(sky_haze_fade_step(0.0, SKY_HAZE_FADE_S / 2.0, true) == doctest::Approx(0.5));
+    CHECK(sky_haze_fade_step(0.9, 1.0, true) == 1.0);
+    CHECK(sky_haze_fade_step(0.5, -1.0, true) == 0.5);
+    CHECK(sky_haze_fade_step(1.0, 0.016, false) == 0.0);
+    double f = 0.0;
+    int frames = 0;
+    while (f < 1.0 && frames < 1000) {
+        const double before = f;
+        f = sky_haze_fade_step(f, 1.0 / 90.0, true);
+        CHECK(f - before <= 1.0 / 90.0 / SKY_HAZE_FADE_S + 1e-12);  // no step larger than one frame's share
+        ++frames;
+    }
+    CHECK(frames == doctest::Approx(SKY_HAZE_FADE_S * 90.0).epsilon(0.02));
+}
+
+TEST_CASE("U497 r9 --sky-haze: the shader text") {
+    const std::string sky = atmosphere_sky_shader_code();
+    const ShaderPatch sp = patch_sky_haze_sky(sky);
+    REQUIRE(sp.ok);
+    CHECK(sp.code.find("global uniform vec4 unmapped_sky_haze;") != std::string::npos);
+    CHECK(sp.code.find(SKY_HAZE_MARK) != std::string::npos);
+    // Only additions: the original text with the two insertions taken out.
+    std::string back = sp.code;
+    back.erase(back.find("global uniform vec4 unmapped_sky_haze;\n"), std::string("global uniform vec4 unmapped_sky_haze;\n").size());
+    const std::size_t b0 = back.find(std::string("\t") + std::string(SKY_HAZE_MARK));
+    const std::size_t b1 = back.find("\t}\n", b0) + 3;
+    back.erase(b0, b1 - b0);
+    CHECK(back == sky);
+    // The haze is the last thing sky() does, outside the radiance pass, with the pass's profile and cap.
+    const std::size_t at = sp.code.find("if (!AT_CUBEMAP_PASS && unmapped_sky_haze.a > 0.0)");
+    REQUIRE(at != std::string::npos);
+    CHECK(sp.code.find("mix(0.6000, 1.0, exp(-max(EYEDIR.y, 0.0) / 0.25))", at) != std::string::npos);
+    CHECK(sp.code.find("min(hz, 0.9200)", at) != std::string::npos);
+    CHECK(sp.code.find("COLOR", sp.code.find("\t}\n", at) + 3) == std::string::npos);
+    CHECK_FALSE(patch_sky_haze_sky(sp.code).ok);           // twice: refused, unchanged
+    CHECK(patch_sky_haze_sky(sp.code).code == sp.code);
+    CHECK_FALSE(patch_sky_haze_sky("shader_type sky;\n").ok);
+    // The pass, with and without the march: its alpha times pass_fade, nothing else.
+    for (const bool mist : {false, true}) {
+        const std::string pass = low_fog_mist_shader_code(mist);
+        const ShaderPatch pp = patch_sky_haze_pass(pass);
+        REQUIRE(pp.ok);
+        CHECK(pp.code.find("uniform float pass_fade = 1.0;") != std::string::npos);
+        CHECK(pp.code.find("\tALPHA = min(a, max_alpha) * pass_fade;\n") != std::string::npos);
+        CHECK(pp.code.find("\tALPHA = min(a, max_alpha);\n") == std::string::npos);
+        CHECK(pp.code.size() == pass.size() + std::string(SKY_HAZE_MARK).size() + 1 + std::string("uniform float pass_fade = 1.0;\n").size() +
+                                    std::string(" * pass_fade").size());
+        CHECK_FALSE(patch_sky_haze_pass(pp.code).ok);
+    }
 }

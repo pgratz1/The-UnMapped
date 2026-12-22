@@ -251,6 +251,9 @@ void TerrainPreview::_ready() {
             // V3D-14 R4: the stage clock (seconds), read by every moving shader.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_TIME_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
                                                                                 0.0f);
+            // V3D-16 r9: the sky's haze in sky mode (linear fog colour, strength in a).
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(terrain::SKY_HAZE_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC4,
+                                                                                godot::Vector4());
             // V3D-14 7.1 (r11): the wind (set only on change, wind_set_globals).
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_DIR_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC2,
                                                                                 godot::Vector2(0.0f, -1.0f));
@@ -1132,6 +1135,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--ground-blend-far " + text + godot::String(terrain::GROUND_BLEND_FAR_REFUSAL));
             }
+        } else if (arg == "--sky-haze") {
+            // V3D-16 r9 (part 3): the canopy's sky haze drawn by the sky shader (sky) or the low-fog pass (pass, the default).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_sky_haze(to_utf8(text))) {
+                sky_haze_mode_ = *v;
+            } else {
+                refuse("--sky-haze " + text + godot::String(terrain::SKY_HAZE_REFUSAL));
+            }
         } else if (arg == "--ground-equal-cells") {
             // V3D-16 r8 (part 2b): four equal control cells shaded with one read.
             const godot::String text = has_one ? args[++i] : godot::String();
@@ -1156,6 +1167,10 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--attribute-ground-far " + text + godot::String(terrain::ATTRIBUTE_GROUND_FAR_REFUSAL));
             }
+        } else if (arg == "--attribute-sky-haze") {
+            // V3D-16 r9: the sky haze's mode flipped against the run's own, measured as a class.
+            attrib_sky_haze_ = true;
+            attrib_ground_given_ = true;
         } else if (arg == "--attribute-ground-equal") {
             // V3D-16 r8: the equal-cells shortcut flipped against the run's own, measured as a class.
             attrib_ground_equal_ = true;
@@ -1232,6 +1247,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         attrib_ground_.clear();
         attrib_ground_far_.clear();
         attrib_ground_equal_ = false;
+        attrib_sky_haze_ = false;
     }
     if (cost_ground_ != 0 && option_given("--check")) {
         refuse("--cost-ground cannot be combined with --check");

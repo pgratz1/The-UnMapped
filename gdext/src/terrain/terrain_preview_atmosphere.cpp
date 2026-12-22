@@ -96,6 +96,11 @@ void TerrainPreview::atmosphere_ready() {
     shader->set_code(terrain::atmosphere_sky_shader_code());
     sky_mat_.instantiate();
     sky_mat_->set_shader(shader);
+    sky_haze_applied_ = terrain::SkyHazeMode::pass;
+    sky_haze_apply(sky_haze_mode_);  // V3D-16 r9 (part 3)
+    if (sky_haze_mode_ == terrain::SkyHazeMode::sky) {
+        godot::UtilityFunctions::print("TerrainPreview: sky haze: ", sky_haze_patched_ ? "sky" : "sky (anchors missing: pass)");
+    }
     sky_ground_pushed_ = false;
     far_sea_pushed_ = false;
     godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
@@ -434,7 +439,7 @@ void TerrainPreview::atmosphere_after_jump() {
         }
         {
             const SectionTime st("jump low_fog_update");
-            low_fog_update(view->get_global_position());
+            low_fog_update(view->get_global_position(), true);
         }
         precip_update(view->get_global_position(), true);
     }
@@ -709,16 +714,7 @@ double TerrainPreview::low_ground_at(float x, float z) {
 
 bool TerrainPreview::low_fog_visible() const { return low_fog_ != nullptr && low_fog_->is_visible(); }
 
-void TerrainPreview::low_fog_make() {
-    // V3D-14 r22 (C): made when the world opens (weather_open) and drawn as
-    // a no-op (density, haze and mist off) for its first frames, so the first
-    // place that wants low fog or mist (a tour jump) neither compiles the
-    // shader on this thread (16 ms) nor builds its pipeline.
-    if (low_fog_ != nullptr) {
-        return;
-    }
-    godot::Ref<godot::Shader> shader;
-    shader.instantiate();
+std::string TerrainPreview::low_fog_code() const {
     std::string code = terrain::low_fog_mist_shader_code(mist_built());  // 7.5: the march, or part 2's text
     if (mist_built() && !godot::OS::get_singleton()->get_environment("UNMAPPED_MIST_DEBUG").is_empty()) {
         // Engineer's aid (tuning): the mist's optical depth as grey, opaque.
@@ -734,6 +730,26 @@ void TerrainPreview::low_fog_make() {
                 code.replace(at, 28, "\tALBEDO = vec3(mist_on ? 1.0 - exp(-mist_tau(eye, dir, dist)) : 0.0, tl > 0.0 ? 0.3 : 0.0, 0.0);\n\tALPHA = 1.0;");
             }
         }
+    }
+    return code;
+}
+
+void TerrainPreview::low_fog_make() {
+    // V3D-14 r22 (C): made when the world opens (weather_open) and drawn as
+    // a no-op (density, haze and mist off) for its first frames, so the first
+    // place that wants low fog or mist (a tour jump) neither compiles the
+    // shader on this thread (16 ms) nor builds its pipeline.
+    if (low_fog_ != nullptr) {
+        return;
+    }
+    godot::Ref<godot::Shader> shader;
+    shader.instantiate();
+    std::string code = low_fog_code();
+    sky_haze_pass_patched_ = false;
+    if (sky_haze_applied_ == terrain::SkyHazeMode::sky) {
+        terrain::ShaderPatch pp = terrain::patch_sky_haze_pass(std::move(code));
+        sky_haze_pass_patched_ = pp.ok;
+        code = std::move(pp.code);
     }
     shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
     low_fog_mat_.instantiate();
@@ -751,13 +767,58 @@ void TerrainPreview::low_fog_make() {
     add_child(low_fog_);
 }
 
-void TerrainPreview::low_fog_update(const godot::Vector3& head) {
+void TerrainPreview::sky_haze_apply(terrain::SkyHazeMode mode) {
+    // V3D-16 r9 (part 3): the sky shader with or without the haze, and the
+    // low-fog pass with or without pass_fade (each set only on a change).
+    if (mode == sky_haze_applied_ && (sky_haze_patched_ || mode == terrain::SkyHazeMode::pass)) {
+        return;
+    }
+    sky_haze_applied_ = mode;
+    if (sky_mat_.is_valid() && sky_mat_->get_shader().is_valid()) {
+        sky_haze_patched_ = false;
+        if (mode == terrain::SkyHazeMode::sky) {
+            const terrain::ShaderPatch sp = terrain::patch_sky_haze_sky(terrain::atmosphere_sky_shader_code());
+            sky_haze_patched_ = sp.ok;
+            sky_mat_->get_shader()->set_code(godot::String::utf8(sp.code.c_str(), static_cast<int64_t>(sp.code.size())));
+        } else {
+            sky_mat_->get_shader()->set_code(terrain::atmosphere_sky_shader_code());
+        }
+    }
+    if (low_fog_mat_.is_valid() && low_fog_mat_->get_shader().is_valid()) {
+        std::string code = low_fog_code();
+        sky_haze_pass_patched_ = false;
+        if (mode == terrain::SkyHazeMode::sky) {
+            terrain::ShaderPatch pp = terrain::patch_sky_haze_pass(std::move(code));
+            sky_haze_pass_patched_ = pp.ok;
+            code = std::move(pp.code);
+        }
+        low_fog_mat_->get_shader()->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
+    }
+}
+
+void TerrainPreview::low_fog_update(const godot::Vector3& head, bool jump) {
     // The pass is drawn only while a mood asks for low fog or sky haze, so
     // with every weight 0 (and with --moods off) nothing changes.
     // V3D-14 7.5 (r11): also while the low mist is near the head (mist_near).
     const terrain::MoodLook ml = mood_look_now();
     const bool mist_wants = mist_on() && mist_near_ > 0 && mist_window_.valid();
-    const bool want = fog_on() && (ml.low_fog > 0.0 || ml.sky_haze > 0.0 || mist_wants) && scene_.layout;
+    // V3D-16 r9 (part 3): with --sky-haze sky the sky shader draws the haze
+    // (the global, linear colour and strength), so the pass is wanted only
+    // for the layer's density or the mist, and fades in when it comes back.
+    const bool in_sky = sky_haze_in_sky();
+    if (in_sky) {
+        const bool haze_on = fog_on() && scene_.layout && ml.sky_haze > 0.0;
+        const godot::Color lin = godot::Color(static_cast<float>(ml.fog[0]), static_cast<float>(ml.fog[1]), static_cast<float>(ml.fog[2])).srgb_to_linear();
+        const godot::Color g(lin.r, lin.g, lin.b, haze_on ? static_cast<float>(ml.sky_haze) : 0.0f);
+        if (g != sky_haze_global_) {
+            sky_haze_global_ = g;
+            godot::RenderingServer::get_singleton()->global_shader_parameter_set(terrain::SKY_HAZE_GLOBAL, godot::Vector4(g.r, g.g, g.b, g.a));
+        }
+    }
+    const bool want = fog_on() && (ml.low_fog > 0.0 || (!in_sky && ml.sky_haze > 0.0) || mist_wants) && scene_.layout;
+    if (in_sky) {
+        sky_haze_fade_ = jump ? (want ? 1.0 : 0.0) : terrain::sky_haze_fade_step(sky_haze_fade_, get_process_delta_time(), want);
+    }
     if (!want) {
         if (low_fog_ != nullptr && low_fog_->is_visible() && low_fog_warm_frames_ <= 0) {
             low_fog_->set_visible(false);
@@ -773,7 +834,10 @@ void TerrainPreview::low_fog_update(const godot::Vector3& head) {
     low_fog_mat_->set_shader_parameter("clear_near", static_cast<float>(terrain::LOW_FOG_CLEAR_M));
     low_fog_mat_->set_shader_parameter("ramp", static_cast<float>(terrain::LOW_FOG_RAMP_M));
     low_fog_mat_->set_shader_parameter("max_alpha", static_cast<float>(terrain::LOW_FOG_MAX_ALPHA));
-    low_fog_mat_->set_shader_parameter("sky_haze", static_cast<float>(ml.sky_haze));
+    low_fog_mat_->set_shader_parameter("sky_haze", in_sky ? 0.0f : static_cast<float>(ml.sky_haze));
+    if (sky_haze_pass_patched_) {
+        low_fog_mat_->set_shader_parameter("pass_fade", in_sky ? static_cast<float>(sky_haze_fade_) : 1.0f);
+    }
     low_fog_mat_->set_shader_parameter("sky_haze_top", static_cast<float>(terrain::SKY_HAZE_TOP));
     low_fog_mat_->set_shader_parameter("horizon_dip", static_cast<float>(terrain::LOW_FOG_HORIZON_DIP));
     low_fog_mat_->set_shader_parameter("horizon_span", static_cast<float>(terrain::LOW_FOG_HORIZON_SPAN));

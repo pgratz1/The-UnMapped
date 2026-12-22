@@ -457,4 +457,36 @@ inline constexpr const char* FLAT_PREFIX = "UNMAPPED-FLAT v1: ";
     return f.interval_us > b.b2_us && f.main_us + f.render_cpu_us < b.b_us && f.gpu_us < b.b_us;
 }
 
+
+// --- r9 (part 3): --sky-haze, the sky's haze drawn by the sky shader -------------------------------
+// The canopy mood's sky haze (MoodLook::sky_haze, V3D-14 r7 6.11) is drawn
+// by the low-fog pass on the sky pixels (`pass`, the default: the look as
+// before, to the pixel). `sky`: the sky shader draws it (outside the
+// radiance cubemap pass, from the global SKY_HAZE_GLOBAL: linear fog colour
+// in rgb, the haze in a, so a change redraws no radiance), and the low-fog
+// pass is drawn only while the layer has density or the mist is near, its
+// alpha faded in from 0 over SKY_HAZE_FADE_S each time it comes back.
+enum class SkyHazeMode : int { pass = 0, sky = 1 };
+[[nodiscard]] std::optional<SkyHazeMode> parse_sky_haze(const std::string& text);
+inline constexpr const char* SKY_HAZE_REFUSAL = ": pass or sky";
+inline constexpr SkyHazeMode SKY_HAZE_DEFAULT = SkyHazeMode::pass;
+inline constexpr const char* SKY_HAZE_GLOBAL = "unmapped_sky_haze";
+inline constexpr double SKY_HAZE_FADE_S = 1.5;
+inline constexpr std::string_view SKY_HAZE_MARK = "// UNMAPPED V3D-16 r9 sky haze";
+struct ShaderPatch {
+    std::string code;
+    bool ok = false;  // every anchor found (else the code is unchanged)
+};
+// The sky shader of atmosphere_sky_shader_code() with the haze applied last
+// in sky(), on the view only: h = a * mix(SKY_HAZE_TOP, 1, exp(-max(EYEDIR.y, 0) / 0.25)),
+// at most LOW_FOG_MAX_ALPHA, COLOR = mix(COLOR, rgb, h) (the pass's blend).
+[[nodiscard]] ShaderPatch patch_sky_haze_sky(std::string code);
+// The low-fog pass's shader (with or without the march) in sky mode: a
+// uniform `pass_fade` (0 to 1) multiplies its alpha. Its sky_haze uniform is
+// set to 0 by the caller.
+[[nodiscard]] ShaderPatch patch_sky_haze_pass(std::string code);
+// The pass's fade after dt seconds: toward 1 while the pass is wanted, at
+// once 0 while it is not (it then holds nothing visible).
+[[nodiscard]] double sky_haze_fade_step(double fade, double dt, bool wanted) noexcept;
+
 }  // namespace unmapped::terrain
