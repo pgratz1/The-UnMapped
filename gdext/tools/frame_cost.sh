@@ -228,7 +228,7 @@ for view in $views; do
         cat "$part" >> "$log"
         echo "==== $label: exit $rc, $((t1 - t0)) s" >> "$log"
         echo "== $label ($((t1 - t0)) s, exit $rc)"
-        grep -a -e '^UNMAPPED-FLAT' -e '^UNMAPPED-VR-TRACE: stop ' -e 'not settled after' -e '^SCRIPT ERROR' -e 'refused\|cannot be combined' "$part" || true
+        grep -a -e '^UNMAPPED-FLAT' -e '^UNMAPPED-VR-TRACE: stop ' -e 'not settled after' -e 'the tour waits' -e 'drawing again after' -e '^SCRIPT ERROR' -e 'refused\|cannot be combined' "$part" || true
         grep -a -m 1 -o 'Vulkan [^ ]* - [^-]* - Using Device #[0-9]*: .*' "$part" || true
         rm -f "$part"
         [ "$rc" -eq 0 ] || failed=1

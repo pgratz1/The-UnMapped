@@ -793,6 +793,10 @@ std::string trace_stops_text(const TraceFile& file) {
              std::to_string(over_16_7) + ", over 22.2 " + std::to_string(over_22_2) + "; pipelines " + std::to_string(pipes) + ", nodes " +
              std::to_string(nodes) + ", main cells " + std::to_string(cells) + "; cell " + std::to_string(recs[first].cell_x) + " " +
              std::to_string(recs[first].cell_y) + "\n";
+        if (n < STOP_SHORT_FRAMES) {
+            s += std::string(TRACE_PREFIX) + "stop " + std::to_string(p + 1) + ": short: " + std::to_string(n) + " still frames (under " +
+                 std::to_string(STOP_SHORT_FRAMES) + "); its figures are no measure\n";
+        }
     }
     return s;
 }

@@ -306,6 +306,9 @@ TEST_CASE("U481 gdext-trace stops: the still window, its mean and p95, and the j
     CHECK(s.find("jump window 3 s: interval p95 30.0, max 30.0 ms, over 16.7 3, over 22.2 3; pipelines 2, nodes 50, main cells 1") != std::string::npos);
     CHECK(s.find("UNMAPPED-VR-TRACE: stop 2: frames 100; still 3.0 to 32.0 s after the jump: gpu mean 6.00, p95 6.0 ms") != std::string::npos);
     CHECK(s.find("primitives mean 2.00 M (290 frames)") != std::string::npos);
+    // r7: a stop with under 300 still frames gets a second line.
+    CHECK(s.find("UNMAPPED-VR-TRACE: stop 1: short: 290 still frames (under 300); its figures are no measure\n") != std::string::npos);
+    CHECK(s.find("UNMAPPED-VR-TRACE: stop 2: short: ") != std::string::npos);  // about 70 frames in the window
 }
 
 TEST_CASE("U482 --hide: the class list, the refusal, duplicates, combinations and a node's class") {

@@ -693,6 +693,7 @@ void TerrainPreview::vr_mark_first_rendered() {
 }
 
 void TerrainPreview::vr_drawn() {
+    ++vr_draws_;
     vr_mark_first_rendered();
     const std::uint64_t now = now_usec();
     if (vr_last_draw_ == 0) {

@@ -281,6 +281,9 @@ struct TraceHistogram {
 inline constexpr double STOP_STILL_FROM_S = 1.0;
 inline constexpr double STOP_STILL_TO_S = 30.0;
 inline constexpr double STOP_JUMP_S = 3.0;
+// r7: a stop with fewer still frames than this gets a second line
+// "stop <i>: short: <n> still frames (under 300); its figures are no measure".
+inline constexpr std::size_t STOP_SHORT_FRAMES = 300;
 [[nodiscard]] std::string trace_stops_text(const TraceFile& file);
 
 // --- The replay's plain parts ------------------------------------------------------------

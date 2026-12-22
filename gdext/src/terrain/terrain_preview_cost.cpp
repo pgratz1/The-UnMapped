@@ -690,6 +690,29 @@ void TerrainPreview::tour_run_jump(int place) {
 
 void TerrainPreview::tour_run_process() {
     const int place = tour_run_place_;
+    if (!headless() && vr_measuring_) {
+        // r7: a step only after a drawn frame. Godot draws nothing while its
+        // window cannot draw (minimised or hidden by the window manager) and
+        // then runs its loop at 6.9 ms; the tour would move on unseen.
+        if (tour_run_draws_seen_ != UINT64_MAX && vr_draws_ == tour_run_draws_seen_) {
+            if (tour_run_held_++ == 0) {
+                tour_run_held_us_ = now_usec();
+                godot::UtilityFunctions::print("TerrainPreview: tour run: place ", place + 1,
+                                               ": no frame drawn (the window cannot draw: minimised or hidden?); the tour waits");
+            }
+            return;
+        }
+        tour_run_draws_seen_ = vr_draws_;
+        if (tour_run_held_ > 0) {
+            char line[160];
+            std::snprintf(line, sizeof line, "TerrainPreview: tour run: place %d: drawing again after %.1f s (%d frames held); the place starts again",
+                          place + 1, static_cast<double>(now_usec() - tour_run_held_us_) / 1.0e6, tour_run_held_);
+            godot::UtilityFunctions::print(line);
+            tour_run_held_ = 0;
+            tour_run_jump(place);
+            return;
+        }
+    }
     const terrain::TourRunPlace& tp = tour_plan_.places[static_cast<std::size_t>(place)];
     const terrain::PerfPose p = terrain::tour_run_pose(tour_plan_, place, tour_run_phase_, tour_run_k_,
                                                        [this](double X, double Z) { return static_cast<double>(floor_ground(static_cast<float>(X), static_cast<float>(Z))); });

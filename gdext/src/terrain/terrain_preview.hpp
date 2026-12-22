@@ -1639,6 +1639,13 @@ private:
     int tour_run_since_jump_ = 0;  // frames since the jump to the place
     bool tour_run_counted_ = false;
     std::uint8_t tour_run_flags_ = 0;
+    // r7: the tour waits while no frame is drawn (a window that cannot draw:
+    // Godot then runs its loop every 6.9 ms without drawing, and a place's
+    // dwell would pass unseen, as at stop 9 of the desktop run of 2026-12-20).
+    std::uint64_t vr_draws_ = 0;                          // frames drawn (vr_drawn)
+    std::uint64_t tour_run_draws_seen_ = UINT64_MAX;      // vr_draws_ at the last tour step (MAX: none yet)
+    int tour_run_held_ = 0;                               // process frames held without a draw
+    std::uint64_t tour_run_held_us_ = 0;                  // when the hold began
     bool tour_run_finished_ = false;
     bool tour_run_vsync_ = true;
     void tour_run_options_done();
