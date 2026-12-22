@@ -1,0 +1,9 @@
+# Asterism (spec P6-08d 9.1). Generator 0.58.0.
+[asterism.sheaf]
+name = "the Sheaf"
+domain = "harvest"
+camp = "any"
+race = "any"
+heart = 4
+stars = [{ x = 0, y = -7 }, { x = 0, y = -2 }, { x = -4, y = 6 }, { x = 0, y = 7 }, { x = 4, y = 6 }, { x = -2, y = -2 }, { x = 2, y = -2 }]
+lines = [{ a = 1, b = 2 }, { a = 2, b = 3 }, { a = 2, b = 4 }, { a = 2, b = 5 }, { a = 2, b = 6 }, { a = 2, b = 7 }]

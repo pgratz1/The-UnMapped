@@ -655,7 +655,7 @@ TEST_CASE("P1-04 2, 10.1 test 9: each precondition violation is fatal with the p
 
 TEST_CASE("P1-04 3, 10.1 test 9: SCHEMA_VERSION 4; DDL of meta, layer, pass, biome (schema 3), climate (schema 4)") {
     CHECK(worldgen::db::SCHEMA_VERSION == 33);  // P3-03 5.1; 9 since P5-02
-    REQUIRE(worldgen::db::DDL_STATEMENTS.size() == 62U);  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;  // P6-03 13.1: road;  // schema 9: P5-02 11.1; schema 8: region_name (P5-12 7.2)
+    REQUIRE(worldgen::db::DDL_STATEMENTS.size() == 67U);  // P6-08d 11.1: five sky tables;  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;  // P6-03 13.1: road;  // schema 9: P5-02 11.1; schema 8: region_name (P5-12 7.2)
     CHECK(worldgen::db::DDL_STATEMENTS[0].substr(0, 18) == "CREATE TABLE meta ");
     CHECK(worldgen::db::DDL_STATEMENTS[1].substr(0, 19) == "CREATE TABLE layer ");
     CHECK(worldgen::db::DDL_STATEMENTS[2].substr(0, 18) == "CREATE TABLE pass ");

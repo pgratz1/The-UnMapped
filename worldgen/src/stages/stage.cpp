@@ -23,6 +23,7 @@
 #include "worldgen/stages/plans.hpp"
 #include "worldgen/stages/moods.hpp"
 #include "worldgen/stages/creatures.hpp"
+#include "worldgen/stages/sky.hpp"
 
 namespace worldgen::stages {
 
@@ -538,6 +539,26 @@ void StageContext::write_creature_place(const db::CreaturePlaceTableRow& row) {
     state_->written_rows.creature_places.push_back(row);
 }
 
+void StageContext::write_sky_day(const db::SkyDayRow& row) {
+    state_->stage.write_sky_day(row);
+}
+
+void StageContext::write_sky_tide(const db::SkyTideRow& row) {
+    state_->stage.write_sky_tide(row);
+}
+
+void StageContext::write_sky_constellation(const db::SkyConstellationRow& row) {
+    state_->stage.write_sky_constellation(row);
+}
+
+void StageContext::write_sky_star(const db::SkyStarRow& row) {
+    state_->stage.write_sky_star(row);
+}
+
+void StageContext::write_sky_line(const db::SkyLineRow& row) {
+    state_->stage.write_sky_line(row);
+}
+
 bool StageContext::stage_ran(std::string_view name) const noexcept {
     const std::vector<std::string>& run = state_->pipeline.rows().stages_run;
     return std::find(run.begin(), run.end(), name) != run.end();
@@ -644,7 +665,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 17> STAGES = {
+    static constexpr std::array<StageInfo, 18> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -661,6 +682,7 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{PLANS_STAGE, &run_plans},            // P6-08
         StageInfo{MOODS_STAGE, &run_moods},            // P6-08a
         StageInfo{CREATURES_STAGE, &run_creatures},    // P6-08a
+        StageInfo{SKY_STAGE, &run_sky},                // P6-08d: after creatures, before hooks
         StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07; [r2] P6-08a 12a.1: last
     };
     return STAGES;

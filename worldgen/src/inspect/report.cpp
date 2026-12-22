@@ -10,6 +10,7 @@
 #include "worldgen/inspect/land_mood_index.hpp"
 #include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/rock_index.hpp"
+#include "worldgen/inspect/sky_index.hpp"
 
 #include <algorithm>
 
@@ -62,7 +63,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V16;
+        out += REPORT_HEADER_V17;
         out += '\n';
 
         out += "[meta]\n";
@@ -410,6 +411,18 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
                 return creatures.error();
             }
             out += creatures.value();
+        }
+        // P6-08d 15: [sky] last when meta.stages holds sky. The tables are read
+        // through SkyIndex in every world, so rows in a world without sky give
+        // SK0's error here too.
+        {
+            db::Result<SkyIndex> sky = SkyIndex::load(world);
+            if (!sky.ok()) {
+                return sky.error();
+            }
+            if (std::find(stages.begin(), stages.end(), "sky") != stages.end()) {
+                out += sky_section_text(sky.value());
+            }
         }
         return out;
     } catch (const std::bad_alloc&) {

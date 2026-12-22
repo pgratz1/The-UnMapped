@@ -50,6 +50,7 @@
 #include "worldgen/derive/plans.hpp"
 #include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/rock_index.hpp"
+#include "worldgen/inspect/sky_index.hpp"
 #include "worldgen/inspect/geography.hpp"
 #include "worldgen/inspect/hashes.hpp"
 #include "worldgen/inspect/render.hpp"
@@ -197,6 +198,7 @@ constexpr std::string_view RENDER_USAGE =
     "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME [--plans]) [--year Y] [--markers [--faded]\n"
     "                           [--no-land-marks] [--no-moods] [--no-creatures]] [--out PATH] [--scale N] [--force] [--verbose]\n"
     "       worldgen-cli render --db PATH --plan ID [--scale S] [--no-legend] [--no-veil] [--out PATH] [--force] [--verbose]\n"
+    "       worldgen-cli render --db PATH --sky TIDE [--out PATH] [--force] [--verbose]\n"
     "\n"
     "  --db PATH           world file\n"
     "  --layer NAME        layer to render\n"
@@ -220,6 +222,8 @@ constexpr std::string_view RENDER_USAGE =
     "                      default output <db file stem>.plan-<ID>.png\n"
     "  --no-legend         with --plan: leave out the legend panel of the things in the plan\n"
     "  --no-veil           with --plan: leave out the two veil rings of a veiled faerie plan\n"
+    "  --sky TIDE          the star chart of tide TIDE (1 to 15) at the midnight in its middle, 1024 x 1024;\n"
+    "                      default output <db file stem>.sky-<TIDE>.png (needs the sky's tides)\n"
     "  --out PATH          output PNG (default <build root>/out/<db file stem>.<layer>.png,\n"
     "                      <db file stem>.<composite>.png for --composite, or\n"
     "                      <db file stem>.territory-<year>.png for territory, with -<year>.markers.png for --markers)\n"
@@ -787,6 +791,7 @@ const CommandSpec RENDER{
         {"plans", false},
         {"no-legend", false},
         {"no-veil", false},
+        {"sky", true},
     },
 };
 
@@ -903,7 +908,7 @@ std::string composite_name_list() {
 
 // P6-08 21: render --plan <settlement id> [--scale S].
 Exit run_render_plan(const Options& options, const Progress& progress, const std::string& db_path) {
-    for (const std::string_view other : {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks", "no-moods", "no-creatures", "plans"}) {
+    for (const std::string_view other : {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks", "no-moods", "no-creatures", "plans", "sky"}) {
         if (options.has(other)) {
             usage_error("--" + std::string(other) + " does not apply to --plan");
         }
@@ -1002,11 +1007,59 @@ Exit run_render_plan(const Options& options, const Progress& progress, const std
     return Exit::success;
 }
 
+// P6-08d 16: render --sky <tide>.
+Exit run_render_sky(const Options& options, const Progress& progress, const std::string& db_path) {
+    for (const std::string_view other : {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks",
+                                         "no-moods", "no-creatures", "plans", "scale", "no-legend", "no-veil"}) {
+        if (options.has(other)) {
+            usage_error("--" + std::string(other) + " does not apply to --sky");
+        }
+    }
+    const std::string& tide_text = *options.value("sky");
+    const std::uint64_t tide = parse_integer_option("sky", tide_text);
+    if (tide < 1U || tide > 15U) {
+        usage_error("invalid --sky '" + tide_text + "'; expected a tide 1 to 15");
+    }
+    const db::WorldReader world = open_world(db_path, progress);
+    progress.note("reading the sky");
+    db::Result<inspect::SkyIndex> si = inspect::SkyIndex::load(world);
+    if (!si.ok()) {
+        fail_with(si.error());
+    }
+    if (!si.value().has_tides()) {
+        throw Failure(Exit::input, "sky: the world has no tides");
+    }
+    std::string out;
+    if (const std::string* path = options.value("out")) {
+        out = *path;
+    } else {
+        const std::string stem = db::path_to_utf8(db::path_from_utf8(db_path).stem());
+        out = db::path_to_utf8(db::path_from_utf8(default_output_dir()) /
+                               db::path_from_utf8(stem + ".sky-" + tide_text + ".png"));
+    }
+    const bool force = options.flag("force");
+    check_output_location(out, force);
+    progress.note("rendering the sky of tide " + tide_text);
+    const inspect::SkyPicture pic = inspect::render_sky(si.value(), static_cast<int>(tide));
+    std::vector<std::uint8_t> png;
+    if (stbi_write_png_to_func(append_png_bytes, &png, pic.width, pic.height, 4, pic.rgba.data(), pic.width * 4) ==
+        0) {
+        throw Failure(Exit::output, "encoding the PNG image failed");
+    }
+    progress.note("writing '" + out + "' (" + format_u64(png.size()) + " bytes)");
+    write_file_atomically(out, png, force);
+    print_out(absolute_utf8(out) + "\n");
+    return Exit::success;
+}
+
 Exit run_render(const Options& options) {
     const Progress progress(options.flag("verbose"));
     const std::string& db_path = required(options, "render", "db");
     if (options.value("plan") != nullptr) {
         return run_render_plan(options, progress, db_path);
+    }
+    if (options.value("sky") != nullptr) {
+        return run_render_sky(options, progress, db_path);
     }
     for (const std::string_view only : {"no-legend", "no-veil"}) {  // P6-08d
         if (options.has(only)) {

@@ -188,6 +188,12 @@ public:
     void write_creature_kind(const db::CreatureKindTableRow& row);
     void write_creature_rule(const db::CreatureRuleTableRow& row);
     void write_creature_place(const db::CreaturePlaceTableRow& row);
+    // schema 34 (P6-08d 11.1): the tables of the stage sky.
+    void write_sky_day(const db::SkyDayRow& row);
+    void write_sky_tide(const db::SkyTideRow& row);
+    void write_sky_constellation(const db::SkyConstellationRow& row);
+    void write_sky_star(const db::SkyStarRow& row);
+    void write_sky_line(const db::SkyLineRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -271,9 +277,9 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 17> STAGE_NAMES = {
+inline constexpr std::array<std::string_view, 18> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
-    "marks",     "spellbooks", "rock",    "plans",  "moods",   "creatures", "hooks",
+    "marks",     "spellbooks", "rock",    "plans",  "moods",   "creatures", "sky",     "hooks",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

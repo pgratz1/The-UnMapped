@@ -74,6 +74,11 @@ struct HistoryKeys {
     std::int64_t creature_kind = 0;
     Pair creature_rule{0, 0};
     std::int64_t creature_place = 0;
+    std::int64_t sky_day = 0;  // schema 34 (P6-08d)
+    std::int64_t sky_tide = 0;
+    std::int64_t sky_constellation = 0;
+    std::int64_t sky_star = 0;
+    Pair sky_line{0, 0};
 };
 
 struct WriterState {

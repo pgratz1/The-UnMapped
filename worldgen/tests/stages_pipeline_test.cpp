@@ -354,7 +354,7 @@ TEST_CASE("stages P1-00 3, P3-03 4.3: the stage names, in run order") {
     // biomes (P1-04), resources (P1-05), regions (P1-06), chronology
     // (P3-03) and history (P3-04).
     const auto implemented = st::implemented_stages();
-    REQUIRE(implemented.size() == 17U);   // P6-07 3: hooks; P6-06 3: spellbooks; P6-03 3: routes
+    REQUIRE(implemented.size() == 18U);   // P6-08d 3: sky; P6-07 3: hooks; P6-06 3: spellbooks; P6-03 3: routes
     CHECK(implemented[8].name == "routes");
     CHECK(implemented[8].run != nullptr);
     CHECK(implemented[0].name == "elevation");
@@ -399,7 +399,7 @@ TEST_CASE("stages P1-00 10.1: check_stage_limit") {
 
 TEST_CASE("stages P1-00 10.1: stages_until") {
     const auto all = st::stages_until(std::nullopt);
-    REQUIRE(all.size() == 17U);   // P6-07 3: hooks; P6-06 3: spellbooks; P6-03 3: routes
+    REQUIRE(all.size() == 18U);   // P6-08d 3: sky; P6-07 3: hooks; P6-06 3: spellbooks; P6-03 3: routes
     CHECK(all[0].name == "elevation");
     CHECK(all[1].name == "hydrology");
     CHECK(all[2].name == "climate");

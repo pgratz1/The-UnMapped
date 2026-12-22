@@ -70,8 +70,11 @@ inline constexpr std::string_view REPORT_HEADER_V14 = "# worldgen report v14";
 inline constexpr std::string_view REPORT_HEADER_V15 = "# worldgen report v15";
 // First line of format v16, without its line feed (P6-08a 17): v15 with the
 // sections [moods] and [creatures] appended last, each when its stage ran.
-// This is the format build_report emits.
 inline constexpr std::string_view REPORT_HEADER_V16 = "# worldgen report v16";
+// First line of format v17, without its line feed (P6-08d 15): v16 with the
+// section [sky] appended last when meta.stages holds sky. This is the format
+// build_report emits.
+inline constexpr std::string_view REPORT_HEADER_V17 = "# worldgen report v17";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every
@@ -128,6 +131,8 @@ inline constexpr std::string_view REPORT_HEADER_V16 = "# worldgen report v16";
 // v16 (P6-08a 17): the header REPORT_HEADER_V16, and the sections [moods]
 // (moods_section, land_mood_index.hpp) and [creatures] (creatures_section,
 // creature_index.hpp) last, each when meta.stages holds its stage.
+// v17 (P6-08d 15): the header REPORT_HEADER_V17, and the section [sky]
+// (sky_section, sky_index.hpp) last when meta.stages holds sky.
 [[nodiscard]] db::Result<std::string> build_report(const db::WorldReader& world);
 
 // P6-03 16: the section [routes] of a world whose meta.stages holds routes,

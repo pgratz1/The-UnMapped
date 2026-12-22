@@ -662,7 +662,7 @@ TEST_CASE("P1-06 2 check 5, 10.1 test 5: preconditions of the stage seam, each w
 
 TEST_CASE("P1-00 3, 10.1: regions is the sixth implemented stage; --until regions includes it") {
     const auto implemented = worldgen::stages::implemented_geography_stages();
-    REQUIRE(implemented.size() == 17U);  // P6-07 3: hooks;  // P6-06 3: spellbooks;  // P6-03 3: routes;  // P3-03, P3-04: chronology and history follow
+    REQUIRE(implemented.size() == 18U);  // P6-08d 3: sky;  // P6-07 3: hooks;  // P6-06 3: spellbooks;  // P6-03 3: routes;  // P3-03, P3-04: chronology and history follow
     CHECK(implemented[5].name == "regions");
     CHECK(implemented[5].run != nullptr);
     CHECK(worldgen::stages::check_stage_limit("regions") == worldgen::stages::StageLimitError::none);

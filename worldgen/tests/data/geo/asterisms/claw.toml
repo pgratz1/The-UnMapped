@@ -1,0 +1,9 @@
+# Asterism (spec P6-08d 9.1). Generator 0.58.0.
+[asterism.claw]
+name = "the Claw"
+domain = "creation"
+camp = "any"
+race = "goblin"
+heart = 1
+stars = [{ x = 0, y = -5 }, { x = 0, y = 0 }, { x = -6, y = 4 }, { x = -2, y = 7 }, { x = 2, y = 7 }, { x = 6, y = 4 }]
+lines = [{ a = 1, b = 2 }, { a = 2, b = 3 }, { a = 2, b = 4 }, { a = 2, b = 5 }, { a = 2, b = 6 }]
