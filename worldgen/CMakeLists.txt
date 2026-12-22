@@ -38,6 +38,7 @@ add_library(worldgen STATIC
     src/data/kinds_roads.cpp
     src/data/kinds_hooks.cpp
     src/data/kinds_rock.cpp
+    src/data/kinds_sky.cpp
     src/data/kinds_plans.cpp
     src/data/kinds_names.cpp
     src/data/load_error.cpp
@@ -173,6 +174,12 @@ add_library(worldgen STATIC
     src/derive/rock_draw.cpp
     src/inspect/rock_index.cpp
     src/inspect/rock_report.cpp
+    src/derive/sky.cpp
+    src/derive/sky_stars.cpp
+    src/derive/sky_checks.cpp
+    src/inspect/sky_index.cpp
+    src/inspect/sky_report.cpp
+    src/inspect/sky_draw.cpp
     src/inspect/marks_draw.cpp
     src/derive/plans.cpp
     src/derive/plans_ground.cpp

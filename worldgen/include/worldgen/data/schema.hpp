@@ -577,6 +577,14 @@ inline constexpr std::string_view DERIVE_MOODS_ID = "moods";
 [[nodiscard]] Schema derive_moods_schema();
 inline constexpr std::string_view DERIVE_CREATURES_ID = "creatures";
 [[nodiscard]] Schema derive_creatures_schema();
+// P6-08d 8: the fixed id `sky` of kind derive (34 required integer fields),
+// with the check sky_ranges.
+inline constexpr std::string_view DERIVE_SKY_ID = "sky";
+[[nodiscard]] Schema derive_sky_schema();
+// P6-08d 9: kind asterism (asterisms/), required, open ids, with the kind
+// checks asterism_shape and asterism_fit_unique.
+[[nodiscard]] Schema asterism_schema();
+[[nodiscard]] std::vector<KindCheck> asterism_kind_checks();
 // P6-08a 9, 10: kind creature (creatures/), not required, open ids, with the
 // check creature_values (the biome keys are checked with the history data
 // checks, history::check_history_data).

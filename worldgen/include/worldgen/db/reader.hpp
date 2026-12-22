@@ -291,5 +291,11 @@ private:
 [[nodiscard]] Result<std::vector<CreatureKindTableRow>> read_creature_kind_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<CreatureRuleTableRow>> read_creature_rule_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<CreaturePlaceTableRow>> read_creature_place_rows(const WorldReader& world);
+// Schema 34 (P6-08d 11.1): the sky tables, in their key order.
+[[nodiscard]] Result<std::vector<SkyDayRow>> read_sky_day_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<SkyTideRow>> read_sky_tide_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<SkyConstellationRow>> read_sky_constellation_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<SkyStarRow>> read_sky_star_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<SkyLineRow>> read_sky_line_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

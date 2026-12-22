@@ -1,0 +1,9 @@
+# Asterism (spec P6-08d 9.1). Generator 0.58.0.
+[asterism.banner]
+name = "the Banner"
+domain = "war"
+camp = "evil"
+race = "any"
+heart = 4
+stars = [{ x = -4, y = -7 }, { x = -4, y = 2 }, { x = -4, y = 7 }, { x = 5, y = 7 }, { x = 2, y = 4 }, { x = 5, y = 1 }]
+lines = [{ a = 1, b = 2 }, { a = 2, b = 3 }, { a = 3, b = 4 }, { a = 4, b = 5 }, { a = 5, b = 6 }, { a = 2, b = 6 }]

@@ -1,0 +1,9 @@
+# Asterism (spec P6-08d 9.1). Generator 0.58.0.
+[asterism.stag]
+name = "the Stag"
+domain = "wild"
+camp = "any"
+race = "any"
+heart = 2
+stars = [{ x = 0, y = -6 }, { x = 0, y = 0 }, { x = -3, y = 3 }, { x = -5, y = 7 }, { x = -7, y = 4 }, { x = 3, y = 3 }, { x = 5, y = 7 }, { x = 7, y = 4 }]
+lines = [{ a = 1, b = 2 }, { a = 2, b = 3 }, { a = 3, b = 4 }, { a = 3, b = 5 }, { a = 2, b = 6 }, { a = 6, b = 7 }, { a = 6, b = 8 }]

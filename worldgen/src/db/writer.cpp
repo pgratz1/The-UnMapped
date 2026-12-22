@@ -1605,6 +1605,69 @@ void StageWriter::write_creature_place(const CreaturePlaceTableRow& row) {
     state_->history_keys.creature_place = row.id;
 }
 
+// Schema 34 (P6-08d 11.1).
+void StageWriter::write_sky_day(const SkyDayRow& row) {
+    require_open(state_, "write_sky_day");
+    require_next_id("write_sky_day", "sky_day", row.day, state_->history_keys.sky_day);
+    const std::int64_t ints[12] = {row.day,      row.tide,    row.tide_day,    row.season,
+                                   row.sun,      row.sun_dec, row.noon_alt,    row.day_minutes,
+                                   row.warmth,   row.midnight_ra, row.moon_age, row.moon_lit};
+    insert_row(state_->db.get(),
+               "INSERT INTO sky_day (day, tide, tide_day, season, sun, sun_dec, noon_alt, day_minutes, warmth, "
+               "midnight_ra, moon_age, moon_lit) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+               1, ints, NO_TEXT, "sky_day row " + format_i64(row.day));
+    state_->history_keys.sky_day = row.day;
+}
+
+void StageWriter::write_sky_tide(const SkyTideRow& row) {
+    require_open(state_, "write_sky_tide");
+    require_next_id("write_sky_tide", "sky_tide", row.tide, state_->history_keys.sky_tide);
+    const std::int64_t ints[5] = {row.tide, row.god, row.first_day, row.camp, row.kind};
+    insert_row(state_->db.get(),
+               "INSERT INTO sky_tide (tide, god, first_day, camp, kind) VALUES (?1, ?2, ?3, ?4, ?5)", 1, ints,
+               NO_TEXT, "sky_tide row " + format_i64(row.tide));
+    state_->history_keys.sky_tide = row.tide;
+}
+
+void StageWriter::write_sky_constellation(const SkyConstellationRow& row) {
+    require_open(state_, "write_sky_constellation");
+    require_next_id("write_sky_constellation", "sky_constellation", row.god, state_->history_keys.sky_constellation);
+    const std::int64_t ints[8] = {row.god, row.tide, row.ra, row.dec, row.rotation, row.scale, row.stars, row.lines};
+    insert_row(state_->db.get(),
+               "INSERT INTO sky_constellation (god, tide, ra, dec, rotation, scale, stars, lines, asterism, name) "
+               "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+               1, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_text(9, row.asterism);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(10, row.name);
+                   return rc;
+               },
+               "sky_constellation row " + format_i64(row.god));
+    state_->history_keys.sky_constellation = row.god;
+}
+
+void StageWriter::write_sky_star(const SkyStarRow& row) {
+    require_open(state_, "write_sky_star");
+    require_next_id("write_sky_star", "sky_star", row.id, state_->history_keys.sky_star);
+    const std::int64_t ints[10] = {row.id, row.god, row.role, row.seq, row.gx,
+                                   row.gy, row.ra,  row.dec,  row.mag, row.colour};
+    insert_row(state_->db.get(),
+               "INSERT INTO sky_star (id, god, role, seq, gx, gy, ra, dec, mag, colour) VALUES (?1, ?2, ?3, ?4, ?5, "
+               "?6, ?7, ?8, ?9, ?10)",
+               1, ints, NO_TEXT, "sky_star row " + format_i64(row.id));
+    state_->history_keys.sky_star = row.id;
+}
+
+void StageWriter::write_sky_line(const SkyLineRow& row) {
+    require_open(state_, "write_sky_line");
+    const std::pair<std::int64_t, std::int64_t> key{row.a, row.b};
+    require_next_pair("write_sky_line", key, state_->history_keys.sky_line);
+    const std::int64_t ints[3] = {row.a, row.b, row.god};
+    insert_row(state_->db.get(), "INSERT INTO sky_line (a, b, god) VALUES (?1, ?2, ?3)", 1, ints, NO_TEXT,
+               "sky_line row " + key_text(key));
+    state_->history_keys.sky_line = key;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

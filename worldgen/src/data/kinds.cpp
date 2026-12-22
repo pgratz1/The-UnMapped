@@ -683,6 +683,7 @@ KindRegistry builtin_kinds() {
                                           IdSchema{std::string(DERIVE_MOODS_ID), derive_moods_schema()},  // P6-08a 11.2
                                           IdSchema{std::string(DERIVE_CREATURES_ID),
                                                    derive_creatures_schema()},  // P6-08a 11.3
+                                          IdSchema{std::string(DERIVE_SKY_ID), derive_sky_schema()},  // P6-08d 8
                                       }));
     // P6-07 8.1 (generator 0.51.0): kind quest_hook, required, open ids, with
     // its kind check.
@@ -694,6 +695,11 @@ KindRegistry builtin_kinds() {
     registry.add(Kind{"plan_kit", "plan_kits", true, plan_kit_schema()});
     // P6-08a 9 (generator 0.57.0): kind creature, not required, open ids.
     registry.add(Kind{"creature", "creatures", false, creature_schema()});
+    // P6-08d 9 (generator 0.58.0): kind asterism, required, open ids, with its
+    // kind checks.
+    Kind asterism{"asterism", "asterisms", true, asterism_schema()};
+    asterism.kind_checks = asterism_kind_checks();
+    registry.add(std::move(asterism));
     return registry;
 }
 

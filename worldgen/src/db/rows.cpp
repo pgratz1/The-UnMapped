@@ -941,6 +941,67 @@ Result<std::vector<CreaturePlaceTableRow>> read_creature_place_rows(const WorldR
     });
 }
 
+// Schema 34 (P6-08d 11.1).
+Result<std::vector<SkyDayRow>> read_sky_day_rows(const WorldReader& world) {
+    return read_rows<SkyDayRow>(world, SKY_DAY_TABLE, [](Columns& c) {
+        SkyDayRow r;
+        std::int64_t* const f[12] = {&r.day,     &r.tide,    &r.tide_day,    &r.season,
+                                     &r.sun,     &r.sun_dec, &r.noon_alt,    &r.day_minutes,
+                                     &r.warmth,  &r.midnight_ra, &r.moon_age, &r.moon_lit};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<SkyTideRow>> read_sky_tide_rows(const WorldReader& world) {
+    return read_rows<SkyTideRow>(world, SKY_TIDE_TABLE, [](Columns& c) {
+        SkyTideRow r;
+        std::int64_t* const f[5] = {&r.tide, &r.god, &r.first_day, &r.camp, &r.kind};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<SkyConstellationRow>> read_sky_constellation_rows(const WorldReader& world) {
+    return read_rows<SkyConstellationRow>(world, SKY_CONSTELLATION_TABLE, [](Columns& c) {
+        SkyConstellationRow r;
+        r.god = c.integer();
+        r.tide = c.integer();
+        r.asterism = c.text();
+        r.name = c.text();
+        std::int64_t* const f[6] = {&r.ra, &r.dec, &r.rotation, &r.scale, &r.stars, &r.lines};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<SkyStarRow>> read_sky_star_rows(const WorldReader& world) {
+    return read_rows<SkyStarRow>(world, SKY_STAR_TABLE, [](Columns& c) {
+        SkyStarRow r;
+        std::int64_t* const f[10] = {&r.id, &r.god, &r.role, &r.seq, &r.gx, &r.gy, &r.ra, &r.dec, &r.mag, &r.colour};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<SkyLineRow>> read_sky_line_rows(const WorldReader& world) {
+    return read_rows<SkyLineRow>(world, SKY_LINE_TABLE, [](Columns& c) {
+        SkyLineRow r;
+        r.a = c.integer();
+        r.b = c.integer();
+        r.god = c.integer();
+        return r;
+    });
+}
+
 // Schema 26 (P6-06 8.1).
 Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world) {
     return read_rows<SpellbookTableRow>(world, SPELLBOOK_TABLE, [](Columns& c) {

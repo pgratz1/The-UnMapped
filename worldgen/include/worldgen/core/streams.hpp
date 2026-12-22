@@ -273,8 +273,14 @@ inline constexpr std::string_view derive_moods_focus = "derive.moods.focus";
 inline constexpr std::string_view derive_creatures_fill = "derive.creatures.fill";
 inline constexpr std::string_view derive_creatures_kind = "derive.creatures.kind";
 inline constexpr std::string_view derive_creatures_count = "derive.creatures.count";
+// P6-08d 10 (streams 177 to 180): the order of the tides, the constellations'
+// stars, the first new moon and the field stars.
+inline constexpr std::string_view derive_sky_tides = "derive.sky.tides";
+inline constexpr std::string_view derive_sky_stars = "derive.sky.stars";
+inline constexpr std::string_view derive_sky_moon = "derive.sky.moon";
+inline constexpr std::string_view derive_sky_field = "derive.sky.field";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 176> all_stream_names = {
+inline constexpr std::array<std::string_view, 180> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -451,6 +457,10 @@ inline constexpr std::array<std::string_view, 176> all_stream_names = {
     derive_creatures_fill,
     derive_creatures_kind,
     derive_creatures_count,
+    derive_sky_tides,
+    derive_sky_stars,
+    derive_sky_moon,
+    derive_sky_field,
 };
 
 }  // namespace worldgen::streams

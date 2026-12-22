@@ -738,6 +738,32 @@ struct CreaturePlaceTableRow {
     friend bool operator==(const CreaturePlaceTableRow&, const CreaturePlaceTableRow&) = default;
 };
 
+// The rows of the tables of P6-08d 11.1 (schema 34), columns in declared
+// order.
+struct SkyDayRow {
+    std::int64_t day = 0, tide = 0, tide_day = 0, season = 0, sun = 0, sun_dec = 0, noon_alt = 0, day_minutes = 0,
+                 warmth = 0, midnight_ra = 0, moon_age = 0, moon_lit = 0;
+    friend bool operator==(const SkyDayRow&, const SkyDayRow&) = default;
+};
+struct SkyTideRow {
+    std::int64_t tide = 0, god = 0, first_day = 0, camp = 0, kind = 0;
+    friend bool operator==(const SkyTideRow&, const SkyTideRow&) = default;
+};
+struct SkyConstellationRow {
+    std::int64_t god = 0, tide = 0;
+    std::string asterism, name;
+    std::int64_t ra = 0, dec = 0, rotation = 0, scale = 0, stars = 0, lines = 0;
+    friend bool operator==(const SkyConstellationRow&, const SkyConstellationRow&) = default;
+};
+struct SkyStarRow {
+    std::int64_t id = 0, god = 0, role = 0, seq = 0, gx = 0, gy = 0, ra = 0, dec = 0, mag = 0, colour = 0;
+    friend bool operator==(const SkyStarRow&, const SkyStarRow&) = default;
+};
+struct SkyLineRow {
+    std::int64_t a = 0, b = 0, god = 0;
+    friend bool operator==(const SkyLineRow&, const SkyLineRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -937,6 +963,14 @@ public:
     void write_creature_kind(const CreatureKindTableRow& row);
     void write_creature_rule(const CreatureRuleTableRow& row);
     void write_creature_place(const CreaturePlaceTableRow& row);
+    // Schema 34 (P6-08d 11.1): sky_day ascending day; sky_tide ascending tide;
+    // sky_constellation ascending god; sky_star ascending id; sky_line
+    // ascending (a, b).
+    void write_sky_day(const SkyDayRow& row);
+    void write_sky_tide(const SkyTideRow& row);
+    void write_sky_constellation(const SkyConstellationRow& row);
+    void write_sky_star(const SkyStarRow& row);
+    void write_sky_line(const SkyLineRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

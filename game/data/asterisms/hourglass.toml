@@ -1,0 +1,9 @@
+# Asterism (spec P6-08d 9.1). Generator 0.58.0.
+[asterism.hourglass]
+name = "the Hourglass"
+domain = "death"
+camp = "any"
+race = "any"
+heart = 3
+stars = [{ x = -5, y = 7 }, { x = 5, y = 7 }, { x = 0, y = 0 }, { x = -5, y = -7 }, { x = 5, y = -7 }]
+lines = [{ a = 1, b = 2 }, { a = 2, b = 3 }, { a = 1, b = 3 }, { a = 4, b = 5 }, { a = 3, b = 5 }, { a = 3, b = 4 }]
