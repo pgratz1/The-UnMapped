@@ -607,6 +607,21 @@ The nine land biomes are all cool and northern (alpine, highland moor, heath, st
 
 The signatures are data: each biome's TOML file names its scatter sets, weather, movement rules, gatherables and landmark types.
 
+**Animals.** Each biome has its own wild animals beside the beasts of the roster, as a starting set held in data. Birds, frogs and other small life are ambient: seen and heard, not hunted.
+
+| Land | Passive | Wary or dangerous |
+| --- | --- | --- |
+| Temperate forest and wet woodland | Red deer, squirrel, hare, woodpecker, owl | Wolf, bear, boar, giant spider |
+| Grassland and steppe | Wild horse, bustard, hare, lark | Wolf, wild cattle that charge if pressed |
+| Heath and highland moor | Grouse, hare, red deer, curlew | Wolf, adder |
+| Fen and marsh | Heron, duck, frog, otter | Adder, with leeches as a hazard |
+| Alpine | Mountain goat, marmot, eagle, ptarmigan | Bear, lynx |
+| Coasts, lakes and rivers | Gull, seal, beaver, kingfisher | None |
+
+Settlements keep animals too. Farms and villages have sheep, cattle, pigs, chickens and a dog; towns and cities have dogs, cats, pigeons and draught horses or oxen. Each people has its own: elves keep deer and hounds, dwarves goats and mules, goblins rats and wolves, orcs boar and war dogs, and faeries keep none, with birds and wisps about them. Wild horses and draught animals appear as part of the scene; riding them waits for mounts.
+
+**Ollie.** Every world has one dog unlike the others: Ollie, a golden doodle, friendly to every player whatever their people. Where Ollie lives and what Ollie does is open.
+
 **Land marked by history**
 
 History alters the ground. The runtime lays these marks over the natural biome wherever the database records the cause, with its place and year, and older marks are more overgrown:
@@ -1239,7 +1254,7 @@ Still open:
 * [x] **Gods during play.** Decided: the gods are distant and act only in history. In the present day a faith gives its members divine magic through favour, as section 9 sets out, and nothing else. (Milestone 8)
 * [ ] **Faeries in play.** Small flying NPCs need their own scale of settlement and movement. Are faeries meetable everywhere or only at hidden sites? Their towns are veiled (section 7), so they are hard to find; how a faerie player sees the veil is part of this question. A faerie player character also raises scale and flight questions, most of all in VR. Decided: a player of another people may enter a faerie town once it is found, and is out of scale there, a giant among small houses. Spells that change the player’s size, noted below, would let such a player meet the town at its own scale. (Milestone 5)
 * [ ] **Spells that change the player.** Some spells are to change the player’s size, and with it the player’s abilities: small enough for a faerie town or a narrow way, large enough to force a door. To be designed with the magic system: which schools hold them, what each size can and cannot do, how long they last, and what they mean for the VR rig and for collision. (Milestones 7 and 10)
-* [ ] **Wildlife and encounters.** Decided: a wilderness as busy as Skyrim’s, lesser enemies that follow the theme of their place, and outlaws that come from their region’s history, with outlaw camps stored in the world file, what stays cleared, and hunting, as section 5 sets out. Still open: which passive animals each biome and settlement has; how a region’s beast counts become the animals a player meets, by day and by night; the lists of lesser enemies for each kind of dungeon and occupant; and fishing and taming, which wait. (Milestones 4 and 7)
+* [ ] **Wildlife and encounters.** Decided: a wilderness as busy as Skyrim’s, lesser enemies that follow the theme of their place, and outlaws that come from their region’s history, with outlaw camps stored in the world file, what stays cleared, and hunting, as section 5 sets out. The starting animals of each biome and settlement are in section 7. Still open: how a region’s beast counts become the animals a player meets, by day and by night; the lists of lesser enemies for each kind of dungeon and occupant; and fishing and taming, which wait. (Milestones 4 and 7)
 * [ ] **Mounts.** Wanted, and left until much later. (After the first playable version)
 * [x] **Awakening spacing.** Decided: a long elven age, with later races arriving progressively closer together, as tabled in section 5. (Milestone 1)
 
