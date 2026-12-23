@@ -1,0 +1,404 @@
+// P6-09 site plans (docs/specs/p6-09-site-plans.md r2), 27.1 `worldgen-tests-structures-unit`: the small rules by hand and
+// against the golden's `vector` lines (the cardinal, the local map for the four facings, 7.2's centring, attaching on
+// each side with and without a gap, the slide, overlap, the junction count, the quarters' levels, the gate hall, decay
+// bands, the catacomb rule, the blob codec, outlines and winding, the keyed draws of streams 181 to 184), and the
+// nineteen hand grids of 27.4 (worldgen/tests/data/structures/grids.txt), whose rows in the golden come from the
+// reference alone.
+//
+// Runs now: every vector through the port (p609_f), the draws through the library's P3-02 draw, the grid file and the
+// hand-checked facts of the golden's grid rows. After integration: the engine's pure functions against the port, and
+// derive_structure_on_grid on each grid against the golden's rows.
+
+#include <algorithm>
+#include <cstdint>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include <doctest/doctest.h>
+
+#include "p6_09_api.hpp"
+#include "worldgen/core/hash.hpp"
+#include "worldgen/history/draw.hpp"
+
+namespace {
+
+using namespace p609_f;
+
+// The golden's rows of one table of a hand grid, each as its cells.
+std::vector<std::vector<std::string>> grid_rows(const std::string& grid, const std::string& table_name) {
+    std::vector<std::vector<std::string>> out;
+    for (const std::string& l : golden_after("grid " + grid + " row " + table_name + " ")) {
+        std::vector<std::string> cells;
+        std::string cur;
+        for (const char c : l) {
+            if (c == '|') {
+                cells.push_back(cur);
+                cur.clear();
+            } else {
+                cur += c;
+            }
+        }
+        cells.push_back(cur);
+        out.push_back(cells);
+    }
+    return out;
+}
+I64 grid_meta(const std::string& grid, const std::string& counter) {
+    const auto l = golden_after("grid " + grid + " meta structures." + counter + " ");
+    REQUIRE(l.size() == 1U);
+    return std::stoll(l[0]);
+}
+I64 num(const std::string& s) { return std::stoll(s); }
+
+}  // namespace
+
+TEST_SUITE("derive") {
+
+TEST_CASE("P6-09 6, 7: the cardinal, the local frame and 7.2's centring, by hand") {
+    CHECK(card({0, 0}) == 0);     // zero: north
+    CHECK(card({3, -3}) == 0);    // a tie goes to north-south
+    CHECK(card({-3, 3}) == 2);
+    CHECK(card({4, 3}) == 1);
+    CHECK(card({-4, 3}) == 3);
+    // facing 0 (north): F points in, south; R = F turned a quarter
+    CHECK(frame(0).first == Pt{0, 1});
+    CHECK(frame(1).first == Pt{-1, 0});
+    CHECK(frame(2).first == Pt{0, -1});
+    CHECK(frame(3).first == Pt{1, 0});
+    for (int f = 0; f < 4; ++f) {
+        const auto [F, R] = frame(f);
+        CHECK(F.first * R.first + F.second * R.second == 0);
+        CHECK(local_to_plan({5, 7}, f, 0, 0) == Pt{5, 7});
+        const Rect r = room_rect({0, 0}, f, {0, -1, 2, 1});   // 4 m deep, 4 m wide, in front of En
+        CHECK((r[2] - r[0]) * (r[3] - r[1]) == 16);
+    }
+    CHECK(entry_rect({3, 3}, {-7, 0}) == Rect{-5, -1, -2, 2});   // the spec's example: f0 = -5
+    CHECK(entry_rect({2, 2}, {0, 0}) == Rect{-1, -1, 1, 1});
+    CHECK(entry_rect({1, 1}, {1, -1}) == Rect{0, -1, 1, 0});
+    CHECK(rnd(1, 2) == 1);
+    CHECK(rnd(-1, 2) == 0);   // halves round up (toward +infinity)
+    CHECK(rnd(-3, 2) == -1);
+}
+
+TEST_CASE("P6-09 7.3: attaching on each side, the door on the shared wall, the passage across a gap") {
+    const Rect p = {0, -2, 4, 2};
+    for (int sigma = 0; sigma < 4; ++sigma) {
+        CAPTURE(sigma);
+        const Attached a0 = attach(p, {2, 2}, sigma, 0, centred(p, {2, 2}, sigma));
+        CHECK_FALSE(overlap(p, a0.rc));
+        CHECK_FALSE(a0.corridor.has_value());
+        CHECK(door_point(p, sigma, a0.m) == far_point(a0.rc, sigma, a0.m));   // no gap: one point on the shared wall
+        const Attached a3 = attach(p, {2, 2}, sigma, 3, centred(p, {2, 2}, sigma));
+        REQUIRE(a3.corridor.has_value());
+        CHECK_FALSE(overlap(p, *a3.corridor));
+        CHECK_FALSE(overlap(a3.rc, *a3.corridor));
+        const Rect& c = *a3.corridor;
+        CHECK((c[2] - c[0]) * (c[3] - c[1]) == 3);   // one step wide, three long
+        const Pt dp = door_point(p, sigma, a3.m), fp = far_point(a3.rc, sigma, a3.m);
+        CHECK(iabs(dp.first - fp.first) + iabs(dp.second - fp.second) == 6);   // 3 steps of 2 m
+        // the slide keeps at least one step of shared wall at both ends
+        const Pt lh = slide_range(p, {3, 5}, sigma);
+        for (const I64 s : {lh.first, lh.second}) {
+            const Attached e = attach(p, {3, 5}, sigma, 0, s);
+            const I64 shared = sigma == 0 || sigma == 2 ? std::min(p[3], e.rc[3]) - std::max(p[1], e.rc[1])
+                                                        : std::min(p[2], e.rc[2]) - std::max(p[0], e.rc[0]);
+            CHECK(shared == 1);
+        }
+    }
+}
+
+TEST_CASE("P6-09 7.6, 9.3, 10, 12.2: junctions, the catacomb rule, quarters, the gate hall and decay bands, by hand") {
+    const std::vector<I64> nj = {1, 2, 2, 3, 4, 4, 5, 6, 6};   // n_j for n_d = 1 .. 9: two drifts in three share a junction pair
+    for (I64 nd = 1; nd <= 9; ++nd) CHECK(junction_count(nd) == nj[static_cast<std::size_t>(nd - 1)]);
+    const Map t = shipped_tuning();
+    CHECK(catacomb_rule(t, 1, 1000000, 12000, 1) == std::pair<I64, I64>{0, 1});   // one tomb is never a catacomb
+    CHECK(catacomb_rule(t, t.at("catacomb_tombs"), 0, 0, 1).first == 1);
+    CHECK(catacomb_rule(t, 2, t.at("catacomb_pop"), 0, 1).first == 1);
+    CHECK(catacomb_rule(t, 2, 0, t.at("catacomb_years"), 1).first == 1);
+    CHECK(catacomb_rule(t, 2, t.at("catacomb_pop") - 1, t.at("catacomb_years") - 1, 1).first == 0);
+    CHECK(catacomb_rule(t, t.at("catacomb_tombs"), 0, 0, 1).second == std::min<I64>(4, t.at("catacomb_levels")));
+    CHECK(catacomb_rule(t, 2 * t.at("catacomb_tombs"), 0, 0, 1).second == std::min<I64>(4, t.at("catacomb_levels") + 1));
+    CHECK(catacomb_rule(t, t.at("catacomb_tombs"), 0, 0, 4).second == 4);   // never fewer than the dungeon's levels
+    CHECK(quarter_levels(t, 0, 0) == 0);
+    CHECK(quarter_levels(t, 0, 5) == 1);
+    CHECK(quarter_levels(t, t.at("quarter_pop_2"), 5) == std::min<I64>(2, t.at("quarter_levels_max")));
+    CHECK(quarter_levels(t, t.at("quarter_pop_3"), 5) == std::min<I64>(3, t.at("quarter_levels_max")));
+    CHECK(quarter_levels(t, t.at("quarter_pop_3"), 2) == std::min<I64>(2, t.at("quarter_levels_max")));   // G < q
+    CHECK(gate_hall_half(14, 0) == 2);       // never under 2
+    CHECK(gate_hall_half(14, 10000) == 14);  // the style's hall
+    CHECK(gate_hall_half(14, 400) == 14);    // isqrt(400) * 707 div 1000 = 14
+    CHECK(gate_hall_half(14, 100) == 6);     // 7 -> the even 6
+    CHECK(decay_band({300, 1000, 2500}, 299) == 1);
+    CHECK(decay_band({300, 1000, 2500}, 300) == 2);
+    CHECK(decay_band({300, 1000, 2500}, 2500) == 4);
+    CHECK(level_rough(3, 1));
+    CHECK(level_rough(2, 4));
+    CHECK_FALSE(level_rough(2, 3));
+    CHECK_FALSE(level_rough(1, 2));
+}
+
+TEST_CASE("P6-09 7.8: an outline keeps inside its rectangle and convex; a winding passage has at most 16 inner points") {
+    for (const Rect& rc : std::vector<Rect>{{0, 0, 1, 1}, {0, 0, 2, 2}, {-4, 2, 4, 6}, {0, 0, 8, 3}, {3, -9, 11, -1}}) {
+        for (I64 seed = 0; seed < 12; ++seed) {
+            const auto o = outline(rc, [seed](int c, int axis, I64 n) { return (seed * 7 + c * 3 + axis) % n; });
+            CAPTURE(rect_text(rc));
+            CAPTURE(pts_text(o));
+            CHECK(o.size() >= 4U);
+            CHECK(o.size() <= 8U);
+            bool pos = true, neg = true;
+            for (std::size_t k = 0; k < o.size(); ++k) {
+                const Pt &a = o[k], &b = o[(k + 1) % o.size()], &c = o[(k + 2) % o.size()];
+                CHECK(a != b);
+                CHECK((a.first >= 2 * rc[0] && a.first <= 2 * rc[2] && a.second >= 2 * rc[1] && a.second <= 2 * rc[3]));
+                const I64 cr = (b.first - a.first) * (c.second - b.second) - (b.second - a.second) * (c.first - b.first);
+                pos = pos && cr >= 0;
+                neg = neg && cr <= 0;
+            }
+            CHECK((pos || neg));
+        }
+    }
+    CHECK(outline({0, 0, 1, 1}, [](int, int, I64) { return I64{0}; }).size() == 4U);   // a 2 m side: the corners meet, duplicates dropped
+    for (const I64 gamma : {I64{1}, I64{2}, I64{8}, I64{16}, I64{17}, I64{40}, I64{64}}) {
+        const auto w = winding({0, -2, 4, 2}, 0, 0, gamma, [](I64) { return I64{1}; });
+        CAPTURE(gamma);
+        CHECK(w.size() <= 16U);
+        if (gamma == 1) CHECK(w.empty());
+        for (std::size_t k = 0; k + 1 < w.size(); ++k) CHECK(w[k].first < w[k + 1].first);   // it runs away from the parent
+        for (const Pt& q : w) {
+            CHECK(q.first > 8);
+            CHECK(q.first < 8 + 2 * gamma);
+        }
+    }
+}
+
+TEST_CASE("P6-09 17.1: the blob codec round-trips, an empty list is zero bytes, and the strict decoder refuses bad blobs") {
+    for (const auto& pts : std::vector<std::vector<Pt>>{{}, {{0, 0}}, {{1, 2}, {-3, 4}, {-3, -200}}, {{4096, -4096}, {0, 0}, {63, 64}, {-64, -65}}}) {
+        const auto back = decode_points(encode_points(pts));
+        REQUIRE(back.has_value());
+        CHECK(*back == pts);
+    }
+    CHECK(encode_points({}).empty());
+    CHECK(hex(encode_points({{0, 0}})) == "010000");
+    CHECK(hex(encode_points({{1, -1}})) == "010201");
+    CHECK_FALSE(decode_points(std::string("\x00", 1)).has_value());           // a count of 0 is not canonical: no points is no bytes
+    CHECK_FALSE(decode_points(std::string("\x01\x00", 2)).has_value());       // short
+    CHECK_FALSE(decode_points(std::string("\x01\x00\x00\x00", 4)).has_value());   // trailing byte
+    CHECK_FALSE(decode_points(std::string("\x81\x00\x00\x00", 4)).has_value());   // a non-minimal varint
+}
+
+TEST_CASE("P6-09 27.3: the port reproduces every `vector` line of the golden but the keyed draws") {
+    std::vector<std::string> want;
+    for (const std::string& l : golden_after("vector ")) {
+        if (l.rfind("draw ", 0) != 0) want.push_back(l);
+    }
+    const auto got = vectors();
+    REQUIRE(got.size() == want.size());
+    for (std::size_t i = 0; i < got.size(); ++i) CHECK(got[i] == want[i]);
+}
+
+TEST_CASE("P6-09 16: the golden's draws are P3-02's draw on the keys of streams 181 to 184, with pick and chance") {
+    const std::map<std::string, std::string> names = {{"shape", "derive.structures.shape"}, {"grow", "derive.structures.grow"},
+                                                      {"wear", "derive.structures.wear"}, {"rough", "derive.structures.rough"}};
+    const auto lines = golden_after("vector draw ");
+    REQUIRE(lines.size() == 40U);
+    for (const std::string& l : lines) {
+        const auto w = words(l);   // <stream> seed S w W kappa K b B k K : U pick3 P chance500 C
+        REQUIRE(w.size() == 17U);
+        CAPTURE(l);
+        const std::uint64_t key = worldgen::stream_key(std::stoull(w[2]), names.at(w[0]));
+        const std::uint64_t u = worldgen::history::draw(key, std::stoull(w[4]), std::stoull(w[6]), std::stoull(w[8]), std::stoull(w[10]));
+        CHECK(u == std::stoull(w[12]));
+        CHECK(worldgen::history::pick(u, 3) == std::stoull(w[14]));
+        CHECK((worldgen::history::pick(u, 1000) < 500 ? 1 : 0) == std::stoi(w[16]));
+    }
+    for (const auto& [n, name] : streams()) {
+        const auto g = golden_after("constant stream " + d(n) + " ");
+        REQUIRE(g.size() == 1U);
+        CHECK(g[0] == name + " " + std::to_string(worldgen::stream_key(0, name)));
+    }
+}
+
+TEST_CASE("P6-09 16, 17.5: the engine's stream names and pure rules are the port's") {
+    P609_REQUIRE_INTEGRATED();
+    for (const auto& [n, name] : streams()) CHECK(p609api::engine_stream_name(static_cast<int>(n)) == name);
+    for (I64 x = -5; x <= 5; ++x) {
+        for (I64 y = -5; y <= 5; ++y) CHECK(p609api::engine_card({x, y}) == card({x, y}));
+    }
+    for (int f = 0; f < 4; ++f) {
+        for (const Pt& ab : std::vector<Pt>{{0, 0}, {3, 1}, {-2, 5}, {-7, -9}}) {
+            CHECK(p609api::engine_local_to_plan({10, -20}, f, ab.first, ab.second) == local_to_plan({10, -20}, f, ab.first, ab.second));
+        }
+        for (const Rect& rc : std::vector<Rect>{{0, -2, 3, 1}, {-4, -4, -1, 0}, {2, 3, 9, 4}}) CHECK(p609api::engine_room_rect({10, -20}, f, rc) == room_rect({10, -20}, f, rc));
+    }
+    for (const Rect& rc : std::vector<Rect>{{0, 0, 1, 1}, {0, 0, 2, 2}, {-4, 2, 4, 6}, {0, 0, 8, 3}}) {
+        for (const std::array<I64, 4>& cuts : std::vector<std::array<I64, 4>>{{0, 0, 0, 0}, {1, 0, 1, 0}, {1, 1, 1, 1}, {2, 1, 0, 2}}) {
+            CHECK(p609api::engine_outline(rc, cuts) == outline(rc, [&cuts](int c, int axis, I64 n) { return (cuts[static_cast<std::size_t>(c)] + axis) % n; }));
+        }
+    }
+    for (const I64 gamma : {I64{1}, I64{2}, I64{8}, I64{40}}) {
+        for (const int sigma : {0, 1, 2, 3}) {
+            CHECK(p609api::engine_winding({0, -2, 4, 2}, sigma, 0, gamma) == winding({0, -2, 4, 2}, sigma, 0, gamma, [](I64 j) { return (j % 3) - 1; }));
+        }
+    }
+    const Map t = shipped_tuning();
+    for (const I64 n : {I64{1}, I64{2}, t.at("catacomb_tombs"), 2 * t.at("catacomb_tombs")}) {
+        for (const I64 pop : {I64{0}, t.at("catacomb_pop")}) {
+            for (const I64 T : {I64{1}, I64{3}, I64{4}}) CHECK(p609api::engine_catacomb(t, n, pop, 0, T) == catacomb_rule(t, n, pop, 0, T));
+        }
+    }
+}
+
+// --- 27.4: the hand grids --------------------------------------------------------------------------------------------------------------
+
+TEST_CASE("P6-09 27.4: grids.txt holds the nineteen hand grids the golden was written from") {
+    const auto gs = grids();
+    REQUIRE(gs.size() == 19U);
+    const std::vector<std::string> names = {"tower_slope", "tower_ruined", "tower_wet", "reserved_cell", "seat_keep", "mine_plot_ore_left",
+                                            "child_mine_seal", "mountain_hold", "hill_hold", "goblin_warren_sealed", "necropolis_5",
+                                            "catacomb_12", "goblin_tomb", "barrow_plain", "barrow_ghouls", "lair_horror_awake",
+                                            "fallen_temple_relic", "undercroft_no_plot", "undercroft_dug_necropolis"};
+    for (std::size_t i = 0; i < gs.size(); ++i) {
+        CHECK(gs[i].name == names[i]);
+        CHECK_FALSE(golden_with("grid " + gs[i].name + " table structure ").empty());
+        CHECK(golden_with("grid " + gs[i].name + " meta ").size() == 11U);
+    }
+    std::string text;
+    for (const std::string& l : file_lines(grids_path(), true)) text += l + "\n";
+    CHECK(golden_with("grids_sha256 ") == std::vector<std::string>{"grids_sha256 " + worldgen::sha256_hex(std::string_view(text))});
+}
+
+TEST_CASE("P6-09 7.7, 9.6, 12: the golden's barrows by hand (a plain sealed chamber; the same held by ghouls, dug into)") {
+    // a plain barrow with three fallen figures: one mound level, one burial chamber, a sealed door, three burials
+    const auto s = grid_rows("barrow_plain", "structure");
+    REQUIRE(s.size() == 1U);
+    CHECK(num(s[0][1]) == 12);    // type barrow
+    CHECK(num(s[0][2]) == 4);     // family crypt
+    CHECK(num(s[0][16]) == 2);    // entry: mouth
+    CHECK(num(s[0][19]) == 4);    // state sealed
+    const auto lv = grid_rows("barrow_plain", "structure_level");
+    REQUIRE(lv.size() == 1U);
+    CHECK(num(lv[0][2]) == 10);   // mound
+    const auto rm = grid_rows("barrow_plain", "structure_room");
+    REQUIRE(rm.size() == 1U);
+    CHECK(num(rm[0][3]) == 9);    // burial chamber
+    const auto lk = grid_rows("barrow_plain", "structure_link");
+    REQUIRE(lk.size() == 1U);
+    CHECK(num(lk[0][2]) == 1);
+    CHECK(num(lk[0][3]) == 2);    // sealed
+    const auto it = grid_rows("barrow_plain", "structure_item");
+    REQUIRE(it.size() == 3U);
+    for (std::size_t i = 0; i < 3; ++i) {
+        CHECK(num(it[i][3]) == 7);
+        CHECK(num(it[i][4]) == 21 + static_cast<I64>(i));
+    }
+    CHECK(grid_meta("barrow_plain", "burrows") == 0);
+    // held by ghouls, which dig: taken, the door still sealed, exactly one way-in burrow of width 1 after every other link
+    const auto gs = grid_rows("barrow_ghouls", "structure");
+    CHECK(num(gs.at(0)[19]) == 5);
+    const auto gl = grid_rows("barrow_ghouls", "structure_link");
+    REQUIRE(gl.size() == 2U);
+    CHECK(num(gl[0][3]) == 2);
+    CHECK(num(gl[1][2]) == 8);
+    CHECK(num(gl[1][3]) == 0);
+    CHECK(num(gl[1][6]) == 0);    // a = 0: from outside
+    CHECK(num(gl[1][7]) == 1);
+    CHECK(num(gl[1][10]) == 1);
+    CHECK(grid_meta("barrow_ghouls", "burrows") == 1);
+    CHECK(grid_meta("barrow_ghouls", "burrow_unplaced") == 0);
+    const auto gi = grid_rows("barrow_ghouls", "structure_item");
+    REQUIRE(gi.size() == 4U);
+    CHECK(num(gi[0][3]) == 2);    // the creature place first, then the burials
+}
+
+TEST_CASE("P6-09 10, 12.2, 9.3: the golden's holds, ruined tower and necropolis by hand") {
+    // a ruined tower of decay 4 with books: fallen, storeys lost, the books still have rooms
+    const auto t = grid_rows("tower_ruined", "structure");
+    CHECK(num(t.at(0)[19]) == 3);
+    CHECK(num(t[0][20]) == 4);
+    // 12.2: n_lost = min(n_up, storeys_lost_4 = 6), so every storey above the ground floor is gone (a tower has 2 to 4)
+    CHECK(num(t[0][21]) >= shipped_kit("tower").at("up_min"));
+    CHECK(num(t[0][21]) <= shipped_kit("tower").at("up_max"));
+    CHECK(grid_rows("tower_ruined", "structure_item").size() == 2U);
+    for (const auto& r : grid_rows("tower_ruined", "structure_level")) CHECK(num(r[1]) <= 0);
+    // a child mine at depth 3: entered from the hold, 1 + 3 main levels, each working level with its deepening event
+    const auto c = grid_rows("child_mine_seal", "structure");
+    REQUIRE(c.size() == 2U);
+    CHECK(num(c[0][1]) == 13);
+    CHECK(num(c[1][1]) == 8);
+    CHECK(num(c[1][5]) == 1);     // parent: the hold
+    CHECK(num(c[1][6]) >= 1);     // parent_room
+    CHECK(num(c[1][16]) == 6);    // entry: from the parent structure
+    std::vector<I64> events;
+    for (const auto& r : grid_rows("child_mine_seal", "structure_level")) {
+        if (num(r[0]) == 2 && num(r[2]) == 6) events.push_back(num(r[5]));
+    }
+    CHECK(events == std::vector<I64>{903, 902, 901});   // ascending level: the deepest first
+    // a mountain hold with a below square: room 1 is the gate hall (entry), the square the great hall; quarters on three levels
+    const auto h = grid_rows("mountain_hold", "structure_room");
+    REQUIRE(h.size() >= 4U);
+    CHECK(num(h[0][3]) == 1);
+    CHECK(num(h[1][3]) == 3);
+    CHECK(num(h[1][10]) > 0);
+    std::set<I64> quarter_levels_seen;
+    I64 lots = 0;
+    for (const auto& r : h) {
+        if (num(r[3]) == 6) {
+            quarter_levels_seen.insert(num(r[2]));
+            lots += num(r[11]);
+        }
+    }
+    CHECK(quarter_levels_seen == std::set<I64>{-3, -2, -1});
+    CHECK(lots == 12);   // 4 + 3 lots on the first gallery, 5 on the third
+    // a hill hold without a below square: room 1 is the great hall
+    CHECK(num(grid_rows("hill_hold", "structure_room").at(0)[3]) == 3);
+    // a goblin hold, warren depth 2, sealed: two delving levels with their events, a gate chamber and the seal
+    std::vector<I64> delving;
+    for (const auto& r : grid_rows("goblin_warren_sealed", "structure_level")) {
+        if (num(r[2]) == 9) delving.push_back(num(r[5]));
+    }
+    CHECK(delving == std::vector<I64>{820, 800});
+    bool gate = false, sealed = false;
+    for (const auto& r : grid_rows("goblin_warren_sealed", "structure_room")) gate = gate || num(r[3]) == 10;
+    for (const auto& r : grid_rows("goblin_warren_sealed", "structure_link")) sealed = sealed || (num(r[3]) == 2 && num(r[2]) != 1);
+    CHECK(gate);
+    CHECK(sealed);
+    // a necropolis of five tombs: one structure, the first tomb its owner, the others members, five burials
+    const auto ns = grid_rows("necropolis_5", "structure_site");
+    I64 owners = 0, members = 0, burials = 0;
+    for (const auto& r : ns) {
+        owners += num(r[2]) == 1 ? 1 : 0;
+        members += num(r[2]) == 2 ? 1 : 0;
+    }
+    CHECK(owners == 1);
+    CHECK(members == 4);
+    for (const auto& r : grid_rows("necropolis_5", "structure_item")) burials += num(r[3]) == 7 ? 1 : 0;
+    CHECK(burials == 5);
+    CHECK(num(grid_rows("necropolis_5", "structure").at(0)[30]) == 0);
+    // twelve tombs: a major catacomb of at least catacomb_levels main levels
+    const auto cs = grid_rows("catacomb_12", "structure");
+    CHECK(num(cs.at(0)[30]) == 1);
+    I64 main = 0;
+    for (const auto& r : grid_rows("catacomb_12", "structure_level")) main += num(r[3]) > 0 ? 1 : 0;
+    CHECK(main >= shipped_tuning().at("catacomb_levels"));
+    CHECK(main <= 4);
+    CHECK(grid_meta("catacomb_12", "catacombs") == 1);
+    // an undercroft held by a digger beside a necropolis on the same plan: a burrow into the neighbour
+    bool into = false;
+    for (const auto& r : grid_rows("undercroft_dug_necropolis", "structure_link")) into = into || (num(r[2]) == 8 && num(r[8]) == 2 && num(r[9]) >= 1);
+    CHECK(into);
+}
+
+TEST_CASE("P6-09 17.5, 27.4: derive_structure_on_grid gives the golden's rows on every hand grid") {
+    P609_REQUIRE_INTEGRATED();
+    for (const Grid& g : grids()) {
+        CAPTURE(g.name);
+        const auto want = golden_after("grid " + g.name + " ");
+        const auto got = p609api::engine_grid(g);
+        REQUIRE(got.size() == want.size());
+        for (std::size_t i = 0; i < got.size(); ++i) CHECK(got[i] == want[i]);
+    }
+}
+
+}  // TEST_SUITE

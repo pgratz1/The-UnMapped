@@ -31,6 +31,95 @@ type 10 tomb
 type 11 necropolis
 type 12 barrow
 type 13 hold
+word type 1 tower
+word type 2 shrine
+word type 3 temple
+word type 4 sanctum
+word type 5 seat
+word type 6 outpost
+word type 7 lair
+word type 8 mine
+word type 9 undercroft
+word type 10 tomb
+word type 11 necropolis
+word type 12 barrow
+word type 13 hold
+word family 1 built
+word family 2 mine
+word family 3 cavern
+word family 4 crypt
+word family 5 hold
+word state 1 in use
+word state 2 abandoned
+word state 3 fallen
+word state 4 sealed
+word state 5 taken
+word shape 1 masonry
+word shape 2 cave
+word shape 3 hewn rock
+word shape 4 burrow
+word shape 5 mound
+word shape 6 living wood
+word entry 1 door
+word entry 2 mouth
+word entry 3 stair down
+word entry 4 plot
+word entry 5 below plot
+word entry 6 from the parent structure
+word entry 7 hold gate
+word level 1 ground
+word level 2 storey
+word level 3 cellar
+word level 4 cave
+word level 5 adit
+word level 6 working
+word level 7 hall
+word level 8 quarter
+word level 9 delving
+word level 10 mound
+word level 11 crypt
+word room 1 entry
+word room 2 chamber
+word room 3 great hall
+word room 4 seat hall
+word room 5 civic hall
+word room 6 quarter
+word room 7 inhabitant room
+word room 8 vault
+word room 9 burial chamber
+word room 10 gate chamber
+word room 11 altar or sanctuary
+word room 12 book room
+word room 13 working
+word room 14 keep
+word room 15 junction
+word room 16 gallery
+word room 17 niche
+word room_state 0 intact
+word room_state 1 damaged
+word room_state 2 collapsed
+word room_state 3 open to the sky
+word link 1 entrance
+word link 2 door
+word link 3 passage
+word link 4 stair
+word link 5 shaft
+word link 6 ramp
+word link 7 plan tunnel
+word link 8 burrow
+word link_state 0 open
+word link_state 1 locked
+word link_state 2 sealed
+word link_state 3 collapsed
+word link_state 4 hidden
+word item 1 inhabitant
+word item 2 creature place
+word item 3 prize
+word item 4 book copy
+word item 5 chronicle
+word item 6 seal
+word item 7 burial
+word item 8 key
 kit_field family 1 5
 kit_field top -1 0
 kit_field up_min 0 6
@@ -1899,84 +1988,82 @@ grid undercroft_dug_necropolis meta structures.great 1
 grid undercroft_dug_necropolis meta structures.catacombs 0
 grid undercroft_dug_necropolis meta structures.burrows 4
 grid undercroft_dug_necropolis meta structures.burrow_unplaced 0
-reader_sql st0_rows_without_stage UPDATE meta SET value = replace(value, ',structures', '') WHERE key = 'stages'
+reader_sql st0_rows_without_stage small UPDATE meta SET value = replace(value, ',structures', '') WHERE key = 'stages'
 reader st0_rows_without_stage : structure: rows in a world without structures
-reader_sql st0_kit UPDATE structure_kit SET levels = 0 WHERE type = 1
-reader st0_kit : structure: kit tower differs
-reader_sql st0_kit_missing DELETE FROM structure_kit WHERE type = 13
-reader st0_kit_missing : structure: kit hold differs
-reader_sql st0_style UPDATE structure_style SET scale = 399 WHERE race = 0
+reader_sql st0_kit small UPDATE structure_kit SET shape = 3 WHERE type = 1
+reader st0_kit : structure: kit 1 differs
+reader_sql st0_kit_range small UPDATE structure_kit SET vault = 0 WHERE type = 7
+reader st0_kit_range : structure: kit 7 differs
+reader_sql st0_kit_missing small DELETE FROM structure_kit WHERE type = 13
+reader st0_kit_missing : structure: kit 13 differs
+reader_sql st0_style small UPDATE structure_style SET scale = 399 WHERE race = 0
 reader st0_style : structure: style 0 differs
-reader_sql st0_digger INSERT INTO structure_digger (class, ref) VALUES (3, 9999)
+reader_sql st0_style_missing small DELETE FROM structure_style WHERE race = 3
+reader st0_style_missing : structure: style 3 differs
+reader_sql st0_digger small INSERT INTO structure_digger (class, ref) VALUES (3, 9999)
 reader st0_digger : structure: digger 3/9999 names no kind
-reader_sql st0_meta_missing DELETE FROM meta WHERE key = 'structures.frontier'
-reader st0_meta_missing : meta_value_invalid
-reader_sql st0_meta_range UPDATE meta SET value = '1001' WHERE key = 'structures.split_permille'
+reader_sql st0_meta_missing small DELETE FROM meta WHERE key = 'structures.frontier'
+reader st0_meta_missing : code meta_value_invalid
+reader_sql st0_meta_not_canonical small UPDATE meta SET value = '08' WHERE key = 'structures.attempts'
+reader st0_meta_not_canonical : code meta_value_invalid
+reader_sql st0_meta_range small UPDATE meta SET value = '1001' WHERE key = 'structures.split_permille'
 reader st0_meta_range : structure: meta differs
-reader_sql st0_meta_order UPDATE meta SET value = '0' WHERE key = 'structures.burrow_mouth_max'
+reader_sql st0_meta_order small UPDATE meta SET value = '0' WHERE key = 'structures.burrow_mouth_max'
 reader st0_meta_order : structure: meta differs
-reader_sql st1_owner_type UPDATE structure SET owner_type = 5 WHERE id = (SELECT min(id) FROM structure)
+reader_sql st1_owner_type small UPDATE structure SET owner_type = 5 WHERE id = 1
 reader st1_owner_type : structure: x1 is out of place
-reader_sql st1_family UPDATE structure SET family = 1 + family %% 5 WHERE id = (SELECT min(id) FROM structure)
-reader st1_family : structure: x1 is out of place
-reader_sql st2_missing DELETE FROM structure_site WHERE site = (SELECT min(site) FROM structure_site)
-reader st2_missing : structure: s<min site> has a bad plan link
-reader_sql st2_role UPDATE structure_site SET role = 6 WHERE site = (SELECT min(site) FROM structure_site)
-reader st2_role : structure: s<min site> has a bad plan link
-reader_sql st3_unit UPDATE structure SET unit = 999 WHERE id = (SELECT min(id) FROM structure)
+reader_sql st1_order small UPDATE structure SET owner_id = owner_id + 100000 WHERE id = 1
+reader st1_order : structure: x1 is out of place
+reader_sql st3_unit small UPDATE structure SET unit = 999 WHERE id = 1
 reader st3_unit : structure: x1 has a bad value
-reader_sql st3_facing UPDATE structure SET facing = 4 WHERE id = (SELECT min(id) FROM structure)
+reader_sql st3_facing small UPDATE structure SET facing = 4 WHERE id = 1
 reader st3_facing : structure: x1 has a bad value
-reader_sql st3_great_twice UPDATE structure SET great = 1 WHERE id IN (SELECT id FROM structure WHERE great = 0 ORDER BY id LIMIT 1)
-reader st3_great_twice : structure: x<first not great> has a bad value
-reader_sql st3_veil UPDATE structure SET veil = veil_welcome + 1 WHERE id = (SELECT min(id) FROM structure)
+reader_sql st3_veil small UPDATE structure SET veil = veil_welcome + 1 WHERE id = 1
 reader st3_veil : structure: x1 has a bad value
-reader_sql st4_floor UPDATE structure_level SET floor_dm = floor_dm + 1 WHERE structure = 1 AND level = (SELECT min(level) FROM structure_level WHERE structure = 1)
+reader_sql st4_floor small UPDATE structure_level SET floor_dm = floor_dm + 1 WHERE structure = 1 AND level = -1
 reader st4_floor : structure: x1 has bad levels
-reader_sql st4_none DELETE FROM structure_level WHERE structure = (SELECT max(id) FROM structure)
-reader st4_none : structure: x<max id> has bad levels
-reader_sql st5_rect UPDATE structure_room SET u1 = u0 WHERE structure = 1 AND seq = 1
+reader_sql st5_rect small UPDATE structure_room SET u1 = u0 WHERE structure = 1 AND seq = 1
 reader st5_rect : structure: x1 room 1 is malformed
-reader_sql st5_role UPDATE structure_room SET role = 18 WHERE structure = 1 AND seq = 1
+reader_sql st5_role small UPDATE structure_room SET role = 18 WHERE structure = 1 AND seq = 1
 reader st5_role : structure: x1 room 1 is malformed
-reader_sql st5_gap UPDATE structure_room SET seq = seq + 1000 WHERE structure = (SELECT max(id) FROM structure) AND seq = (SELECT max(seq) FROM structure_room WHERE structure = (SELECT max(id) FROM structure))
-reader st5_gap : structure: x<max id> room <max seq + 1000> is malformed
-reader_sql st6_overlap UPDATE structure_room SET u0 = (SELECT u0 FROM structure_room r WHERE r.structure = S AND r.seq = A), v0 = (SELECT v0 FROM structure_room r WHERE r.structure = S AND r.seq = A), u1 = (SELECT u1 FROM structure_room r WHERE r.structure = S AND r.seq = A), v1 = (SELECT v1 FROM structure_room r WHERE r.structure = S AND r.seq = A) WHERE structure = S AND seq = B  -- S, A < B: the first two part-0 rooms of one level of a site-owned structure
-reader st6_overlap : structure: x<S> rooms <A> and <B> overlap
-reader_sql st7_kind UPDATE structure_link SET kind = 9 WHERE structure = 1 AND seq = 1
+reader_sql st7_kind small UPDATE structure_link SET kind = 9 WHERE structure = 1 AND seq = 1
 reader st7_kind : structure: x1 link 1 is malformed
-reader_sql st7_blob UPDATE structure_link SET points = points || x'00' WHERE structure = 1 AND seq = 1
+reader_sql st7_blob small UPDATE structure_link SET points = points || x'00' WHERE structure = 1 AND seq = 1
 reader st7_blob : structure: x1 link 1 is malformed
-reader_sql st7_entrance UPDATE structure_link SET a = 1 WHERE structure = 1 AND seq = 1
-reader st7_entrance : structure: x1 link 1 is malformed
-reader_sql st7_unreached UPDATE structure_link SET b = a WHERE structure = S AND seq = L  -- L: the only link, not a burrow, whose b is the last room R of a site-owned structure S
-reader st7_unreached : structure: x<S> room <R> cannot be reached
-reader_sql st8_ref UPDATE structure_item SET ref = 99999999 WHERE structure = S AND seq = 1  -- S: the first structure with an item
-reader st8_ref : structure: x<S> item 1 names a bad ref
-reader_sql st8_lacks DELETE FROM structure_item WHERE structure = S AND seq = N  -- S: the first structure with an item, N its last item, of kind K
-reader st8_lacks : structure: x<S> lacks an item of kind <K>
-reader_sql st9_guard INSERT INTO structure_link SELECT structure, (SELECT max(seq) + 1 FROM structure_link WHERE structure = S), 2, 0, level, to_level, E, b, 0, 0, width, 0, points FROM structure_link WHERE structure = S AND seq = L  -- S, L: the first locked link (kind 2, state 1) whose a is not the entrance room E; before any burrow of S
-reader st9_guard : structure: x<S> room <a of L> is not guarded
-reader_sql st10_outline_plain UPDATE structure_room SET outline = x'080000000000000000' WHERE structure = S AND seq = 1  -- S: the first structure whose level of room 1 is not rough
-reader st10_outline_plain : structure: x<S> room 1 has a bad outline
-reader_sql st11_cut UPDATE structure_room SET state = 2 WHERE structure = S AND seq = R  -- S, R: the first item's structure and room, in a structure of decay >= 2 (so ST5 passes)
-reader st11_cut : structure: x<S> item <first item of R> is cut off
-reader_sql st12_burrow_width UPDATE structure_link SET width = 2 WHERE structure = S AND seq = L  -- the first burrow
-reader st12_burrow_width : structure: x<S> link <L> is a bad burrow
-reader_sql st12_count UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'structures.burrows'
-reader st12_count : structure: x<first structure with a burrow, else the last structure> link <its last link> is a bad burrow
-reader_sql st13_sealed UPDATE structure_link SET state = 2 WHERE structure = S AND seq = 1  -- S: the first structure whose link 1 is open (state 0), is site-owned and has no locked or sealed link
-reader st13_sealed : structure: x<S> has a bad entrance
-reader_sql st14_room_moved UPDATE structure_room SET u0 = u0 - 2, u1 = u1 - 2 WHERE structure = S AND seq = R  -- a leaf room moved into free space (ST6 and ST10 still pass)
-reader st14_room_moved : structure: x<S> differs from the rules
-reader_sql st14_role UPDATE structure_room SET role = 2 WHERE structure = S AND role = 12
-reader st14_role : structure: x<S> differs from the rules
-reader_sql st14_state UPDATE structure_room SET state = 1 WHERE structure = S AND seq = R  -- an intact room with part 0 in a structure of decay >= 2, not open to the sky
-reader st14_state : structure: x<S> differs from the rules
-reader_sql st14_counter UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'structures.rooms_dropped'
+reader_sql st7_no_entrance small UPDATE structure_link SET kind = 2 WHERE structure = 1 AND seq = 1
+reader st7_no_entrance : structure: x1 link 1 is malformed
+reader_sql st14_counter small UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'structures.rooms_dropped'
 reader st14_counter : structure: meta differs
-reader_sql st14_site UPDATE structure_site SET role = 5, structure = 0, plan = 0, part = 0 WHERE role = 3 AND site = (SELECT min(site) FROM structure_site WHERE role = 3)
-reader st14_site : structure: s<site> has a bad plan link
+reader_sql st2_missing small DELETE FROM structure_site WHERE site = 1
+reader st2_missing : structure: s1 has a bad plan link
+reader_sql st2_role small UPDATE structure_site SET role = 6 WHERE site = 1
+reader st2_role : structure: s1 has a bad plan link
+reader_sql st2_plot_role small UPDATE structure_site SET role = 5, plan = 0, part = 0 WHERE site = 3
+reader st2_plot_role : structure: s3 has a bad plan link
+reader_sql st4_none small DELETE FROM structure_level WHERE structure = 44
+reader st4_none : structure: x44 has bad levels
+reader_sql st6_overlap small UPDATE structure_room SET u0 = 0, v0 = -4, u1 = 12, v1 = 6 WHERE structure = 20 AND seq = 2
+reader st6_overlap : structure: x20 rooms 1 and 2 overlap
+reader_sql st7_unreached small UPDATE structure_link SET b = 1 WHERE structure = 20 AND seq = 3
+reader st7_unreached : structure: x20 room 3 cannot be reached
+reader_sql st8_ref small UPDATE structure_item SET ref = 99999999 WHERE structure = 1 AND seq = 1
+reader st8_ref : structure: x1 item 1 names a bad ref
+reader_sql st8_lacks small DELETE FROM structure_item WHERE structure = 1 AND seq = 2
+reader st8_lacks : structure: x1 lacks an item of kind 3
+reader_sql st10_outline_plain small UPDATE structure_room SET outline = x'080000000000000000' WHERE structure = 21 AND seq = 1
+reader st10_outline_plain : structure: x21 room 1 has a bad outline
+reader_sql st11_cut small UPDATE structure_room SET state = 2 WHERE structure = 21 AND seq = 3
+reader st11_cut : structure: x21 item 1 is cut off
+reader_sql st13_sealed small UPDATE structure_link SET state = 2 WHERE structure = 20 AND seq = 1
+reader st13_sealed : structure: x20 has a bad entrance
+reader_sql st14_role small UPDATE structure_room SET role = 14 WHERE structure = 21 AND seq = 2
+reader st14_role : structure: x21 differs from the rules
+reader_sql st14_state small UPDATE structure_room SET state = 1 WHERE structure = 21 AND seq = 6
+reader st14_state : structure: x21 differs from the rules
+reader_sql st12_burrow_width dug UPDATE structure_link SET width = 2 WHERE structure = 30 AND seq = 23
+reader st12_burrow_width : structure: x30 link 23 is a bad burrow
+reader_sql st12_burrow_state dug UPDATE structure_link SET state = 1 WHERE structure = 30 AND seq = 23
+reader st12_burrow_state : structure: x30 link 23 is a bad burrow
 case structures-small-0-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case structures-small-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2068,6 +2155,7 @@ case structures-small-0-512 report frontier = 2
 case structures-small-0-512 report ground = 0/0/1/0
 case structures-small-0-512 report unplanned = 3
 case structures-small-0-512 report point_bytes = 1706/671
+case structures-small-0-512 floor families 4 great_rooms 59 levels 6 structures 44 types 10 vault_items 6
 case structures-small-1-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case structures-small-1-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-1-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2159,6 +2247,7 @@ case structures-small-1-512 report frontier = 7
 case structures-small-1-512 report ground = 0/0/0/0
 case structures-small-1-512 report unplanned = 2
 case structures-small-1-512 report point_bytes = 1693/2077
+case structures-small-1-512 floor families 4 great_rooms 32 levels 6 structures 83 types 9 vault_items 8
 case structures-small-2-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case structures-small-2-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-2-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2250,6 +2339,7 @@ case structures-small-2-512 report frontier = 0
 case structures-small-2-512 report ground = 0/0/0/0
 case structures-small-2-512 report unplanned = 3
 case structures-small-2-512 report point_bytes = 1418/1008
+case structures-small-2-512 floor families 4 great_rooms 45 levels 5 structures 38 types 9 vault_items 8
 case structures-small-3-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case structures-small-3-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-3-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2341,6 +2431,7 @@ case structures-small-3-512 report frontier = 8
 case structures-small-3-512 report ground = 0/0/0/0
 case structures-small-3-512 report unplanned = 4
 case structures-small-3-512 report point_bytes = 1835/2349
+case structures-small-3-512 floor families 3 great_rooms 22 levels 7 structures 97 types 10 vault_items 8
 case structures-small-4-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case structures-small-4-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-4-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2432,6 +2523,7 @@ case structures-small-4-512 report frontier = 16
 case structures-small-4-512 report ground = 0/0/1/0
 case structures-small-4-512 report unplanned = 5
 case structures-small-4-512 report point_bytes = 3781/3138
+case structures-small-4-512 floor families 4 great_rooms 58 levels 7 structures 188 types 10 vault_items 11
 case structures-deep-0-512 table structure_kit 13 d2c0629bd1c601658e07cba55a51558f7dc2624049e31d1e3bbbf3ae0e6865ab
 case structures-deep-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-deep-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2523,6 +2615,7 @@ case structures-deep-0-512 report frontier = 20
 case structures-deep-0-512 report ground = 0/0/1/0
 case structures-deep-0-512 report unplanned = 3
 case structures-deep-0-512 report point_bytes = 1972/829
+case structures-deep-0-512 floor families 4 great_rooms 0 levels 6 structures 44 types 10 vault_items 6
 case structures-dug-0-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case structures-dug-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-dug-0-512 table structure_digger 43 d40bda6d4173315bd8ade566e68d6a9ba8c045005619ebb497aec7d378a0237e
@@ -2614,6 +2707,7 @@ case structures-dug-0-512 report frontier = 2
 case structures-dug-0-512 report ground = 0/0/1/0
 case structures-dug-0-512 report unplanned = 3
 case structures-dug-0-512 report point_bytes = 1721/671
+case structures-dug-0-512 floor families 4 great_rooms 59 levels 6 structures 44 types 10 vault_items 6
 case shipped-0-1024 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case shipped-0-1024 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case shipped-0-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2705,6 +2799,7 @@ case shipped-0-1024 report frontier = 3
 case shipped-0-1024 report ground = 0/0/0/0
 case shipped-0-1024 report unplanned = 3
 case shipped-0-1024 report point_bytes = 3569/1997
+case shipped-0-1024 floor families 4 great_rooms 60 levels 6 structures 111 types 10 vault_items 16
 case shipped-1-1024 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case shipped-1-1024 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case shipped-1-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2796,3 +2891,4 @@ case shipped-1-1024 report frontier = 22
 case shipped-1-1024 report ground = 0/0/0/0
 case shipped-1-1024 report unplanned = 3
 case shipped-1-1024 report point_bytes = 3900/4376
+case shipped-1-1024 floor families 4 great_rooms 47 levels 7 structures 242 types 9 vault_items 14

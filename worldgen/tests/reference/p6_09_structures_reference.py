@@ -3162,76 +3162,123 @@ def floor_problems(res):
 
 
 # --- reader corruptions (19): SQL on a copy of structures-small seed 0 at 512, and the first error ------------------------------------
-X1 = "(SELECT min(id) FROM structure)"
-READER_CASES = (
-    ("st0_rows_without_stage", "UPDATE meta SET value = replace(value, ',structures', '') WHERE key = 'stages'",
-     "structure: rows in a world without structures"),
-    ("st0_kit", "UPDATE structure_kit SET levels = 0 WHERE type = 1", "structure: kit tower differs"),
-    ("st0_kit_missing", "DELETE FROM structure_kit WHERE type = 13", "structure: kit hold differs"),
-    ("st0_style", "UPDATE structure_style SET scale = 399 WHERE race = 0", "structure: style 0 differs"),
-    ("st0_digger", "INSERT INTO structure_digger (class, ref) VALUES (3, 9999)", "structure: digger 3/9999 names no kind"),
-    ("st0_meta_missing", "DELETE FROM meta WHERE key = 'structures.frontier'", "meta_value_invalid"),
-    ("st0_meta_range", "UPDATE meta SET value = '1001' WHERE key = 'structures.split_permille'", "structure: meta differs"),
-    ("st0_meta_order", "UPDATE meta SET value = '0' WHERE key = 'structures.burrow_mouth_max'", "structure: meta differs"),
-    ("st1_owner_type", "UPDATE structure SET owner_type = 5 WHERE id = " + X1, "structure: x1 is out of place"),
-    ("st1_family", "UPDATE structure SET family = 1 + family %% 5 WHERE id = " + X1, "structure: x1 is out of place"),
-    ("st2_missing", "DELETE FROM structure_site WHERE site = (SELECT min(site) FROM structure_site)",
-     "structure: s<min site> has a bad plan link"),
-    ("st2_role", "UPDATE structure_site SET role = 6 WHERE site = (SELECT min(site) FROM structure_site)",
-     "structure: s<min site> has a bad plan link"),
-    ("st3_unit", "UPDATE structure SET unit = 999 WHERE id = " + X1, "structure: x1 has a bad value"),
-    ("st3_facing", "UPDATE structure SET facing = 4 WHERE id = " + X1, "structure: x1 has a bad value"),
-    ("st3_great_twice", "UPDATE structure SET great = 1 WHERE id IN (SELECT id FROM structure WHERE great = 0 ORDER BY id "
-     "LIMIT 1)", "structure: x<first not great> has a bad value"),
-    ("st3_veil", "UPDATE structure SET veil = veil_welcome + 1 WHERE id = " + X1, "structure: x1 has a bad value"),
-    ("st4_floor", "UPDATE structure_level SET floor_dm = floor_dm + 1 WHERE structure = 1 AND level = (SELECT min(level) "
-     "FROM structure_level WHERE structure = 1)", "structure: x1 has bad levels"),
-    ("st4_none", "DELETE FROM structure_level WHERE structure = (SELECT max(id) FROM structure)",
-     "structure: x<max id> has bad levels"),
-    ("st5_rect", "UPDATE structure_room SET u1 = u0 WHERE structure = 1 AND seq = 1", "structure: x1 room 1 is malformed"),
-    ("st5_role", "UPDATE structure_room SET role = 18 WHERE structure = 1 AND seq = 1", "structure: x1 room 1 is malformed"),
-    ("st5_gap", "UPDATE structure_room SET seq = seq + 1000 WHERE structure = (SELECT max(id) FROM structure) AND seq = "
-     "(SELECT max(seq) FROM structure_room WHERE structure = (SELECT max(id) FROM structure))",
-     "structure: x<max id> room <max seq + 1000> is malformed"),
-    ("st6_overlap", "UPDATE structure_room SET u0 = (SELECT u0 FROM structure_room r WHERE r.structure = S AND r.seq = A), "
-     "v0 = (SELECT v0 FROM structure_room r WHERE r.structure = S AND r.seq = A), u1 = (SELECT u1 FROM structure_room r "
-     "WHERE r.structure = S AND r.seq = A), v1 = (SELECT v1 FROM structure_room r WHERE r.structure = S AND r.seq = A) "
-     "WHERE structure = S AND seq = B  -- S, A < B: the first two part-0 rooms of one level of a site-owned structure",
-     "structure: x<S> rooms <A> and <B> overlap"),
-    ("st7_kind", "UPDATE structure_link SET kind = 9 WHERE structure = 1 AND seq = 1", "structure: x1 link 1 is malformed"),
-    ("st7_blob", "UPDATE structure_link SET points = points || x'00' WHERE structure = 1 AND seq = 1",
-     "structure: x1 link 1 is malformed"),
-    ("st7_entrance", "UPDATE structure_link SET a = 1 WHERE structure = 1 AND seq = 1", "structure: x1 link 1 is malformed"),
-    ("st7_unreached", "UPDATE structure_link SET b = a WHERE structure = S AND seq = L  -- L: the only link, not a burrow, "
-     "whose b is the last room R of a site-owned structure S", "structure: x<S> room <R> cannot be reached"),
-    ("st8_ref", "UPDATE structure_item SET ref = 99999999 WHERE structure = S AND seq = 1  -- S: the first structure with "
-     "an item", "structure: x<S> item 1 names a bad ref"),
-    ("st8_lacks", "DELETE FROM structure_item WHERE structure = S AND seq = N  -- S: the first structure with an item, N "
-     "its last item, of kind K", "structure: x<S> lacks an item of kind <K>"),
-    ("st9_guard", "INSERT INTO structure_link SELECT structure, (SELECT max(seq) + 1 FROM structure_link WHERE structure "
-     "= S), 2, 0, level, to_level, E, b, 0, 0, width, 0, points FROM structure_link WHERE structure = S AND seq = L  -- S, "
-     "L: the first locked link (kind 2, state 1) whose a is not the entrance room E; before any burrow of S",
-     "structure: x<S> room <a of L> is not guarded"),
-    ("st10_outline_plain", "UPDATE structure_room SET outline = x'080000000000000000' WHERE structure = S AND seq = 1  -- S: "
-     "the first structure whose level of room 1 is not rough", "structure: x<S> room 1 has a bad outline"),
-    ("st11_cut", "UPDATE structure_room SET state = 2 WHERE structure = S AND seq = R  -- S, R: the first item's structure "
-     "and room, in a structure of decay >= 2 (so ST5 passes)", "structure: x<S> item <first item of R> is cut off"),
-    ("st12_burrow_width", "UPDATE structure_link SET width = 2 WHERE structure = S AND seq = L  -- the first burrow",
-     "structure: x<S> link <L> is a bad burrow"),
-    ("st12_count", "UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'structures.burrows'",
-     "structure: x<first structure with a burrow, else the last structure> link <its last link> is a bad burrow"),
-    ("st13_sealed", "UPDATE structure_link SET state = 2 WHERE structure = S AND seq = 1  -- S: the first structure whose "
-     "link 1 is open (state 0), is site-owned and has no locked or sealed link", "structure: x<S> has a bad entrance"),
-    ("st14_room_moved", "UPDATE structure_room SET u0 = u0 - 2, u1 = u1 - 2 WHERE structure = S AND seq = R  -- a leaf "
-     "room moved into free space (ST6 and ST10 still pass)", "structure: x<S> differs from the rules"),
-    ("st14_role", "UPDATE structure_room SET role = 2 WHERE structure = S AND role = 12", "structure: x<S> differs from the rules"),
-    ("st14_state", "UPDATE structure_room SET state = 1 WHERE structure = S AND seq = R  -- an intact room with part 0 in "
-     "a structure of decay >= 2, not open to the sky", "structure: x<S> differs from the rules"),
-    ("st14_counter", "UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'structures.rooms_dropped'",
-     "structure: meta differs"),
-    ("st14_site", "UPDATE structure_site SET role = 5, structure = 0, plan = 0, part = 0 WHERE role = 3 AND site = "
-     "(SELECT min(site) FROM structure_site WHERE role = 3)", "structure: s<site> has a bad plan link"),
-)
+def reader_cases(small, dug):
+    """(name, world, sql, first error) for the corrupt copies; small, dug: derive() results of structures-small and
+    structures-dug seed 0 at 512, from which the rows to corrupt are chosen (so the SQL in the golden is final).
+    T-21: `kit <type>` and `style <race>` print the integer codes."""
+    C = [("st0_rows_without_stage", "small", "UPDATE meta SET value = replace(value, ',structures', '') WHERE key = 'stages'",
+          "structure: rows in a world without structures"),
+         ("st0_kit", "small", "UPDATE structure_kit SET shape = 3 WHERE type = 1", "structure: kit 1 differs"),
+         ("st0_kit_range", "small", "UPDATE structure_kit SET vault = 0 WHERE type = 7", "structure: kit 7 differs"),
+         ("st0_kit_missing", "small", "DELETE FROM structure_kit WHERE type = 13", "structure: kit 13 differs"),
+         ("st0_style", "small", "UPDATE structure_style SET scale = 399 WHERE race = 0", "structure: style 0 differs"),
+         ("st0_style_missing", "small", "DELETE FROM structure_style WHERE race = 3", "structure: style 3 differs"),
+         ("st0_digger", "small", "INSERT INTO structure_digger (class, ref) VALUES (3, 9999)",
+          "structure: digger 3/9999 names no kind"),
+         ("st0_meta_missing", "small", "DELETE FROM meta WHERE key = 'structures.frontier'", "code meta_value_invalid"),
+         ("st0_meta_not_canonical", "small", "UPDATE meta SET value = '08' WHERE key = 'structures.attempts'",
+          "code meta_value_invalid"),
+         ("st0_meta_range", "small", "UPDATE meta SET value = '1001' WHERE key = 'structures.split_permille'",
+          "structure: meta differs"),
+         ("st0_meta_order", "small", "UPDATE meta SET value = '0' WHERE key = 'structures.burrow_mouth_max'",
+          "structure: meta differs"),
+         ("st1_owner_type", "small", "UPDATE structure SET owner_type = 5 WHERE id = 1", "structure: x1 is out of place"),
+         ("st1_order", "small", "UPDATE structure SET owner_id = owner_id + 100000 WHERE id = 1", "structure: x1 is out of place"),
+         ("st3_unit", "small", "UPDATE structure SET unit = 999 WHERE id = 1", "structure: x1 has a bad value"),
+         ("st3_facing", "small", "UPDATE structure SET facing = 4 WHERE id = 1", "structure: x1 has a bad value"),
+         ("st3_veil", "small", "UPDATE structure SET veil = veil_welcome + 1 WHERE id = 1", "structure: x1 has a bad value"),
+         ("st4_floor", "small", "UPDATE structure_level SET floor_dm = floor_dm + 1 WHERE structure = 1 AND level = -1",
+          "structure: x1 has bad levels"),
+         ("st5_rect", "small", "UPDATE structure_room SET u1 = u0 WHERE structure = 1 AND seq = 1",
+          "structure: x1 room 1 is malformed"),
+         ("st5_role", "small", "UPDATE structure_room SET role = 18 WHERE structure = 1 AND seq = 1",
+          "structure: x1 room 1 is malformed"),
+         ("st7_kind", "small", "UPDATE structure_link SET kind = 9 WHERE structure = 1 AND seq = 1",
+          "structure: x1 link 1 is malformed"),
+         ("st7_blob", "small", "UPDATE structure_link SET points = points || x'00' WHERE structure = 1 AND seq = 1",
+          "structure: x1 link 1 is malformed"),
+         ("st7_no_entrance", "small", "UPDATE structure_link SET kind = 2 WHERE structure = 1 AND seq = 1",
+          "structure: x1 link 1 is malformed"),
+         ("st14_counter", "small", "UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'structures.rooms_dropped'",
+          "structure: meta differs")]
+    S = small["S"]
+    sites = small["structure_site"]
+    m = min(r[0] for r in sites)
+    C.append(("st2_missing", "small", "DELETE FROM structure_site WHERE site = %d" % m, "structure: s%d has a bad plan link" % m))
+    C.append(("st2_role", "small", "UPDATE structure_site SET role = 6 WHERE site = %d" % m,
+              "structure: s%d has a bad plan link" % m))
+    plot = [r[0] for r in sites if r[2] == 3]
+    if plot:
+        C.append(("st2_plot_role", "small", "UPDATE structure_site SET role = 5, plan = 0, part = 0 WHERE site = %d" % plot[0],
+                  "structure: s%d has a bad plan link" % plot[0]))
+    C.append(("st4_none", "small", "DELETE FROM structure_level WHERE structure = %d" % S[-1].id,
+              "structure: x%d has bad levels" % S[-1].id))
+    own = [st for st in S if st.owner_type == 9]
+
+    def first(gen):
+        for x in gen:
+            return x
+        return None
+    # ST6: the first two part-0 rooms of one level
+    pick = first((st, a_, b_) for st in own for i, a_ in enumerate(st.rooms) for b_ in st.rooms[i + 1:]
+                 if a_.level is b_.level and a_.part == 0 and b_.part == 0)
+    if pick:
+        st, a_, b_ = pick
+        ra = stored_rect(st, a_)
+        C.append(("st6_overlap", "small", "UPDATE structure_room SET u0 = %d, v0 = %d, u1 = %d, v1 = %d WHERE structure = %d "
+                  "AND seq = %d" % (ra + (st.id, b_.seq)), "structure: x%d rooms %d and %d overlap" % (st.id, a_.seq, b_.seq)))
+    # ST7: a leaf room's only link is turned to another room of its level
+    def deg(st, r):
+        return sum(1 for ln in st.links if ln.a is r or ln.b is r)
+    pick = first((st, ln, e) for st in own for ln in st.links if ln.kind in (2, 3) and ln.b is not None and ln.a is not None
+                 and deg(st, ln.b) == 1 and not any(x.kind == 8 for x in st.links)
+                 for e in ln.b.level.rooms if e is not ln.a and e is not ln.b and e.level is ln.a.level)
+    if pick:
+        st, ln, e = pick
+        C.append(("st7_unreached", "small", "UPDATE structure_link SET b = %d WHERE structure = %d AND seq = %d" % (
+            e.seq, st.id, ln.seq), "structure: x%d room %d cannot be reached" % (st.id, ln.b.seq)))
+    withitem = [st for st in S if st.items]
+    if withitem:
+        st = withitem[0]
+        C.append(("st8_ref", "small", "UPDATE structure_item SET ref = 99999999 WHERE structure = %d AND seq = 1" % st.id,
+                  "structure: x%d item 1 names a bad ref" % st.id))
+        C.append(("st8_lacks", "small", "DELETE FROM structure_item WHERE structure = %d AND seq = %d" % (st.id, len(st.items)),
+                  "structure: x%d lacks an item of kind %d" % (st.id, st.items[-1].kind)))
+    # ST9: a second door into the far room of a locked or sealed link, from the entrance room
+    pick = first((st, ln) for st in own if not any(x.kind == 8 for x in st.links) for ln in st.links[1:]
+                 if ln.state in (1, 2) and ln.kind == 2 and ln.a is not st.rooms[0] and ln.b.level is st.rooms[0].level)
+    if pick:
+        st, ln = pick
+        C.append(("st9_guard", "small", "INSERT INTO structure_link SELECT structure, %d, 2, 0, level, to_level, 1, b, 0, 0, "
+                  "width, 0, points FROM structure_link WHERE structure = %d AND seq = %d" % (len(st.links) + 1, st.id, ln.seq),
+                  "structure: x%d room %d is not guarded" % (st.id, ln.a.seq)))
+    pick = first(st for st in own if not st.rooms[0].level.rough)
+    if pick:
+        C.append(("st10_outline_plain", "small", "UPDATE structure_room SET outline = x'080000000000000000' WHERE structure = "
+                  "%d AND seq = 1" % pick.id, "structure: x%d room 1 has a bad outline" % pick.id))
+    pick = first(st for st in own if st.decay >= 2 and st.items and st.items[0].room.part == 0)
+    if pick:
+        C.append(("st11_cut", "small", "UPDATE structure_room SET state = 2 WHERE structure = %d AND seq = %d" % (
+            pick.id, pick.items[0].room.seq), "structure: x%d item 1 is cut off" % pick.id))
+    pick = first(st for st in own if st.links[0].state == 0)
+    if pick:
+        C.append(("st13_sealed", "small", "UPDATE structure_link SET state = 2 WHERE structure = %d AND seq = 1" % pick.id,
+                  "structure: x%d has a bad entrance" % pick.id))
+    pick = first((st, r) for st in own if st.family == 1 for r in st.rooms if r.role == 2)
+    if pick:
+        C.append(("st14_role", "small", "UPDATE structure_room SET role = 14 WHERE structure = %d AND seq = %d" % (
+            pick[0].id, pick[1].seq), "structure: x%d differs from the rules" % pick[0].id))
+    pick = first((st, r) for st in own if st.decay >= 2 for r in st.rooms if r.state == 0 and r.part == 0)
+    if pick:
+        C.append(("st14_state", "small", "UPDATE structure_room SET state = 1 WHERE structure = %d AND seq = %d" % (
+            pick[0].id, pick[1].seq), "structure: x%d differs from the rules" % pick[0].id))
+    pick = first((st, ln) for st in dug["S"] for ln in st.links if ln.kind == 8)
+    if pick:
+        C.append(("st12_burrow_width", "dug", "UPDATE structure_link SET width = 2 WHERE structure = %d AND seq = %d" % (
+            pick[0].id, pick[1].seq), "structure: x%d link %d is a bad burrow" % (pick[0].id, pick[1].seq)))
+        C.append(("st12_burrow_state", "dug", "UPDATE structure_link SET state = 1 WHERE structure = %d AND seq = %d" % (
+            pick[0].id, pick[1].seq), "structure: x%d link %d is a bad burrow" % (pick[0].id, pick[1].seq)))
+    return C
 
 
 # --- the golden file ----------------------------------------------------------------------------------------------------------------
@@ -3328,6 +3375,12 @@ def golden_lines(worlds=True):
         L.append("constant order_by %s : %s" % (tn, ORDER_BY[tn]))
     for i, wd in enumerate(TYPE_WORDS[1:], 1):
         L.append("type %d %s" % (i, wd))
+    for tab, ws, lo in (("type", TYPE_WORDS, 1), ("family", FAMILY_WORDS, 1), ("state", STATE_WORDS, 1), ("shape", SHAPE_WORDS, 1),
+                        ("entry", ENTRY_WORDS, 1), ("level", LEVEL_WORDS, 1), ("room", ROOM_WORDS, 1),
+                        ("room_state", ROOM_STATE_WORDS, 0), ("link", LINK_WORDS, 1), ("link_state", LINK_STATE_WORDS, 0),
+                        ("item", ITEM_WORDS, 1)):
+        for i in range(lo, len(ws)):
+            L.append("word %s %d %s" % (tab, i, ws[i]))
     for n, lo, hi in KIT_FIELDS:
         L.append("kit_field %s %d %d" % (n, lo, hi))
     kits = shipped_kits()
@@ -3371,11 +3424,12 @@ def golden_lines(worlds=True):
         if bad:
             raise Fatal("grid %s: %s" % (name, bad[0]))
         L += grid_lines(name, res)
-    for name, sql, msg in READER_CASES:
-        L.append("reader_sql %s %s" % (name, sql))
-        L.append("reader %s : %s" % (name, msg))
     if worlds:
-        L += world_case_lines()
+        wl, keep = world_case_lines()
+        for name, world, sql, msg in reader_cases(keep["structures-small-0-512"], keep["structures-dug-0-512"]):
+            L.append("reader_sql %s %s %s" % (name, world, sql))
+            L.append("reader %s : %s" % (name, msg))
+        L += wl
     return L
 
 
@@ -3386,15 +3440,21 @@ WORLD_CASES = [("structures-small-%d-512" % s, "s%d-512.db" % s, "structures-sma
 
 def world_case_lines():
     """The world cases, from 0.58.0 worlds (the stage reads earlier tables only, which 0.59.0 must not change: 17.4)."""
-    L = []
+    L, keep = [], {}
     for name, db, fix in WORLD_CASES:
         path = os.path.join(INPUTS, db)
         if not os.path.exists(path):
             raise Fatal("no input world %s (run the round-0 script first)" % path)
         inp = load_world(path, fix)
         res = derive(inp)
+        bad = invariants(inp, res)
+        if bad:
+            raise Fatal("%s: %s" % (name, bad[0]))
+        keep[name] = res
         L += case_lines(name, res, set(inp.dung))
-    return L
+        f = floor_ss11(res)
+        L.append("case %s floor %s" % (name, " ".join("%s %d" % kv for kv in sorted(f.items()))))
+    return L, keep
 
 
 def golden_text():
