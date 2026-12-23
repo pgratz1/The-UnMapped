@@ -294,12 +294,15 @@ TEST_CASE("P6-09 16, 17.5: the engine's stream names and pure rules are the port
 
 TEST_CASE("P6-09 27.4: grids.txt holds the nineteen hand grids and the four of round 2 that the golden was written from") {
     const auto gs = grids();
-    REQUIRE(gs.size() == 23U);
+    REQUIRE(gs.size() == 31U);
     const std::vector<std::string> names = {"tower_slope", "tower_ruined", "tower_wet", "reserved_cell", "seat_keep", "mine_plot_ore_left",
                                             "child_mine_seal", "mountain_hold", "hill_hold", "goblin_warren_sealed", "necropolis_5",
                                             "catacomb_12", "goblin_tomb", "barrow_plain", "barrow_ghouls", "lair_horror_awake",
                                             "fallen_temple_relic", "undercroft_no_plot", "undercroft_dug_necropolis",
-                                            "great_second_fit", "great_none_fit", "catacomb_plain_two_levels", "gallery_long_rough"};
+                                            "great_second_fit", "great_none_fit", "catacomb_plain_two_levels", "gallery_long_rough",
+                                            "great_worthy_beats_large", "great_none_worthy", "great_none_worthy_none_fit",
+                                            "great_worthy_none_fit", "great_rank_0", "great_rank_1", "great_worthy_disused",
+                                            "great_worthy_min_0"};
     for (std::size_t i = 0; i < gs.size(); ++i) {
         CHECK(gs[i].name == names[i]);
         CHECK_FALSE(golden_with("grid " + gs[i].name + " table structure ").empty());
@@ -429,6 +432,134 @@ TEST_CASE("P6-09 10, 12.2, 9.3: the golden's holds, ruined tower and necropolis 
     bool into = false;
     for (const auto& r : grid_rows("undercroft_dug_necropolis", "structure_link")) into = into || (num(r[2]) == 8 && num(r[8]) == 2 && num(r[9]) >= 1);
     CHECK(into);
+}
+
+TEST_CASE("P6-09 rulings R3-1 and R3-2: the golden's round-3 grids by hand (worthy candidates first, the order by great_rank)") {
+    // structure row: [1] type, [4] owner id, [19] state, [29] great. A working mine (type 8, state 1) whose dungeon row has
+    // no inhabitant and no goal is the unworthy candidate; it has four levels and is first in the order of 9.5.
+    const auto kept = [](const char* name, I64 id) {   // the rooms of structure `id` that are not collapsed
+        I64 n = 0;
+        for (const auto& r : grid_rows(name, "structure_room")) n += (num(r[0]) == id && num(r[4]) != 2) ? 1 : 0;
+        return n;
+    };
+    const auto has_line = [](const char* name, const std::vector<std::string>& line) {
+        for (const Grid& g : grids()) {
+            if (g.name != name) continue;
+            for (const auto& l : g.lines) {
+                if (l == line) return true;
+            }
+        }
+        return false;
+    };
+    const I64 great_min = shipped_tuning().at("great_min");
+    {
+        // (a) great_worthy_beats_large: the mine (77 rooms as the great dungeon, fit) is unworthy; a lair of two levels with
+        // a monster is worthy and fit, so it is chosen although it is smaller and later in the order
+        const char* name = "great_worthy_beats_large";
+        const auto s = grid_rows(name, "structure");
+        REQUIRE(s.size() == 2U);
+        CHECK(num(s[0][1]) == 8);
+        CHECK(num(s[0][19]) == 1);    // in use
+        CHECK(num(s[0][29]) == 0);
+        CHECK(num(s[1][1]) == 7);
+        CHECK(num(s[1][29]) == 1);
+        CHECK(grid_meta(name, "great") == 2);
+        CHECK(has_line(name, {"dungeon", "1", "0", "0", "0", "0", "4"}));   // nobody and nothing in the mine
+        CHECK(has_line(name, {"dungeon", "2", "1", "3", "0", "0", "2"}));   // an inhabitant in the lair
+        CHECK(kept(name, 1) > kept(name, 2));   // the mine is the larger, also built as an ordinary structure
+        CHECK(kept(name, 2) >= great_min);
+    }
+    {
+        // (b) great_none_worthy: two working mines with empty rows: no candidate is worthy, so R2-1 as before over all:
+        // the first (four levels) is fit and chosen
+        const char* name = "great_none_worthy";
+        const auto s = grid_rows(name, "structure");
+        REQUIRE(s.size() == 2U);
+        for (const auto& r : s) {
+            CHECK(num(r[1]) == 8);
+            CHECK(num(r[19]) == 1);
+        }
+        CHECK(num(s[0][29]) == 1);
+        CHECK(num(s[1][29]) == 0);
+        CHECK(grid_meta(name, "great") == 1);
+        CHECK(kept(name, 1) >= great_min);
+        // great_none_worthy_none_fit: mines of two levels and one, great_min 40: none is fit, the one of most rooms
+        const char* none = "great_none_worthy_none_fit";
+        CHECK(has_line(none, {"tuning", "great_min", "40"}));
+        CHECK(grid_meta(none, "great") == 1);
+        CHECK(kept(none, 1) < 40);
+        CHECK(kept(none, 2) < kept(none, 1));
+    }
+    {
+        // (c) great_worthy_none_fit: great_min 30. Candidates in order: the working mine (site 3, unworthy, 79 rooms as the
+        // great dungeon and so fit), the fallen temple with a relic (site 1, worthy, 4 rooms), the lair (site 2, worthy,
+        // 21 rooms). No worthy candidate is fit: the worthy one with most rooms is chosen, not the fit unworthy mine
+        const char* name = "great_worthy_none_fit";
+        CHECK(has_line(name, {"tuning", "great_min", "30"}));
+        const auto s = grid_rows(name, "structure");
+        REQUIRE(s.size() == 3U);
+        I64 temple = 0, lair = 0, mine = 0;
+        for (const auto& r : s) {
+            if (num(r[1]) == 3) temple = num(r[0]);
+            if (num(r[1]) == 7) lair = num(r[0]);
+            if (num(r[1]) == 8) mine = num(r[0]);
+            CHECK(num(r[29]) == (num(r[1]) == 7 ? 1 : 0));
+        }
+        REQUIRE(temple != 0);
+        REQUIRE(lair != 0);
+        REQUIRE(mine != 0);
+        CHECK(grid_meta(name, "great") == lair);
+        CHECK(kept(name, lair) < 30);
+        CHECK(kept(name, temple) < kept(name, lair));
+        CHECK(kept(name, mine) >= 30);   // fit even as an ordinary structure, and still not chosen
+    }
+    {
+        // (d) great_rank_0 and great_rank_1: lair 1 has three levels and no prize, lair 2 two levels and one prize; both
+        // are worthy and fit. Rank 0 orders by (T, prizes): lair 1 first. Rank 1 orders by (prizes, T): lair 2 first
+        CHECK_FALSE(has_line("great_rank_0", {"tuning", "great_rank", "1"}));
+        CHECK(has_line("great_rank_1", {"tuning", "great_rank", "1"}));
+        for (const char* name : {"great_rank_0", "great_rank_1"}) {
+            CAPTURE(name);
+            const auto s = grid_rows(name, "structure");
+            REQUIRE(s.size() == 2U);
+            CHECK(num(s[0][1]) == 7);
+            CHECK(num(s[1][1]) == 7);
+            CHECK(has_line(name, {"dungeon", "1", "1", "3", "0", "0", "3"}));
+            CHECK(has_line(name, {"dungeon", "2", "1", "4", "2", "61", "2"}));
+            CHECK(has_line(name, {"prize", "61", "2", "2", "7"}));
+        }
+        CHECK(grid_meta("great_rank_0", "great") == 1);
+        CHECK(grid_meta("great_rank_1", "great") == 2);
+        CHECK(kept("great_rank_0", 1) >= great_min);
+        CHECK(kept("great_rank_1", 2) >= great_min);
+        // the field changes the choice only: the structures and their sites are the same in both grids
+        CHECK(grid_rows("great_rank_0", "structure_site") == grid_rows("great_rank_1", "structure_site"));
+        CHECK(grid_rows("great_rank_0", "structure").size() == grid_rows("great_rank_1", "structure").size());
+    }
+    {
+        // (e) great_worthy_disused: both mines have empty dungeon rows; the second was abandoned in year 5000 (site
+        // ending 7), so its state is not 1 and it is worthy for that alone; the working mine of four levels is not
+        for (const char* name : {"great_worthy_disused", "great_worthy_min_0"}) {
+            CAPTURE(name);
+            const auto s = grid_rows(name, "structure");
+            REQUIRE(s.size() == 2U);
+            CHECK(num(s[0][1]) == 8);
+            CHECK(num(s[0][19]) == 1);
+            CHECK(num(s[1][1]) == 8);
+            CHECK(num(s[1][19]) == 2);    // abandoned
+            CHECK(num(s[0][29]) == 0);
+            CHECK(num(s[1][29]) == 1);
+            CHECK(grid_meta(name, "great") == 2);
+            CHECK(has_line(name, {"dungeon", "1", "0", "0", "0", "0", "4"}));
+            CHECK(has_line(name, {"dungeon", "2", "0", "0", "0", "0", "2"}));
+        }
+        // great_min 0 makes no trial and still takes the first worthy candidate, not the first candidate; the rows of
+        // the two grids are equal
+        CHECK(has_line("great_worthy_min_0", {"tuning", "great_min", "0"}));
+        for (const char* tn : {"structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"}) {
+            CHECK(grid_rows("great_worthy_disused", tn) == grid_rows("great_worthy_min_0", tn));
+        }
+    }
 }
 
 TEST_CASE("P6-09 rulings R2-1 to R2-3: the golden's round-2 grids by hand (the great dungeon's choice, a two-level catacomb, a long rough gallery)") {

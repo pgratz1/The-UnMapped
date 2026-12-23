@@ -66,9 +66,11 @@ inline void check_great_rule(const World& w, const Map& t, const std::string& na
         found = true;
         CHECK(w.meta_int("structures.great") == g.chosen);
         CHECK(great_uncollapsed(w) == g.stored);
+        // R3-1: a worthy candidate beats every unworthy one
+        if (g.chosen != 0 && !g.worthy.empty()) CHECK(std::find(g.worthy.begin(), g.worthy.end(), g.chosen) != g.worthy.end());
         if (g.chosen == 0 || t.at("great_min") == 0) continue;
         if (g.stored >= t.at("great_min")) continue;
-        CHECK(g.tried.size() == g.candidates.size());
+        CHECK(g.tried.size() == g.pass().size());   // R3-1: every candidate of the pass (the worthy ones, else all) was tried
         for (const std::pair<I64, I64>& tr : g.tried) CHECK_MESSAGE(tr.second <= g.stored, "candidate x" << tr.first << " stores more rooms than the great dungeon");
     }
     CHECK(found);
