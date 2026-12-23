@@ -38,4 +38,5 @@ veil = 1
 floor_great = 0
 great_add = 4
 great_min = 12
-great_rank = 0
+great_rank = 1
+great_count = 3

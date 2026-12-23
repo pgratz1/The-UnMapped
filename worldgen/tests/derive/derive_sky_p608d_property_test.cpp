@@ -183,8 +183,12 @@ TEST_CASE("P6-08d 19 invariant 5, 20 SY2 (slow): seeds 0 and 1 at 1024 keep ever
         std::istringstream in(worldgen::inspect::format_detail(file.value(), det.value()));
         for (std::string l; std::getline(in, l);) {
             bool drop = false;
+            // the five sky tables, and the nine tables P6-09 adds after this stage (P6-09 ruling R4-4: the golden was
+            // recorded from 0.57.0, which has neither; a later stage's new tables are not this stage's identity)
             for (const char* p : {"file ", "schema ", "table meta ", "table sky_day ", "table sky_tide ", "table sky_constellation ",
-                                  "table sky_star ", "table sky_line "})
+                                  "table sky_star ", "table sky_line ", "table structure_kit ", "table structure_style ",
+                                  "table structure_digger ", "table structure ", "table structure_site ", "table structure_level ",
+                                  "table structure_room ", "table structure_link ", "table structure_item "})
                 drop = drop || l.rfind(p, 0) == 0;
             if (!drop) got.push_back(name + " " + l);
         }
