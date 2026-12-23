@@ -1008,6 +1008,7 @@ public:
     static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
     static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
     static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
+    static constexpr const char* LOD1_SHADE_GLOBAL = "unmapped_lod1_shade";  // V3D-16 part 9: 1 where lod1_shade is in force
     static constexpr const char* SUN_TOWARD_GLOBAL = "unmapped_sun_toward";  // V3D-13 13x: toward the sun (world, unit)
     static constexpr const char* SNOW_GLOBAL = "unmapped_snow_colour";  // V3D-13 13x: snow on the rock models (linear)
     static constexpr const char* WIND_TIME_GLOBAL = "unmapped_wind_time";  // V3D-14 R4: the stage clock (s)
@@ -1153,6 +1154,12 @@ private:
     // V3D-12 headset feedback 2: --sway <n>, n consecutive frames with a small
     // head sway (and, with --water-time, the water's clock at 90 Hz).
     void sway_frame();
+    // V3D-16 part 9: the LOD study (terrain_preview_study.cpp, UNMAPPED_LOD_STUDY).
+    struct LodStudyState;
+    std::shared_ptr<LodStudyState> lod_study_;
+    [[nodiscard]] bool lod_study_begin();
+    void lod_study_pose();
+    void lod_study_frame();
     godot::Ref<godot::Image> capture_image();
     void finish_screenshot(const godot::Ref<godot::Image>& image);
     void gpu_view_frame();  // V3D-08 9.3

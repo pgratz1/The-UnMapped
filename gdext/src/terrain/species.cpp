@@ -713,7 +713,8 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
                                       "statement_note", "textures", "source_file", "file", "texture_source", "variant", "weight",
                                       "materials", "group", "cells", "title", "author", "author_url", "attribution", "changes",
-                                      "licence_source", "licence_confirmed", "modified", "ai_generated", "tint", "ground_line_cm"},
+                                      "licence_source", "licence_confirmed", "modified", "ai_generated", "tint", "ground_line_cm", "lod1_shade",
+                                      "card_shade"},
                                  where)
                    : r.keys_only(*t, {"name", "slot", "cover", "kind", "source", "page", "licence", "fetched", "height_m", "tris",
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
@@ -779,6 +780,19 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                         return std::nullopt;
                     }
                     a.ground_line_cm = static_cast<int>(g);
+                }
+                // V3D-16 part 9: the two measured shades, per mille.
+                for (const auto& [key, out] : {std::pair<const char*, int*>{"lod1_shade", &a.lod1_shade_pm}, {"card_shade", &a.card_shade_pm}}) {
+                    if (t->get(key) == nullptr) {
+                        continue;
+                    }
+                    std::int64_t g = 0;
+                    if (!r.integer(*t, key, g, where) || g < MODEL_SHADE_MIN_PM || g > MODEL_SHADE_MAX_PM) {
+                        r.fail(where + ": " + key + " must be a whole number from " + std::to_string(MODEL_SHADE_MIN_PM) + " to " +
+                               std::to_string(MODEL_SHADE_MAX_PM));
+                        return std::nullopt;
+                    }
+                    *out = static_cast<int>(g);
                 }
                 if (const auto* flag = t->get("modified")) {
                     const auto b = flag->value<bool>();

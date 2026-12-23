@@ -244,6 +244,9 @@ void TerrainPreview::_ready() {
             // Headset feedback 3 (M): the model-to-impostor switch's own scale.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(IMPOSTOR_SCALE_GLOBAL,
                                                                                 godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT, 1.0f);
+            // V3D-16 part 9: 1 where a model's lod1_shade is in force (lod1_shade_share).
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(LOD1_SHADE_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                0.0f);
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(SUN_TOWARD_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
                                                                                 godot::Vector3());
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(SNOW_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
@@ -3794,6 +3797,9 @@ void TerrainPreview::take_screenshot() {
             }
         }
         godot::RenderingServer::get_singleton()->connect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
+        return;
+    }
+    if (lod_study_begin()) {  // V3D-16 part 9: UNMAPPED_LOD_STUDY measures in place of the picture
         return;
     }
     const godot::Ref<godot::Image> image = capture_image();

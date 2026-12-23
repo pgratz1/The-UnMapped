@@ -365,7 +365,19 @@ def placement(parts, base_frac):
 
 
 # ---------------------------------------------------------------- impostor
+SHADE_RANGE = (0.45, 1.5)
+
+
 def bake_impostor(obj, out, written, name, w_px, h_px, width, height):
+    """V3D-16 part 9, job keys: impostor_views = 1 bakes the side picture from one side alone, the one of the
+    four whose covered share is nearest their mean (the
+    card then shows the model's own outline and gaps; the mean of the four sides is a blurred, left-
+    right even shape whose thin limbs fall under the alpha threshold); impostor_shade bakes the
+    crown's own shading into the colour (a light from straight above and an even sky, direct light
+    only), so that the card's lower and inner parts are darker as the model's are."""
+    views = JOB.get("impostor_views", 4)
+    assert views in (1, 2, 4)
+    shade = bool(JOB.get("impostor_shade"))
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.type = "ORTHO"
     cam.data.clip_end = 3000
@@ -381,6 +393,15 @@ def bake_impostor(obj, out, written, name, w_px, h_px, width, height):
     scene.view_layers[0].use_pass_diffuse_color = True
     if scene.world is None:
         scene.world = bpy.data.worlds.new("w")
+    sun = None
+    if shade:
+        scene.world.use_nodes = False
+        scene.world.color = (0.5, 0.5, 0.5)
+        scene.cycles.transparent_max_bounces = 64
+        sun = bpy.data.objects.new("bake_sun", bpy.data.lights.new("bake_sun", "SUN"))
+        sun.data.energy = 2.5
+        sun.data.angle = math.radians(20)
+        scene.collection.objects.link(sun)  # a sun lamp shines along its -Z: straight down
     scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
     for o in bpy.data.objects:
         if o.type == "MESH":
@@ -398,17 +419,42 @@ def bake_impostor(obj, out, written, name, w_px, h_px, width, height):
         px = np.asarray(img.get_pixels(oiio.FLOAT)).reshape(h, w, -1)
         dc = np.stack([px[..., names.index("ViewLayer.DiffCol." + c)] for c in "RGB"], -1)
         a = px[..., names.index("ViewLayer.Combined.A")]
+        if shade:
+            # The light the crown lets through to each texel: the lit picture's luminance over the
+            # unlit colour's, about its covered mean, held within SHADE_RANGE.
+            lit = np.stack([px[..., names.index("ViewLayer.Combined." + c)] for c in "RGB"], -1)
+            lum = lambda v: 0.2126 * v[..., 0] + 0.7152 * v[..., 1] + 0.0722 * v[..., 2]
+            cov = a > 0.5
+            ratio = lum(lit) / np.maximum(lum(dc), 1e-5)  # both are weighted by the texel's cover
+            mean = float(ratio[cov].mean()) if cov.any() else 1.0
+            ratio = np.clip(ratio / max(mean, 1e-6), SHADE_RANGE[0], SHADE_RANGE[1])
+            ratio = np.where(cov, ratio, 1.0)
+            before = [float(dc[..., k].sum()) for k in range(3)]
+            dc = dc * ratio[..., None]
+            for k in range(3):  # each channel's covered mean stays the unlit bake's (the viewer's tints are tuned to it)
+                dc[..., k] *= before[k] / max(float(dc[..., k].sum()), 1e-9)
         os.remove(tmp)
         return dc, a
 
     acc_c = np.zeros((h_px, 2 * w_px, 3))
     acc_a = np.zeros((h_px, 2 * w_px))
+    shots = []
     for k in range(4):
         yaw = k * math.pi / 2
-        dc, a = render((math.sin(yaw) * 1000.0, -math.cos(yaw) * 1000.0, height / 2), (math.pi / 2, 0, yaw), w_px, h_px,
-                       max(width, height))
-        acc_c[:, :w_px] += dc
-        acc_a[:, :w_px] += a
+        shots.append(render((math.sin(yaw) * 1000.0, -math.cos(yaw) * 1000.0, height / 2), (math.pi / 2, 0, yaw), w_px, h_px,
+                            max(width, height)))
+    if views == 1:
+        # The side whose covered share is nearest the four sides' mean stands for all of them.
+        areas = [float((a > 0.5).mean()) for _dc, a in shots]
+        pick = min(range(4), key=lambda k: (abs(areas[k] - sum(areas) / 4), k))
+        print("IMPOSTOR-SIDE %s side %d cover %s" % (name, pick, " ".join("%.4f" % x for x in areas)), flush=True)
+        use = [pick]
+    else:
+        use = list(range(0, 4, 4 // views))
+    for k in use:
+        dc, a = shots[k]
+        acc_c[:, :w_px] += dc * (4 // len(use))
+        acc_a[:, :w_px] += a * (4 // len(use))
     sq = min(w_px, h_px)
     tc, ta = render((0.0, 0.0, 1000.0), (0.0, 0.0, 0.0), sq, sq, width)
     acc_c[:sq, w_px:w_px + sq] = tc * 4
@@ -431,6 +477,8 @@ def bake_impostor(obj, out, written, name, w_px, h_px, width, height):
     emit(out, written, name, "impostor_colour", srgb.astype(np.float32), True)
     emit(out, written, name, "impostor_opacity", np.clip(a, 0, 1).astype(np.float32), False)
     bpy.data.objects.remove(cam, do_unlink=True)
+    if sun is not None:
+        bpy.data.objects.remove(sun, do_unlink=True)
     for o in bpy.data.objects:
         o.hide_render = False
 
@@ -686,6 +734,139 @@ def reduce_keeping_wood(parts, target, name, soft=None):
              " RAISED" if b + l > target else ""), flush=True)
 
 
+# ---------------------------------------------------------------- LOD 1 cards like LOD 0's crown (V3D-16 part 9)
+COVER_PX = 128          # the crown's cover is measured in pictures this wide and high
+COVER_SAMPLES = 4
+COVER_VIEWS = [(30, 0), (120, 0), (210, 0), (300, 0), (75, 35), (255, 35)]  # heading and elevation, degrees
+COVER_CROWN_FROM = 0.3  # side views count the rows above this share of the height (the crown, not the trunk)
+CARD_SCALE_MAX = 4.0
+
+
+def crown_cover(objs, H, R):
+    """The share of each view's picture the objects cover (mean alpha of an orthographic Cycles
+    picture with the leaf map's alpha, the frame the same for every call of one model)."""
+    cam = bpy.data.objects.new("cover_cam", bpy.data.cameras.new("cover_cam"))
+    cam.data.type = "ORTHO"
+    cam.data.clip_end = 3000
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = COVER_SAMPLES
+    scene.cycles.use_denoising = False
+    scene.cycles.max_bounces = 0
+    scene.render.film_transparent = True
+    scene.render.resolution_percentage = 100
+    scene.render.resolution_x = scene.render.resolution_y = COVER_PX
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("w")
+    scene.render.image_settings.file_format = "OPEN_EXR"
+    scene.render.image_settings.color_mode = "RGBA"
+    keep = {id(o) for o in objs}
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            o.hide_render = id(o) not in keep
+    S = max(2 * R, H) * 1.05
+    cam.data.ortho_scale = S
+    tmp = os.path.join(OUTROOT, "_cover_%d.exr" % os.getpid())
+    out = []
+    for yaw_deg, elev_deg in COVER_VIEWS:
+        yaw, el = math.radians(yaw_deg), math.radians(elev_deg)
+        cam.location = (math.sin(yaw) * math.cos(el) * 1000.0, -math.cos(yaw) * math.cos(el) * 1000.0, H / 2 + math.sin(el) * 1000.0)
+        cam.rotation_euler = (math.pi / 2 - el, 0, yaw)
+        scene.render.filepath = tmp
+        bpy.ops.render.render(write_still=True)
+        img = oiio.ImageBuf(tmp)
+        a = np.asarray(img.get_pixels(oiio.FLOAT)).reshape(COVER_PX, COVER_PX, -1)[..., 3]
+        os.remove(tmp)
+        if elev_deg == 0:  # rows from the top: z = H / 2 + (0.5 - (row + 0.5) / px) * S
+            rows = int((0.5 - (COVER_CROWN_FROM * H - H / 2) / S) * COVER_PX)
+            a = a[: max(1, min(COVER_PX, rows))]
+        out.append(float(np.clip(a, 0, 1).mean()))
+    bpy.data.objects.remove(cam, do_unlink=True)
+    for o in bpy.data.objects:
+        o.hide_render = False
+    return out
+
+
+def cards_like_lod0(l0, wood1, target, name):
+    """Paul in the headset (2026-12-22): the lower levels have less foliage, more sky shows through
+    the crown and woods look paler with distance. LOD 1's cards are a spread choice of LOD 0's own
+    cards (so the crown's outline is LOD 0's), made larger about their centres until LOD 1 (its wood
+    and these cards) covers what LOD 0 covers, the mean of COVER_VIEWS. The choice: LOD 0's cards
+    (loose parts) by the cell of a grid of a tenth of the crown's box, the cells in turn giving their
+    largest card left, until `target` triangles are reached. Returns the cards' object."""
+    leaf0 = l0["leaf"]
+    allv = [v.co for o in l0.values() for v in o.data.vertices]
+    H = max(v.z for v in allv)
+    R = max(max(abs(v.x), abs(v.y)) for v in allv)
+    ob = copy_object(leaf0, "l1_leaf")
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    ps = loose_parts(bm)
+    rows = []
+    lo = Vector((min(v.co.x for v in bm.verts), min(v.co.y for v in bm.verts), min(v.co.z for v in bm.verts)))
+    hi = Vector((max(v.co.x for v in bm.verts), max(v.co.y for v in bm.verts), max(v.co.z for v in bm.verts)))
+    cell = max((hi - lo).length / 10.0, 1e-3)
+    for p in ps:
+        vs = list({v for f in p for v in f.verts})
+        c = sum((v.co for v in vs), Vector()) / len(vs)
+        rows.append((sum(f.calc_area() for f in p), sum(len(f.verts) - 2 for f in p), c, vs, p))
+    cells = {}
+    for i, r in enumerate(rows):
+        k = (int((r[2].x - lo.x) / cell), int((r[2].y - lo.y) / cell), int((r[2].z - lo.z) / cell))
+        cells.setdefault(k, []).append(i)
+    for k in cells:
+        cells[k].sort(key=lambda i: (-rows[i][0], i))
+    order = sorted(cells)
+    total = sum(r[1] for r in rows)
+    kept, n, depth = [], 0, 0
+    while n < target and len(kept) < len(rows):
+        took = False
+        for k in order:
+            if depth < len(cells[k]):
+                i = cells[k][depth]
+                if n + rows[i][1] <= target or not kept:
+                    kept.append(i)
+                    n += rows[i][1]
+                took = True
+        if not took:
+            break
+        depth += 1
+    keepset = set(kept)
+    bmesh.ops.delete(bm, geom=[f for i, r in enumerate(rows) if i not in keepset for f in r[4]], context="FACES")
+    base = [(v, v.co.copy(), rows[i][2]) for i in kept for v in rows[i][3]]
+
+    def at(s):
+        for v, co, c in base:
+            v.co = c + (co - c) * s
+        bm.to_mesh(ob.data)
+        ob.data.update()
+        return crown_cover([ob] + ([wood1] if wood1 is not None else []), H, R)
+
+    want = crown_cover(list(l0.values()), H, R)
+    goal = sum(want) / len(want)
+    got = at(1.0)
+    s_lo, s_hi, s = 1.0, CARD_SCALE_MAX, 1.0
+    if n < total and sum(got) / len(got) < goal:
+        for _ in range(9):
+            s = (s_lo + s_hi) / 2
+            got = at(s)
+            if sum(got) / len(got) < goal:
+                s_lo = s
+            else:
+                s_hi = s
+        s = (s_lo + s_hi) / 2
+        got = at(s)
+    bm.free()
+    worst = max(abs(g - w) / max(w, 1e-6) for g, w in zip(got, want))
+    print("CARDS %s cards %d of %d (%d of %d triangles) scale %.3f cover %.4f want %.4f worst view %.1f %%%s"
+          % (name, len(kept), len(rows), n, total, s, sum(got) / len(got), goal, 100 * worst,
+             " SCALE-MAX" if s > CARD_SCALE_MAX - 0.02 else ""), flush=True)
+    return ob, {"cards": len(kept), "cards_lod0": len(rows), "card_scale": round(s, 4), "cover_lod0": [round(x, 5) for x in want],
+                "cover_lod1": [round(x, 5) for x in got]}
+
+
 # ---------------------------------------------------------------- variants
 def material_set(maps):
     return {"bark": bake_material("bark", maps.get("bark", {}).get("colour"), False),
@@ -720,6 +901,9 @@ for var in JOB["variants"]:
         for o in parts.values():
             o.data.transform(Matrix.Translation(off))
     wood0 = JOB.get("lod1_wood") == "lod0"  # V3D-16 part 8: LOD 1's wood is LOD 0's
+    if not wood0 and JOB.get("lod1_align") and "lod1" in var:  # part 9: the pack's LOD moved onto LOD 0, nothing else
+        if align_lod1(l0, l1, off0 - off1, name) > ALIGN_MAX_M:
+            print("ALIGN-LOOSE %s: the pack's LOD 1 does not fit LOD 0 within %.2f m" % (name, ALIGN_MAX_M), flush=True)
     if wood0:
         fits = "lod1" not in var or align_lod1(l0, l1, off0 - off1, name) <= ALIGN_MAX_M
         for o in [l1.pop("bark", None)] + ([l1.pop("leaf", None)] if "derive" in var or not fits else []):
@@ -763,6 +947,12 @@ for var in JOB["variants"]:
             for li, parts in enumerate((l0, l1)):
                 if not (early and li == 1):
                     prune_floating(parts["bark"], name, li)
+    cards_info = None
+    if JOB.get("lod1_leaf") == "lod0" and "leaf" in l0 and "leaf" in l1 and "derive" not in var:  # V3D-16 part 9
+        n_cards = tris(l1["leaf"])
+        bpy.data.objects.remove(l1.pop("leaf"), do_unlink=True)
+        l1["leaf"], cards_info = cards_like_lod0(l0, l1.get("bark"), n_cards + var.get("lod1_more_cards", 0), name)
+        lod1_budget = max(lod1_budget, sum(tris(o) for o in l1.values()))
     lod0 = join(list(l0.values()), "lod0")
     lod1 = join(list(l1.values()), "lod1")
     lods = [lod0, lod1]
@@ -791,6 +981,8 @@ for var in JOB["variants"]:
         o.data.name = "lod%d" % i
     info["tris"] = [tris(o) for o in lods]
     info["lod1_budget"] = lod1_budget
+    if cards_info:
+        info["lod1_cards"] = cards_info
     for k, b in zip(info["tris"], [BUDGET[0], lod1_budget] + list(BUDGET[2:])):
         assert k <= b, "%s: %s over %s" % (name, info["tris"], BUDGET)
     info["height"] = H

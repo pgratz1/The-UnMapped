@@ -200,6 +200,10 @@ uniform vec3 bark_tint = vec3(1.0);
 uniform vec3 backlight_colour : source_color = vec3(0.0);
 uniform float up_bend = 0.45;
 uniform float crown_shade = 1.0;
+// V3D-16 part 9: LOD 1's leaves times the model's measured lod1_shade where
+// LOD 1 casts no shadow and LOD 0 does (unmapped_lod1_shade 1).
+uniform float lod1_shade = 1.0;
+global uniform float unmapped_lod1_shade;
 uniform float jitter = 0.10;
 varying vec3 vary;
 void vertex() {
@@ -226,7 +230,7 @@ void fragment() {
 	// in a leaf atlas (LOLIPOP's trunk bases) or an impostor (the trunk)
 	// takes the bark's tint, as the model's bark does.
 	float leafy = smoothstep(1.04, 1.25, a.g / max(max(a.r, a.b), 0.002));
-	ALBEDO = a.rgb * mix(bark_tint, tint, leafy) * COLOR.rgb * vary * crown_shade;
+	ALBEDO = a.rgb * mix(bark_tint, tint, leafy) * COLOR.rgb * vary * crown_shade * mix(1.0, lod1_shade, unmapped_lod1_shade);
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
@@ -978,15 +982,17 @@ bool TerrainPreview::build_real_models() {
     // pack (one material per pack and switch, D1).
     // Headset feedback 3 (M): a switch from or to the impostor scales by
     // unmapped_impostor_scale instead of unmapped_lod_scale.
-    std::map<std::tuple<std::uint64_t, float, float, bool, bool, std::size_t>, godot::Ref<godot::ShaderMaterial>> switched;
+    std::map<std::tuple<std::uint64_t, float, float, bool, bool, std::size_t, float>, godot::Ref<godot::ShaderMaterial>> switched;
     // V3D-14 7.2 (r11): a swaying material takes its asset's sway uniforms
     // (sway_height is the asset's LOD 0 top), so LOD 0 and LOD 1 of an asset
     // carry equal ones and each asset its own material.
     std::size_t sway_asset = 0;
     int sway_slot = -1;
     float sway_top = 1.0f;
+    // V3D-16 part 9: `shade` is the asset's lod1_shade on its LOD 1 (1 elsewhere);
+    // only a leaf material takes it, and a shade of its own makes a material of its own.
     auto with_switch = [&](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m, bool in_imp = false,
-                                   bool out_imp = false) {
+                                   bool out_imp = false, float shade = 1.0f) {
         godot::Ref<godot::ArrayMesh> m = src->duplicate();
         for (int32_t si = 0; si < m->get_surface_count(); ++si) {
             const godot::Ref<godot::ShaderMaterial> mat = m->surface_get_material(si);
@@ -996,7 +1002,9 @@ bool TerrainPreview::build_real_models() {
             const godot::Ref<godot::Shader> msh = mat->get_shader();
             const bool leafy = msh.is_valid() && msh == leaf_shader && wind_built();
             const bool sways = leafy || (msh.is_valid() && (msh == bark_sway_shader || msh == bark_sway_shader2));
-            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m, in_imp, out_imp, sways ? sway_asset : SIZE_MAX);
+            const float leaf_shade = msh.is_valid() && msh == leaf_shader ? shade : 1.0f;
+            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m, in_imp, out_imp,
+                                             sways ? sway_asset : SIZE_MAX, leaf_shade);
             auto it = switched.find(key);
             if (it == switched.end()) {
                 godot::Ref<godot::ShaderMaterial> c = mat->duplicate();
@@ -1004,6 +1012,9 @@ bool TerrainPreview::build_real_models() {
                 c->set_shader_parameter("lod_out", out_m);
                 c->set_shader_parameter("lod_in_impostor", in_imp);
                 c->set_shader_parameter("lod_out_impostor", out_imp);
+                if (leaf_shade != 1.0f) {
+                    c->set_shader_parameter("lod1_shade", leaf_shade);
+                }
                 if (sways && sway_slot >= 0) {
                     const terrain::SwayLook sl = terrain::sway_look(terrain::slot_sway_class(sway_slot), leafy);  // r14: by sway kind (7.10)
                     c->set_shader_parameter("sway_amp", static_cast<float>(sl.amp));
@@ -1103,6 +1114,11 @@ bool TerrainPreview::build_real_models() {
                         impostor_tint[k] *= static_cast<float>(std::clamp(m.leafy_mean[k] / im_mean[k], 0.5, 2.0));
                     }
                 }
+            }
+            // V3D-16 part 9: the card's measured shade (the manifest's card_shade).
+            for (std::size_t k = 0; k < 3; ++k) {
+                impostor_tint[k] *= static_cast<float>(a.card_shade_pm) / 1000.0f;
+                impostor_bark[k] *= static_cast<float>(a.card_shade_pm) / 1000.0f;
             }
             // V3D-08's snags were baked at 1024 x 1024 in the same proportions:
             // every impostor becomes one 512 x 512 atlas cell.
@@ -1254,7 +1270,7 @@ bool TerrainPreview::build_real_models() {
         for (std::size_t l = 0; l < out.size(); ++l) {
             const std::array<float, 2> sw = terrain::lod_tile_switch(a.slot, static_cast<int>(l));  // headset feedback 2 (K)
             const bool imp = sp.kind != terrain::ROCK_KIND;  // the LOD 1 to 2 switch is the impostor's
-            out[l] = with_switch(base[l], sw[0], sw[1], imp && l == 2, imp && l == 1);
+            out[l] = with_switch(base[l], sw[0], sw[1], imp && l == 2, imp && l == 1, l == 1 ? static_cast<float>(a.lod1_shade_pm) / 1000.0f : 1.0f);
         }
         // V3D-09: the variant.
         int v = 0;
@@ -1343,7 +1359,7 @@ bool TerrainPreview::build_real_models() {
         if (sp.far_last_end > 0.0f) {
             godot::Node3D* sroot = memnew(godot::Node3D);
             sroot->set_name(to_godot(a.name));
-            models_.far_meshes[slot] = {with_switch(base[1], 0.0f, sp.near[1].end, false, true),
+            models_.far_meshes[slot] = {with_switch(base[1], 0.0f, sp.near[1].end, false, true, static_cast<float>(a.lod1_shade_pm) / 1000.0f),
                                         with_switch(base.back(), sp.near[1].end, 0.0f, true, false)};
             for (std::size_t l = 0; l < 2; ++l) {
                 godot::MeshInstance3D* mi = memnew(godot::MeshInstance3D);

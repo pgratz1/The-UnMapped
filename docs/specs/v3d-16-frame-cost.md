@@ -1,6 +1,6 @@
 # V3D-16 Frame cost
 
-Status: **r3, part 0 as built (2026-12-20); r1 draft, r2 answers; r4 to r14 see the revision notes.** Sixteenth stage of the 3D terrain viewer track, on top of V3D-14 r22 and V3D-15 r11 ("V3D-1n m" refers to their sections). It answers Paul's expectation that the frame "will get significantly worse as we go to adding towns, animals, NPCs", and the design's targets: 90 Hz in VR with no dropped frames while streaming, 60 Hz or better on the flat screen (design 8), and about 1.5 ms of the VR frame for atmosphere (design 12, "Clock, sky and weather"; proposals, "The digest of 2026-12-20 applied to the design doc").
+Status: **r3, part 0 as built (2026-12-20); r1 draft, r2 answers; r4 to r15 see the revision notes.** Sixteenth stage of the 3D terrain viewer track, on top of V3D-14 r22 and V3D-15 r11 ("V3D-1n m" refers to their sections). It answers Paul's expectation that the frame "will get significantly worse as we go to adding towns, animals, NPCs", and the design's targets: 90 Hz in VR with no dropped frames while streaming, 60 Hz or better on the flat screen (design 8), and about 1.5 ms of the VR frame for atmosphere (design 12, "Clock, sky and weather"; proposals, "The digest of 2026-12-20 applied to the design doc").
 
 **No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only, no GDScript; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored and unpatched; no new dependency. Owner: viewer engineer.
 
@@ -306,6 +306,53 @@ LOD 0, the impostors and every map are unchanged (the rebuilt glb files' `lod0`,
 
 **Delivery.** The 36 rebuilt glb files are art, so they need a new version of the vegetation archive and the manifest's `tris`, `bytes` and `sha256` rows, which the lead publishes; until then the checkout's manifest and the fetched archive are unchanged and a local run takes the models with `--model-root` (README, "part 8").
 
+### 6.9 Part 9: LOD 1 and the impostor card look like LOD 0 (r15)
+
+**The fault** (Paul in the headset, 2026-12-22, after part 8): the lower levels carry less foliage, more sky shows through the crowns, and woods look lighter in the middle and far distance than near the player.
+
+**The measure: the LOD study** (`UNMAPPED_LOD_STUDY`, `lod_study.*` and `terrain_preview_study.cpp`; README "part 9"). One model stands alone before the sky, drawn by the near tier's own meshes, materials and shadow casting, at its four switch distances (LOD 0 to LOD 1 and LOD 1 to card, at quality `vr` and under `--vr-lean`: trees 20, 14, 120 and 90 m) and from four sides. Each picture is compared with the same view without the model, which gives the model's pixels exactly. Per picture: the **crown cover** (the model's pixels in the upper 70 % of LOD 0's box over that rectangle) and the **crown luminance** (their mean linear luminance). 54 models: every tree, dead tree and shrub with an impostor cell.
+
+**Causes found** (before, `models-r3`; relative to LOD 0; the 35 living LOLIPOP trees and bushes / the 19 others, which are the dead trees and three WOODLAND shrubs):
+
+1. *Mipmaps: not a cause.* The leaf maps' mipmaps keep their cover (`pack_foliage`, V3D-08): LOD 0 covers the same share at 120 m as at 20 m.
+2. *LOD 1's cards were the pack's own lower LOD*, with another crown and a quarter to a half of the cards at the same size: cover median -4.9 %, worst -38.9 % (the birches -17 to -39 %, the firs -5 to -21 %, the maples -8 to -15 %); luminance median +9.5 %, worst +39.5 %.
+3. *At `vr` LOD 1 casts no shadow* (LOD 0 does, on itself), so even an oak whose cover was right drew 10 to 17 % brighter.
+4. *The card's side picture was the mean of four sides*: a blurred, left-right even blob whose thin parts fall under the alpha threshold. Cover median -20.6 % for the living trees and -50.7 % for the others (a dead birch was a bare pole: -86 %); luminance median -24.7 % (the lone card is darker than the lone model, not paler; in a wood it reads paler because LOD 1 in front of it is thin and the card is a solid slab).
+
+**The rules** (prep; job keys of `pack_jobs.py`):
+
+- `lod1_leaf = "lod0"` (the five LOLIPOP tree jobs, the bushes and the lilacs): LOD 1's cards are a spread choice of **LOD 0's own cards**, as many triangles as LOD 1's cards had, made larger about their centres until LOD 1 (its wood and these cards) covers what LOD 0 covers (`cards_like_lod0`: the cards by the cell of a grid of a tenth of the crown's box, the cells in turn giving their largest card left; the scale by bisection on the mean cover of six orthographic views, 1.00 to 1.96, median 1.34).
+- `lod1_align` (bushes and lilacs): the pack's lower LOD is moved onto LOD 0 as in part 8; its wood is otherwise the pack's.
+- `impostor_views = 1` and `impostor_shade` (every pack job): the card's side picture is one side, the one of the four whose covered share is nearest their mean, with the crown's own shading baked into the colour (a light from above and an even sky; each channel's covered mean stays the unlit bake's).
+
+**The two shades** (viewer; manifest keys per asset, per mille, 300 to 3000, absent = 1000; `shades.py` makes them from a study table):
+
+- `lod1_shade`: LOD 1's leaf material times this where LOD 0 alone casts (`--veg-shadows cards`, the `vr` level: `lod1_shade_share`, the global `unmapped_lod1_shade`); not with `on` (LOD 1 stands in its class card's shadow) or `off`. Measured 656 to 1020, median 852.
+- `card_shade`: the card's tints times this. Measured 582 to 2758.
+
+**After** (`models-r1`, the same measure; living / others): LOD 1 cover median 2.0 % (worst 6.0 %) / 8.1 % (26.6 %); LOD 1 luminance 1.4 % (5.0 %) / 3.5 % (17.2 %) at `vr`, 3.1 % (6.8 %) under `--vr-lean`; card cover 7.9 % (71.2 %) / 11.8 % (57.3 %); card luminance 2.1 % (36.0 %) / 13.1 % (36.2 %). LOD 1 triangles over the 45 rebuilt models: 134,323 against 134,362 (-0.03 %). LOD 0 is unchanged in every file. Part 8's measure: the 36 trees keep at most 1 mm and 11 mm; the bushes and lilacs now stand within 5 cm (`lp_lilac_3` 1.3 cm, was 9 cm; `lp_bush_medium_2` 5.0 cm).
+
+**Misses against the bounds** (LOD 1 within 5 % and 5 %, card within 10 % and 8 %):
+
+- *Dead trees, LOD 1* (ten models, cover -8 to -27 %): their LOD 1 drops twigs and has no cards to enlarge; not changed in this part.
+- *LOD 1 cover just over* (+5.1 to +6.9 %): `lp_pine_large`, `lp_bush_large_2`, `lp_bush_small_2`, and under `--vr-lean` `lp_fir_1`, `lp_fir_2`, `lp_oak_large_1`. One shade cannot serve both distances: three living models are 5.8 to 6.8 % bright at 14 m.
+- *Card cover* (22 models): one side stands for four, so a model whose sides differ misses (`lp_birch_1` -29 %, `lp_birch_5` -21 %, `lp_pine_medium_1` -20 %); `lp_pine_small` +71 % (LOD 0 of a 4 m pine thins to a few pixels at 120 m); thin dead wood (`qd_dead_blighted_2` -57 %, `lp_dead_fir_2` -48 %).
+- *Card luminance of the six pines and the dead trees* (-10 to -36 %): **a fault of the last calibration step, not of the method.** `shades.py` took their cards for models the shade does not reach (the round before had also changed the card's side) and set `card_shade` back to 1000. The tool is corrected; the four rounds allowed were used, so the values were not measured again. One more study and `shades.py` run closes it.
+
+**Open for Paul** (pictures in README "part 9"): the card shades were measured on a lone tree, as asked. In a wood the far cards of birch and fir now read brighter than the trees in front of them, since models in a wood shade each other and cards barely do. `models-r1-plain-cards/` is the same root without `card_shade`. And with `--veg-shadows on` LOD 1 gets its class card's shadow at 6 triangles a tree; then `lod1_shade` is off and LOD 1 is 6.1 % (median) off LOD 0.
+
+**The switch distance** (stereo proxy, virtual display, primitives exact, times not measured; `--vr-lean` with `--lod-scale` after it; frame / shadow pass, M primitives):
+
+| Stop | `vr` default (500) | 350, models-r3 | 350 | 250 | 180 |
+| --- | --- | --- | --- | --- | --- |
+| 5 fairy stream | 7.37 / 3.39 | 5.25 / 1.53 | 5.24 / 1.53 | 5.16 / 1.51 | 5.08 / 1.38 |
+| 6 ridge forest | 2.34 / 0.94 | 1.91 / 0.80 | 1.91 / 0.80 | 1.88 / 0.74 | 1.79 / 0.74 |
+| 8 mountain forest | 4.24 / 0.47 | 3.30 / 0.44 | 3.30 / 0.44 | 3.08 / 0.32 | 2.93 / 0.26 |
+
+LOD 0 then ends at 14, 10 and 7.2 m. Below 350 the saving is small (1.6 to 3.1 % at stop 5, 6 to 11 % at stop 8) and tree shadows end with LOD 0. No default is changed.
+
+**Delivery.** 45 glb files and 102 impostor maps are art (a new vegetation archive, and the manifest's rows with the two shade keys, which the lead publishes); a manifest with the keys needs this code. Until then a local run takes `--model-root`.
+
 ## 7. Rules that carry over
 
 | Id | Rule |
@@ -514,3 +561,4 @@ Paul answered all six on 2026-12-20: "Yes to all recommendations". So: the targe
   - **Walking** (VR test path under Xvfb, 210 m at 6 m/s from stop 5): main thread median 0.1, p95 0.4 ms by default; 0.2 and 0.5 ms with `--small-plant-shadows 20` and the set switched on and off on the way (11 tiles switched in 10 frames).
   - Pictures (1920 x 1200 `vr`, default left, `--vr-lean` right; any / over 8): `pair-lean-stop3.png` 2.78 % / 0.97 %, `-stop5` 35.29 % / 7.19 %, `-stop6` 6.90 % / 0.58 %, `-stop8` 5.66 % / 2.13 %, `-stop7` 9.69 % / 5.59 % (shore trees 90 to 150 m away as cards; no shadow edge at 250 m is visible) in `~/.cache/the-unmapped/out/v3d16/part7/`. Unit tests U502 to U504, check T312.
 - r14 (2026-12-22): part 8, LOD 1 of trees and derived dead trees keeps LOD 0's trunk and main limbs (viewer engineer; 6.8). Paul in the headset: the trunk "shifts 2 feet" at the switch. Cause in the prepared models (`prep_pack.py`: each LOD stood on its own lowest vertices, up to 1.69 m apart; derived dead trees pruned per LOD), none in the viewer. `prep_pack.py` `lod1_wood`, `align_lod1`, `reduce_keeping_wood` and `--glb-only`; `measure_lod_shift.py`, `lod_override.py`; LOD 1 budgets of slots 0, 24 and 26 raised to 7,200, 3,000 and 2,200. 36 glb files rebuilt, kept outside the repository until the lead publishes a new vegetation archive; no default picture changes until then.
+- r15 (2026-12-23): part 9 as built (viewer engineer), 6.9: the LOD study (`UNMAPPED_LOD_STUDY`; unit tests U505 to U509); LOD 1's cards chosen from LOD 0's and enlarged to LOD 0's cover; the card's side picture from one side with the crown's shading; the manifest keys `lod1_shade` and `card_shade`; the bushes and lilacs aligned. Misses recorded in 6.9: the dead trees' LOD 1, card cover of 22 models, the card luminance of the pines and dead trees (a calibration step that was not repeated). No default changed.

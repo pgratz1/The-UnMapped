@@ -108,6 +108,11 @@ void TerrainPreview::apply_quality_runtime() {
     // both are 1, Godot's and the shaders' defaults.
     godot::RenderingServer::get_singleton()->global_shader_parameter_set(LOD_SCALE_GLOBAL, static_cast<float>(lod_scale_pm_) / 1000.0f);
     godot::RenderingServer::get_singleton()->global_shader_parameter_set(IMPOSTOR_SCALE_GLOBAL, impostor_scale());
+    // V3D-16 part 9: LOD 1's measured shade where LOD 0 alone casts.
+    godot::RenderingServer::get_singleton()->global_shader_parameter_set(
+        LOD1_SHADE_GLOBAL, terrain::lod1_shade_share(!veg_shadows_on() ? terrain::VegShadows::off
+                                                     : veg_cards_      ? terrain::VegShadows::on
+                                                                       : terrain::VegShadows::cards));
     if (godot::Viewport* vp = get_viewport(); vp != nullptr && render_scale_pm_ != 1000) {
         vp->set_scaling_3d_mode(godot::Viewport::SCALING_3D_MODE_BILINEAR);
         vp->set_scaling_3d_scale(static_cast<float>(render_scale_pm_) / 1000.0f);

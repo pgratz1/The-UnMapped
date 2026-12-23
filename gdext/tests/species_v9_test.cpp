@@ -21,6 +21,7 @@
 
 #include "terrain/corruption.hpp"
 #include "terrain/look.hpp"
+#include "terrain/perf.hpp"
 #include "terrain/species.hpp"
 #include "terrain/vegetation.hpp"
 #include "world_fixture.hpp"
@@ -1375,4 +1376,46 @@ TEST_CASE("U451 r14 (7.10) no conifer shrub on open lowland grassland") {
     CHECK(!meadow_shrub(m, PlaceClass::M));
     CHECK(!meadow_shrub(m, PlaceClass::L));
     CHECK(!meadow_shrub(m, PlaceClass::W));
+}
+
+TEST_CASE("U509 (V3D-16 part 9) the manifest's lod1_shade and card_shade: per mille, 1000 when absent, 300 to 3000") {
+    const std::string text = read_text(assets_root() / MODEL_MANIFEST_FILE);
+    std::string error;
+    const auto shipped = parse_model_manifest(text, &error);
+    REQUIRE_MESSAGE(shipped.has_value(), error);
+    const std::string row = "name = \"lp_birch_1\"\n";
+    const std::size_t at = text.find(row);
+    REQUIRE(at != std::string::npos);
+    const auto with = [&](const std::string& lines) {
+        std::string t = text;
+        t.insert(at + row.size(), lines);
+        return parse_model_manifest(t, &error);
+    };
+    const auto birch = [](const ModelManifest& m) -> const ModelAsset& {
+        for (const ModelAsset& a : m.assets) {
+            if (a.name == "lp_birch_1") {
+                return a;
+            }
+        }
+        return m.assets.front();
+    };
+    const auto both = with("lod1_shade = 870\ncard_shade = 1250\n");
+    REQUIRE_MESSAGE(both.has_value(), error);
+    CHECK(birch(*both).lod1_shade_pm == 870);
+    CHECK(birch(*both).card_shade_pm == 1250);
+    const auto one = with("card_shade = 300\n");
+    REQUIRE_MESSAGE(one.has_value(), error);
+    CHECK(birch(*one).lod1_shade_pm == 1000);
+    CHECK(birch(*one).card_shade_pm == 300);
+    CHECK(with("lod1_shade = 3000\n").has_value());
+    CHECK(!with("lod1_shade = 299\n").has_value());
+    CHECK(!with("card_shade = 3001\n").has_value());
+    CHECK(!with("card_shade = 0.9\n").has_value());
+    CHECK(error.find("card_shade") != std::string::npos);
+    // The shade is in force only where LOD 0 alone casts (quality vr).
+    CHECK(lod1_shade_share(VegShadows::cards) == 1.0f);
+    CHECK(lod1_shade_share(VegShadows::on) == 0.0f);
+    CHECK(lod1_shade_share(VegShadows::off) == 0.0f);
+    CHECK(lod1_shade_share(quality_settings(Quality::vr).veg_shadows) == 1.0f);
+    CHECK(lod1_shade_share(quality_settings(Quality::flat).veg_shadows) == 0.0f);
 }
