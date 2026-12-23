@@ -273,17 +273,17 @@ TEST_CASE("P5-03 9.5, 13: raid_phrases after hoard_permille, bold_phrases after 
     for (const p503data::MonsterEdit& m : p503data::monster_edits()) {
         CAPTURE(m.kind);
         const wd::Record& r = definition(*l.content, "monster", m.kind).record;
-        CHECK(r.name_at(r.size() - 2U) == "raid_phrases");
-        CHECK(r.name_at(r.size() - 1U) == "slayer_epithet");  // P5-06 4.3
-        CHECK(r.name_at(r.size() - 3U) == "hoard_permille");
+        CHECK(r.name_at(r.size() - 3U) == "raid_phrases");   // P6-09 13: digs is last, every offset grows by 1
+        CHECK(r.name_at(r.size() - 2U) == "slayer_epithet");  // P5-06 4.3
+        CHECK(r.name_at(r.size() - 4U) == "hoard_permille");
         CHECK(r.get_array("raid_phrases").size() == 3U);
         if (m.kind == "undead" || m.kind == "wyvern") CHECK(r.get_int("hoard_permille") == 0);   // 9.2
     }
     for (const auto& [b, line] : p503data::bold_phrases()) {
         CAPTURE(b);
         const wd::Record& r = definition(*l.content, "beast", b).record;
-        CHECK(r.name_at(r.size() - 1U) == "bold_phrases");
-        CHECK(r.name_at(r.size() - 2U) == "food");
+        CHECK(r.name_at(r.size() - 2U) == "bold_phrases");   // P6-09 13: digs is last
+        CHECK(r.name_at(r.size() - 3U) == "food");
     }
     const std::string troll = "monsters/troll.toml";
     const std::string tp = R"(raid_phrases = ["came down by night on", "fell upon", "prowled the edges of"])";

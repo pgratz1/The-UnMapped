@@ -351,7 +351,7 @@ TEST_CASE("cli 12.2: empty world contents (P0-02 8)") {
                                             "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "land_mood", "layer", "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race",
                                             "race_biome", "race_relation", "region", "region_biome", "region_border",
                                             "region_control", "region_name", "relation", "road", "rock_district", "settlement",
-                                            "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "sky_constellation", "sky_day", "sky_line", "sky_star", "sky_tide", "spellbook"};
+                                            "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "sky_constellation", "sky_day", "sky_line", "sky_star", "sky_tide", "spellbook", "structure", "structure_digger", "structure_item", "structure_kit", "structure_level", "structure_link", "structure_room", "structure_site", "structure_style"};
     REQUIRE(tables.value().size() == names.size());
     for (std::size_t k = 0; k < names.size(); ++k) {
         CHECK(tables.value()[k].name == names[k]);
@@ -369,7 +369,7 @@ TEST_CASE("cli 12.2: empty world contents (P0-02 8)") {
     // and two key indexes, 18 pages (P3-03 5.1); schema version 7 the
     // thirteen history tables, 34 pages (P3-04 9.6); schema version 8 the
     // root of region_name, 35 pages (P5-12 12).
-    CHECK(fs::file_size(out) == 352256U)  /* P6-08d: 86 pages; P6-08a: 81 pages; P6-08: 75 pages; P6-07a: 71 pages; P6-07: 70 pages */  /* P6-06: 63 pages; P6-04a: 62 pages */  /* P6-04: 60 pages; P6-03: 56 pages */;   // 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
+    CHECK(fs::file_size(out) == 401408U)  /* P6-09: 98 pages; P6-08d: 86 pages; P6-08a: 81 pages; P6-08: 75 pages; P6-07a: 71 pages; P6-07: 70 pages */  /* P6-06: 63 pages; P6-04a: 62 pages */  /* P6-04: 60 pages; P6-03: 56 pages */;   // 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
 }
 
 TEST_CASE("cli 12.2: test pattern") {

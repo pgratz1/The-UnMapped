@@ -31,7 +31,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P605_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || worldgen::GENERATOR_VERSION == std::string_view("0.58.0"))))));   // P6-04a: no mark moves
+    return worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || worldgen::GENERATOR_VERSION == std::string_view("0.59.0")))))));   // P6-04a: no mark moves
 #else
     return false;
 #endif
@@ -65,7 +65,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
     REQUIRE(r.exit_code == EXIT_OK);
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || (starts_with(line, "table creature_place ") || starts_with(line, "table sky_")) || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ") || starts_with(line, "table land_mark ") ||
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || (starts_with(line, "table creature_place ") || (starts_with(line, "table sky_") || starts_with(line, "table structure"))) || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ") || starts_with(line, "table land_mark ") ||
             (starts_with(line, "table spellbook ") || starts_with(line, "table chronicle ") || starts_with(line, "table quest_"))) continue;   // P6-06: the stage spellbooks after marks
         out.push_back(line);
     }
@@ -96,8 +96,8 @@ TEST_CASE("cli P6-05 3, 13, 17 invariant 5: --until sites and --until marks; rep
         CHECK(detail_of(sb, full) == detail_of(sb, dflt));
     }
     const std::string rs = report_of(sb, sites), rf = report_of(sb, full);
-    CHECK(starts_with(rs, "# worldgen report v17\n"));
-    CHECK(starts_with(rf, "# worldgen report v17\n"));
+    CHECK(starts_with(rs, "# worldgen report v18\n"));
+    CHECK(starts_with(rf, "# worldgen report v18\n"));
     CHECK(rs.find("[land_marks]") == std::string::npos);
     const std::size_t at = rf.find("\n[land_marks]\n");
     REQUIRE(at != std::string::npos);

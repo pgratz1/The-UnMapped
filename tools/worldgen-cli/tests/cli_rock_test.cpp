@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607A_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || worldgen::GENERATOR_VERSION == std::string_view("0.58.0"))));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || worldgen::GENERATOR_VERSION == std::string_view("0.59.0")))));
 #else
     return false;
 #endif
@@ -65,7 +65,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
         if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") ||
-            starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || (starts_with(line, "table creature_place ") || starts_with(line, "table sky_")) || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ") ||
+            starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || (starts_with(line, "table creature_place ") || (starts_with(line, "table sky_") || starts_with(line, "table structure"))) || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ") ||
             starts_with(line, "table quest_") || starts_with(line, "table chronicle ")) continue;   // P6-08a r2 12a.1: hooks runs after rock
         out.push_back(line);
     }
@@ -105,8 +105,8 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until spellbooks skips rock; repo
         CHECK(b.value().read_layer("rock_district").ok());
     }
     const std::string rh = report_of(sb, hooks), rf = report_of(sb, full);
-    CHECK(starts_with(rh, "# worldgen report v17\n"));
-    CHECK(starts_with(rf, "# worldgen report v17\n"));
+    CHECK(starts_with(rh, "# worldgen report v18\n"));
+    CHECK(starts_with(rf, "# worldgen report v18\n"));
     CHECK(rh.find("[rock]") == std::string::npos);
     const std::size_t at = rf.find("\n[rock]\n");
     REQUIRE(at != std::string::npos);
@@ -128,7 +128,7 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until spellbooks skips rock; repo
     const std::string before = chron_at != std::string::npos && chron_at < at ? rf.substr(0, chron_at + 1) : rf.substr(0, at + 1);
     for (const std::string& l : lines_of(before)) {
         if (ls.count(l) != 0U) continue;
-        const bool known = starts_with(l, "rock.") || starts_with(l, "sky.") || starts_with(l, "sky_") || starts_with(l, "hooks.") || starts_with(l, "chronicles.") || starts_with(l, "quest_") || starts_with(l, "chronicle = ") || starts_with(l, "plans.") || starts_with(l, "moods.") || starts_with(l, "creatures.") || starts_with(l, "creature_") || starts_with(l, "land_mood") || starts_with(l, "plan_") || starts_with(l, "site_plan") || starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "rock_district") ||
+        const bool known = starts_with(l, "rock.") || starts_with(l, "sky.") || starts_with(l, "sky_") || starts_with(l, "structures.") || starts_with(l, "structure") || starts_with(l, "hooks.") || starts_with(l, "chronicles.") || starts_with(l, "quest_") || starts_with(l, "chronicle = ") || starts_with(l, "plans.") || starts_with(l, "moods.") || starts_with(l, "creatures.") || starts_with(l, "creature_") || starts_with(l, "land_mood") || starts_with(l, "plan_") || starts_with(l, "site_plan") || starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "rock_district") ||
                            starts_with(l, "layer = ");
         CHECK_MESSAGE(known, "a line before [rock] that the --until hooks report lacks: " << l);
     }

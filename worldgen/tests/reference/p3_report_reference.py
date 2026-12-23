@@ -171,6 +171,8 @@ DEFAULT_INPUTS_055 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapp
                                   "report-inputs")   # the 0.54.0 inputs stamped 0.55.0 (stamp-inputs)
 DEFAULT_INPUTS_057 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-08a", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.57.0 (stamp-inputs)
 DEFAULT_INPUTS_058 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-08d", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.58.0 (stamp-inputs)
+DEFAULT_INPUTS_059 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-09", "pins", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.59.0 (stamp-inputs)
+STAMP_059 = False   # P6-09 (L-M1): schema 35 (nine structure tables), report v18; no history rule or report line changes
 STAMP_058 = False   # P6-08d (L-M1): schema 34 (five sky tables), report v17; no history rule or report line changes
 STAMP_057 = False   # P6-08a (L-M1): schema 33 (four new tables), report v16; no history rule or report line changes
 STAMP_056 = False   # P6-08c (L-M1): schema 32 (plan_kit gains gov_m, guild_halls, shops; site_plan form), report v15; no history rule or report line changes
@@ -346,7 +348,14 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049, STAMP_050, STAMP_051, STAMP_052, STAMP_053, STAMP_054, STAMP_055, STAMP_056, STAMP_057, STAMP_058
+    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049, STAMP_050, STAMP_051, STAMP_052, STAMP_053, STAMP_054, STAMP_055, STAMP_056, STAMP_057, STAMP_058, STAMP_059
+    if v == "0.59.0":
+        # P6-09 (L-M1): the 0.54.0 text runs stamped 0.59.0, schema 35 (the 0.58.0 stamp and its tables, then nine more)
+        use_version("0.58.0")
+        STAMP_059 = True
+        DEFAULT_INPUTS = DEFAULT_INPUTS_059
+        return
+    STAMP_059 = False
     if v == "0.58.0":
         # P6-08d (L-M1): the 0.54.0 text runs stamped 0.58.0, schema 34 (the 0.57.0 stamp and its four tables, then five more)
         use_version("0.57.0")
@@ -623,12 +632,12 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return ("0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return ("0.59.0" if STAMP_059 else "0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
     """The schema version stamped into fixture meta (P1-07 6.1: 20 over the 0.39.0 tables)."""
-    return ("34" if STAMP_058 else "33" if STAMP_057 else "32" if STAMP_056 else "31" if STAMP_055 else "30" if STAMP_054 else "29" if STAMP_053 else "28" if STAMP_051 else "27" if STAMP_050 else "26" if STAMP_049 else "25" if STAMP_048 else "24" if STAMP_047 else "23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
+    return ("35" if STAMP_059 else "34" if STAMP_058 else "33" if STAMP_057 else "32" if STAMP_056 else "31" if STAMP_055 else "30" if STAMP_054 else "29" if STAMP_053 else "28" if STAMP_051 else "27" if STAMP_050 else "26" if STAMP_049 else "25" if STAMP_048 else "24" if STAMP_047 else "23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
@@ -3608,6 +3617,10 @@ def ddl_statements():
             sky = f.read().splitlines()
         for t in ("sky_day", "sky_tide", "sky_constellation", "sky_star", "sky_line"):
             out += [x for x in sky if x.startswith("CREATE TABLE %s (" % t)][:1]
+    out = [x for x in out if not x.startswith("CREATE TABLE structure")]   # schema.md's 1.5 block, should the main block ever hold it
+    if STAMP_059:
+        # P6-09 17.1 (schema 35): the nine structure tables' DDL from schema.md's section 1.5, in its order
+        out += [x for x in text.splitlines() if x.startswith("CREATE TABLE structure")]
     if not V3:   # schema 7 before 0.22.0: no region_name (P3-04 r21 23.4)
         out = [s for s in out if not s.startswith("CREATE TABLE region_name ")]
     if V4:   # schema 9 (P5-02 11.1), from the spec's text whether schema.md holds 8 or 9

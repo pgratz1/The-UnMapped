@@ -36,7 +36,7 @@ namespace pc = p608c_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P608C_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || worldgen::GENERATOR_VERSION == std::string_view("0.58.0")));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || worldgen::GENERATOR_VERSION == std::string_view("0.59.0"))));
 #else
     return false;
 #endif
@@ -90,7 +90,7 @@ TEST_CASE("cli P6-08c 19: report v15's thirteen [C] lines and r4's ten [plans] l
     Sandbox sb;
     const fs::path db = make(sb, "world");
     const std::string rep = run_ok(sb, {"report", "--db", u8(db)});
-    CHECK(starts_with(rep, "# worldgen report v17\n"));
+    CHECK(starts_with(rep, "# worldgen report v18\n"));
     const auto kv = plans_block(rep);
     const pc::World w = pc::load_world(u8(db));
     std::int64_t terraces = 0, trunks = 0, towers = 0, arcs = 0, galleries = 0, below = 0, veiled = 0;
@@ -246,7 +246,7 @@ TEST_CASE("cli P6-08c 25.6 (slow): shipped seeds 0 and 1 at 1024 keep every 0.55
         for (const std::string& line : lines_of(run_ok(sb, {"hash", "--db", u8(db), "--detail"}))) {
             if (hooks_move && hooks_line(line)) continue;
             if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table plan_kit ") ||
-                starts_with(line, "table site_plan ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || (starts_with(line, "table creature_place ") || starts_with(line, "table sky_")))
+                starts_with(line, "table site_plan ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || (starts_with(line, "table creature_place ") || (starts_with(line, "table sky_") || starts_with(line, "table structure"))))
                 continue;
             got.push_back(name + " " + line);
         }

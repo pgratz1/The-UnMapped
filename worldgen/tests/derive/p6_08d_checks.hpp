@@ -39,15 +39,15 @@ inline std::string d(I64 x) { return std::to_string(x); }
 inline std::string source_path(const std::string& rel) { return std::string(UNMAPPED_TEST_SOURCE_ROOT) + "/" + rel; }
 
 // --- constants (2, 8, 10, 11) ---------------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.58.0";
-inline constexpr I64 SCHEMA = 34;
-inline constexpr const char* REPORT_HEADER = "# worldgen report v17";
+inline constexpr const char* VERSION = "0.59.0";   // P6-09 (P6-08d: 0.58.0)
+inline constexpr I64 SCHEMA = 35;   // P6-09 17 (P6-08d: 34)
+inline constexpr const char* REPORT_HEADER = "# worldgen report v18";
 inline constexpr I64 STREAM_COUNT = 180;
 inline constexpr I64 HALF_PI_Q30 = 1686629713;
 inline constexpr I64 Q30 = I64{1} << 30;
 inline constexpr I64 TURN = 25200, DAYS = 210, TIDES = 15, TIDE_DAYS = 14;
 inline const std::vector<std::string>& new_tables() {
-    static const std::vector<std::string> t = {"sky_day", "sky_tide", "sky_constellation", "sky_star", "sky_line"};
+    static const std::vector<std::string> t = {"sky_day", "sky_tide", "sky_constellation", "sky_star", "sky_line", "structure_kit", "structure_style", "structure_digger", "structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"};
     return t;
 }
 inline const std::vector<std::pair<I64, std::string>>& streams() {

@@ -28,7 +28,7 @@ namespace pd = p608d_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P608D_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.58.0");
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || worldgen::GENERATOR_VERSION == std::string_view("0.59.0"));
 #else
     return false;
 #endif
