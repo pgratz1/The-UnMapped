@@ -169,18 +169,26 @@ TEST_CASE("cli P6-09 22: render --site-plan draws an owner of each family and a 
         member_done = member_done || member;
         CAPTURE(site);
         ps::I64 levels = 0, pw = 0, ph = 0, lowest = 0;
-        panel(id, levels, pw, ph, lowest, 4);
-        run_ok(sb, {"render", "--db", u8(db), "--site-plan", std::to_string(site)});   // default scale 4, default file name
+        // R2-4: the default scale is the largest whole scale 1..32 with the picture at most 1600 by 1200
+        panel(id, levels, pw, ph, lowest, 1);
+        const auto default_scale = [&](ps::I64 panels) {
+            ps::I64 best = 1;
+            for (ps::I64 sc = 1; sc <= 32; ++sc)
+                if (panels * pw * sc + (panels - 1) * 8 <= 1600 && ph * sc <= 1200) best = sc;
+            return best;
+        };
+        const ps::I64 sa = default_scale(levels), so = default_scale(1);
+        run_ok(sb, {"render", "--db", u8(db), "--site-plan", std::to_string(site)});   // default scale, default file name
         const fs::path got = sb.out_dir() / (u8(db.stem()) + ".site-plan-" + std::to_string(site) + ".png");
         REQUIRE(fs::exists(got));
         const Png all = png_head(got);
-        CHECK(all.width == static_cast<std::uint32_t>(levels * pw + (levels - 1) * 8));
-        CHECK(all.height == static_cast<std::uint32_t>(ph));
+        CHECK(all.width == static_cast<std::uint32_t>(levels * pw * sa + (levels - 1) * 8));
+        CHECK(all.height == static_cast<std::uint32_t>(ph * sa));
         CHECK(all.depth == 8U);
         run_ok(sb, {"render", "--db", u8(db), "--site-plan", std::to_string(site), "--level", std::to_string(lowest)});
         const fs::path one = sb.out_dir() / (u8(db.stem()) + ".site-plan-" + std::to_string(site) + "-L" + std::to_string(lowest) + ".png");
         REQUIRE(fs::exists(one));
-        CHECK(png_head(one).width == static_cast<std::uint32_t>(pw));
+        CHECK(png_head(one).width == static_cast<std::uint32_t>(pw * so));
         panel(id, levels, pw, ph, lowest, 1);
         const fs::path out1 = sb.file("s1-" + std::to_string(site) + ".png");
         run_ok(sb, {"render", "--db", u8(db), "--site-plan", std::to_string(site), "--scale", "1", "--out", u8(out1)});
@@ -189,7 +197,7 @@ TEST_CASE("cli P6-09 22: render --site-plan draws an owner of each family and a 
         const ProcessResult bad = sb.cli({"render", "--db", u8(db), "--site-plan", std::to_string(site), "--level", "99", "--out", u8(sb.file("x.png"))});
         CHECK(bad.exit_code == 3);
         CHECK_MESSAGE(bad.err.find("structure: no level 99") != std::string::npos, bad.err);
-        for (const char* sc : {"0", "9", "x"}) {
+        for (const char* sc : {"0", "33", "x"}) {
             const ProcessResult q = sb.cli({"render", "--db", u8(db), "--site-plan", std::to_string(site), "--scale", sc, "--out", u8(sb.file("y.png"))});
             CHECK(q.exit_code != EXIT_OK);
         }

@@ -150,3 +150,29 @@ After the last engine change: reference `selfcheck` ok, `golden --check`, `ident
 - `p6_09_api_impl.hpp` keeps a debug aid: with the environment variable `UNMAPPED_P609_GRID_DUMP` set to a directory, the first `engine_grid` call writes every hand grid's engine lines there. Inactive otherwise.
 - L-17 is an engine change with no witness in a generated world (hand grid `reserved_cell` only); for the determinism audit, also `structures_tuning_from_meta` (L-19) and ST8's lookups (L-21: linear `any_of` per item, a cost point only).
 - Not run here, by the brief: the debug and sanitizer presets, MSVC, the slow suites, the viewer checks, calibration.
+
+## Round 2 (2026-12-23): rulings R2-1 to R2-4 built and compared
+
+Head before: merge 26a6d6b6 (engine 7dbdbb8a, reference and tests b63c5f3a). The test writer's uncompiled C++ compiled as written: `linux-gcc-release` builds with 0 errors and 0 warnings; lint 0 findings. No engine file and no reference file changed in this pass, and no golden was re-recorded; engine world bytes are those of 7dbdbb8a.
+
+### Rulings
+
+**L-22. Seed 102 at 1024: one structure under two names (neither side changed).** The engine's "lair, site 282, 32 rooms" and the reference's "mine x198 with 32" are the same row: structure x198 (type 7 lair, family 3 cavern) is owned by site 282 (a den, `derived_site` kind 16) and stores 32 rooms, none collapsed. "Mine" in tests notes 9.2 is a slip of the note. The first candidate (the fallen temple, 4 rooms) is unfit and the lair is the first fit one. `check-world --cli` on that world: 0 differences.
+
+**L-23. The readings of R2-1 agree (neither side changed).** `great_min` 0 to 64, last field, required; rooms not collapsed are all stored rooms with state other than 2; a trial is the full build with `great` 1 (items and wear, no burrows) and leaves no counter; holds are built before the choice; `great_min` 0 or `floor_great` 0 makes no trial. Confirmed by 0 differences on 21 worlds and by the hand grids `great_second_fit` and `great_none_fit` against the engine.
+
+**L-24. The CLI test of the default scale follows R2-4 (test fixed).** `cli_structures_p609_test.cpp` still expected the fixed scale 4 and refused `--scale 9`. It now computes the largest whole scale 1 to 32 at which the picture (panels of `(extent + 12) × S` with 8 px between them) is at most 1600 by 1200, for the all-levels picture and for the one-level picture separately, and takes 33 as the bad scale. The item glyph of radius max(2, S) and `render_structure` drawing rectangles when given no `PlanIndex` stand as built (lead).
+
+### Results
+
+- Reference: `selfcheck` ok; `golden --check`, `identity --check` and `grids --check` reproduce; `check-world --tuning shipped --cli` gives 0 differences on seeds 0 to 19 and 102 at 1024.
+- `linux-gcc-release`, `ctest -R 'structures|p609|partition|golden|alliances$|engineer-a|history-settings'`: 35 of 35 pass after L-24 (before it only `worldgen-cli-tests-structures` failed, 16 checks at `cli_structures_p609_test.cpp:177`, `:178`, `:183` and the scale loop). No P6-09 case reports "not integrated".
+- Full default suite (`-j 3`, 3,316 s): 219 of 221 pass. `worldgen-tests-other` and `worldgen-cli-tests-other` fail only on the unrecorded world-file hashes, the same lines as in the second pass (`db_determinism_test.cpp:385`, `stages_pipeline_test.cpp:498`, `:511`; `cli_golden_test.cpp:132`, `:135`, `cli_p1_generate_test.cpp:92` to `:95`, `:116`, `:154`, `:171`, `:174`, `:175`).
+- `linux-clang-release`: 0 errors, 0 warnings; the 32 entries of `-R 'structures|p609|golden|partition'` pass (464 s); `hash --detail` of seeds 0 to 4 and 102 at 1024 (98 lines each) identical to GCC.
+- Processor time of a default 1024 world, seed 42, `linux-gcc-release`, best of 3: 27.40 s (user 27.26 + sys 0.14), 10.8 s wall. With `great_min` 0 (no trial build) 27.42 s: the trial builds cost nothing measurable. The CLI prints no per-stage times.
+
+### Open
+
+- No golden world case has an unfit first candidate; in a generated world the second branch of R2-1 rests on seed 102 at 1024 by `check-world` only (a slow case would pin it).
+- No pixel test of R2-4's hold outlines or glyph size.
+- Not run, by the brief: debug and sanitizer presets, MSVC, the slow suites, the viewer checks, calibration, the world-file golden records.
