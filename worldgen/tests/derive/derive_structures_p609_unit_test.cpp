@@ -2,8 +2,8 @@
 // against the golden's `vector` lines (the cardinal, the local map for the four facings, 7.2's centring, attaching on
 // each side with and without a gap, the slide, overlap, the junction count, the quarters' levels, the gate hall, decay
 // bands, the catacomb rule, the blob codec, outlines and winding, the keyed draws of streams 181 to 184), and the
-// nineteen hand grids of 27.4 (worldgen/tests/data/structures/grids.txt), whose rows in the golden come from the
-// reference alone.
+// nineteen hand grids of 27.4 and the four of round 2 (rulings R2-1 to R2-3; worldgen/tests/data/structures/grids.txt),
+// whose rows in the golden come from the reference alone.
 //
 // Runs now: every vector through the port (p609_f), the draws through the library's P3-02 draw, the grid file and the
 // hand-checked facts of the golden's grid rows. After integration: the engine's pure functions against the port, and
@@ -140,7 +140,7 @@ TEST_CASE("P6-09 7.6, 9.3, 10, 12.2: junctions, the catacomb rule, quarters, the
 }
 
 TEST_CASE("P6-09 7.8: an outline keeps inside its rectangle and convex; a winding passage has at most 16 inner points") {
-    for (const Rect& rc : std::vector<Rect>{{0, 0, 1, 1}, {0, 0, 2, 2}, {-4, 2, 4, 6}, {0, 0, 8, 3}, {3, -9, 11, -1}}) {
+    for (const Rect& rc : std::vector<Rect>{{0, 0, 1, 1}, {0, 0, 2, 2}, {-4, 2, 4, 6}, {0, 0, 8, 3}, {3, -9, 11, -1}, {0, 0, 20, 1}, {-2, 5, -1, 19}}) {
         for (I64 seed = 0; seed < 12; ++seed) {
             const auto o = outline(rc, [seed](int c, int axis, I64 n) { return (seed * 7 + c * 3 + axis) % n; });
             CAPTURE(rect_text(rc));
@@ -160,6 +160,28 @@ TEST_CASE("P6-09 7.8: an outline keeps inside its rectangle and convex; a windin
         }
     }
     CHECK(outline({0, 0, 1, 1}, [](int, int, I64) { return I64{0}; }).size() == 4U);   // a 2 m side: the corners meet, duplicates dropped
+    // ruling R2-3: both cuts are bounded by the shorter side, S = max(1, min(Lf, Lr) div 3). A gallery 2 m wide and 40 m
+    // long loses 1 m at each corner whatever is drawn; under r2 the long cut could reach 13 m
+    for (const I64 drawn : {I64{0}, I64{5}, I64{12}}) {
+        I64 largest_n = 0;
+        const auto along_f = outline({0, 0, 20, 1}, [drawn, &largest_n](int, int, I64 n) {
+            largest_n = std::max(largest_n, n);
+            return drawn % n;
+        });
+        CHECK(largest_n == 1);
+        CHECK(along_f == std::vector<Pt>{{1, 0}, {39, 0}, {40, 1}, {39, 2}, {1, 2}, {0, 1}});
+        const auto along_r = outline({0, 0, 1, 20}, [drawn](int, int, I64 n) { return drawn % n; });
+        CHECK(along_r == std::vector<Pt>{{1, 0}, {2, 1}, {2, 39}, {1, 40}, {0, 39}, {0, 1}});
+    }
+    {   // an 18 m by 8 m room: S = 8 div 3 = 2 on both axes (r2 gave 6 along the long side)
+        I64 largest_n = 0;
+        const auto o = outline({0, 0, 9, 4}, [&largest_n](int, int, I64 n) {
+            largest_n = std::max(largest_n, n);
+            return n - 1;
+        });
+        CHECK(largest_n == 2);
+        CHECK(o == std::vector<Pt>{{2, 0}, {16, 0}, {18, 2}, {18, 6}, {16, 8}, {2, 8}, {0, 6}, {0, 2}});
+    }
     for (const I64 gamma : {I64{1}, I64{2}, I64{8}, I64{16}, I64{17}, I64{40}, I64{64}}) {
         const auto w = winding({0, -2, 4, 2}, 0, 0, gamma, [](I64) { return I64{1}; });
         CAPTURE(gamma);
@@ -170,6 +192,24 @@ TEST_CASE("P6-09 7.8: an outline keeps inside its rectangle and convex; a windin
             CHECK(q.first > 8);
             CHECK(q.first < 8 + 2 * gamma);
         }
+    }
+}
+
+TEST_CASE("P6-09 9.3, ruling R2-2: the plain line of a major catacomb fills every level, the deepest included") {
+    const std::vector<I64> eight = {1, 2, 3, 4, 5, 6, 7, 8};
+    // a necropolis that is no catacomb: a tomb with a row on its own level, the others on ordinal 1
+    CHECK(tomb_ordinals(eight, {{2, 2}}, false, 2, 2) == std::vector<I64>{1, 2, 1, 1, 1, 1, 1, 1});
+    // T_c = 2 with no rows: 1 + (k mod 2), so both levels hold burials (r2's 1 + (k mod 1) put them all on level 1)
+    CHECK(tomb_ordinals(eight, {}, true, 1, 2) == std::vector<I64>{1, 2, 1, 2, 1, 2, 1, 2});
+    CHECK(tomb_ordinals(eight, {}, true, 1, 3) == std::vector<I64>{1, 2, 3, 1, 2, 3, 1, 2});
+    // a tomb with a row keeps T_c - (T - l) and does not use up a k: tomb 3 (levels 1 of T = 1) lies deepest
+    CHECK(tomb_ordinals(eight, {{3, 1}}, true, 1, 2) == std::vector<I64>{1, 2, 2, 1, 2, 1, 2, 1});
+    CHECK(tomb_ordinals(eight, {{2, 3}, {5, 1}}, true, 3, 4) == std::vector<I64>{1, 4, 2, 3, 2, 4, 1, 2});
+    for (I64 Tc = 2; Tc <= 4; ++Tc) {   // with at least T_c plain tombs every ordinal 1 .. T_c is used
+        std::vector<I64> tombs;
+        for (I64 x = 1; x <= Tc; ++x) tombs.push_back(x);
+        const auto o = tomb_ordinals(tombs, {}, true, 1, Tc);
+        CHECK(std::set<I64>(o.begin(), o.end()).size() == static_cast<std::size_t>(Tc));
     }
 }
 
@@ -232,7 +272,7 @@ TEST_CASE("P6-09 16, 17.5: the engine's stream names and pure rules are the port
         }
         for (const Rect& rc : std::vector<Rect>{{0, -2, 3, 1}, {-4, -4, -1, 0}, {2, 3, 9, 4}}) CHECK(p609api::engine_room_rect({10, -20}, f, rc) == room_rect({10, -20}, f, rc));
     }
-    for (const Rect& rc : std::vector<Rect>{{0, 0, 1, 1}, {0, 0, 2, 2}, {-4, 2, 4, 6}, {0, 0, 8, 3}}) {
+    for (const Rect& rc : std::vector<Rect>{{0, 0, 1, 1}, {0, 0, 2, 2}, {-4, 2, 4, 6}, {0, 0, 8, 3}, {0, 0, 20, 1}, {0, 0, 1, 20}, {0, 0, 9, 4}}) {   // the last three: R2-3
         for (const std::array<I64, 4>& cuts : std::vector<std::array<I64, 4>>{{0, 0, 0, 0}, {1, 0, 1, 0}, {1, 1, 1, 1}, {2, 1, 0, 2}}) {
             CHECK(p609api::engine_outline(rc, cuts) == outline(rc, [&cuts](int c, int axis, I64 n) { return (cuts[static_cast<std::size_t>(c)] + axis) % n; }));
         }
@@ -252,13 +292,14 @@ TEST_CASE("P6-09 16, 17.5: the engine's stream names and pure rules are the port
 
 // --- 27.4: the hand grids --------------------------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-09 27.4: grids.txt holds the nineteen hand grids the golden was written from") {
+TEST_CASE("P6-09 27.4: grids.txt holds the nineteen hand grids and the four of round 2 that the golden was written from") {
     const auto gs = grids();
-    REQUIRE(gs.size() == 19U);
+    REQUIRE(gs.size() == 23U);
     const std::vector<std::string> names = {"tower_slope", "tower_ruined", "tower_wet", "reserved_cell", "seat_keep", "mine_plot_ore_left",
                                             "child_mine_seal", "mountain_hold", "hill_hold", "goblin_warren_sealed", "necropolis_5",
                                             "catacomb_12", "goblin_tomb", "barrow_plain", "barrow_ghouls", "lair_horror_awake",
-                                            "fallen_temple_relic", "undercroft_no_plot", "undercroft_dug_necropolis"};
+                                            "fallen_temple_relic", "undercroft_no_plot", "undercroft_dug_necropolis",
+                                            "great_second_fit", "great_none_fit", "catacomb_plain_two_levels", "gallery_long_rough"};
     for (std::size_t i = 0; i < gs.size(); ++i) {
         CHECK(gs[i].name == names[i]);
         CHECK_FALSE(golden_with("grid " + gs[i].name + " table structure ").empty());
@@ -388,6 +429,91 @@ TEST_CASE("P6-09 10, 12.2, 9.3: the golden's holds, ruined tower and necropolis 
     bool into = false;
     for (const auto& r : grid_rows("undercroft_dug_necropolis", "structure_link")) into = into || (num(r[2]) == 8 && num(r[8]) == 2 && num(r[9]) >= 1);
     CHECK(into);
+}
+
+TEST_CASE("P6-09 rulings R2-1 to R2-3: the golden's round-2 grids by hand (the great dungeon's choice, a two-level catacomb, a long rough gallery)") {
+    // R2-1, great_second_fit: a fallen temple with a relic on a town's reserved cell (three levels, a prize: first in the
+    // order of 9.5) stores 4 rooms even as the great dungeon; a lair of three levels is second and fit, so it is chosen
+    for (const char* name : {"great_second_fit", "great_none_fit"}) {
+        CAPTURE(name);
+        const auto s = grid_rows(name, "structure");
+        REQUIRE(s.size() == 2U);
+        CHECK(num(s[0][1]) == 3);     // temple, site 1
+        CHECK(num(s[0][4]) == 1);
+        CHECK(num(s[0][29]) == 0);    // not the great dungeon
+        CHECK(num(s[1][1]) == 7);     // lair, site 2
+        CHECK(num(s[1][4]) == 2);
+        CHECK(num(s[1][29]) == 1);
+        CHECK(grid_meta(name, "great") == 2);
+        I64 temple_rooms = 0, lair_rooms = 0;
+        for (const auto& r : grid_rows(name, "structure_room")) {
+            if (num(r[4]) == 2) continue;   // collapsed rooms do not count
+            temple_rooms += num(r[0]) == 1 ? 1 : 0;
+            lair_rooms += num(r[0]) == 2 ? 1 : 0;
+        }
+        // the temple that was tried and not chosen is stored as an ordinary structure, as if it had never been tried
+        CHECK(temple_rooms < shipped_tuning().at("great_min"));
+        CHECK(lair_rooms >= shipped_tuning().at("great_min"));
+        CHECK(lair_rooms < 64);       // great_none_fit sets great_min 64: no candidate is fit, the one of most rooms is chosen
+    }
+    bool none_fit_line = false;
+    for (const Grid& g : grids()) {
+        if (g.name != "great_none_fit") continue;
+        for (const auto& l : g.lines) none_fit_line = none_fit_line || l == std::vector<std::string>{"tuning", "great_min", "64"};
+    }
+    CHECK(none_fit_line);
+    // the two grids differ only in great_min, and the choice is the same: every row but the tuning is equal
+    for (const char* tn : {"structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"}) {
+        CHECK(grid_rows("great_second_fit", tn) == grid_rows("great_none_fit", tn));
+    }
+    // R2-2, catacomb_plain_two_levels: twelve tombs, none with a row: a major catacomb of two main levels, six burial
+    // chambers on each (odd tombs on ordinal 1, even tombs on 2)
+    const auto cs = grid_rows("catacomb_plain_two_levels", "structure");
+    REQUIRE(cs.size() == 1U);
+    CHECK(num(cs[0][30]) == 1);
+    std::map<I64, I64> ordinal_of_level;
+    for (const auto& r : grid_rows("catacomb_plain_two_levels", "structure_level")) {
+        if (num(r[3]) > 0) ordinal_of_level[num(r[1])] = num(r[3]);
+    }
+    CHECK(ordinal_of_level.size() == 2U);
+    std::map<I64, std::vector<I64>> tombs_on;   // ordinal -> the tombs of its burial chambers
+    for (const auto& r : grid_rows("catacomb_plain_two_levels", "structure_room")) {
+        if (num(r[3]) == 9) tombs_on[ordinal_of_level.at(num(r[2]))].push_back(num(r[9]));
+    }
+    for (auto& [o, tombs] : tombs_on) std::sort(tombs.begin(), tombs.end());
+    CHECK(tombs_on[1] == std::vector<I64>{1, 3, 5, 7, 9, 11});
+    CHECK(tombs_on[2] == std::vector<I64>{2, 4, 6, 8, 10, 12});
+    // catacomb_12 (tomb 7 has a row with levels 1 of T = 1, so it lies on T_c = 2): both levels hold burials as well
+    std::set<I64> burial_levels;
+    for (const auto& r : grid_rows("catacomb_12", "structure_room")) {
+        if (num(r[3]) == 9) burial_levels.insert(num(r[2]));
+    }
+    CHECK(burial_levels.size() == 2U);
+    // R2-3, gallery_long_rough: a goblin ruler's tomb (a rough crypt) with galleries of 60 scaled steps. Every gallery
+    // (role 16) is 2 m wide and its outline has six points: it loses 1 m at each corner and ends in no long taper
+    const auto gs = grid_rows("gallery_long_rough", "structure");
+    REQUIRE(gs.size() == 1U);
+    CHECK(num(gs[0][22]) == 4);       // shape: burrow (rough)
+    I64 galleries = 0, longest = 0;
+    for (const auto& r : grid_rows("gallery_long_rough", "structure_room")) {
+        if (num(r[3]) != 16) continue;
+        ++galleries;
+        const I64 du = num(r[7]) - num(r[5]), dv = num(r[8]) - num(r[6]);
+        CHECK(std::min(du, dv) == 2);
+        longest = std::max(longest, std::max(du, dv));
+        std::string blob;
+        for (std::size_t k = 0; k + 1 < r[12].size(); k += 2) blob += static_cast<char>(std::stoi(r[12].substr(k, 2), nullptr, 16));
+        const auto pts = decode_points(blob);
+        REQUIRE(pts.has_value());
+        REQUIRE(pts->size() == 6U);
+        for (const Pt& q : *pts) {   // every point within 1 m of a corner of the stored rectangle along both axes
+            const I64 off_u = std::min(q.first - num(r[5]), num(r[7]) - q.first), off_v = std::min(q.second - num(r[6]), num(r[8]) - q.second);
+            CHECK((off_u >= 0 && off_u <= 1));
+            CHECK((off_v >= 0 && off_v <= 1));
+        }
+    }
+    CHECK(galleries >= 2);
+    CHECK(longest >= 40);
 }
 
 TEST_CASE("P6-09 17.5, 27.4: derive_structure_on_grid gives the golden's rows on every hand grid") {
