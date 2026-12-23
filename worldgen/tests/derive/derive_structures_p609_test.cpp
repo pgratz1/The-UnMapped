@@ -94,7 +94,7 @@ TEST_CASE("P6-09 13 to 15, 17.3, R2-1, R3-2: 30 kit fields, 6 style fields, 41 t
     const auto mk = golden_with("meta_keys ");
     REQUIRE(mk.size() == 1U);
     const auto w = words(mk[0]);
-    CHECK(std::stoll(w.at(1)) == 51);
+    CHECK(std::stoll(w.at(1)) == 52);
     CHECK(std::vector<std::string>(w.begin() + 2, w.end()) == meta_keys());
     CHECK(golden_with("constant generator_version ") == std::vector<std::string>{std::string("constant generator_version ") + VERSION});
     CHECK(golden_with("constant schema ") == std::vector<std::string>{"constant schema " + d(SCHEMA)});
@@ -347,7 +347,7 @@ TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures
         const auto f = t.find(k.substr(11));
         if (f != t.end()) CHECK(std::stoll(v) == f->second);
     }
-    CHECK(n == 51U);
+    CHECK(n == 52U);
     for (const std::string& k : meta_keys()) CHECK_MESSAGE(w.meta.count(k) == 1U, k);
     CHECK(w.meta_int("structures.count") == static_cast<I64>(w.st.size()));
     I64 burrows = 0, great = 0, catacombs = 0;

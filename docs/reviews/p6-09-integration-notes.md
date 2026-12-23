@@ -176,3 +176,28 @@ Head before: merge 26a6d6b6 (engine 7dbdbb8a, reference and tests b63c5f3a). The
 - No golden world case has an unfit first candidate; in a generated world the second branch of R2-1 rests on seed 102 at 1024 by `check-world` only (a slow case would pin it).
 - No pixel test of R2-4's hold outlines or glyph size.
 - Not run, by the brief: debug and sanitizer presets, MSVC, the slow suites, the viewer checks, calibration, the world-file golden records.
+
+## Round 3 (2026-12-23): rulings R3-1 to R3-3 built and compared
+
+Head before: merge cb1ef6fb (engine b84a6bd4, reference and tests `p6/09-r3-tests`). The test writer's uncompiled C++ compiled as written: `linux-gcc-release` builds with 0 errors and 0 warnings; lint 0 findings. No engine file, no reference file and no golden changed in this pass; engine world bytes are those of b84a6bd4. One test file changed (L-25). The adapter needed no change: the `worthy` part of a `greatrule` line is read from the golden by `p6_09_checks.hpp`, and the engine's choice is compared with it.
+
+### Rulings
+
+**L-25. A world that ran `structures` holds 52 `structures.*` meta keys (test fixed).** `derive_structures_p609_test.cpp:97` and `:350` still expected 51 under case titles that say 52; R3-2 says 52, and the engine and the golden's `meta_keys` line give 52. Both checks now expect 52.
+
+**L-26. The readings of R3-1 and R3-2 agree (neither side changed).** Only the owner site's `dungeon` row makes a candidate worthy (impl 1, tests 38); worthiness reads the state stored by the pre-pass, before any trial (impl 2, tests 39); when a candidate is worthy no unworthy one is tried, also when no worthy one is fit (tests 40; the engine's `choose_great` runs over the worthy only); `great_min` 0 takes the first worthy candidate, else the first, with no trial; `great_rank` swaps only the first two sort keys and the owner id stays the tie (impl 4, tests 42). Confirmed by 0 differences on 22 worlds, by the eight round-3 hand grids against the engine and by the four golden world cases whose great dungeon changed.
+
+### Results
+
+- Reference: `selfcheck` ok; `golden --check`, `identity --check` and `grids --check` reproduce; `check-world --tuning shipped --cli` gives 0 differences on seeds 0 to 19, 25 and 102 at 1024.
+- `linux-gcc-release`, `ctest -R 'structures|p609|partition|golden|alliances$|engineer-a|history-settings'`: 36 entries (the slow structures entry among them), all pass after L-25 (before it only `worldgen-tests-structures` failed, on the two lines above). No P6-09 case reports "not integrated".
+- Full suite, run with `--test-dir` and no preset, so the 54 slow entries ran too (`-j 3`, 10,126 s): 269 of 275 pass. Default entries: 219 of 221; `worldgen-tests-other` and `worldgen-cli-tests-other` fail only on the unrecorded world-file hashes, the same lines as in round 2 (`db_determinism_test.cpp:385`, `stages_pipeline_test.cpp:498`, `:511`; `cli_golden_test.cpp:132`, `:135`, `cli_p1_generate_test.cpp:92` to `:95`, `:116`, `:154`, `:171`, `:174`, `:175`). Slow entries: 50 of 54, `worldgen-tests-slow-structures` among the passes; four fail, each on an identity golden of an earlier stage that does not exclude tables added later: `-slow-rock` (`derive_rock_p607a_property_test.cpp:130`), `-slow-floor` (`derive_floor_p607b_golden_test.cpp:38`), `worldgen-cli-tests-slow-other` (`cli_creatures_p608a_test.cpp:222`), all three known since P6-08d, and `-slow-sky` (`derive_sky_p608d_property_test.cpp:200`), new with this stage's tables (the 0.58.0 identity lines against a 0.59.0 world).
+- `linux-clang-release`: 0 errors, 0 warnings; the same 36 entries pass (750 s); `hash --detail` of seeds 0 to 4, 25 and 102 at 1024 (98 lines each) identical to GCC.
+
+### Open
+
+- `worldgen-tests-slow-sky` needs its identity comparison limited to the 0.58.0 lines that P6-09 does not move (test writer), with the three older slow entries of the same kind (P6-10).
+- No golden world case has a pass with no worthy candidate or an unfit first worthy candidate; those branches rest on the hand grids.
+- Not run, by the brief: debug and sanitizer presets, MSVC, the viewer checks, calibration, `world-hashes.sh`, the world-file golden records.
+
+Logs: `~/.cache/the-unmapped/out/p6-09/round3-int/` (`worlds/s<seed>-1024.db`, `cw-<seed>.txt`, `ctest-full.log`, `ctest-clang.log`).
