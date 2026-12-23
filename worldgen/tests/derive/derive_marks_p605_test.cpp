@@ -209,7 +209,7 @@ TEST_CASE("P6-05 9.1: a schema-23 copy is refused") {
     const std::string path = corrupt_of("schema23", "UPDATE meta SET value = '23' WHERE key = 'schema_version'; PRAGMA user_version = 23");
     auto r = worldgen::db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 23, this build reads 34") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 23, this build reads 35") != std::string::npos);
 }
 
 TEST_CASE("P6-05 9.3: the meta keys marks.<field> echo the run's tuning; a missing or non-canonical key is refused") {

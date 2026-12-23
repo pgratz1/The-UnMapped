@@ -297,7 +297,7 @@ TEST_CASE("P1-07 7, 10.2 T4: the tangent of slope_p50_above_200m, through a repo
     layers.push_back({"elevation", p100::grid(5, 3, e), worldgen::db::Codec::delta_varint});
     REQUIRE(worldgen::stages::testing::write_fixture_world(out, 3, layers).ok());
     const std::string r = report_of(out);
-    CHECK(r.substr(0, 22) == "# worldgen report v17\n");
+    CHECK(r.substr(0, 22) == "# worldgen report v18\n");
     CHECK(value_of(r, "slope_p50_above_200m") == "0.1200");
     CHECK(r.find("slope_p50_above_500m") == std::string::npos);
     // The reference's tangent vectors of 7 (S2 50205 cannot come from a grid: it is no sum of two squares).
@@ -378,7 +378,7 @@ TEST_CASE("P1-07 7, 10.2 T4: report v3 on seeds 0 to 9 at 512, against the v2 co
                                       })
                     .ok());
         const std::string r = report_of(path);
-        REQUIRE(r.substr(0, 22) == "# worldgen report v17\n");
+        REQUIRE(r.substr(0, 22) == "# worldgen report v18\n");
         const auto got = report_eight(r);
         const auto v3 = p100::eight_keys(*ev, g.width, g.height, cols, 3).lines;
         const auto v2 = p100::eight_keys(*ev, g.width, g.height, cols, 2).lines;
@@ -430,8 +430,8 @@ TEST_CASE("P1-07 7, 10.2 T4: report v3 on seeds 0 to 9 at 512, against the v2 co
 // --- T5: schema 20 (6.1) ---------------------------------------------------------------------------
 
 TEST_CASE("P1-07 6.1, 10.2 T5: schema version 20 and generator 0.40.0") {
-    CHECK(worldgen::db::SCHEMA_VERSION == 34);
-    CHECK((worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || worldgen::GENERATOR_VERSION == std::string_view("0.58.0")))));
+    CHECK(worldgen::db::SCHEMA_VERSION == 35);
+    CHECK((worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || worldgen::GENERATOR_VERSION == std::string_view("0.59.0"))))));
 }
 
 TEST_CASE("P1-07 5, 6.1: a generated world records schema 20 in meta and user_version, the rest of meta as before") {
@@ -446,11 +446,11 @@ TEST_CASE("P1-07 5, 6.1: a generated world records schema 20 in meta and user_ve
     REQUIRE(worldgen::generate_world(p, shipped(), path, worldgen::db::Overwrite::refuse).ok());
     dbtest::SqliteFile db(path);
     REQUIRE(db.ok());
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"34"}});
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"35"}});
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") ==
           std::vector<std::vector<std::string>>{{"34"}});
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'generator_version'") ==
-          std::vector<std::vector<std::string>>{{"0.58.0"}});
+          std::vector<std::vector<std::string>>{{"0.59.0"}});
     // content_hash is the shipped data's (no data file changes in P1-07, 2.2).
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'content_hash'") ==
           std::vector<std::vector<std::string>>{{worldgen::to_hex(worldgen::data::content_hash(shipped()))}});

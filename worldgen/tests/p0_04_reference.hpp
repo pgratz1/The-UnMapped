@@ -323,6 +323,53 @@ inline constexpr std::string_view DDL_SKY_STAR =
 inline constexpr std::string_view DDL_SKY_LINE =
     "CREATE TABLE sky_line (a INTEGER NOT NULL, b INTEGER NOT NULL, god INTEGER NOT NULL, PRIMARY KEY (a, b)) "
     "STRICT, WITHOUT ROWID";
+// P6-09 17.1 (schema 35)
+inline constexpr std::string_view DDL_STRUCTURE_KIT =
+    "CREATE TABLE structure_kit (type INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, family INTEGER NOT NULL, "
+    "top INTEGER NOT NULL, up_min INTEGER NOT NULL, up_max INTEGER NOT NULL, core INTEGER NOT NULL, cellar "
+    "INTEGER NOT NULL, yard INTEGER NOT NULL, count_min INTEGER NOT NULL, count_max INTEGER NOT NULL, span_min "
+    "INTEGER NOT NULL, span_max INTEGER NOT NULL, sub_min INTEGER NOT NULL, sub_max INTEGER NOT NULL, gap_min "
+    "INTEGER NOT NULL, gap_max INTEGER NOT NULL, room_min INTEGER NOT NULL, room_max INTEGER NOT NULL, main_min "
+    "INTEGER NOT NULL, main_max INTEGER NOT NULL, vault INTEGER NOT NULL, branch INTEGER NOT NULL, extent "
+    "INTEGER NOT NULL, loops_max INTEGER NOT NULL, loop_permille INTEGER NOT NULL, shape INTEGER NOT NULL, "
+    "descent INTEGER NOT NULL, inhabitant_last INTEGER NOT NULL, hidden INTEGER NOT NULL, sealed_door INTEGER "
+    "NOT NULL, burrows INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_STRUCTURE_STYLE =
+    "CREATE TABLE structure_style (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, scale INTEGER NOT NULL, "
+    "built INTEGER NOT NULL, descent INTEGER NOT NULL, storeys_add INTEGER NOT NULL, storey_dm INTEGER NOT NULL, "
+    "hall_m INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_STRUCTURE_DIGGER =
+    "CREATE TABLE structure_digger (class INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (class, ref)) "
+    "STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_STRUCTURE =
+    "CREATE TABLE structure (id INTEGER PRIMARY KEY, type INTEGER NOT NULL, family INTEGER NOT NULL, owner_type "
+    "INTEGER NOT NULL, owner_id INTEGER NOT NULL, parent INTEGER NOT NULL, parent_room INTEGER NOT NULL, plan "
+    "INTEGER NOT NULL, part INTEGER NOT NULL, race INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y INTEGER "
+    "NOT NULL, unit INTEGER NOT NULL, eu INTEGER NOT NULL, ev INTEGER NOT NULL, facing INTEGER NOT NULL, entry "
+    "INTEGER NOT NULL, hidden INTEGER NOT NULL, road INTEGER NOT NULL, state INTEGER NOT NULL, decay INTEGER NOT "
+    "NULL, storeys_lost INTEGER NOT NULL, shape INTEGER NOT NULL, descent INTEGER NOT NULL, storey_dm INTEGER "
+    "NOT NULL, scale INTEGER NOT NULL, stone INTEGER NOT NULL, veil INTEGER NOT NULL, veil_welcome INTEGER NOT "
+    "NULL, great INTEGER NOT NULL, catacomb INTEGER NOT NULL, layout_seed INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_STRUCTURE_SITE =
+    "CREATE TABLE structure_site (site INTEGER PRIMARY KEY, structure INTEGER NOT NULL, role INTEGER NOT NULL, "
+    "plan INTEGER NOT NULL, part INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_STRUCTURE_LEVEL =
+    "CREATE TABLE structure_level (structure INTEGER NOT NULL, level INTEGER NOT NULL, kind INTEGER NOT NULL, "
+    "ordinal INTEGER NOT NULL, floor_dm INTEGER NOT NULL, event INTEGER NOT NULL, PRIMARY KEY (structure, "
+    "level)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_STRUCTURE_ROOM =
+    "CREATE TABLE structure_room (structure INTEGER NOT NULL, seq INTEGER NOT NULL, level INTEGER NOT NULL, role "
+    "INTEGER NOT NULL, state INTEGER NOT NULL, u0 INTEGER NOT NULL, v0 INTEGER NOT NULL, u1 INTEGER NOT NULL, v1 "
+    "INTEGER NOT NULL, site INTEGER NOT NULL, part INTEGER NOT NULL, lots INTEGER NOT NULL, outline BLOB NOT "
+    "NULL, PRIMARY KEY (structure, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_STRUCTURE_LINK =
+    "CREATE TABLE structure_link (structure INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, state "
+    "INTEGER NOT NULL, level INTEGER NOT NULL, to_level INTEGER NOT NULL, a INTEGER NOT NULL, b INTEGER NOT "
+    "NULL, to_structure INTEGER NOT NULL, to_room INTEGER NOT NULL, width INTEGER NOT NULL, part INTEGER NOT "
+    "NULL, points BLOB NOT NULL, PRIMARY KEY (structure, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_STRUCTURE_ITEM =
+    "CREATE TABLE structure_item (structure INTEGER NOT NULL, seq INTEGER NOT NULL, room INTEGER NOT NULL, kind "
+    "INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (structure, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -436,7 +483,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.58.0"},
+        {"generator_version", "0.59.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -447,7 +494,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "34"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "35"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -598,6 +645,8 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     index("sqlite_autoindex_plan_kit_1", "plan_kit");   // P6-08 16 (plan_kit.key UNIQUE)
     index("sqlite_autoindex_quest_template_1", "quest_template");   // P6-07 9.1
     index("sqlite_autoindex_race_1", "race");
+    index("sqlite_autoindex_structure_kit_1", "structure_kit");   // P6-09 17.1 (key UNIQUE)
+    index("sqlite_autoindex_structure_style_1", "structure_style");
     table("age", DDL_AGE);
     table("artifact", DDL_ARTIFACT);   // P5-11 9
     table("artifact_holding", DDL_ARTIFACT_HOLDING);
@@ -665,6 +714,15 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("sky_star", DDL_SKY_STAR);
     table("sky_tide", DDL_SKY_TIDE);
     table("spellbook", DDL_SPELLBOOK);   // P6-06 8.1
+    table("structure", DDL_STRUCTURE);   // P6-09 17.1
+    table("structure_digger", DDL_STRUCTURE_DIGGER);
+    table("structure_item", DDL_STRUCTURE_ITEM);
+    table("structure_kit", DDL_STRUCTURE_KIT);
+    table("structure_level", DDL_STRUCTURE_LEVEL);
+    table("structure_link", DDL_STRUCTURE_LINK);
+    table("structure_room", DDL_STRUCTURE_ROOM);
+    table("structure_site", DDL_STRUCTURE_SITE);
+    table("structure_style", DDL_STRUCTURE_STYLE);
     return e.digest();
 }
 
@@ -740,6 +798,15 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"sky_star", empty_table_hash(10)},
         {"sky_tide", empty_table_hash(5)},
         {"spellbook", empty_table_hash(8)},   // P6-06 8.1
+        {"structure", empty_table_hash(32)},   // P6-09 17.1
+        {"structure_digger", empty_table_hash(2)},
+        {"structure_item", empty_table_hash(5)},
+        {"structure_kit", empty_table_hash(32)},
+        {"structure_level", empty_table_hash(6)},
+        {"structure_link", empty_table_hash(13)},
+        {"structure_room", empty_table_hash(13)},
+        {"structure_site", empty_table_hash(5)},
+        {"structure_style", empty_table_hash(8)},
     };
 }
 
@@ -772,11 +839,11 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v17\n"
+    "# worldgen report v18\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.58.0\n"
+    "generator_version = 0.59.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -787,7 +854,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 34\n"
+    "schema_version = 35\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -842,7 +909,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "settlement_census = 0\n"
     "settlement_race = 0\n"
     "site = 0\n"
-    "site_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\n"
+    "site_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\nstructure = 0\nstructure_digger = 0\nstructure_item = 0\nstructure_kit = 0\nstructure_level = 0\nstructure_link = 0\nstructure_room = 0\nstructure_site = 0\nstructure_style = 0\n"
     "[layers]\n"
     "(none)\n";
 

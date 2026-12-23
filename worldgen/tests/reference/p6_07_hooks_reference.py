@@ -45,7 +45,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
 
-VERSION = "0.58.0"   # P6-08d (L-M1): schema 34, report v17 (P6-08a: 0.57.0, 33, v16); P6-08a (L-M1): schema 33, report v16 (P6-08c: 0.56.0, 32, v15); P6-08c (L-M1): schema 32, report v15 (P6-08b: 0.55.0, 31, v14); P6-08b (L-M1): schema 31, report v14 (P6-08: 0.54.0, 30, v13); P6-08 (L-M1): schema 30, report v13; no rule here changes (P6-07a: 0.53.0, 29, v12)
+VERSION = "0.59.0"   # P6-09 (L-M1): schema 35, report v18 (P6-08d: 0.58.0, 34, v17); P6-08d (L-M1): schema 34, report v17 (P6-08a: 0.57.0, 33, v16); P6-08a (L-M1): schema 33, report v16 (P6-08c: 0.56.0, 32, v15); P6-08c (L-M1): schema 32, report v15 (P6-08b: 0.55.0, 31, v14); P6-08b (L-M1): schema 31, report v14 (P6-08: 0.54.0, 30, v13); P6-08 (L-M1): schema 30, report v13; no rule here changes (P6-07a: 0.53.0, 29, v12)
 SCHEMA = 30
 REPORT_HEADER = "# worldgen report v13"
 SCHEMA_REFUSAL = "world schema version 27, this build reads 30"
@@ -147,7 +147,7 @@ def use_052():
     if V052:
         return
     V052 = True
-    VERSION, REPORT_HEADER = "0.58.0", "# worldgen report v17"   # P6-08d (L-M1)
+    VERSION, REPORT_HEADER = "0.59.0", "# worldgen report v18"   # P6-09 (L-M1); P6-08d (L-M1): 0.58.0, v17
     FIELDS = FIELDS + FIELDS_052_NEW
     FIELD_NAMES = tuple(f[0] for f in FIELDS)
     NEW_052 = tuple(f[0] for f in FIELDS_052_NEW)
@@ -169,7 +169,7 @@ def use_057():
     if V057:
         return
     V057 = True
-    SCHEMA, SCHEMA_REFUSAL = 34, "world schema version 27, this build reads 34"   # P6-08d (L-M1)
+    SCHEMA, SCHEMA_REFUSAL = 35, "world schema version 27, this build reads 35"   # P6-09 (L-M1); P6-08d (L-M1): 34
     STAGE_INDEX = 17   # P6-08a 3 [r2]: ..., spellbooks 12, rock 13, plans 14, moods 15, creatures 16, hooks 17
     CATALOGUE = CATALOGUE + (T26,)
     TPL = {c[0]: c for c in CATALOGUE}

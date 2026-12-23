@@ -267,8 +267,9 @@ TEST_CASE("P5-02 4.1: kind beast, the five shipped species in canonical order, f
         CAPTURE(b.id);
         const wd::Definition& d = k->definitions[i];
         CHECK(d.id == b.id);   // P0-03 canonical order: beast.id 1 bear ... 5 wolf
-        REQUIRE(d.record.size() == beast_fields().size());
-        for (std::size_t f = 0; f < d.record.size(); ++f) CHECK(d.record.name_at(f) == beast_fields()[f]);
+        REQUIRE(d.record.size() == beast_fields().size() + 1U);   // P6-09 13 (0.59.0): the optional field digs is last
+        for (std::size_t f = 0; f < beast_fields().size(); ++f) CHECK(d.record.name_at(f) == beast_fields()[f]);
+        CHECK(d.record.name_at(beast_fields().size()) == "digs");
         CHECK(d.record.get_string("name") == b.name);
         CHECK(d.record.get_string("plural") == b.plural);
         CHECK(weights(d.record.value_at(2)) == b.habitat);
@@ -290,8 +291,9 @@ TEST_CASE("P5-02 4.2: kind monster, the six shipped kinds in canonical order, fi
         CAPTURE(m.id);
         const wd::Definition& d = k->definitions[i];
         CHECK(d.id == m.id);   // monster_kind.id: dragon 1 ... wyvern 6
-        REQUIRE(d.record.size() == monster_fields().size());
-        for (std::size_t f = 0; f < d.record.size(); ++f) CHECK(d.record.name_at(f) == monster_fields()[f]);
+        REQUIRE(d.record.size() == monster_fields().size() + 1U);   // P6-09 13 (0.59.0): the optional field digs is last
+        for (std::size_t f = 0; f < monster_fields().size(); ++f) CHECK(d.record.name_at(f) == monster_fields()[f]);
+        CHECK(d.record.name_at(monster_fields().size()) == "digs");
         const wd::Record& r = d.record;
         CHECK(r.get_string("name") == m.name);
         CHECK(r.get_string("noun") == m.noun);

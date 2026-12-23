@@ -46,10 +46,10 @@ REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
 import core_reference as cr  # noqa: E402  (stream keys)
 import p3_names_reference as nr  # noqa: E402  (keyed draws, pick)
 
-VERSION = "0.58.0"
+VERSION = "0.59.0"   # P6-09 (L-M1): the golden carries the current version (P6-08d: 0.58.0, 34, v17)
 VERSION_BEFORE = "0.57.0"
-SCHEMA = 34
-REPORT_HEADER = "# worldgen report v17"
+SCHEMA = 35
+REPORT_HEADER = "# worldgen report v18"
 STREAM_COUNT = 180
 STREAMS = ((177, "derive.sky.tides"), (178, "derive.sky.stars"), (179, "derive.sky.moon"), (180, "derive.sky.field"))
 K_T, K_S, K_M, K_F = (s[1] for s in STREAMS)

@@ -458,7 +458,7 @@ TEST_CASE("fixed-id kinds: the production registry holds worldgen with the imple
     const wd::KindRegistry builtin = wd::builtin_kinds();
     // P3-08 (0.17.0): name_filter and placename between history and race. P5-02 4.1, 4.2 (0.23.0): the
     // required open kinds beast (first, before biome) and monster (between history and name_filter).
-    REQUIRE(builtin.kinds().size() == 17U);   // P6-08d 9: asterism;   // P6-08 14: plan_kit;   // P6-03 11: derive;   // FA-03 10.2: guild
+    REQUIRE(builtin.kinds().size() == 19U);   // P6-09 13, 14: structure_kit, structure_style;   // P6-08d 9: asterism;   // P6-08 14: plan_kit;   // P6-03 11: derive;   // FA-03 10.2: guild
     CHECK(builtin.kinds()[0].name == "artifact");   // P5-11 4.1 (0.31.0)
     CHECK(builtin.kinds()[1].name == "asterism");   // P6-08d 9 (0.58.0)
     CHECK(builtin.kinds()[2].name == "beast");
@@ -476,7 +476,9 @@ TEST_CASE("fixed-id kinds: the production registry holds worldgen with the imple
     CHECK(builtin.kinds()[13].name == "plan_kit");   // P6-08 14
     CHECK(builtin.kinds()[14].name == "quest_hook");   // P6-07 8
     CHECK(builtin.kinds()[15].name == "race");
-    const wd::Kind& k = builtin.kinds()[16];
+    CHECK(builtin.kinds()[16].name == "structure_kit");   // P6-09 13 (0.59.0)
+    CHECK(builtin.kinds()[17].name == "structure_style");   // P6-09 14
+    const wd::Kind& k = builtin.kinds()[18];
     CHECK(k.name == "worldgen");
     CHECK(k.directory == "worldgen");
     CHECK(k.required);
