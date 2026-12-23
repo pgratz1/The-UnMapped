@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 494, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 508, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -36,6 +36,15 @@ None.
 | Q-P6-09-8 | Peoples differ by scale, shape, way down and height within one method? | Yes for now | "Agreed" |
 | Q-P6-09-9 | Which creatures dig (ghouls, deep crawlers, giant spiders, trolls, the three horrors of the deep)? | This list | "Agreed on both" |
 | Q-P6-09-10 | How common is a major catacomb (at least one in about half of worlds, at most six in one; thresholds set from the first census)? | This share | "Agreed on both" |
+
+### Outlaw camps, life in the wild and what stays cleared (decided by Paul in the design conversation, 2026-12-22 and 2026-12-23; design doc at e9fe6e9a)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-D23-1 | Where do hostile people on the roads and in ruins come from, and are their camps stored? | n/a | Paul: from their region's history (deserters, exiles, a guild driven out, cult exiles, raiders); few in a region long at peace. Camps are derived and stored with place, cause and events: a new P6 stage (P6-09c) with its own spec, a schema change and a floor; Paul rules on the spec's causes, counts and placement | design 5 "Outlaws", 13; `proposals.md` entry of 2026-12-23 |
+| Q-D23-2 | What lives in dungeons and the wild beside the stored occupants, and what returns once cleared? | n/a | Paul: lesser enemies follow the theme of their dungeon, the stored inhabitant being the chief occupant; a wilderness as busy as Skyrim's; named monsters, creatures of place and dungeon occupants never return, a cleared camp stays cleared (a small chance of a different band much later), wildlife renews in a few game weeks; hunting for meat and hides; fishing, taming and mounts wait | design 5, 7 "Animals", 12 |
+| Q-D23-3 | How long does attack on sight last after a raid, and may another people's player enter a faerie town? | n/a | Paul: about ten years; yes, and the player is out of scale there. Spells that change the player's size are an open item of design 12 | design 5, 12 |
+| Q-D23-4 | Ollie | n/a | Paul: one unique dog, Ollie, in every world; runtime only for now | design 7 "Animals" |
 
 ### P6-08d the sky table (answered by Paul in the session, 2026-12-21 and 2026-12-22)
 
