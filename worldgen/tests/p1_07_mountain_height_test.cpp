@@ -448,7 +448,7 @@ TEST_CASE("P1-07 5, 6.1: a generated world records schema 20 in meta and user_ve
     REQUIRE(db.ok());
     CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"35"}});
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") ==
-          std::vector<std::vector<std::string>>{{"34"}});
+          std::vector<std::vector<std::string>>{{"35"}});
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'generator_version'") ==
           std::vector<std::vector<std::string>>{{"0.59.0"}});
     // content_hash is the shipped data's (no data file changes in P1-07, 2.2).

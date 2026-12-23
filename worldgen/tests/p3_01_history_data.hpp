@@ -931,6 +931,7 @@ bold_phrases = ["strayed into the fields of"]
 )";
 inline constexpr std::string_view BEAST_GIANT_SPIDER_TOML = R"(# Beast species (spec P5-02 4.1). Generator 0.24.0.
 [beast.giant_spider]
+digs = 1  # P6-09 13: it burrows into what it holds
 name = "Giant spider"
 plural = "giant spiders"
 habitat = [{ biome = "wet_woodland", weight = 800 }, { biome = "temperate_forest", weight = 400 }, { biome = "marsh", weight = 600 }, { biome = "fen", weight = 500 }, { biome = "blighted_waste", weight = 900 }]
@@ -1037,6 +1038,7 @@ slayer_epithet = "Ogrebane"
 )";
 inline constexpr std::string_view MONSTER_TROLL_TOML = R"(# Monster kind (spec P5-02 4.2). Generator 0.24.0.
 [monster.troll]
+digs = 1  # P6-09 13: it burrows into what it holds
 name = "Troll"
 noun = "a troll of the hills"
 grouped = false
@@ -1123,6 +1125,7 @@ slayer_epithet = "Wyrmbane"
 inline constexpr std::string_view MONSTER_YMRACH_TOML = R"(# Monster kind (spec P5-07 4.1): a deep horror, woken only from a mine. Generator 0.29.0.
 # Its id sorts after wyvern so that the six earlier kinds keep their ids.
 [monster.ymrach]
+digs = 1  # P6-09 13: it burrows into what it holds
 name = "Ymrach"
 noun = "a wyrm of the lightless deep"
 grouped = false
@@ -1153,6 +1156,7 @@ slayer_epithet = "Deepbane"
 inline constexpr std::string_view MONSTER_YSGARTH_TOML = R"(# Monster kind (spec P5-07 4.1): a deep horror, woken only from a mine. Generator 0.29.0.
 # Its id sorts after wyvern so that the six earlier kinds keep their ids.
 [monster.ysgarth]
+digs = 1  # P6-09 13: it burrows into what it holds
 name = "Ysgarth"
 noun = "a host of eyeless things from under the stone"
 grouped = true
@@ -1183,6 +1187,7 @@ slayer_epithet = "the Lightbearer"
 inline constexpr std::string_view MONSTER_ZHAKUL_TOML = R"(# Monster kind (spec P5-07 4.1): a deep horror, woken only from a mine. Generator 0.29.0.
 # Its id sorts after wyvern so that the six earlier kinds keep their ids.
 [monster.zhakul]
+digs = 1  # P6-09 13: it burrows into what it holds
 name = "Zhakul"
 noun = "a fire that walks in the roots of the world"
 grouped = false

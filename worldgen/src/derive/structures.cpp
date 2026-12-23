@@ -178,7 +178,9 @@ std::optional<std::string> structure_kit_values_problem(const StructureKit& k) {
     if (bad.empty()) {
         return std::nullopt;
     }
-    std::string out = "structure_kit " + k.key + ": ";
+    // The data loader's record check has no id and names the definition itself
+    // (integration ruling L-18): no prefix there.
+    std::string out = k.key.empty() ? std::string() : "structure_kit " + k.key + ": ";
     for (std::size_t i = 0; i < bad.size(); ++i) {
         out += (i == 0 ? "" : "; ") + bad[i];
     }
@@ -287,7 +289,7 @@ std::optional<std::string> structure_style_values_problem(const StructureStyle& 
     if (s.built == 1 || s.built == 3 || s.built == 4 || s.built == 6) {
         return std::nullopt;
     }
-    return "structure_style " + s.key + ": built outside {1, 3, 4, 6}";
+    return (s.key.empty() ? std::string() : "structure_style " + s.key + ": ") + "built outside {1, 3, 4, 6}";
 }
 
 std::vector<StructureStyle> structure_styles_from(const data::ContentSet& content,
@@ -350,8 +352,10 @@ std::optional<std::vector<StructureStyle>> structure_styles_from_rows(std::span<
             if (!(s == StructureStyle{})) {
                 return refuse(r.race);
             }
-        } else if (n > races.size() || r.race != races[n - 1U].id || r.key != races[n - 1U].key) {
+        } else if (n > races.size()) {
             return refuse(r.race);
+        } else if (r.race != races[n - 1U].id || r.key != races[n - 1U].key) {
+            return refuse(races[n - 1U].id);  // ST0 names the race whose row is missing or wrong
         }
         for (std::size_t i = 0; i < STRUCTURE_STYLE_FIELD_COUNT; ++i) {
             const std::int64_t v = structure_style_field(s, i);

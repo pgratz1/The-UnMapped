@@ -193,7 +193,8 @@ void set_structures_counter(StructuresCounters& c, std::size_t k, std::int64_t v
 struct StructuresMeta {
     StructuresTuning tuning;
     StructuresCounters counters;
-    std::optional<std::string> bad_key;  // the first missing, non-canonical or out-of-range key
+    std::optional<std::string> bad_key;  // the first missing or non-canonical key (a negative counter too)
+    bool out_of_range = false;           // a tuning key present and canonical, outside its range (ST0: meta differs)
 };
 namespace structures_detail {
 [[nodiscard]] std::optional<std::int64_t> parse_canonical_i64(const std::optional<std::string>& text);
@@ -204,8 +205,12 @@ template <class MetaFn>
     for (std::size_t k = 0; k < STRUCTURES_FIELD_COUNT; ++k) {
         const std::string key = structures_meta_key(k);
         const std::optional<std::int64_t> v = structures_detail::parse_canonical_i64(meta(key));
-        if (!v || *v < structures_fields()[k].min || *v > structures_fields()[k].max) {
+        if (!v) {
             if (!r.bad_key) r.bad_key = key;
+            continue;
+        }
+        if (*v < structures_fields()[k].min || *v > structures_fields()[k].max) {
+            r.out_of_range = true;
             continue;
         }
         set_structures_field(r.tuning, k, *v);

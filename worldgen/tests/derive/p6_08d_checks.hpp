@@ -47,7 +47,7 @@ inline constexpr I64 HALF_PI_Q30 = 1686629713;
 inline constexpr I64 Q30 = I64{1} << 30;
 inline constexpr I64 TURN = 25200, DAYS = 210, TIDES = 15, TIDE_DAYS = 14;
 inline const std::vector<std::string>& new_tables() {
-    static const std::vector<std::string> t = {"sky_day", "sky_tide", "sky_constellation", "sky_star", "sky_line", "structure_kit", "structure_style", "structure_digger", "structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"};
+    static const std::vector<std::string> t = {"sky_day", "sky_tide", "sky_constellation", "sky_star", "sky_line"};
     return t;
 }
 inline const std::vector<std::pair<I64, std::string>>& streams() {

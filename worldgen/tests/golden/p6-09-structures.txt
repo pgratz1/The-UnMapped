@@ -2028,7 +2028,7 @@ reader_sql st5_role small UPDATE structure_room SET role = 18 WHERE structure = 
 reader st5_role : structure: x1 room 1 is malformed
 reader_sql st7_kind small UPDATE structure_link SET kind = 9 WHERE structure = 1 AND seq = 1
 reader st7_kind : structure: x1 link 1 is malformed
-reader_sql st7_blob small UPDATE structure_link SET points = points || x'00' WHERE structure = 1 AND seq = 1
+reader_sql st7_blob small UPDATE structure_link SET points = unhex(hex(points) || '00') WHERE structure = 1 AND seq = 1
 reader st7_blob : structure: x1 link 1 is malformed
 reader_sql st7_no_entrance small UPDATE structure_link SET kind = 2 WHERE structure = 1 AND seq = 1
 reader st7_no_entrance : structure: x1 link 1 is malformed
@@ -2063,7 +2063,7 @@ reader st14_state : structure: x21 differs from the rules
 reader_sql st12_burrow_width dug UPDATE structure_link SET width = 2 WHERE structure = 30 AND seq = 23
 reader st12_burrow_width : structure: x30 link 23 is a bad burrow
 reader_sql st12_burrow_state dug UPDATE structure_link SET state = 1 WHERE structure = 30 AND seq = 23
-reader st12_burrow_state : structure: x30 link 23 is a bad burrow
+reader st12_burrow_state : structure: x30 lacks an item of kind 8
 case structures-small-0-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
 case structures-small-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2623,7 +2623,7 @@ case structures-dug-0-512 table structure 44 b6c0f7207d31e7b16c17c30e2f4f105559d
 case structures-dug-0-512 table structure_site 75 a129b8bc64185ea4a26a85d693bb5bbc9860796c3608db45c01a5f35ad0ce36b
 case structures-dug-0-512 table structure_level 77 7b39e3dcdc0834eefe2707c2578b971e9bd1a09ebc83000c008e926722514aba
 case structures-dug-0-512 table structure_room 535 e68f02acc4e8f0f710aad62c1f40946f90f43275b7ca98eebc839c141fe270d3
-case structures-dug-0-512 table structure_link 566 afe995cee25e7fe41b220e6b898128bd62d2f998dddd7ce4872ae300ab6fbf1b
+case structures-dug-0-512 table structure_link 566 3cf50d9a114d68460987d6bffed690002371b544eb406421da13d6fc3c5dc0b3
 case structures-dug-0-512 table structure_item 54 974341b4c9520e8b8a6165611ff484d59fc6527760fe556861a1c03a8b0cb050
 case structures-dug-0-512 meta structures.attempts 8
 case structures-dug-0-512 meta structures.burrow_cross 1

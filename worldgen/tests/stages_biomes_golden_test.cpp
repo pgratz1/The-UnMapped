@@ -718,7 +718,9 @@ TEST_CASE("P1-04 3, P1-00 9.2: an empty world (--until none) has tables biome an
                                                 {"sqlite_autoindex_monster_kind_1"},
                                                 {"sqlite_autoindex_plan_kit_1"},   // P6-08 16
                                                 {"sqlite_autoindex_quest_template_1"},
-                                                {"sqlite_autoindex_race_1"}});
+                                                {"sqlite_autoindex_race_1"},
+                                                {"sqlite_autoindex_structure_kit_1"},   // P6-09 17.1
+                                                {"sqlite_autoindex_structure_style_1"}});
     CHECK(db.rows("SELECT count(*) FROM biome") == std::vector<std::vector<std::string>>{{"0"}});
     CHECK(db.rows("SELECT count(*) FROM climate") == std::vector<std::vector<std::string>>{{"0"}});
     // P1-04 12, P0-02 amendment 15: 8 pages, root pages: sqlite_schema, meta, layer, sqlite_autoindex_layer_1, pass, biome, sqlite_autoindex_biome_1, climate.

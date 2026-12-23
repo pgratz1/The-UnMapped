@@ -207,7 +207,9 @@ bool Maker::grounded(std::int64_t wf, std::int64_t wr) const noexcept {
             return false;
         }
         if (reserved) {
-            if (p.x < o_.x - 8 || p.x > o_.x + 8 || p.y < o_.y - 8 || p.y > o_.y + 8) {
+            // 7.5: inside the anchor cell's own 16 m square, the metres 16 a to
+            // 16 a + 15 (integration ruling L-17).
+            if (p.x < o_.x - 8 || p.x >= o_.x + 8 || p.y < o_.y - 8 || p.y >= o_.y + 8) {
                 return false;
             }
         } else if (w_.in_footprint(p, 0)) {

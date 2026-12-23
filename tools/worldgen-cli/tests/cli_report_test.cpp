@@ -111,13 +111,13 @@ TEST_CASE("cli 12.4: test-pattern world") {
     for (std::size_t k = 0; k < tables.size(); ++k) {
         CHECK(lines[20 + k] == tables[k]);
     }
-    CHECK(lines[87] == "[layers]");   // P6-03: road; schema 15: 40 tables
-    CHECK(starts_with(lines[88], "test.ramp u8 256x256 codec=1 bytes="));
-    CHECK(lines[88].substr(lines[88].size() - 14) == " min=0 max=255");
-    CHECK(lines[88] == layer_line("test.ramp", "u8", p004::ramp_cells()));
-    CHECK(lines[89] == layer_line("test.hash", "u8", p004::hash_cells(0)));
-    CHECK(lines[90] == layer_line("test.noise", "i16", p004::noise_cells(0)));
-    MESSAGE("seed-0 pattern report layer lines:\n", lines[88], "\n", lines[89], "\n", lines[90]);
+    CHECK(lines[96] == "[layers]");   // P6-09: 76 tables
+    CHECK(starts_with(lines[97], "test.ramp u8 256x256 codec=1 bytes="));
+    CHECK(lines[97].substr(lines[97].size() - 14) == " min=0 max=255");
+    CHECK(lines[97] == layer_line("test.ramp", "u8", p004::ramp_cells()));
+    CHECK(lines[98] == layer_line("test.hash", "u8", p004::hash_cells(0)));
+    CHECK(lines[99] == layer_line("test.noise", "i16", p004::noise_cells(0)));
+    MESSAGE("seed-0 pattern report layer lines:\n", lines[97], "\n", lines[98], "\n", lines[99]);
 }
 
 TEST_CASE("cli 12.4: --out writes the same bytes as stdout") {

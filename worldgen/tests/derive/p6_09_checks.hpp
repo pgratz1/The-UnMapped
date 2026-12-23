@@ -573,7 +573,7 @@ struct World {
     std::map<I64, IRow> site;        // site and derived_site by id: (kind, settlement, x, y)
     std::map<I64, IRow> dungeon;     // by site: (inhabitant_type, inhabitant, goal_type, goal, levels)
     std::map<I64, I64> prizes, books, chronicles;   // counts by site
-    std::map<I64, I64> tenant;       // site -> creature place (roles 1 and 2), the smallest id
+    std::map<I64, std::pair<I64, I64>> tenant;   // site -> (creature place, its role): the place of smallest id (CreatureIndex::of_site; L-1)
     std::map<I64, I64> warren_depth; // settlement -> depth (events of kind 98)
     std::set<I64> warren_sealed, settlements;
     bool ran() const {
@@ -624,7 +624,7 @@ inline World load_world(const std::string& path) {
         if (s[8] > 0) ++w.chronicles[s[8]];
     }
     for (const IRow& s : ints(table(r, "creature_place"))) {
-        if (s[5] > 0 && (s[2] == 1 || s[2] == 2) && !w.tenant.count(s[5])) w.tenant[s[5]] = s[0];
+        if (s[5] > 0 && !w.tenant.count(s[5])) w.tenant[s[5]] = {s[0], s[2]};
     }
     for (const IRow& s : ints(table(r, "settlement"))) w.settlements.insert(s[0]);
     I64 depth_seq = 0;
@@ -658,9 +658,10 @@ inline constexpr std::size_t L_SEQ = 1, L_KIND = 2, L_STATE = 3, L_LEVEL = 4, L_
 inline bool site_kind_planned(I64 kind) { return (kind >= 1 && kind <= 10) || kind == 12 || kind == 13 || kind == 15 || kind == 16; }
 // The occupant of a site (2): a creature tenant or successor, else the dungeon's inhabitant; (0, 0) none.
 inline std::pair<I64, I64> occupant(const World& w, I64 site) {
+    // L-1: a tenant or successor place; with no dungeon row any place at the site (a haunt)
     const auto t = w.tenant.find(site);
-    if (t != w.tenant.end()) return {8, t->second};
     const auto g = w.dungeon.find(site);
+    if (t != w.tenant.end() && (t->second.second == 1 || t->second.second == 2 || g == w.dungeon.end())) return {8, t->second.first};
     if (g != w.dungeon.end() && g->second[0] != 0) return {g->second[0], g->second[1]};
     return {0, 0};
 }

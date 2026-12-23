@@ -169,9 +169,14 @@ std::optional<db::Error> fill(const db::WorldReader& world, const history::Loade
         return db::Error{db::ErrorCode::meta_value_invalid,
                          "world file has no valid meta key '" + *sm.bad_key + "' (stage structures)"};
     }
-    h.check.meta_ok = true;
+    // P6-09 19 ST0 (integration ruling L-19): a key that is present and canonical
+    // but outside its range is `structure: meta differs`, given by
+    // structure_tables_problem in its place among the ST0 checks.
+    h.check.meta_ok = !sm.out_of_range;
     h.check.counters = sm.counters;
-    in.tuning = sm.tuning;
+    if (h.check.meta_ok) {
+        in.tuning = sm.tuning;
+    }
     const derive::PlansMeta pm = derive::plans_tuning_from_meta(meta);
     if (pm.bad_key) {
         return db::Error{db::ErrorCode::meta_value_invalid,
@@ -636,6 +641,13 @@ int StructureIndex::tree_link(std::int64_t id, int room) const {
     if (room < 1 || static_cast<std::size_t>(room) > rs.size()) {
         return 0;
     }
+    // Spec 18: 0 for the first room of a hold (integration ruling L-11).
+    if (room == 1) {
+        const StructureRow* r = row(id);
+        if (r != nullptr && r->owner_type == derive::STRUCTURE_OWNER_SETTLEMENT) {
+            return 0;
+        }
+    }
     for (const StructureLink& l : links(id)) {
         if (l.kind == derive::LINK_BURROW) {
             continue;
@@ -778,7 +790,7 @@ std::string_view structure_level_word(int kind) noexcept {
 std::string_view structure_room_word(int role) noexcept {
     static constexpr std::array<std::string_view, 17> W = {
         "entry",  "chamber",        "great hall",   "seat hall", "civic hall", "quarter", "inhabitant room",
-        "vault",  "burial chamber", "gate chamber", "altar",     "book room",  "working", "keep",
+        "vault",  "burial chamber", "gate chamber", "altar or sanctuary", "book room",  "working", "keep",
         "junction", "gallery",      "niche"};
     return word(W, role, 1);
 }
@@ -796,7 +808,7 @@ std::string_view structure_link_state_word(int state) noexcept {
     return word(W, state, 0);
 }
 std::string_view structure_item_word(int kind) noexcept {
-    static constexpr std::array<std::string_view, 8> W = {"inhabitant", "creature", "prize", "book",
+    static constexpr std::array<std::string_view, 8> W = {"inhabitant", "creature place", "prize", "book copy",
                                                           "chronicle",  "seal",     "burial", "key"};
     return word(W, kind, 1);
 }

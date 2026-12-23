@@ -398,7 +398,8 @@ TEST_CASE("P6-09 18: the queries of StructureIndex agree with the stored rows") 
             for (const IRow& l : w.levels) {
                 if (l[0] != id) continue;
                 main += l[3] > 0 ? 1 : 0;
-                CHECK(p609api::idx_level_rough(path, id, l[1]) == level_rough(s[S_FAMILY], s[S_SHAPE]));   // 4.3
+                // 4.3; of a hold only the delving levels (kind 9) can be rough (10.5; integration ruling L-12)
+                CHECK(p609api::idx_level_rough(path, id, l[1]) == (level_rough(s[S_FAMILY], s[S_SHAPE]) && (s[S_FAMILY] != 5 || l[2] == 9)));
             }
             for (const IRow& l : w.links) {
                 if (l[0] == id && l[L_KIND] == 8) burrows.push_back(l[L_SEQ]);
@@ -455,7 +456,8 @@ TEST_CASE("P6-09 17.2, 18: the word tables are the golden's, and structure_text 
         CAPTURE(text);
         CHECK(text.find(p609api::word("type", static_cast<int>(s[col::S_TYPE]))) != std::string::npos);
         CHECK(text.find(p609api::word("state", static_cast<int>(s[col::S_STATE]))) != std::string::npos);
-        CHECK(text.find(p609api::word("shape", static_cast<int>(s[col::S_SHAPE]))) != std::string::npos);
+        // 18's examples name the shape only when it is not masonry (integration ruling L-10)
+        CHECK((text.find(p609api::word("shape", static_cast<int>(s[col::S_SHAPE]))) != std::string::npos) == (s[col::S_SHAPE] != 1));
         CHECK(text.find(" level") != std::string::npos);
         CHECK((text.find("a major catacomb") != std::string::npos) == (s[col::S_CATACOMB] == 1));
     }

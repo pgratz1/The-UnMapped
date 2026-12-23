@@ -345,6 +345,23 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
             if (ok && it.kind == ITEM_INHABITANT) {
                 ok = std::binary_search(pre.covered.begin(), pre.covered.end(), it.ref);
             }
+            // 19 ST8: `ref` resolves to the kind's table (11).
+            const auto names = [&it](const auto& rows) {
+                return std::any_of(rows.begin(), rows.end(), [&it](const auto& r) { return r.id == it.ref; });
+            };
+            if (ok && it.kind == ITEM_CREATURE) {
+                ok = names(in.creature_places);
+            } else if (ok && it.kind == ITEM_PRIZE) {
+                ok = names(in.prizes);
+            } else if (ok && it.kind == ITEM_BOOK) {
+                ok = names(in.spellbooks);
+            } else if (ok && it.kind == ITEM_CHRONICLE) {
+                ok = names(in.chronicles);
+            } else if (ok && it.kind == ITEM_SEAL) {
+                ok = names(in.events);
+            } else if (ok && it.kind == ITEM_BURIAL) {
+                ok = names(in.figures);
+            }
             if (!ok) {
                 return bad(name + " item " + num(it.seq) + " names a bad ref");
             }
@@ -565,7 +582,10 @@ std::optional<std::string> structure_tables_problem(const StructureTables& t, co
             const std::vector<db::StructureSiteTableRow> want = structure_classes(in);
             for (std::size_t i = 0; i < std::max(want.size(), t.sites.size()); ++i) {
                 if (i >= want.size() || i >= t.sites.size() || !(want[i] == t.sites[i])) {
-                    const std::int64_t site = i < t.sites.size() ? t.sites[i].site : want[i].site;
+                    // the first site, in id order, whose row is missing, extra or wrong
+                    const std::int64_t site = i >= t.sites.size()   ? want[i].site
+                                              : i >= want.size()    ? t.sites[i].site
+                                                                    : std::min(want[i].site, t.sites[i].site);
                     return bad("s" + num(site) + " has a bad plan link");
                 }
             }

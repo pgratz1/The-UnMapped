@@ -93,14 +93,21 @@ TEST_CASE("cli P6-09 3, 17, 21: --until creatures writes no structures, --until 
                       hf = run_ok(sb, {"hash", "--db", u8(full), "--detail"});
     const auto golden = ps::case_lines("structures-small-0-512", "table");   // shipped data = structures-small (27.4)
     REQUIRE(golden.size() == 9U);
+    // `hash --detail` prints `table <name> <hash>` (P0-04 8), so the row counts are read from the files (L-16)
+    const ps::World wc = ps::load_world(u8(cre)), wf = ps::load_world(u8(full));
+    const auto row_counts = [](const ps::World& w) {
+        return std::vector<std::size_t>{w.kits.size(), w.styles.size(), w.diggers.size(), w.st.size(), w.sites.size(),
+                                        w.levels.size(), w.rooms.size(), w.links.size(), w.items.size()};
+    };
+    const std::vector<std::size_t> nc = row_counts(wc), nf = row_counts(wf);
     for (std::size_t i = 0; i < 9; ++i) {
         const std::string& t = ps::new_tables()[i];
         CAPTURE(t);
         REQUIRE(has_table_line(hc, t));
-        CHECK(ps::words(table_line(hc, t)).at(2) == "0");   // the table exists, with no row
+        CHECK(nc[i] == 0U);   // the table exists, with no row
         CHECK(table_line(hs, t) == table_line(hf, t));
         const auto g = ps::words(golden[i]);                  // <table> <rows> <hash of the reference's own row text>
-        CHECK(ps::words(table_line(hf, t)).at(2) == g.at(1));
+        CHECK(std::to_string(nf[i]) == g.at(1));
     }
     const std::string rc = run_ok(sb, {"report", "--db", u8(cre)}), rs = run_ok(sb, {"report", "--db", u8(st)}),
                       rf = run_ok(sb, {"report", "--db", u8(full)});
@@ -154,6 +161,7 @@ TEST_CASE("cli P6-09 22: render --site-plan draws an owner of each family and a 
     };
     for (const ps::IRow& r : w.sites) {
         const ps::I64 site = r[0], id = r[1], role = r[2];
+        if (role != 1 && role != 2) continue;   // roles 3 to 5 name no structure
         const ps::IRow& s = *by_id.at(id);
         const bool owner = role == 1 && s[S_OWNER_TYPE] == 9 && families.insert(s[S_FAMILY]).second;
         const bool member = role == 2 && !member_done;
@@ -249,17 +257,17 @@ TEST_CASE("cli P6-09 13, 15: a kit or tuning that fails its data check stops gen
     {
         const fs::path root = sb.file("root-kit");
         fs::copy(game_data(), root, fs::copy_options::recursive);
-        append(root / "structure_kits" / "mine.toml", "extent = 0");
+        append(root / "structure_kits" / "mine.toml", "gap_min = 0");   // 13: families 2 and 5 need gap_min >= 1 (the shipped mine has extent 0; L-15)
         auto args = gen_args(sb, "kit", root, 0, 512, "");
         args.insert(args.begin(), "generate");
         const ProcessResult r = sb.cli(args);
         CHECK(r.exit_code != EXIT_OK);
-        CHECK_MESSAGE(r.err.find("structure_kit mine: mine without drifts") != std::string::npos, r.err);
+        CHECK_MESSAGE(r.err.find("'structure_kit.mine': mine without drifts") != std::string::npos, r.err);
     }
     {
         const fs::path root = sb.file("root-order");
         fs::copy(game_data(), root, fs::copy_options::recursive);
-        append(root / "derive" / "structures.toml", "decay_1_years = 5000");
+        append(root / "derive" / "structures.toml", "burrow_mouth_min = 20");   // 15 structures_order: above burrow_mouth_max 16 (L-15)
         auto args = gen_args(sb, "order", root, 0, 512, "");
         args.insert(args.begin(), "generate");
         const ProcessResult r = sb.cli(args);

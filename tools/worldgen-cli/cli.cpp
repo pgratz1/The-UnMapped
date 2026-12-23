@@ -1094,10 +1094,13 @@ Exit run_render_structure(const Options& options, const Progress& progress, cons
         level_text = *text;
         const bool negative = !text->empty() && text->front() == '-';
         const std::optional<std::uint64_t> v = db::parse_canonical_u64(negative ? text->substr(1) : *text);
-        if (!v || *v > 32U || (negative && *v == 0U)) {
-            usage_error("invalid --level '" + *text + "'; expected a level index -32 to 31");
+        if (!v || (negative && *v == 0U)) {
+            usage_error("invalid --level '" + *text + "'; expected a level index");
         }
-        level = negative ? -static_cast<int>(*v) : static_cast<int>(*v);
+        // P6-09 22: a level the structure lacks is `structure: no level <N>` (exit 3),
+        // however far off; no structure has a level beyond +-32.
+        const std::uint64_t capped = std::min<std::uint64_t>(*v, 33U);
+        level = negative ? -static_cast<int>(capped) : static_cast<int>(capped);
     }
     const db::WorldReader world = open_world(db_path, progress);
     progress.note("reading the history");

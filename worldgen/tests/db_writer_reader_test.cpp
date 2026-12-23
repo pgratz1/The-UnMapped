@@ -234,7 +234,9 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
                         {"index", "sqlite_autoindex_monster_kind_1", "monster_kind"},
                         {"index", "sqlite_autoindex_plan_kit_1", "plan_kit"},   // P6-08 16
                         {"index", "sqlite_autoindex_quest_template_1", "quest_template"},
-                        {"index", "sqlite_autoindex_race_1", "race"}};
+                        {"index", "sqlite_autoindex_race_1", "race"},
+                        {"index", "sqlite_autoindex_structure_kit_1", "structure_kit"},   // P6-09 17.1
+                        {"index", "sqlite_autoindex_structure_style_1", "structure_style"}};
     for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "creature_kind", "creature_place", "creature_rule", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause", "event_kind",
                           "event_kind_role", "event_kind_value", "event_participant", "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "land_mood", "layer",
                           "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race", "race_biome", "race_relation", "region", "region_biome", "region_border",

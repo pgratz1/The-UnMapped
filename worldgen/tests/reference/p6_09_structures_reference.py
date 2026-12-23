@@ -2128,7 +2128,7 @@ def lay_burrows(inp, st, cnt):
             v = CARD[st.facing]
             mouth = (st.eu + t["threshold_m"] * v[0], st.ev + t["threshold_m"] * v[1])
             cnt["burrow_unplaced"] += 1
-        ln = Link(8, [L for L in st.levels if L.ordinal == 1][0].index, L0.index, None, R0,
+        ln = Link(8, st.links[0].level, L0.index, None, R0,   # L-8: "the level of the entrance" is the entrance link's `level` (L-2)
                   [mouth, st.to_plan(R0.middle())], 0, 1, plan_pts=True)
         ln.way_in = True
         out.append(ln)
@@ -3203,7 +3203,7 @@ def reader_cases(small, dug):
           "structure: x1 room 1 is malformed"),
          ("st7_kind", "small", "UPDATE structure_link SET kind = 9 WHERE structure = 1 AND seq = 1",
           "structure: x1 link 1 is malformed"),
-         ("st7_blob", "small", "UPDATE structure_link SET points = points || x'00' WHERE structure = 1 AND seq = 1",
+         ("st7_blob", "small", "UPDATE structure_link SET points = unhex(hex(points) || '00') WHERE structure = 1 AND seq = 1",
           "structure: x1 link 1 is malformed"),
          ("st7_no_entrance", "small", "UPDATE structure_link SET kind = 2 WHERE structure = 1 AND seq = 1",
           "structure: x1 link 1 is malformed"),
@@ -3284,8 +3284,9 @@ def reader_cases(small, dug):
     if pick:
         C.append(("st12_burrow_width", "dug", "UPDATE structure_link SET width = 2 WHERE structure = %d AND seq = %d" % (
             pick[0].id, pick[1].seq), "structure: x%d link %d is a bad burrow" % (pick[0].id, pick[1].seq)))
+        # L-20: a locked burrow is a locked link with no key, so ST8 (the first failure in ST order) names it before ST12
         C.append(("st12_burrow_state", "dug", "UPDATE structure_link SET state = 1 WHERE structure = %d AND seq = %d" % (
-            pick[0].id, pick[1].seq), "structure: x%d link %d is a bad burrow" % (pick[0].id, pick[1].seq)))
+            pick[0].id, pick[1].seq), "structure: x%d lacks an item of kind 8" % pick[0].id))
     return C
 
 

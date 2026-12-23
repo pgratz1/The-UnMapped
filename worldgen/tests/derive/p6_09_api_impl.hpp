@@ -6,7 +6,9 @@
 // a CI timeout).
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <optional>
 #include <span>
@@ -509,6 +511,17 @@ inline void fill_grid(GridWorld& g, const Grid& grid) {
     (void)plan_centre;
 }
 inline std::vector<std::string> engine_grid(const Grid& grid) {
+    static bool dumped = false;
+    if (!dumped && std::getenv("UNMAPPED_P609_GRID_DUMP") != nullptr) {   // debug aid: every grid, whichever is asked first
+        dumped = true;
+        for (const Grid& each : p609_f::grids()) {
+            try {
+                (void)engine_grid(each);
+            } catch (const std::exception& e) {
+                std::ofstream(std::string(std::getenv("UNMAPPED_P609_GRID_DUMP")) + "/" + each.name + ".err") << e.what() << "\n";
+            }
+        }
+    }
     GridWorld g;
     fill_grid(g, grid);
     const wr::StructuresOutput res = wr::derive_structures(g.in);
@@ -555,6 +568,10 @@ inline std::vector<std::string> engine_grid(const Grid& grid) {
     for (std::size_t k = 0; k < wr::STRUCTURES_COUNTER_COUNT; ++k) {
         out.push_back("meta structures." + std::string(wr::structures_counter_keys()[k]) + " " + std::to_string(wr::structures_counter(res.counters, k)));
     }
+    if (const char* dir = std::getenv("UNMAPPED_P609_GRID_DUMP")) {   // debug aid: the engine's lines of each grid, one file per grid
+        std::ofstream f(std::string(dir) + "/" + grid.name + ".txt", std::ios::binary | std::ios::trunc);
+        for (const std::string& l : out) f << l << "\n";
+    }
     return out;
 }
 
@@ -576,9 +593,9 @@ inline void load_into(Loaded& l, const std::string& path) {
     l.reader.emplace(std::move(opened.value()));
     auto h = worldgen::history::load_history(*l.reader);
     if (h.ok()) l.history.emplace(std::move(h.value()));
-    auto s = wi::SiteIndex::load(*l.reader);
+    auto s = wi::SiteIndex::load(*l.reader, l.history ? &*l.history : nullptr);
     if (s.ok()) l.sites.emplace(std::move(s.value()));
-    auto p = wi::PlanIndex::load(*l.reader);
+    auto p = wi::PlanIndex::load(*l.reader, l.history ? &*l.history : nullptr);
     if (p.ok()) l.plans.emplace(std::move(p.value()));
     auto idx = wi::StructureIndex::load(*l.reader, l.history ? &*l.history : nullptr, l.sites ? &*l.sites : nullptr, l.plans ? &*l.plans : nullptr);
     if (!idx.ok()) {
