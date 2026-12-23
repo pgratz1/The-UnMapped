@@ -335,3 +335,65 @@ All 22 worlds generate and pass `report`. The great dungeon differs from the
 round 2 choice in 10 worlds (seeds 0, 2, 3, 9, 13, 14, 15, 16, 17, 25: each
 was a working mine with no inhabitant and no goal); none has fewer than 12
 rooms that are not collapsed (smallest 15, seed 17).
+
+## Round 4
+
+Lead rulings `docs/reviews/p6-09-round4-rulings.md` (R4-1 to R4-3). Generator
+0.59.0 and schema 35 unchanged (the stage is not merged).
+
+### What changed
+
+- **R4-1.** `great_rank` ships as 1 (the default in `structures.hpp` and the
+  shipped file).
+- **R4-2 `great_count`.** The 42nd and last field of `derive.structures`
+  (required, 1 to 8, shipped 3; meta key `structures.great_count`, 53 keys).
+  `choose_great` marks the first great dungeon as in round 3 and then the
+  later fit worthy candidates; `structures.great` stays the first one's id.
+  ST3 (the cheap check in `structure_checks.cpp`) accepts at most
+  `great_count` rows with `great` 1 and wants the row `structures.great`
+  names among them; ST14 recomputes the whole set through
+  `derive_structures`. The report line reads `great = <first>[/<id>...]`.
+- **R4-3.** `quarter_pop_2` 1000 and `quarter_pop_3` 3000 (defaults and data).
+- Nothing under `worldgen/tests/` or `tools/worldgen-cli/tests/` was touched:
+  the test data roots need `great_count`, and the mirror table in
+  `p6_09_checks.hpp`, the goldens and the data-hash pins are the test writer's.
+
+### Readings of the rulings
+
+1. **Further great dungeons exist only when the first is a fit worthy one.**
+   When the first is the fallback (no worthy candidate is fit) or comes from
+   pass 2 (none worthy), no other candidate can be worthy and fit, so there is one.
+2. **"The remaining worthy candidates in their order"** are the worthy
+   candidates after the first chosen one; those before it were tried and are
+   unfit, so the single pass in order continues past the first fit candidate.
+3. **`great_min` 0** takes the first `great_count` worthy candidates with no
+   trial; when none is worthy, the first candidate alone.
+4. **The report line** is `great = <first>` followed by `/<id>` for every
+   other row with `great` 1 in ascending id (not in candidate order, which the
+   report cannot read from the tables); with one great dungeon it is the round 3 line.
+5. **ST3's message** is unchanged (`x<structures.great> has a bad value`) for
+   too many rows, a missing first row or a first id that names a row with `great` 0.
+
+### R4-2 point 3: ids and row order against trial order
+
+Structure ids, the build order and every key come from the pre-pass
+(`World::pre`, ascending id), which runs before any trial and never reads
+`great`. A trial builds a copy of one candidate's `Pre` with `great` set (and,
+for a child mine, its parent hold, which is never a candidate) into a scratch
+vector; it writes nothing to the output and the counters are restored after
+the loop. A trial's result depends only on that candidate, not on which
+others were tried or chosen, so the chosen set is a function of the candidate
+list alone. Only then are the flags set on `World::pre`, and
+`derive_structures` builds every structure once, in ascending id, with its
+final `great` value; rows are written in that order. No draw is keyed by
+trial count or by the number of great dungeons.
+
+### Measured (seeds 0 to 19, 25 and 102 at 1024, `linux-gcc-release`)
+
+All 22 worlds generate and pass `report`; all 22 have three great dungeons
+(66: 31 undercrofts, 17 lairs, 11 mines, 6 sanctums, 1 temple); the smallest
+has 12 rooms that are not collapsed (seed 12, x149). Seed 2 holds by quarter
+levels 1/2/3: goblin 19/36/11 (round 3: 55/11/0), dwarven 4/4/5 (8/5/0).
+Seed 42 takes 27.77 s of processor time (best of 3; round 3: 27.4 s). The
+nine structure tables are the same size as in round 3 on seed 2 (120 KB) and
+4 KB larger on seed 5.

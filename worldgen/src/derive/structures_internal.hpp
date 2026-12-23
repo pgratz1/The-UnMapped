@@ -227,6 +227,8 @@ struct Spec {
 // great 1, stores at least great_min rooms that are not collapsed; none: the
 // one with the most such rooms, the earlier of equals. A trial build leaves no
 // trace (the counters are restored). great_min 0: the first of that list.
+// R4-2: when the first is a fit worthy candidate, the later fit worthy
+// candidates in their order also get Pre::great, until great_count in all.
 void choose_great(World& world);
 
 [[nodiscard]] std::vector<int> tree_links(std::size_t rooms, std::span<const db::StructureLinkTableRow> links);

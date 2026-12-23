@@ -153,7 +153,7 @@ void set_structure_style_field(StructureStyle& s, std::size_t i, std::int64_t v)
 #define WORLDGEN_STRUCTURES_FIELDS(X)                                                                           \
     X(entry_search, 0, 64, 64) X(road_reach_cells, 0, 8, 3) X(threshold_m, 2, 16, 4) X(attempts, 1, 8, 8)       \
     X(split_permille, 0, 1000, 350) X(split_depth, 1, 5, 4) X(niche_permille, 0, 1000, 400)                     \
-    X(ore_sample_m, 16, 256, 64) X(quarter_pop_2, 0, 1000000, 3000) X(quarter_pop_3, 0, 1000000, 8000)          \
+    X(ore_sample_m, 16, 256, 64) X(quarter_pop_2, 0, 1000000, 1000) X(quarter_pop_3, 0, 1000000, 3000)          \
     X(quarter_levels_max, 1, 3, 3) X(necropolis_spine, 1, 16, 4) X(catacomb_tombs, 2, 64, 12)                   \
     X(catacomb_pop, 0, 1000000, 15000) X(catacomb_years, 0, 12000, 12000) X(catacomb_levels, 2, 4, 2)           \
     X(catacomb_galleries, 0, 4, 2) X(collapse_2, 0, 1000, 150) X(collapse_3, 0, 1000, 350)                      \
@@ -162,9 +162,10 @@ void set_structure_style_field(StructureStyle& s, std::size_t i, std::int64_t v)
     X(storeys_lost_3, 0, 6, 2) X(storeys_lost_4, 0, 6, 6) X(burrow_reach, 0, 16, 8) X(burrow_joins, 0, 4, 2)    \
     X(burrow_vault_permille, 0, 1000, 500) X(burrow_cross, 0, 1, 1) X(burrow_mouth_min, 1, 32, 4)               \
     X(burrow_mouth_max, 1, 32, 16) X(fallen_site_endings, 0, 65535, 816) X(veil, 0, 1, 1)                       \
-    X(floor_great, 0, 1, 1) X(great_add, 0, 8, 4) X(great_min, 0, 64, 12) X(great_rank, 0, 1, 0)
+    X(floor_great, 0, 1, 1) X(great_add, 0, 8, 4) X(great_min, 0, 64, 12) X(great_rank, 0, 1, 1)   \
+    X(great_count, 1, 8, 3)
 
-inline constexpr std::size_t STRUCTURES_FIELD_COUNT = 41;
+inline constexpr std::size_t STRUCTURES_FIELD_COUNT = 42;
 struct StructuresTuning {  // StructuresTuning{} equals the shipped file
 #define WORLDGEN_X(name, lo, hi, shipped) std::int64_t name = shipped;
     WORLDGEN_STRUCTURES_FIELDS(WORLDGEN_X)

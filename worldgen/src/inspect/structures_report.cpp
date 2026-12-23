@@ -219,7 +219,16 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
     out += "items = " + slashed(items, 1) + "\n";
     out += "at_plots = " + num(at_plots) + "\n";
     out += "on_roads = " + num(on_roads) + "\n";
-    out += "great = " + num(c.great) + "\n";
+    {
+        // R4-2: every great dungeon, the first (structures.great) first, the others by id
+        std::string great = num(c.great);
+        for (const StructureRow& x : ix.rows()) {
+            if (x.great == 1 && x.id != c.great) {
+                great += "/" + num(x.id);
+            }
+        }
+        out += "great = " + great + "\n";
+    }
     out += "rooms_dropped = " + num(c.rooms_dropped) + "\n";
     out += "frontier = " + num(c.frontier) + "\n";
     out += "ground = " + slashed(ground) + "\n";

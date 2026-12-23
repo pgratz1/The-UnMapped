@@ -1379,17 +1379,27 @@ void choose_great(World& w) {
             list.push_back(w.great_candidates[i]);
         }
     }
+    const bool any_worthy = list.size() != 0;
     if (list.empty()) {
         list = w.great_candidates;
     }
     std::int64_t chosen = list.front();
+    // R4-2: the further great dungeons, in the candidates' order. A trial is
+    // a pure function of the candidate (and of its parent hold, which is never
+    // a candidate), so the set does not depend on the trials made.
+    std::vector<std::int64_t> further;
     const std::int64_t need = w.in.tuning.great_min;
+    const std::size_t extra = any_worthy ? static_cast<std::size_t>(w.in.tuning.great_count) - 1U : 0U;
     if (need > 0) {
         const StructuresCounters keep = w.counters;
         std::vector<StructureResult> made(w.pre.size());
         std::vector<char> have(w.pre.size(), 0);
         std::int64_t best = -1;
+        bool first_fit = false;
         for (const std::int64_t id : list) {
+            if (first_fit && further.size() >= extra) {
+                break;
+            }
             Pre trial = *w.pre_of(id);
             trial.great = true;
             if (trial.parent != 0 && have[static_cast<std::size_t>(trial.parent) - 1U] == 0) {
@@ -1404,9 +1414,16 @@ void choose_great(World& w) {
             for (const db::StructureRoomTableRow& r : built.rooms) {
                 sound += r.state != ROOM_COLLAPSED ? 1 : 0;
             }
+            if (first_fit) {
+                if (sound >= need) {
+                    further.push_back(id);
+                }
+                continue;
+            }
             if (sound >= need) {
                 chosen = id;
-                break;
+                first_fit = true;
+                continue;
             }
             if (sound > best) {
                 best = sound;
@@ -1414,8 +1431,15 @@ void choose_great(World& w) {
             }
         }
         w.counters = keep;
+    } else {
+        for (std::size_t i = 1; i < list.size() && further.size() < extra; ++i) {
+            further.push_back(list[i]);
+        }
     }
     w.pre[static_cast<std::size_t>(chosen) - 1U].great = true;
+    for (const std::int64_t id : further) {
+        w.pre[static_cast<std::size_t>(id) - 1U].great = true;
+    }
     w.counters.great = chosen;
 }
 
