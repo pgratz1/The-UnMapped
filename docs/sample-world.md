@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.58.0 (schema 34, world report format v17, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.59.0 (schema 35, world report format v18, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v17
+# worldgen report v18
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = 4003bb2c39fc7e93d2414fb32dec141f2f2541696f884311abb184c34b39a8cc
+content_hash = cfc10ede81c7c75ac33ddd5364dd5ee0f477c930efa3457d5a0621475498a4af
 creatures.bridge_river_class = 4
 creatures.fill_barrow = 300
 creatures.fill_battlefield = 150
@@ -50,7 +50,7 @@ creatures.river_class_min = 3
 creatures.successor_permille = 600
 creatures.town_clear_cells = 16
 format = the-unmapped-world
-generator_version = 0.58.0
+generator_version = 0.59.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
@@ -442,7 +442,7 @@ routes.bridge_cells = 156
 routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 34
+schema_version = 35
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
@@ -501,7 +501,60 @@ spellbooks.remnant = 1
 spellbooks.remnants = 0
 spellbooks.sanctum_copy = 1
 spellbooks.tomb_copy = 1
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,sky,hooks
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,structures,sky,hooks
+structures.attempts = 8
+structures.burrow_cross = 1
+structures.burrow_joins = 2
+structures.burrow_mouth_max = 16
+structures.burrow_mouth_min = 4
+structures.burrow_reach = 8
+structures.burrow_unplaced = 0
+structures.burrow_vault_permille = 500
+structures.burrows = 1
+structures.catacomb_galleries = 2
+structures.catacomb_levels = 2
+structures.catacomb_pop = 15000
+structures.catacomb_tombs = 12
+structures.catacomb_years = 12000
+structures.catacombs = 2
+structures.cavein_2 = 100
+structures.cavein_3 = 250
+structures.cavein_4 = 450
+structures.collapse_2 = 150
+structures.collapse_3 = 350
+structures.collapse_4 = 600
+structures.count = 135
+structures.damage_2 = 200
+structures.damage_3 = 400
+structures.damage_4 = 600
+structures.entry_search = 64
+structures.entry_unplaced = 0
+structures.fallen_site_endings = 816
+structures.floor_great = 1
+structures.frontier = 2
+structures.great = 68
+structures.great_add = 4
+structures.great_count = 3
+structures.great_min = 12
+structures.great_rank = 1
+structures.ground_relaxed = 0
+structures.necropolis_spine = 4
+structures.niche_permille = 400
+structures.ore_sample_m = 64
+structures.quarter_levels_max = 3
+structures.quarter_pop_2 = 1000
+structures.quarter_pop_3 = 3000
+structures.road_reach_cells = 3
+structures.rooms_dropped = 0
+structures.split_depth = 4
+structures.split_permille = 350
+structures.storeys_lost_2 = 1
+structures.storeys_lost_3 = 2
+structures.storeys_lost_4 = 6
+structures.threshold_m = 4
+structures.threshold_wet = 0
+structures.unplanned = 1
+structures.veil = 1
 [tables]
 age = 6
 artifact = 7
@@ -536,7 +589,7 @@ guild_kind = 6
 land_mark = 323
 land_mood = 53
 layer = 20
-meta = 491
+meta = 544
 monster = 13
 monster_kind = 9
 pass = 3
@@ -570,6 +623,15 @@ sky_line = 204
 sky_star = 223
 sky_tide = 15
 spellbook = 11
+structure = 135
+structure_digger = 7
+structure_item = 99
+structure_kit = 13
+structure_level = 218
+structure_link = 886
+structure_room = 863
+structure_site = 133
+structure_style = 7
 [layers]
 elevation i16 1024x1024 codec=1 bytes=1175180 min=-2306 max=19803
 water u8 1024x1024 codec=1 bytes=34948 min=0 max=3
@@ -1063,6 +1125,38 @@ hearts = 16/6
 dwellers = 5/16/1/1/2/5
 friendly = 2/0
 floor = 0/0/0/0
+[structures]
+structures = 135
+by_type = 6/2/0/0/0/6/12/2/2/6/11/29/59
+by_family = 16/2/12/46/59
+by_state = 71/11/2/39/12
+sites = 76/33/15/8/1
+holds = 59/59/52/1
+child_mines = 2
+levels = 218/85/6
+rooms = 863/296
+rooms_by_family = 152/91/75/167/378
+rooms_p50_by_family = 7/4/6/1/5
+rooms_p50 = 7
+rooms_max = 61
+built = 30/152/14
+mines = 32/72/72/3924
+caverns = 168/51
+crypts = 37/77/14/36
+catacombs = 2/2
+room_states = 707/95/45/16
+links = 135/267/146/22/106/7/202/1
+link_states = 794/7/40/45/0
+burrows = 1/0/0/0/1
+items = 5/17/11/9/0/0/50/7
+at_plots = 4
+on_roads = 20
+great = 68/65/85
+rooms_dropped = 0
+frontier = 2
+ground = 0/0/0/0
+unplanned = 1
+point_bytes = 3068/2717
 [sky]
 pantheon_full = 1
 order_level = 1
@@ -1084,7 +1178,7 @@ warmest_day = 64
 coldest_day = 169
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-bdc8b2dc365676b352a830a657b1a77da0468bdf9e922825d446cc7b88e783d2
+9bd14ff107b692d326c1eb780cb31e39d39b3acb98ec7f372e4da85462ceebec
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

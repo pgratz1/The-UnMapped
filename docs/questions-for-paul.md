@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 508, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 512, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -22,6 +22,15 @@ None.
 | --- | --- | --- | --- |
 
 ## 2. Decided
+
+### P6-09 site plans, after the world critic's review (answered by Paul in the session, 2026-12-23)
+
+| Id | Question | Recommendation | Decision |
+| --- | --- | --- | --- |
+| Q-P6-09-11 | Should the great dungeon be chosen by prizes before size, and may a world have several? | Prizes first; one per world | Paul: "I agree with the ruling on this (prizes are more important than size)"; it will be tied to the bigger story and quest arc, and several great dungeons are "not really a bad thing": they give the big arc more to work with and the rest can serve smaller quest lines. Built as up to three per world |
+| Q-P6-09-12 | Lower the populations at which a hold's quarters go to a second and a third level (1,000 and 3,000)? | Yes | "I agree, lower the threshold, bigger underground areas adds more to how interesting the world is ... This applies to dwarven holds too." |
+| Q-P6-09-13 | Dwarven halls overlap galleries: take the lighter fix (a gallery that would cross a hall drops a level) later, instead of a new layout now? | Yes | "Your fix I guess is fine for now. Ultimately we want multi-level, interesting dwarven holds", and perhaps a 3D map for the player (as in Daggerfall Unity) |
+| Q-P6-09-14 | Merge P6-09 with thin goblin warrens (a hall and four galleries whatever the population) and enrich them later? | Yes, in P6-10 | "Yes go ahead and merge and enrich the warrens in the next stage." Planned as P6-09d richer holds, before P6-09a |
 
 ### P6-09 site plans (answered by Paul in the session, 2026-12-22)
 
