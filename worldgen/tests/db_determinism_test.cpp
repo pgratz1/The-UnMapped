@@ -335,12 +335,12 @@ struct GoldenCase {
 };
 
 constexpr std::array<GoldenCase, 5> GOLDEN_CASES = {{
-    // P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
-    {"empty-phrase", 0, "The Unmapped", "d629919a43c01873daa9560efb71fb1b89f67391892401a49d8011a1eac4a7aa"},
-    {"empty-seed-0", 0, nullptr, "46b59fb9a7f315b7cf0de0b2975f5171a3b6d398bc3731034af43946680cc59b"},
-    {"empty-seed-1", 1, nullptr, "6919a8a3f13a8b01e1e9b998849a5f4cbe371669aae8bb9e5d910c394526382a"},
-    {"empty-seed-42", 42, nullptr, "4380658fca5cf6287b3f06000922ae074bb1bd8fbcfd22c92b60214aea0d82c8"},
-    {"empty-seed-max", 18446744073709551615ULL, nullptr, "fdea42f116b1734dd87214888b2b44c5c93fd8fb3de38b8e926858bb7a12d29e"},
+    // P6-09: re-recorded at 0.59.0, schema 35 (bytes moved by meta and the nine structure tables), observed from the built library after GCC and Clang agreed on the 23 world-hash cases. Before: P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
+    {"empty-phrase", 0, "The Unmapped", "94c96aa354846f745d74639ad6678cc004a701dc7d56e9d9ec551a40994d4920"},
+    {"empty-seed-0", 0, nullptr, "55d9d9f453b19c09f618c60272568903e77981401f59c44956ed5168d691e6eb"},
+    {"empty-seed-1", 1, nullptr, "f9fc19c61d070427bed1c3e7c9333051ac24ccd73e093134b65af53f6506e186"},
+    {"empty-seed-42", 42, nullptr, "cde983983a60ad2125c2bf0599380f3e4d3d44d2c0a093be6b9d7e081b76bcba"},
+    {"empty-seed-max", 18446744073709551615ULL, nullptr, "e9a49b2c0853644c910bbd02cdaf72921efca64b51617821932223f0cd46af1f"},
 }};
 
 constexpr bool golden_pending() {

@@ -492,10 +492,10 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     REQUIRE_FALSE(bytes.empty());
     CHECK(dbtest::read_file(dir.file("content.db")) == bytes);
     // The empty world of seed 0 with the content hash of no data, generator
-    // 0.56.0 (schema version 32 with r5's site_plan.sliver; P6-08c (L-M1): bytes moved by meta and the plan_kit and site_plan DDL; 0.55.0: schema 31; P6-08: 75 pages, bytes moved by meta and the three plan tables; 0.53.0: schema 29; P6-07b: bytes moved only by meta; P6-07: five hook tables, 70 pages; bytes moved only by meta and the new tables). The CLI case empty-seed-0 of P0-04 section 9 carries the content
+    // 0.59.0 (schema 35, P6-09: bytes moved by meta and the nine structure tables; before: 0.56.0, schema version 32 with r5's site_plan.sliver; P6-08c (L-M1): bytes moved by meta and the plan_kit and site_plan DDL; 0.55.0: schema 31; P6-08: 75 pages, bytes moved by meta and the three plan tables; 0.53.0: schema 29; P6-07b: bytes moved only by meta; P6-07: five hook tables, 70 pages; bytes moved only by meta and the new tables). The CLI case empty-seed-0 of P0-04 section 9 carries the content
     // hash of the shipped data since the `worldgen` kind was registered
     // (P0-03 amendment 17), so it differs from this value.
-    CHECK(worldgen::sha256_hex(bytes) == "46b59fb9a7f315b7cf0de0b2975f5171a3b6d398bc3731034af43946680cc59b");
+    CHECK(worldgen::sha256_hex(bytes) == "55d9d9f453b19c09f618c60272568903e77981401f59c44956ed5168d691e6eb");
     // The test pattern at several thread counts: identical bytes.
     worldgen::WorldParams t;
     t.seed = 0;
@@ -508,7 +508,7 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     const auto tp = dbtest::read_file(dir.file("tp1.db"));
     CHECK(dbtest::read_file(dir.file("tp2.db")) == tp);
     CHECK(dbtest::read_file(dir.file("tp5.db")) == tp);
-    CHECK(worldgen::sha256_hex(tp) == "58610ce8ccfa93b4cc83bf152e32ba2570a97406d10eb037e47c1df37da48a68");  // content hash of no data, generator 0.56.0 (schema 32 with r5's site_plan.sliver; P6-08c (L-M1): bytes moved by meta and the plan_kit and site_plan DDL)
+    CHECK(worldgen::sha256_hex(tp) == "180f599dedf169ed361b6ed75200ff8edd2802d167dd1e170bc5cb15c307c118");  // content hash of no data, generator 0.59.0 (schema 35, P6-09; before: 0.56.0, schema 32 with r5's site_plan.sliver; P6-08c (L-M1): bytes moved by meta and the plan_kit and site_plan DDL)
 }
 
 TEST_CASE("generate: an unusable stage limit, or a content hash that does not match, is fatal and leaves nothing") {
