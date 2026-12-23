@@ -213,3 +213,70 @@ No CMake change: every new case is in a file that already has its entry.
 - Nothing here is compiled or run against the round-3 engine; `check-world --cli` waits for it.
 - No world case of the golden has a pass with no worthy candidate or an unfit first worthy candidate; those branches rest on the hand grids.
 - The C++ tests cannot tell "worthy" from stored rows of a generated world outside the golden without porting the dungeon read; the nine golden cases are checked against the reference's line and the rest by `verify_problem`.
+
+## 11. Round 4 (lead rulings R4-1 to R4-4, `p6-09-round4-rulings.md`)
+
+Written from the ruling text alone; the engine's round-4 change was not read and nothing was built. Python ran; **no C++ edit of this round has been compiled.**
+
+### 11.1 What changed
+
+- **Reference** (`p6_09_structures_reference.py`): the field `great_count` (1 to 8, shipped 3, last; 42 fields, 53 meta keys); `great_rank` ships as 1, `quarter_pop_2` as 1000 and `quarter_pop_3` as 3000; `choose_great` returns every great dungeon, the first one first; the `greatrule` line gains ` also <ids|->` at its end (the further great dungeons in the order chosen) and its `tried` part now runs on past the first fit candidate; the report line `great = ` (reading 47); four reader cases (`st3_great_count`, `st3_great_first`, `st14_great_extra`, `st14_great_unset`); `selfcheck` asserts the set (at most `great_count`, further ones worthy and fit, none passed over, the stored flags).
+- **Data**: `game/data/derive/structures.toml` and its fourteen byte-identical copies: `quarter_pop_2 = 1000`, `quarter_pop_3 = 3000`, `great_rank = 1`, and `great_count = 3` appended. The four fixture files are rewritten by `grids`: `structures-small`, `-dug` and `-flat` follow the shipped values; `structures-deep` keeps `quarter_pop_2` 0 and `quarter_pop_3` 0 and takes `great_rank` 1 and `great_count` 3 (it has `floor_great` 0, so neither has an effect there and the fixture tests what it did).
+- **Hand grids** (43, twelve new; four lairs with a monster and 2, 0, 3 and 1 prizes are the worthy, fit candidates, in the order 3, 1, 4, 2 by the shipped `great_rank` 1): `great_three_fit` (a: three, all chosen, 3 then 1 then 2); `great_four_cap` (four: 3, 1, 4; the fourth is not tried); `great_count_1` (d: the first alone, one trial); `great_count_8` (all four); `great_count_min_0` (`great_min` 0: no trial, the same rows as `great_four_cap`); `great_second_unfit` (b: lair, fallen temple of 4 rooms, lair: the temple is skipped); `great_unworthy_never` (c: a working mine, second and fit, between two lairs); `great_none_worthy_three` (e: three working mines, one great dungeon); `hold_pop_999`, `_1000`, `_2999`, `_3000` (f: quarters on 1, 2, 2 and 3 levels). `great_rank_0` and `great_rank_1` now both set `great_rank` and `great_count 1`, so they still test the order alone.
+
+### 11.2 Re-records
+
+| File | Command | Moved |
+| --- | --- | --- |
+| `grids.txt` and the fixture files | `p6_09_structures_reference.py grids` | twelve new blocks, two tuning lines on each rank grid; the four `derive/structures.toml` |
+| `p6-09-structures.txt` | `golden` (the 0.58.0 worlds) | 4,528 to 6,481 lines: `field great_count`, `meta_keys 53`, the changed shipped values, the quarter vectors, the fixture hashes, the twelve grids, every `greatrule` line, the four reader cases, and every world case but `structures-deep-0-512`'s great part. **World cases by great dungeons: none 1 (`structures-deep`), one 1 (`structures-small-3-512`), two 3 (`structures-small-0`, `-1`, `structures-dug-0`), three 4 (`structures-small-2`, `-4`, `shipped-0-1024`, `shipped-1-1024`)**. `holds` with quarters on two or more levels rise (shipped-0-1024: 6 to 37 of 39) |
+| `p6-09-identity.txt` | `identity --check` | reproduced, not moved |
+| `p3-01-data.txt` | `p3_data_reference.py golden` | game/data a3271639... to cfc10ede81c7c75ac33ddd5364dd5ee0f477c930efa3457d5a0621475498a4af, geo to ee08a53f..., geo-small to 98c9ca37... |
+| pin in `history_alliances_data_test.cpp` | by hand | the game/data value |
+
+After them: `selfcheck` ok, `grids --check` 61 files reproduced, `golden --check` and `identity --check` reproduced.
+
+### 11.3 Readings of the rulings (continuing 10.3)
+
+45. "The remaining worthy candidates" are those after the first great dungeon in the order: the worthy ones before it were tried and are unfit.
+    So the whole rule is one walk over the worthy candidates, choosing each fit one until `great_count` are chosen.
+46. A first great dungeon chosen by a fallback (no worthy candidate is fit, or none is worthy) has no further ones.
+    In the first case every worthy candidate is unfit; in the second none is worthy, also when the others are fit.
+47. The report line is `great = <first>` followed by `/<id>` for each further one in ascending id, and `great = 0` with none.
+    The stored rows do not record the order of choice, so only the first can be told apart; **the engine's format may differ**.
+48. ST3 is static: more than `great_count` rows with `great` 1 names the row that passes the count in id order, and a missing flag on the row `structures.great` names names that row, both `x<id> has a bad value`.
+    A flag within the count that the rules do not give, and a further one unset, are ST14 (`x<id> differs from the rules`).
+49. A candidate's fitness is judged alone, by the round-2 trial on a copy with counters of its own; it does not depend on which others are great.
+    Ids and row order come from the pre-pass before any trial, so no stored row depends on the trials.
+50. With `great_min` 0 the great dungeons are the first `great_count` worthy candidates, untried; with no worthy candidate, the first candidate alone.
+    This follows 46: the pass over all candidates never gives a further one.
+51. `great_count` counts the first great dungeon ("in all"): the shipped 3 is one and up to two further.
+    `structures.great` and the floor SS11 (`great_rooms`) mean the first.
+52. The trials stop at the fit candidate that fills the count; otherwise they run to the end of the worthy candidates.
+    So `tried` may hold unfit candidates after the first chosen one (the `greatrule` line of `great_second_unfit`).
+53. `great_count` has no `structures_order` message; 0 and 9 are the loader's range message, a file without the line its missing-field refusal.
+    The CLI test asks only that the message names `great_count`.
+54. R4-4: the sky identity test drops the nine `structure*` tables by name, as the P6-09 identity test does; hooks and every other line stay compared.
+    Its golden is not re-recorded.
+
+For the lead to reconcile with the engineer: 47 (the report line) and 48 (which check and which id a wrong `great` flag gives), then 46 and 50.
+
+### 11.4 C++ tests (uncompiled)
+
+- `p6_09_checks.hpp`: `great_count`, the new shipped values; `great_ids`, `uncollapsed_of`; `great_uncollapsed` and the floor's `great_rooms` read the row `structures.great` names; `GreatRule::also`, `all()`, `tried_rooms()`; the parser requires the `also` part.
+- `p6_09_property_common.hpp`: at most `great_count` flags, the first among them, further ones fit; the stored set equals the reference's on golden cases.
+- `derive_structures_p609_test.cpp`: 42 fields, 53 keys (four pins); `great_rank` shipped 1 and last but one; the new case on `great_count`, the quarter values and the four reader cases; the meta case.
+- `..._unit_test.cpp`: 43 grids; the new case on the twelve round-4 grids by hand; the rank grids' tuning lines.
+- `..._golden_test.cpp`: 53 meta lines (two pins); the set of great dungeons.
+- `..._property_test.cpp`: the `greatrule` case rewritten for further great dungeons; the world cases by number (1, 1, 3, 4).
+- `cli_structures_p609_test.cpp`: `great_count` 0, 9 and missing.
+- `derive_sky_p608d_property_test.cpp`: R4-4.
+
+No CMake change.
+
+### 11.5 Open
+
+- Nothing here is compiled or run against the round-4 engine; `check-world --cli` waits for it.
+- The base world of the reader cases (`structures-small` seed 0) has two great dungeons, so `st3_great_count` flags two more rows; no reader case starts from three.
+- No world case has a first great dungeon chosen by a fallback; that branch rests on the hand grids.
+- The viewer's `--expect-great` check and the scan witness `great_dungeon` were not looked at.

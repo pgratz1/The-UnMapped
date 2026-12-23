@@ -294,7 +294,7 @@ TEST_CASE("P6-09 16, 17.5: the engine's stream names and pure rules are the port
 
 TEST_CASE("P6-09 27.4: grids.txt holds the nineteen hand grids and the four of round 2 that the golden was written from") {
     const auto gs = grids();
-    REQUIRE(gs.size() == 31U);
+    REQUIRE(gs.size() == 43U);   // 19 of r2, 4 of round 2, 8 of round 3, 12 of round 4
     const std::vector<std::string> names = {"tower_slope", "tower_ruined", "tower_wet", "reserved_cell", "seat_keep", "mine_plot_ore_left",
                                             "child_mine_seal", "mountain_hold", "hill_hold", "goblin_warren_sealed", "necropolis_5",
                                             "catacomb_12", "goblin_tomb", "barrow_plain", "barrow_ghouls", "lair_horror_awake",
@@ -302,7 +302,10 @@ TEST_CASE("P6-09 27.4: grids.txt holds the nineteen hand grids and the four of r
                                             "great_second_fit", "great_none_fit", "catacomb_plain_two_levels", "gallery_long_rough",
                                             "great_worthy_beats_large", "great_none_worthy", "great_none_worthy_none_fit",
                                             "great_worthy_none_fit", "great_rank_0", "great_rank_1", "great_worthy_disused",
-                                            "great_worthy_min_0"};
+                                            "great_worthy_min_0", "great_three_fit", "great_four_cap", "great_count_1",
+                                            "great_count_8", "great_count_min_0", "great_second_unfit", "great_unworthy_never",
+                                            "great_none_worthy_three", "hold_pop_999", "hold_pop_1000", "hold_pop_2999",
+                                            "hold_pop_3000"};
     for (std::size_t i = 0; i < gs.size(); ++i) {
         CHECK(gs[i].name == names[i]);
         CHECK_FALSE(golden_with("grid " + gs[i].name + " table structure ").empty());
@@ -491,9 +494,9 @@ TEST_CASE("P6-09 rulings R3-1 and R3-2: the golden's round-3 grids by hand (wort
         CHECK(kept(none, 2) < kept(none, 1));
     }
     {
-        // (c) great_worthy_none_fit: great_min 30. Candidates in order: the working mine (site 3, unworthy, 79 rooms as the
+        // (c) great_worthy_none_fit: great_min 30. Candidates: the working mine (site 3, unworthy, 79 rooms as the
         // great dungeon and so fit), the fallen temple with a relic (site 1, worthy, 4 rooms), the lair (site 2, worthy,
-        // 21 rooms). No worthy candidate is fit: the worthy one with most rooms is chosen, not the fit unworthy mine
+        // 21 rooms); by the shipped great_rank 1 of R4-1 the temple with its prize is first, then the mine, then the lair. No worthy candidate is fit: the worthy one with most rooms is chosen, not the fit unworthy mine
         const char* name = "great_worthy_none_fit";
         CHECK(has_line(name, {"tuning", "great_min", "30"}));
         const auto s = grid_rows(name, "structure");
@@ -516,8 +519,13 @@ TEST_CASE("P6-09 rulings R3-1 and R3-2: the golden's round-3 grids by hand (wort
     {
         // (d) great_rank_0 and great_rank_1: lair 1 has three levels and no prize, lair 2 two levels and one prize; both
         // are worthy and fit. Rank 0 orders by (T, prizes): lair 1 first. Rank 1 orders by (prizes, T): lair 2 first
+        // (round 4: great_rank ships as 1, so the grid of value 0 is the one that sets it; both set great_count 1, which
+        // keeps the pair a test of the order alone)
         CHECK_FALSE(has_line("great_rank_0", {"tuning", "great_rank", "1"}));
+        CHECK(has_line("great_rank_0", {"tuning", "great_rank", "0"}));
         CHECK(has_line("great_rank_1", {"tuning", "great_rank", "1"}));
+        CHECK(has_line("great_rank_0", {"tuning", "great_count", "1"}));
+        CHECK(has_line("great_rank_1", {"tuning", "great_count", "1"}));
         for (const char* name : {"great_rank_0", "great_rank_1"}) {
             CAPTURE(name);
             const auto s = grid_rows(name, "structure");
@@ -559,6 +567,210 @@ TEST_CASE("P6-09 rulings R3-1 and R3-2: the golden's round-3 grids by hand (wort
         for (const char* tn : {"structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"}) {
             CHECK(grid_rows("great_worthy_disused", tn) == grid_rows("great_worthy_min_0", tn));
         }
+    }
+}
+
+TEST_CASE("P6-09 rulings R4-2 and R4-3: the golden's round-4 grids by hand (up to great_count great dungeons from the worthy and fit, quarters by population)") {
+    // structure row: [0] id, [1] type (7 lair, 8 mine, 3 temple), [4] owner id (the site), [29] great
+    const auto kept = [](const char* name, I64 id) {   // the rooms of structure `id` that are not collapsed
+        I64 n = 0;
+        for (const auto& r : grid_rows(name, "structure_room")) n += (num(r[0]) == id && num(r[4]) != 2) ? 1 : 0;
+        return n;
+    };
+    const auto has_line = [](const char* name, const std::vector<std::string>& line) {
+        for (const Grid& g : grids()) {
+            if (g.name != name) continue;
+            for (const auto& l : g.lines) {
+                if (l == line) return true;
+            }
+        }
+        return false;
+    };
+    const auto greats = [](const char* name) {   // the structure ids with great = 1, ascending
+        std::vector<I64> out;
+        for (const auto& r : grid_rows(name, "structure")) {
+            if (num(r[29]) == 1) out.push_back(num(r[0]));
+        }
+        std::sort(out.begin(), out.end());
+        return out;
+    };
+    std::map<std::string, GreatRule> rule;
+    for (const GreatRule& g : great_rules()) {
+        if (g.kind == "grid") rule[g.name] = g;
+    }
+    const I64 great_min = shipped_tuning().at("great_min");
+    REQUIRE(shipped_tuning().at("great_count") == 3);
+    REQUIRE(shipped_tuning().at("great_rank") == 1);
+    // Four lairs with a monster: site 1 two levels and two prizes, site 2 four levels and none, site 3 three levels and
+    // three prizes, site 4 two levels and one prize. By great_rank 1 the order is that of the prizes: 3, 1, 4, 2.
+    for (const char* name : {"great_four_cap", "great_count_1", "great_count_8", "great_count_min_0"}) {
+        CAPTURE(name);
+        const auto s = grid_rows(name, "structure");
+        REQUIRE(s.size() == 4U);
+        for (std::size_t i = 0; i < 4; ++i) {
+            CHECK(num(s[i][0]) == static_cast<I64>(i + 1));
+            CHECK(num(s[i][1]) == 7);
+            CHECK(num(s[i][4]) == static_cast<I64>(i + 1));
+        }
+        REQUIRE(rule.count(name) == 1U);
+        CHECK(rule[name].candidates == std::vector<I64>{3, 1, 4, 2});
+        CHECK(rule[name].worthy == std::vector<I64>{3, 1, 4, 2});
+        CHECK(rule[name].chosen == 3);
+        CHECK(grid_meta(name, "great") == 3);   // structures.great is the first one
+    }
+    {
+        // (a) great_three_fit: the first three lairs alone; all are worthy and fit, all are chosen, in the order 3, 1, 2
+        const char* name = "great_three_fit";
+        REQUIRE(grid_rows(name, "structure").size() == 3U);
+        CHECK(greats(name) == std::vector<I64>{1, 2, 3});
+        CHECK(grid_meta(name, "great") == 3);
+        REQUIRE(rule.count(name) == 1U);
+        CHECK(rule[name].candidates == std::vector<I64>{3, 1, 2});
+        CHECK(rule[name].also == std::vector<I64>{1, 2});
+        CHECK(rule[name].tried.size() == 3U);
+        for (const I64 id : {1, 2, 3}) {
+            CHECK(kept(name, id) >= great_min);
+            CHECK(kept(name, id) == rule[name].tried_rooms(id));   // built for the world, each stores what its trial stored
+        }
+    }
+    {
+        // great_four_cap: a fourth fit worthy candidate is not chosen: great_count 3 great dungeons, 3, 1 and 4; site 2,
+        // the largest by levels and last by prizes, is an ordinary structure and is not even tried
+        const char* name = "great_four_cap";
+        CHECK(greats(name) == std::vector<I64>{1, 3, 4});
+        CHECK(rule[name].also == std::vector<I64>{1, 4});
+        CHECK(rule[name].tried.size() == 3U);
+        CHECK(rule[name].tried_rooms(2) == -1);
+        // the three great dungeons have the rows they have in great_count_8, and lair 2 the rows it has in great_count_1
+        for (const char* tn : {"structure_level", "structure_room", "structure_link", "structure_item"}) {
+            std::vector<std::vector<std::string>> a, b, c, e;
+            for (const auto& r : grid_rows(name, tn)) (num(r[0]) == 2 ? c : a).push_back(r);
+            for (const auto& r : grid_rows("great_count_8", tn)) {
+                if (num(r[0]) != 2) b.push_back(r);
+            }
+            for (const auto& r : grid_rows("great_count_1", tn)) {
+                if (num(r[0]) == 2) e.push_back(r);
+            }
+            CHECK(a == b);
+            CHECK(c == e);   // a structure's rows are those of building it with its final great value, whatever was tried
+        }
+    }
+    {
+        // (d) great_count_1 is round 3: the first fit worthy candidate alone, one trial
+        const char* name = "great_count_1";
+        CHECK(has_line(name, {"tuning", "great_count", "1"}));
+        CHECK(greats(name) == std::vector<I64>{3});
+        CHECK(rule[name].also.empty());
+        CHECK(rule[name].tried.size() == 1U);
+        // lair 3 has the same rows whether or not further ones are chosen
+        for (const char* tn : {"structure_level", "structure_room", "structure_link", "structure_item"}) {
+            std::vector<std::vector<std::string>> a, b;
+            for (const auto& r : grid_rows(name, tn)) {
+                if (num(r[0]) == 3) a.push_back(r);
+            }
+            for (const auto& r : grid_rows("great_four_cap", tn)) {
+                if (num(r[0]) == 3) b.push_back(r);
+            }
+            CHECK(a == b);
+        }
+        // great_count_8: no more great dungeons than there are worthy and fit candidates
+        CHECK(has_line("great_count_8", {"tuning", "great_count", "8"}));
+        CHECK(greats("great_count_8") == std::vector<I64>{1, 2, 3, 4});
+        CHECK(rule["great_count_8"].also == std::vector<I64>{1, 4, 2});
+        // great_count_min_0: great_min 0 makes no trial and every candidate fit: the first three worthy ones, and the
+        // rows equal those of great_four_cap
+        CHECK(has_line("great_count_min_0", {"tuning", "great_min", "0"}));
+        CHECK(rule["great_count_min_0"].tried.empty());
+        CHECK(rule["great_count_min_0"].also == std::vector<I64>{1, 4});
+        for (const char* tn : {"structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"}) {
+            CHECK(grid_rows("great_count_min_0", tn) == grid_rows("great_four_cap", tn));
+        }
+    }
+    {
+        // (b) great_second_unfit: a lair with two prizes (site 2), the fallen temple with a relic (site 1; 4 rooms even as
+        // a great dungeon) and a lair with no prize (site 3). The second worthy candidate is unfit and skipped; the third
+        // is chosen. No fallback: the temple is never a further great dungeon
+        const char* name = "great_second_unfit";
+        const auto s = grid_rows(name, "structure");
+        REQUIRE(s.size() == 3U);
+        CHECK(num(s[0][1]) == 3);
+        CHECK(num(s[0][29]) == 0);
+        CHECK(greats(name) == std::vector<I64>{2, 3});
+        CHECK(grid_meta(name, "great") == 2);
+        REQUIRE(rule.count(name) == 1U);
+        CHECK(rule[name].candidates == std::vector<I64>{2, 1, 3});
+        CHECK(rule[name].worthy == std::vector<I64>{2, 1, 3});
+        CHECK(rule[name].also == std::vector<I64>{3});
+        CHECK(rule[name].tried_rooms(1) >= 0);
+        CHECK(rule[name].tried_rooms(1) < great_min);
+        CHECK(kept(name, 1) < great_min);
+        CHECK(kept(name, 3) >= great_min);
+    }
+    {
+        // (c) great_unworthy_never: a lair with a prize (site 1), a working mine of four levels with an empty row (site 2,
+        // second in the order, fit and unworthy) and a lair with no prize (site 3). The mine is never a great dungeon and
+        // is not tried; the lairs are
+        const char* name = "great_unworthy_never";
+        const auto s = grid_rows(name, "structure");
+        REQUIRE(s.size() == 3U);
+        CHECK(num(s[1][1]) == 8);
+        CHECK(num(s[1][19]) == 1);   // in use
+        CHECK(num(s[1][29]) == 0);
+        CHECK(has_line(name, {"dungeon", "2", "0", "0", "0", "0", "4"}));
+        CHECK(greats(name) == std::vector<I64>{1, 3});
+        REQUIRE(rule.count(name) == 1U);
+        CHECK(rule[name].candidates == std::vector<I64>{1, 2, 3});
+        CHECK(rule[name].worthy == std::vector<I64>{1, 3});
+        CHECK(rule[name].also == std::vector<I64>{3});
+        CHECK(rule[name].tried_rooms(2) == -1);
+        CHECK(kept(name, 2) >= great_min);   // fit even as an ordinary structure
+    }
+    {
+        // (e) great_none_worthy_three: three working mines with empty rows, each fit. No candidate is worthy: one great
+        // dungeon by R2-1 over all of them, and no further one although great_count is 3
+        const char* name = "great_none_worthy_three";
+        const auto s = grid_rows(name, "structure");
+        REQUIRE(s.size() == 3U);
+        for (const auto& r : s) CHECK(num(r[1]) == 8);
+        CHECK(greats(name) == std::vector<I64>{1});
+        REQUIRE(rule.count(name) == 1U);
+        CHECK(rule[name].worthy.empty());
+        CHECK(rule[name].also.empty());
+        CHECK(rule[name].tried.size() == 1U);
+        CHECK(kept(name, 2) >= great_min);
+        // the same on the grids of earlier rounds: a first one chosen by a fallback has no further ones
+        for (const char* old : {"great_none_worthy", "great_none_worthy_none_fit", "great_none_fit", "great_worthy_none_fit"}) {
+            CAPTURE(old);
+            CHECK(greats(old).size() == 1U);
+            CHECK(rule[old].also.empty());
+        }
+    }
+    {
+        // (f) R4-3: the mountain hold of 27.4 with populations just below and at quarter_pop_2 1000 and quarter_pop_3 3000:
+        // quarters (role 6, column [3]; level in [2]) on one, two, two and three levels
+        const auto levels = [](const char* name) {
+            std::set<I64> out;
+            for (const auto& r : grid_rows(name, "structure_room")) {
+                if (num(r[3]) == 6) out.insert(num(r[2]));
+            }
+            return out;
+        };
+        CHECK(levels("hold_pop_999") == std::set<I64>{-1});
+        CHECK(levels("hold_pop_1000") == std::set<I64>{-2, -1});
+        CHECK(levels("hold_pop_2999") == std::set<I64>{-2, -1});
+        CHECK(levels("hold_pop_3000") == std::set<I64>{-3, -2, -1});
+        CHECK(levels("mountain_hold") == std::set<I64>{-3, -2, -1});   // population 9000
+        for (const char* name : {"hold_pop_999", "hold_pop_1000", "hold_pop_2999", "hold_pop_3000"}) {
+            CAPTURE(name);
+            CHECK(grid_rows(name, "structure").size() == 1U);
+            CHECK(greats(name).empty());   // a hold is no candidate
+            CHECK(grid_meta(name, "great") == 0);
+        }
+        // the golden's vectors hold the thresholds themselves
+        CHECK(golden_with("vector quarter_levels pop 999 galleries 3 : 1").size() == 1U);
+        CHECK(golden_with("vector quarter_levels pop 1000 galleries 3 : 2").size() == 1U);
+        CHECK(golden_with("vector quarter_levels pop 2999 galleries 3 : 2").size() == 1U);
+        CHECK(golden_with("vector quarter_levels pop 3000 galleries 3 : 3").size() == 1U);
     }
 }
 

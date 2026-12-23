@@ -295,7 +295,7 @@ TEST_CASE("cli P6-09 13, 15: a kit or tuning that fails its data check stops gen
         CHECK_MESSAGE(r.err.find("great_min") != std::string::npos, r.err);
     }
     {
-        // ruling R3-2: great_rank is in 0 to 1 (shipped 0); the range message must name the field
+        // ruling R3-2: great_rank is in 0 to 1 (shipped 1 since R4-1); the range message must name the field
         const fs::path root = sb.file("root-great-rank");
         fs::copy(game_data(), root, fs::copy_options::recursive);
         append(root / "derive" / "structures.toml", "great_rank = 2");
@@ -326,6 +326,52 @@ TEST_CASE("cli P6-09 13, 15: a kit or tuning that fails its data check stops gen
         const ProcessResult r = sb.cli(args);
         CHECK(r.exit_code != EXIT_OK);
         CHECK_MESSAGE(r.err.find("great_rank") != std::string::npos, r.err);
+    }
+    for (const char* value : {"0", "9"}) {
+        // ruling R4-2: great_count is in 1 to 8 (shipped 3); the range message must name the field
+        CAPTURE(value);
+        const fs::path root = sb.file(std::string("root-great-count-") + value);
+        fs::copy(game_data(), root, fs::copy_options::recursive);
+        const fs::path file = root / "derive" / "structures.toml";
+        std::string out;
+        bool had = false;
+        for (const std::string& l : ps::file_lines(u8(file), true)) {
+            if (l.rfind("great_count", 0) == 0) {
+                had = true;
+                out += std::string("great_count = ") + value + "\n";
+                continue;
+            }
+            out += l + "\n";
+        }
+        REQUIRE(had);   // the shipped file carries the field
+        std::ofstream(file, std::ios::binary | std::ios::trunc) << out;
+        auto args = gen_args(sb, std::string("great-count-") + value, root, 0, 512, "");
+        args.insert(args.begin(), "generate");
+        const ProcessResult r = sb.cli(args);
+        CHECK(r.exit_code != EXIT_OK);
+        CHECK_MESSAGE(r.err.find("great_count") != std::string::npos, r.err);
+    }
+    {
+        // ruling R4-2: great_count is required: a tuning file without its line stops generate, naming the field
+        const fs::path root = sb.file("root-no-great-count");
+        fs::copy(game_data(), root, fs::copy_options::recursive);
+        const fs::path file = root / "derive" / "structures.toml";
+        std::string out;
+        bool had = false;
+        for (const std::string& l : ps::file_lines(u8(file), true)) {
+            if (l.rfind("great_count", 0) == 0) {
+                had = true;
+                continue;
+            }
+            out += l + "\n";
+        }
+        REQUIRE(had);
+        std::ofstream(file, std::ios::binary | std::ios::trunc) << out;
+        auto args = gen_args(sb, "no-great-count", root, 0, 512, "");
+        args.insert(args.begin(), "generate");
+        const ProcessResult r = sb.cli(args);
+        CHECK(r.exit_code != EXIT_OK);
+        CHECK_MESSAGE(r.err.find("great_count") != std::string::npos, r.err);
     }
 }
 

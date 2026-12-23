@@ -7,6 +7,7 @@
 // Runs now: the scan on the reference's own rows cannot run in C++ (the rows are the engine's), so every case needs
 // generator 0.59.0 but the last, which checks the golden's floor lines.
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -88,21 +89,32 @@ TEST_CASE("P6-09 26 SS11: the golden's floor lines; the reference's poorest worl
     CHECK(n == 9U);
 }
 
-TEST_CASE("P6-09 9.5, rulings R2-1 and R3-1: the great dungeon is the first fit candidate of its pass, or the largest when none is fit (the golden's greatrule lines)") {
+TEST_CASE("P6-09 9.5, rulings R2-1, R3-1 and R4-2: the first great dungeon is the first fit candidate of its pass, or the largest when none is fit; further ones are the next worthy and fit (the golden's greatrule lines)") {
     // runs now: the reference's choice on its nine world cases and the hand grids. The pass is the worthy candidates
     // when there is one, else all of them (R3-1); `tried` holds the candidates of the pass in the order of 9.5 up to the
-    // first that stores at least great_min rooms that are not collapsed when built with great = 1.
+    // first that stores at least great_min rooms that are not collapsed when built with great = 1. R4-2: with a worthy
+    // pass the trials go on over the remaining worthy candidates until great_count fit ones are chosen or none is left.
     std::map<std::string, I64> need;   // great_min by line name: the shipped 12 but where a fixture or grid says otherwise
     need["great_none_fit"] = 64;
     need["great_none_worthy_none_fit"] = 40;
     need["great_worthy_none_fit"] = 30;
     need["great_worthy_min_0"] = 0;
+    need["great_count_min_0"] = 0;
+    std::map<std::string, I64> count;   // great_count by line name: the shipped 3 but where a grid says otherwise
+    count["great_rank_0"] = 1;
+    count["great_rank_1"] = 1;
+    count["great_count_1"] = 1;
+    count["great_count_8"] = 8;
     I64 cases = 0, second_fit = 0, none_fit = 0, worthy_pass = 0, all_pass = 0, skipped_unworthy_first = 0, untried = 0;
+    std::map<std::size_t, I64> worlds_by_greats;   // the world cases by their number of great dungeons
     for (const GreatRule& g : great_rules()) {
         CAPTURE(g.kind);
         CAPTURE(g.name);
         const I64 great_min = need.count(g.name) ? need.at(g.name) : shipped_tuning().at("great_min");
+        const std::size_t most = static_cast<std::size_t>(count.count(g.name) ? count.at(g.name) : shipped_tuning().at("great_count"));
         cases += g.kind == "case" ? 1 : 0;
+        if (g.kind == "case") ++worlds_by_greats[g.all().size()];
+        CHECK(g.all().size() <= most);
         if (g.candidates.empty()) {   // no candidate, or floor_great 0 (structures-deep): no great dungeon
             CHECK(g.chosen == 0);
             CHECK(g.tried.empty());
@@ -121,22 +133,37 @@ TEST_CASE("P6-09 9.5, rulings R2-1 and R3-1: the great dungeon is the first fit 
         all_pass += g.worthy.empty() ? 1 : 0;
         skipped_unworthy_first += (!g.worthy.empty() && g.worthy.front() != g.candidates.front()) ? 1 : 0;
         CHECK(std::find(pass.begin(), pass.end(), g.chosen) != pass.end());   // a worthy candidate beats every unworthy one
-        if (great_min == 0) {   // no trial: the first candidate of the pass
+        // R4-2: further great dungeons only from a worthy pass; an unworthy candidate is never one
+        const std::size_t most_here = g.worthy.empty() ? 1U : most;
+        for (const I64 id : g.also) CHECK(std::find(g.worthy.begin(), g.worthy.end(), id) != g.worthy.end());
+        if (great_min == 0) {   // no trial, every candidate fit: the first candidates of the pass, great_count of a worthy pass
             CHECK(g.tried.empty());
             CHECK(g.chosen == pass.front());
+            CHECK(g.all() == std::vector<I64>(pass.begin(), pass.begin() + static_cast<std::ptrdiff_t>(std::min(most_here, pass.size()))));
             ++untried;
             continue;
         }
         REQUIRE(!g.tried.empty());
         REQUIRE(g.tried.size() <= pass.size());
         for (std::size_t k = 0; k < g.tried.size(); ++k) CHECK(g.tried[k].first == pass[k]);   // tried in the pass's order; no other candidate is tried
-        for (std::size_t k = 0; k + 1 < g.tried.size(); ++k) CHECK(g.tried[k].second < great_min);    // every one before the last is unfit
-        const std::pair<I64, I64>& last = g.tried.back();
-        if (last.second >= great_min) {   // the first fit candidate
-            CHECK(g.chosen == last.first);
-            CHECK(g.stored == last.second);   // built again for the world, it stores what its trial stored
-            second_fit += g.tried.size() > 1 ? 1 : 0;
-        } else {   // none fit: all of the pass were tried; the most rooms, the earlier on a tie
+        std::vector<I64> fit;   // the fit ones among the tried, in the order tried
+        for (const std::pair<I64, I64>& tr : g.tried) {
+            if (tr.second >= great_min) fit.push_back(tr.first);
+        }
+        if (!fit.empty()) {   // the first fit candidate, and after it every further fit one up to the count
+            CHECK(g.chosen == fit.front());
+            CHECK(g.stored == g.tried_rooms(g.chosen));   // built again for the world, it stores what its trial stored
+            CHECK(g.all() == fit);                        // none that is worthy and fit is passed over, and no other is chosen
+            CHECK(fit.size() <= most_here);
+            // the trials stop at the fit candidate that fills the count, and otherwise run to the end of the pass
+            if (fit.size() == most_here) {
+                CHECK(g.tried.back().first == fit.back());
+            } else {
+                CHECK(g.tried.size() == pass.size());
+            }
+            second_fit += g.tried.front().first != fit.front() ? 1 : 0;
+        } else {   // none fit: all of the pass were tried; the most rooms, the earlier on a tie; no further one (no fallback)
+            CHECK(g.also.empty());
             CHECK(g.tried.size() == pass.size());
             I64 best_id = 0, best = -1;
             for (const std::pair<I64, I64>& tr : g.tried) {
@@ -151,12 +178,18 @@ TEST_CASE("P6-09 9.5, rulings R2-1 and R3-1: the great dungeon is the first fit 
         }
     }
     CHECK(cases == 9);
+    // R4-2 on the golden's world cases: structures-deep has none (floor_great 0), structures-small-3 one, three have
+    // two and four have three
+    CHECK(worlds_by_greats[0] == 1);
+    CHECK(worlds_by_greats[1] == 1);
+    CHECK(worlds_by_greats[2] == 3);
+    CHECK(worlds_by_greats[3] == 4);
     CHECK(second_fit >= 1);   // the hand grid great_second_fit
     CHECK(none_fit >= 3);     // the hand grids great_none_fit, great_none_worthy_none_fit and great_worthy_none_fit
     CHECK(worthy_pass >= 1);
     CHECK(all_pass >= 2);                 // great_none_worthy and great_none_worthy_none_fit
     CHECK(skipped_unworthy_first >= 4);   // great_worthy_beats_large, great_worthy_none_fit, great_worthy_disused, great_worthy_min_0
-    CHECK(untried == 1);                  // great_worthy_min_0
+    CHECK(untried == 2);                  // great_worthy_min_0 and great_count_min_0
     // R3-2: the two rank grids hold the same two candidates in opposite orders and choose the first of each
     std::map<std::string, GreatRule> by;
     for (const GreatRule& g : great_rules()) {

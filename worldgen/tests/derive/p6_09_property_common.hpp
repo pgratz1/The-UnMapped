@@ -4,6 +4,7 @@
 // one world checked against the invariants of 25 by the independent scan of p6_09_checks.hpp, against the readers
 // (ST0 to ST13 in load, ST14 in verify: invariant 11) and against the floor SS11 of 26.
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -36,10 +37,20 @@ inline void check_floor(const World& w, const Map& t, const std::string& name) {
         const I64 ty = s[S_TYPE];
         candidate = candidate || (s[S_OWNER_TYPE] == 9 && w.dungeon.count(s[S_OWNER]) && (ty == 7 || ty == 8 || ty == 9 || ty == 3 || ty == 4 || ty == 11));
     }
-    CHECK(great <= 1);
+    // R4-2 (ST3): great = 1 on at most great_count rows, and on the row structures.great names
+    CHECK(great <= t.at("great_count"));
+    const I64 first = w.meta_int("structures.great");
+    const std::vector<I64> ids = great_ids(w);
+    CHECK((first != 0) == !ids.empty());
+    if (first != 0) CHECK(std::find(ids.begin(), ids.end(), first) != ids.end());
     if (t.at("floor_great") == 1) {
-        CHECK(great == (candidate ? 1 : 0));
-        if (great == 1 && t.at("great_min") > 0) {
+        CHECK((great >= 1) == candidate);
+        if (great >= 1 && t.at("great_min") > 0) {
+            // a further great dungeon is always fit (R4-2: no fallback); only the first may be below great_min
+            for (const I64 id : ids) {
+                if (id != first) CHECK_MESSAGE(uncollapsed_of(w, id) >= t.at("great_min"), name << ": the further great dungeon x" << id << " is unfit");
+            }
+            if (great > 1) CHECK(uncollapsed_of(w, first) >= t.at("great_min"));   // a first one chosen by the fallback has no further ones
             const I64 kept = great_uncollapsed(w);
             WARN_MESSAGE(kept >= t.at("great_min"), name << ": the great dungeon stores " << kept << " rooms that are not collapsed, below great_min "
                                                          << t.at("great_min") << " (allowed only when no candidate is fit: R2-1)");
@@ -68,6 +79,15 @@ inline void check_great_rule(const World& w, const Map& t, const std::string& na
         CHECK(great_uncollapsed(w) == g.stored);
         // R3-1: a worthy candidate beats every unworthy one
         if (g.chosen != 0 && !g.worthy.empty()) CHECK(std::find(g.worthy.begin(), g.worthy.end(), g.chosen) != g.worthy.end());
+        // R4-2: the stored great dungeons are the reference's set, and each further one stores what its trial stored
+        std::vector<I64> all = g.all();
+        CHECK(static_cast<I64>(all.size()) <= t.at("great_count"));
+        for (const I64 id : g.also) {
+            CHECK(std::find(g.worthy.begin(), g.worthy.end(), id) != g.worthy.end());
+            if (g.tried_rooms(id) >= 0) CHECK(uncollapsed_of(w, id) == g.tried_rooms(id));
+        }
+        std::sort(all.begin(), all.end());
+        CHECK(great_ids(w) == all);
         if (g.chosen == 0 || t.at("great_min") == 0) continue;
         if (g.stored >= t.at("great_min")) continue;
         CHECK(g.tried.size() == g.pass().size());   // R3-1: every candidate of the pass (the worthy ones, else all) was tried

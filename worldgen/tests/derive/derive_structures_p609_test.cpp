@@ -1,6 +1,6 @@
 // P6-09 site plans (docs/specs/p6-09-site-plans.md r2), 27.1 `worldgen-tests-structures`: the two data kinds and their
 // checks with exact messages (13, 14), `structures_order` (15), the echo rows of `digs` (13.1, 17.1), the schema-35 refusal
-// of 34, the 52 meta keys (17.3 with rulings R2-1 and R3-2), `--until` (3), the reader checks ST0 to ST13 on corrupt copies through
+// of 34, the 53 meta keys (17.3 with rulings R2-1, R3-2 and R4-2), `--until` (3), the reader checks ST0 to ST13 on corrupt copies through
 // StructureIndex::load and through the report (first error, both readers) and ST14 through verify (19), the queries of
 // StructureIndex (18), the word tables and structure_text, report v18 (21) and the buffers of render_structure (22).
 // The corrupting SQL and each expected first error are the golden's `reader_sql` and `reader` lines, chosen by the
@@ -75,14 +75,15 @@ TEST_SUITE("derive") {
 
 // --- 13 to 15, 27.4: data -------------------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-09 13 to 15, 17.3, R2-1, R3-2: 30 kit fields, 6 style fields, 41 tuning fields and 52 meta keys, as the golden has them") {
+TEST_CASE("P6-09 13 to 15, 17.3, R2-1, R3-2, R4-2: 30 kit fields, 6 style fields, 42 tuning fields and 53 meta keys, as the golden has them") {
     CHECK(kit_fields().size() == 30U);
     CHECK(style_fields().size() == 6U);
-    CHECK(fields().size() == 41U);
-    CHECK(fields().back().name == "great_rank");                    // R3-2: appended last, after great_min
-    CHECK(fields()[fields().size() - 2].name == "great_min");       // R2-1 (T-31)
+    CHECK(fields().size() == 42U);
+    CHECK(fields().back().name == "great_count");                   // R4-2: appended last, after great_rank
+    CHECK(fields()[fields().size() - 2].name == "great_rank");      // R3-2: after great_min
+    CHECK(fields()[fields().size() - 3].name == "great_min");       // R2-1 (T-31)
     CHECK(counters().size() == 11U);
-    CHECK(meta_keys().size() == 52U);
+    CHECK(meta_keys().size() == 53U);
     CHECK(type_words().size() == 14U);
     std::vector<std::string> kf, sf, ff;
     for (const Field& f : kit_fields()) kf.push_back("kit_field " + f.name + " " + d(f.lo) + " " + d(f.hi));
@@ -94,7 +95,7 @@ TEST_CASE("P6-09 13 to 15, 17.3, R2-1, R3-2: 30 kit fields, 6 style fields, 41 t
     const auto mk = golden_with("meta_keys ");
     REQUIRE(mk.size() == 1U);
     const auto w = words(mk[0]);
-    CHECK(std::stoll(w.at(1)) == 52);
+    CHECK(std::stoll(w.at(1)) == 53);
     CHECK(std::vector<std::string>(w.begin() + 2, w.end()) == meta_keys());
     CHECK(golden_with("constant generator_version ") == std::vector<std::string>{std::string("constant generator_version ") + VERSION});
     CHECK(golden_with("constant schema ") == std::vector<std::string>{"constant schema " + d(SCHEMA)});
@@ -191,7 +192,7 @@ TEST_CASE("P6-09 13: structure_kit_values gives the golden's messages, joined by
     CHECK(kit_problem("tomb", with(shipped_kit("tomb"), "extent=0")).find("crypt without galleries") != std::string::npos);
 }
 
-TEST_CASE("P6-09 15, ruling R2-1: great_min is the last field but one, shipped 12, in range 0 to 64, and 0 is a valid value (the port)") {
+TEST_CASE("P6-09 15, ruling R2-1: great_min is the last field but two, shipped 12, in range 0 to 64, and 0 is a valid value (the port)") {
     const Map t = shipped_tuning();
     CHECK(t.at("great_min") == 12);
     CHECK(golden_with("field great_min ") == std::vector<std::string>{"field great_min 0 64 12"});
@@ -199,8 +200,8 @@ TEST_CASE("P6-09 15, ruling R2-1: great_min is the last field but one, shipped 1
         CAPTURE(name);
         const auto file = read_fields(tuning_path(name));
         REQUIRE(!file.empty());
-        REQUIRE(file.size() >= 2U);
-        CHECK(file[file.size() - 2].first == "great_min");   // great_rank of R3-2 follows it
+        REQUIRE(file.size() >= 3U);
+        CHECK(file[file.size() - 3].first == "great_min");   // great_rank of R3-2 and great_count of R4-2 follow it
         CHECK(fixture_tuning(name).at("great_min") == 12);   // no fixture changes it
     }
     CHECK(in_range(fields(), with(t, "great_min=0")));    // 0 switches the rule off
@@ -212,21 +213,21 @@ TEST_CASE("P6-09 15, ruling R2-1: great_min is the last field but one, shipped 1
     CHECK(std::find(keys.begin(), keys.end(), "structures.great_min") != keys.end());
 }
 
-TEST_CASE("P6-09 15, ruling R3-2: great_rank is the last field, shipped 0, in range 0 to 1, with the meta key structures.great_rank (the port)") {
+TEST_CASE("P6-09 15, rulings R3-2 and R4-1: great_rank is the last field but one, shipped 1, in range 0 to 1, with the meta key structures.great_rank (the port)") {
     const Map t = shipped_tuning();
     REQUIRE(t.count("great_rank") == 1U);
-    CHECK(t.at("great_rank") == 0);   // the shipped order stays that of 9.5 as built until Paul answers Q-P6-09-11
-    CHECK(golden_with("field great_rank ") == std::vector<std::string>{"field great_rank 0 1 0"});
-    // the shipped file and the four fixtures end with it, right after great_min
+    CHECK(t.at("great_rank") == 1);   // R4-1 (Paul, Q-P6-09-11): prizes before size
+    CHECK(golden_with("field great_rank ") == std::vector<std::string>{"field great_rank 0 1 1"});
+    // the shipped file and the four fixtures hold it right after great_min, before great_count
     std::vector<std::string> paths = {source_path("game/data/derive/structures.toml")};
     for (const std::string name : {"structures-small", "structures-deep", "structures-dug", "structures-flat"}) paths.push_back(tuning_path(name));
     for (const std::string& path : paths) {
         CAPTURE(path);
         const auto file = read_fields(path);
-        REQUIRE(file.size() == 41U);
-        CHECK(file.back().first == "great_rank");
-        CHECK(file.back().second == 0);   // no fixture changes it; the hand grid great_rank_1 covers the value 1
-        CHECK(file[file.size() - 2].first == "great_min");
+        REQUIRE(file.size() == 42U);
+        CHECK(file[file.size() - 2].first == "great_rank");
+        CHECK(file[file.size() - 2].second == 1);   // no fixture changes it; the hand grid great_rank_0 covers the value 0
+        CHECK(file[file.size() - 3].first == "great_min");
     }
     CHECK(in_range(fields(), with(t, "great_rank=0")));
     CHECK(in_range(fields(), with(t, "great_rank=1")));
@@ -238,14 +239,69 @@ TEST_CASE("P6-09 15, ruling R3-2: great_rank is the last field, shipped 0, in ra
     without.erase("great_rank");
     CHECK(without.size() + 1 == fields().size());
     const auto keys = meta_keys();
-    CHECK(keys.size() == 52U);
+    CHECK(keys.size() == 53U);
     CHECK(std::find(keys.begin(), keys.end(), "structures.great_rank") != keys.end());
-    CHECK(golden_with("meta_keys 52 ").size() == 1U);
-    // every world case of the golden echoes the shipped 0
+    CHECK(golden_with("meta_keys 53 ").size() == 1U);
+    // every world case of the golden echoes the shipped 1
     for (const std::string name : {"structures-small-0-512", "structures-deep-0-512", "structures-dug-0-512", "shipped-0-1024", "shipped-1-1024"}) {
         CAPTURE(name);
-        CHECK(golden_with("case " + name + " meta structures.great_rank ") == std::vector<std::string>{"case " + name + " meta structures.great_rank 0"});
+        CHECK(golden_with("case " + name + " meta structures.great_rank ") == std::vector<std::string>{"case " + name + " meta structures.great_rank 1"});
     }
+}
+
+TEST_CASE("P6-09 15, ruling R4-2: great_count is the last field, shipped 3, in range 1 to 8, with the meta key structures.great_count (the port)") {
+    const Map t = shipped_tuning();
+    REQUIRE(t.count("great_count") == 1U);
+    CHECK(t.at("great_count") == 3);
+    CHECK(golden_with("field great_count ") == std::vector<std::string>{"field great_count 1 8 3"});
+    // the shipped file and the four fixtures end with it, right after great_rank; no fixture changes it (structures-deep
+    // has floor_great 0, where the field has no effect)
+    std::vector<std::string> paths = {source_path("game/data/derive/structures.toml")};
+    for (const std::string name : {"structures-small", "structures-deep", "structures-dug", "structures-flat"}) paths.push_back(tuning_path(name));
+    for (const std::string& path : paths) {
+        CAPTURE(path);
+        const auto file = read_fields(path);
+        REQUIRE(file.size() == 42U);
+        CHECK(file.back().first == "great_count");
+        CHECK(file.back().second == 3);
+        CHECK(file[file.size() - 2].first == "great_rank");
+    }
+    CHECK(in_range(fields(), with(t, "great_count=1")));   // 1 is round 3: one great dungeon
+    CHECK(in_range(fields(), with(t, "great_count=8")));
+    CHECK_FALSE(in_range(fields(), with(t, "great_count=0")));   // floor_great 0 is the way to have none
+    CHECK_FALSE(in_range(fields(), with(t, "great_count=9")));
+    CHECK_FALSE(in_range(fields(), with(t, "great_count=-1")));
+    CHECK(structures_order(with(t, "great_count=8")).empty());   // no order message names it
+    Map without = t;
+    without.erase("great_count");
+    CHECK(without.size() + 1 == fields().size());   // required (the loader's refusal is the CLI test's)
+    const auto keys = meta_keys();
+    CHECK(std::find(keys.begin(), keys.end(), "structures.great_count") != keys.end());
+    for (const std::string name : {"structures-small-0-512", "structures-deep-0-512", "structures-dug-0-512", "shipped-0-1024", "shipped-1-1024"}) {
+        CAPTURE(name);
+        CHECK(golden_with("case " + name + " meta structures.great_count ") == std::vector<std::string>{"case " + name + " meta structures.great_count 3"});
+    }
+    // R4-3: the quarter thresholds ship as 1000 and 3000; structures-deep keeps its 0 and 0 (27.4)
+    CHECK(t.at("quarter_pop_2") == 1000);
+    CHECK(t.at("quarter_pop_3") == 3000);
+    CHECK(golden_with("field quarter_pop_2 ") == std::vector<std::string>{"field quarter_pop_2 0 1000000 1000"});
+    CHECK(golden_with("field quarter_pop_3 ") == std::vector<std::string>{"field quarter_pop_3 0 1000000 3000"});
+    const auto shipped_file = fields_of(source_path("game/data/derive/structures.toml"));
+    CHECK(shipped_file.at("quarter_pop_2") == 1000);
+    CHECK(shipped_file.at("quarter_pop_3") == 3000);
+    CHECK(shipped_file.at("great_rank") == 1);
+    CHECK(fixture_tuning("structures-deep").at("quarter_pop_2") == 0);
+    CHECK(fixture_tuning("structures-deep").at("quarter_pop_3") == 0);
+    CHECK(fixture_tuning("structures-flat").at("quarter_pop_2") == 1000);
+    // ST3 as R4-2 has it, on the golden's corrupt copies: more than great_count rows with great 1 and the row
+    // structures.great names without it are static errors; a flag within the count that the rules do not give, and a
+    // further great dungeon without its flag, are seen by the recomputation alone (the reader test runs all four)
+    for (const char* c : {"st3_great_count", "st3_great_first", "st14_great_extra", "st14_great_unset"}) {
+        CAPTURE(c);
+        CHECK(golden_with(std::string("reader_sql ") + c + " small UPDATE structure SET great = ").size() == 1U);
+    }
+    CHECK(golden_with("reader st3_great_count : structure: x").size() == 1U);
+    CHECK(golden_with("reader st14_great_unset : structure: x").size() == 1U);
 }
 
 TEST_CASE("P6-09 15: structures_order gives the golden's messages (the port)") {
@@ -327,7 +383,7 @@ TEST_CASE("P6-09 13.1, 17.1: the echo rows are the kits, the styles of race 0 an
 
 // --- 17: schema and meta ------------------------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures holds the 52 meta keys, canonical") {
+TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures holds the 53 meta keys, canonical") {
     P609_REQUIRE_INTEGRATED();
     const std::string old = copy_of("small", "schema34", "UPDATE meta SET value = '34' WHERE key = 'schema_version'; PRAGMA user_version = 34");
     auto r = worldgen::db::WorldReader::open(old);
@@ -347,17 +403,19 @@ TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures
         const auto f = t.find(k.substr(11));
         if (f != t.end()) CHECK(std::stoll(v) == f->second);
     }
-    CHECK(n == 52U);
+    CHECK(n == 53U);
     for (const std::string& k : meta_keys()) CHECK_MESSAGE(w.meta.count(k) == 1U, k);
     CHECK(w.meta_int("structures.count") == static_cast<I64>(w.st.size()));
-    I64 burrows = 0, great = 0, catacombs = 0;
+    I64 burrows = 0, catacombs = 0;
     for (const IRow& l : w.links) burrows += l[col::L_KIND] == 8 ? 1 : 0;
-    for (const IRow& s : w.st) {
-        great = s[col::S_GREAT] == 1 ? s[col::S_ID] : great;
-        catacombs += s[col::S_CATACOMB];
-    }
+    for (const IRow& s : w.st) catacombs += s[col::S_CATACOMB];
     CHECK(w.meta_int("structures.burrows") == burrows);
-    CHECK(w.meta_int("structures.great") == great);   // T-22: the great dungeon's structure id, 0 when none
+    // T-22 and R4-2: structures.great is the first great dungeon's structure id, 0 when none; great = 1 on at most
+    // great_count rows, that row among them
+    const std::vector<I64> greats = great_ids(w);
+    CHECK(static_cast<I64>(greats.size()) <= w.meta_int("structures.great_count"));
+    CHECK((w.meta_int("structures.great") != 0) == !greats.empty());
+    if (!greats.empty()) CHECK(std::find(greats.begin(), greats.end(), w.meta_int("structures.great")) != greats.end());
     CHECK(w.meta_int("structures.catacombs") == catacombs);
 }
 
@@ -390,7 +448,7 @@ TEST_CASE("P6-09 19, 27.1: ST0 to ST14 give each check's exact first error on th
     }
     const auto sql = golden_after("reader_sql "), msg = golden_after("reader ");
     REQUIRE(sql.size() == msg.size());
-    REQUIRE(sql.size() >= 30U);
+    REQUIRE(sql.size() >= 34U);   // with the four great cases of R4-2
     std::set<std::string> checks;
     for (std::size_t i = 0; i < sql.size(); ++i) {
         const auto w = words(sql[i]);

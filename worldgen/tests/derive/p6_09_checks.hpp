@@ -85,12 +85,13 @@ inline const std::vector<Field>& style_fields() {   // 14: 6 fields; shipped = t
     };
     return f;
 }
-inline const std::vector<Field>& fields() {   // 15: the 41 fields of derive.structures (39 of r2, great_min of ruling R2-1 and great_rank of R3-2, last)
+inline const std::vector<Field>& fields() {   // 15: the 42 fields of derive.structures (39 of r2, great_min of ruling R2-1, great_rank of R3-2 and great_count of R4-2, last)
     static const std::vector<Field> f = {
         {"entry_search", 0, 64, 64}, {"road_reach_cells", 0, 8, 3}, {"threshold_m", 2, 16, 4},
         {"attempts", 1, 8, 8}, {"split_permille", 0, 1000, 350}, {"split_depth", 1, 5, 4},
-        {"niche_permille", 0, 1000, 400}, {"ore_sample_m", 16, 256, 64}, {"quarter_pop_2", 0, 1000000, 3000},
-        {"quarter_pop_3", 0, 1000000, 8000}, {"quarter_levels_max", 1, 3, 3}, {"necropolis_spine", 1, 16, 4},
+        {"niche_permille", 0, 1000, 400}, {"ore_sample_m", 16, 256, 64}, {"quarter_pop_2", 0, 1000000, 1000},   // R4-3 (was 3000)
+        {"quarter_pop_3", 0, 1000000, 3000},   // R4-3 (was 8000)
+        {"quarter_levels_max", 1, 3, 3}, {"necropolis_spine", 1, 16, 4},
         {"catacomb_tombs", 2, 64, 12}, {"catacomb_pop", 0, 1000000, 15000}, {"catacomb_years", 0, 12000, 12000},
         {"catacomb_levels", 2, 4, 2}, {"catacomb_galleries", 0, 4, 2}, {"collapse_2", 0, 1000, 150},
         {"collapse_3", 0, 1000, 350}, {"collapse_4", 0, 1000, 600}, {"damage_2", 0, 1000, 200},
@@ -101,7 +102,8 @@ inline const std::vector<Field>& fields() {   // 15: the 41 fields of derive.str
         {"burrow_mouth_min", 1, 32, 4}, {"burrow_mouth_max", 1, 32, 16}, {"fallen_site_endings", 0, 65535, 816},
         {"veil", 0, 1, 1}, {"floor_great", 0, 1, 1}, {"great_add", 0, 8, 4},
         {"great_min", 0, 64, 12},   // R2-1 (T-31: 0 switches the rule off)
-        {"great_rank", 0, 1, 0},    // R3-2: 0 = the order (T, prizes, -owner id), 1 = (prizes, T, -owner id)
+        {"great_rank", 0, 1, 1},    // R3-2: 0 = the order (T, prizes, -owner id), 1 = (prizes, T, -owner id); R4-1: shipped 1
+        {"great_count", 1, 8, 3},   // R4-2: the most great dungeons of a world
     };
     return f;
 }
@@ -109,7 +111,7 @@ inline const std::vector<std::string>& counters() {   // 17.3
     static const std::vector<std::string> c = {"count", "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped", "frontier", "great", "catacombs", "burrows", "burrow_unplaced"};
     return c;
 }
-inline std::vector<std::string> meta_keys() {   // 17.3 with R2-1 and R3-2: 52 keys in key order
+inline std::vector<std::string> meta_keys() {   // 17.3 with R2-1, R3-2 and R4-2: 53 keys in key order
     std::vector<std::string> k;
     for (const Field& f : fields()) k.push_back("structures." + f.name);
     for (const std::string& c : counters()) k.push_back("structures." + c);
@@ -968,13 +970,14 @@ inline Floor floor_of(const World& w) {
     for (const IRow& l : w.levels) ++nlev[l[0]];
     Floor f;
     std::set<I64> types, fams;
+    const I64 first_great = w.meta.count("structures.great") ? w.meta_int("structures.great") : 0;
     for (const IRow& s : w.st) {
         if (count[s[S_ID]] > 0) {
             ++f.structures;
             types.insert(s[S_TYPE]);
             if (s[S_FAMILY] >= 1 && s[S_FAMILY] <= 4) fams.insert(s[S_FAMILY]);
         }
-        if (s[S_GREAT] == 1) f.great_rooms = count[s[S_ID]];
+        if (s[S_GREAT] == 1 && (s[S_ID] == first_great || first_great == 0)) f.great_rooms = count[s[S_ID]];   // R4-2: the first great dungeon
         f.levels = std::max(f.levels, nlev[s[S_ID]]);
     }
     f.types = static_cast<I64>(types.size());
@@ -983,23 +986,50 @@ inline Floor floor_of(const World& w) {
     return f;
 }
 
-// R2-1: the rooms of the great dungeon that are not collapsed (every stored room counts, junctions too: T-32); 0 with none.
-inline I64 great_uncollapsed(const World& w) {
+// The rooms of structure `id` that are not collapsed (every stored room counts, junctions too: T-32).
+inline I64 uncollapsed_of(const World& w, I64 id) {
     using namespace col;
-    I64 great = 0, n = 0;
-    for (const IRow& s : w.st) great = s[S_GREAT] == 1 ? s[S_ID] : great;
-    for (const IRow& r : w.rooms) n += (great != 0 && r[0] == great && r[R_STATE] != 2) ? 1 : 0;
+    I64 n = 0;
+    for (const IRow& r : w.rooms) n += (id != 0 && r[0] == id && r[R_STATE] != 2) ? 1 : 0;
     return n;
 }
-// A `greatrule <grid|case> <name> chosen C stored N candidates <ids|-> tried <id:rooms ...|-> worthy <ids|->` line of the
-// golden (R2-1, R3-1): the reference's choice, the candidates in the order of 9.5 (as great_rank gives it, R3-2), the
-// rooms of each one it tried with great = 1, and the worthy candidates in the same order.
+// R4-2: the ids of the rows with great = 1, ascending.
+inline std::vector<I64> great_ids(const World& w) {
+    using namespace col;
+    std::vector<I64> out;
+    for (const IRow& s : w.st) {
+        if (s[S_GREAT] == 1) out.push_back(s[S_ID]);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+// R2-1: the rooms of the great dungeon that are not collapsed; 0 with none. R4-2: of the first one, which
+// `structures.great` names.
+inline I64 great_uncollapsed(const World& w) { return uncollapsed_of(w, w.meta_int("structures.great")); }
+// A `greatrule <grid|case> <name> chosen C stored N candidates <ids|-> tried <id:rooms ...|-> worthy <ids|-> also
+// <ids|->` line of the golden (R2-1, R3-1, R4-2): the reference's first choice, the candidates in the order of 9.5 (as
+// great_rank gives it, R3-2), the rooms of each one it tried with great = 1, the worthy candidates in the same order,
+// and the further great dungeons in the order chosen.
 struct GreatRule {
     std::string kind, name;
     I64 chosen = 0, stored = 0;
     std::vector<I64> candidates;
     std::vector<std::pair<I64, I64>> tried;
     std::vector<I64> worthy;
+    std::vector<I64> also;   // R4-2: the further great dungeons, in the order chosen
+    // every great dungeon, the first one first
+    std::vector<I64> all() const {
+        std::vector<I64> a;
+        if (chosen != 0) a.push_back(chosen);
+        a.insert(a.end(), also.begin(), also.end());
+        return a;
+    }
+    I64 tried_rooms(I64 id) const {   // -1 when `id` was not tried
+        for (const std::pair<I64, I64>& tr : tried) {
+            if (tr.first == id) return tr.second;
+        }
+        return -1;
+    }
     // R3-1: the candidates the choice is made over: the worthy ones when there is one, else all of them
     const std::vector<I64>& pass() const { return worthy.empty() ? candidates : worthy; }
 };
@@ -1007,7 +1037,7 @@ inline std::vector<GreatRule> great_rules() {
     std::vector<GreatRule> out;
     for (const std::string& l : golden_after("greatrule ")) {
         const auto w = words(l);
-        REQUIRE(w.size() >= 12U);
+        REQUIRE(w.size() >= 14U);
         REQUIRE(w[2] == "chosen");
         REQUIRE(w[4] == "stored");
         REQUIRE(w[6] == "candidates");
@@ -1029,8 +1059,12 @@ inline std::vector<GreatRule> great_rules() {
             g.tried.emplace_back(id, kept);
         }
         REQUIRE(k < w.size());   // R3-1: every line names its worthy candidates
-        for (++k; k < w.size(); ++k) {
+        for (++k; k < w.size() && w[k] != "also"; ++k) {
             if (w[k] != "-") g.worthy.push_back(std::stoll(w[k]));
+        }
+        REQUIRE(k < w.size());   // R4-2: every line names its further great dungeons
+        for (++k; k < w.size(); ++k) {
+            if (w[k] != "-") g.also.push_back(std::stoll(w[k]));
         }
         out.push_back(std::move(g));
     }
