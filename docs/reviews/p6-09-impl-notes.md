@@ -294,3 +294,44 @@ is passed over for a lair of 32 rooms.
 `linux-gcc-release` builds with no warning; lint 0 findings; seeds 0 to 19 and
 102 at 1024 generate and `report` passes; pictures in
 `~/.cache/the-unmapped/out/p6-09/round2/images/`.
+
+## Round 3
+
+Lead rulings `docs/reviews/p6-09-round3-rulings.md` (R3-1 to R3-3). Generator
+0.59.0 and schema 35 unchanged (the stage is not merged).
+
+### What changed
+
+- **R3-1 a worthy great dungeon.** The pre-pass records for every candidate
+  whether it is worthy (`World::great_worthy`, parallel to
+  `great_candidates`); `structures_detail::choose_great` runs the rule of R2-1
+  over the worthy candidates when there is one and over all otherwise. ST14
+  recomputes through the same function.
+- **R3-2 `great_rank`.** The 41st and last field of `derive.structures`
+  (required, 0 to 1, shipped 0; meta key `structures.great_rank`, 52 keys);
+  1 sorts the candidates by (prizes, T, owner id ascending).
+  `game/data/derive/structures.toml` gains `great_rank = 0`.
+- **R3-3.** `<iterator>` in `structures.cpp`; the two dead stores in
+  `structures_draw.cpp` removed.
+- Nothing under `worldgen/tests/` or `tools/worldgen-cli/tests/` was touched:
+  every test data root with a `structures.toml` still needs `great_rank`, and
+  the mirror table in `p6_09_checks.hpp`, the goldens and the data-hash pins
+  are the test writer's.
+
+### Readings of the rulings
+
+1. **"Its owner's `dungeon` row"** is the row of the structure's owner site
+   only; a necropolis whose other covered tombs hold a goal is not worthy by them.
+2. **"Its `state` is not 1"** reads the structure's state of the pre-pass
+   (the stored `structure.state`), which a trial build does not change.
+3. **`great_min` 0** takes the first worthy candidate, or the first candidate
+   when none is worthy, with no trial build; `floor_great` 0 reads neither field.
+4. **`great_rank`** changes only the sort keys; the candidate set, worthiness
+   and the tie on the owner id (ascending) are the same for both values.
+
+### Measured (seeds 0 to 19, 25 and 102 at 1024, `linux-gcc-release`)
+
+All 22 worlds generate and pass `report`. The great dungeon differs from the
+round 2 choice in 10 worlds (seeds 0, 2, 3, 9, 13, 14, 15, 16, 17, 25: each
+was a working mine with no inhabitant and no goal); none has fewer than 12
+rooms that are not collapsed (smallest 15, seed 17).

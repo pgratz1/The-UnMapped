@@ -162,9 +162,9 @@ void set_structure_style_field(StructureStyle& s, std::size_t i, std::int64_t v)
     X(storeys_lost_3, 0, 6, 2) X(storeys_lost_4, 0, 6, 6) X(burrow_reach, 0, 16, 8) X(burrow_joins, 0, 4, 2)    \
     X(burrow_vault_permille, 0, 1000, 500) X(burrow_cross, 0, 1, 1) X(burrow_mouth_min, 1, 32, 4)               \
     X(burrow_mouth_max, 1, 32, 16) X(fallen_site_endings, 0, 65535, 816) X(veil, 0, 1, 1)                       \
-    X(floor_great, 0, 1, 1) X(great_add, 0, 8, 4) X(great_min, 0, 64, 12)
+    X(floor_great, 0, 1, 1) X(great_add, 0, 8, 4) X(great_min, 0, 64, 12) X(great_rank, 0, 1, 0)
 
-inline constexpr std::size_t STRUCTURES_FIELD_COUNT = 40;
+inline constexpr std::size_t STRUCTURES_FIELD_COUNT = 41;
 struct StructuresTuning {  // StructuresTuning{} equals the shipped file
 #define WORLDGEN_X(name, lo, hi, shipped) std::int64_t name = shipped;
     WORLDGEN_STRUCTURES_FIELDS(WORLDGEN_X)

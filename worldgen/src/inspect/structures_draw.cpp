@@ -259,8 +259,6 @@ void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& ro
             return false;
         }
         const StructureRoom& r = rooms[static_cast<std::size_t>(seq) - 1U];
-        x = p.px(r.u0 + r.u1) / 2;
-        y = p.py(r.v0 + r.v1) / 2;
         // px is linear from the box corner: halve the doubled metre
         x = ((std::int64_t{r.u0} + r.u1 - 2 * p.u0) * s) / 2;
         y = ((std::int64_t{r.v0} + r.v1 - 2 * p.v0) * s) / 2;

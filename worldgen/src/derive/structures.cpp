@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <string>
@@ -1325,10 +1326,12 @@ void World::prepass() {
     if (t.floor_great == 1) {
         struct Candidate {
             std::int64_t levels = 0, prizes = 0, owner = 0, id = 0;
+            bool worthy = false;
         };
         std::vector<Candidate> found;
         for (const Pre& q : pre) {
-            if (q.hold || dungeon(q.owner) == nullptr) {
+            const db::DungeonTableRow* const row = q.hold ? nullptr : dungeon(q.owner);
+            if (row == nullptr) {
                 continue;
             }
             if (q.type != ST_LAIR && q.type != ST_MINE && q.type != ST_UNDERCROFT && q.type != ST_TEMPLE &&
@@ -1339,20 +1342,27 @@ void World::prepass() {
             for (const std::int64_t s : q.covered) {
                 prizes += prize_count(s);
             }
-            found.push_back(Candidate{q.levels, prizes, q.owner, q.id});
+            // R3-1: worthy with an inhabitant or a goal, or when not in use
+            const bool worthy = row->inhabitant_type != 0 || row->goal_type != 0 || q.state != STATE_IN_USE;
+            found.push_back(Candidate{q.levels, prizes, q.owner, q.id, worthy});
         }
-        // (T, prizes, -owner id), largest first; owners are distinct
-        std::stable_sort(found.begin(), found.end(), [](const Candidate& a, const Candidate& b) {
-            if (a.levels != b.levels) {
-                return a.levels > b.levels;
+        // R3-2: great_rank 0 (T, prizes, -owner id), 1 (prizes, T, -owner id),
+        // largest first; owners are distinct
+        const bool prizes_first = t.great_rank == 1;
+        std::stable_sort(found.begin(), found.end(), [prizes_first](const Candidate& a, const Candidate& b) {
+            const std::int64_t a1 = prizes_first ? a.prizes : a.levels, b1 = prizes_first ? b.prizes : b.levels;
+            const std::int64_t a2 = prizes_first ? a.levels : a.prizes, b2 = prizes_first ? b.levels : b.prizes;
+            if (a1 != b1) {
+                return a1 > b1;
             }
-            if (a.prizes != b.prizes) {
-                return a.prizes > b.prizes;
+            if (a2 != b2) {
+                return a2 > b2;
             }
             return a.owner < b.owner;
         });
         for (const Candidate& c : found) {
             great_candidates.push_back(c.id);
+            great_worthy.push_back(c.worthy ? 1 : 0);
         }
     }
     counters.count = static_cast<std::int64_t>(pre.size());
@@ -1362,14 +1372,24 @@ void choose_great(World& w) {
     if (w.great_candidates.empty()) {
         return;
     }
-    std::int64_t chosen = w.great_candidates.front();
+    // R3-1: the worthy candidates when there is one, else all, in their order
+    std::vector<std::int64_t> list;
+    for (std::size_t i = 0; i < w.great_candidates.size(); ++i) {
+        if (w.great_worthy[i] != 0) {
+            list.push_back(w.great_candidates[i]);
+        }
+    }
+    if (list.empty()) {
+        list = w.great_candidates;
+    }
+    std::int64_t chosen = list.front();
     const std::int64_t need = w.in.tuning.great_min;
     if (need > 0) {
         const StructuresCounters keep = w.counters;
         std::vector<StructureResult> made(w.pre.size());
         std::vector<char> have(w.pre.size(), 0);
         std::int64_t best = -1;
-        for (const std::int64_t id : w.great_candidates) {
+        for (const std::int64_t id : list) {
             Pre trial = *w.pre_of(id);
             trial.great = true;
             if (trial.parent != 0 && have[static_cast<std::size_t>(trial.parent) - 1U] == 0) {

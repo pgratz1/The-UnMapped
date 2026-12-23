@@ -119,9 +119,13 @@ public:
     std::vector<SiteFact> sites;         // both tables, ascending id
     std::vector<SiteClass> classes;      // one per site, ascending site
     std::vector<Pre> pre;                // ascending id
-    // 9.5 (round 2, R2-1): the candidates for the great dungeon, structure ids
-    // in the order (T, prizes, -owner id) largest first. choose_great picks one.
+    // 9.5 (R2-1, R3-1, R3-2): the candidates for the great dungeon, structure
+    // ids in the order of great_rank (0: (T, prizes, -owner id) largest first;
+    // 1: (prizes, T, -owner id)), and for each whether it is worthy (its
+    // owner's dungeon row has an inhabitant or a goal, or its state is not in
+    // use). choose_great picks one.
     std::vector<std::int64_t> great_candidates;
+    std::vector<char> great_worthy;  // parallel to great_candidates
     StructuresCounters counters;
 
     [[nodiscard]] const db::SettlementRow* settlement(std::int64_t id) const noexcept;
@@ -218,10 +222,11 @@ struct Spec {
 // The tree link of every room (index seq, [0] unused): the link of smallest
 // seq, no burrow, that joins the room to the outside or to a room of smaller
 // seq; 0 none. Rooms and links as stored (seq = index + 1).
-// 9.5 (R2-1): sets Pre::great and counters.great. The first candidate that,
-// built with great 1, stores at least great_min rooms that are not collapsed;
-// none: the one with the most such rooms, the earlier of equals. A trial build
-// leaves no trace (the counters are restored). great_min 0: the first.
+// 9.5 (R2-1, R3-1): sets Pre::great and counters.great. Over the worthy
+// candidates when there is one, else over all: the first that, built with
+// great 1, stores at least great_min rooms that are not collapsed; none: the
+// one with the most such rooms, the earlier of equals. A trial build leaves no
+// trace (the counters are restored). great_min 0: the first of that list.
 void choose_great(World& world);
 
 [[nodiscard]] std::vector<int> tree_links(std::size_t rooms, std::span<const db::StructureLinkTableRow> links);
