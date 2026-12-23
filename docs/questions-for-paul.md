@@ -23,6 +23,20 @@ None.
 
 ## 2. Decided
 
+### P6-09 site plans (answered by Paul in the session, 2026-12-22)
+
+| Id | Question | Recommendation | Decision |
+| --- | --- | --- | --- |
+| Q-P6-09-1, 2 | How big is a dungeon (4 to 10 rooms a level, 5 to 30 a dungeon) and how many levels at most (dungeon 4, hold 3 quarter and 3 delving levels, mine 4 below, tower 6 storeys)? | These sizes and caps | Paul: the numbers are broadly fine, but "it depends a lot on what kind of dungeon it is": a former dwarven mine has levels and long corridors to the ores, a creature's cavern is rough hewn spaces, a tower is laid out like a building with rooms on each floor, and a ruin has some rooms broken down or partly collapsed. Spec r2: layout families (built, mine, cavern, crypt), each with its own meaning of a room, and ruined rooms |
+| Q-P6-09-3 | Quarters below each other: spread the halls the town plan already laid over up to three depths, adding no dwellings? | Yes | "Agreed" |
+| Q-P6-09-4 | Buildings on town plots get no stored interior; only dungeons under a town are stored? | Yes | "OK" |
+| Q-P6-09-5 | Graves and battlefields get no plan; an empty tomb or barrow is one sealed chamber? | Yes | "Agreed, unless this is meant to be a major catacomb which would have many levels or if some monster has dug out the space to connect spaces together". Spec r2: major catacombs and dug ways |
+| Q-P6-09-6 | One enlarged great dungeon per world as the floor? | Yes | "OK" |
+| Q-P6-09-7 | Living dwarven and goblin holds are planned in three dimensions, not only ruins? | Yes | "Agreed" |
+| Q-P6-09-8 | Peoples differ by scale, shape, way down and height within one method? | Yes for now | "Agreed" |
+| Q-P6-09-9 | Which creatures dig (ghouls, deep crawlers, giant spiders, trolls, the three horrors of the deep)? | This list | "Agreed on both" |
+| Q-P6-09-10 | How common is a major catacomb (at least one in about half of worlds, at most six in one; thresholds set from the first census)? | This share | "Agreed on both" |
+
 ### P6-08d the sky table (answered by Paul in the session, 2026-12-21 and 2026-12-22)
 
 | Id | Question | Recommendation | Answer | Where |
