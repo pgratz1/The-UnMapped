@@ -101,8 +101,8 @@ cellar 1 0 1 0 1 0 0 0 0 0 0 0 0
 yard 8 6 16 0 20 12 0 0 0 0 0 0 0
 count_min 0 0 0 1 0 0 2 2 0 1 1 1 2
 count_max 0 0 0 2 0 0 5 5 0 1 3 1 4
-span_min 4 4 8 5 10 5 0 10 8 3 6 2 8
-span_max 6 5 12 10 14 8 0 40 14 6 14 4 24
+span_min 4 4 8 5 10 5 0 10 8 3 16 2 8
+span_max 6 5 12 10 14 8 0 40 14 6 28 4 24
 sub_min 0 0 0 2 0 0 0 1 0 0 2 0 1
 sub_max 0 0 0 5 0 0 0 2 0 2 6 1 2
 gap_min 0 0 0 0 0 0 0 6 0 0 0 0 5
@@ -110,10 +110,10 @@ gap_max 0 0 0 0 0 0 4 16 0 0 0 0 12
 room_min 2 2 2 2 2 2 2 2 2 2 2 2 2
 room_max 3 3 4 4 5 3 5 6 5 3 4 3 5
 main_min 3 2 5 4 5 4 4 3 4 3 3 3 5
-main_max 5 3 8 6 8 6 8 5 7 4 5 5 9
+main_max 5 3 8 6 8 6 8 5 7 4 4 5 9
 vault 2 1 2 2 2 1 2 2 2 2 2 2 2
 branch 0 0 0 0 0 0 500 0 0 0 0 0 0
-extent 0 0 0 20 0 0 28 0 0 10 24 10 0
+extent 0 0 0 20 0 0 28 0 0 10 40 10 0
 loops_max 0 0 1 1 2 0 1 2 2 0 1 0 1
 loop_permille 0 0 500 300 600 0 300 400 500 0 300 0 300
 shape 1 1 1 2 1 1 2 1 1 1 1 5 1
@@ -209,11 +209,11 @@ def style_in_range(s):
 
 # --- 15: tuning ---------------------------------------------------------------------------------------------------------------
 FIELDS = [   # (name, lo, hi, shipped), in the file's order
-    ("entry_search", 0, 64, 32), ("road_reach_cells", 0, 8, 3), ("threshold_m", 2, 16, 4), ("attempts", 1, 8, 8),
+    ("entry_search", 0, 64, 64), ("road_reach_cells", 0, 8, 3), ("threshold_m", 2, 16, 4), ("attempts", 1, 8, 8),
     ("split_permille", 0, 1000, 350), ("split_depth", 1, 5, 4), ("niche_permille", 0, 1000, 400),
     ("ore_sample_m", 16, 256, 64), ("quarter_pop_2", 0, 1000000, 3000), ("quarter_pop_3", 0, 1000000, 8000),
-    ("quarter_levels_max", 1, 3, 3), ("necropolis_spine", 1, 16, 4), ("catacomb_tombs", 2, 64, 6),
-    ("catacomb_pop", 0, 1000000, 5000), ("catacomb_years", 0, 12000, 2500), ("catacomb_levels", 2, 4, 2),
+    ("quarter_levels_max", 1, 3, 3), ("necropolis_spine", 1, 16, 4), ("catacomb_tombs", 2, 64, 12),
+    ("catacomb_pop", 0, 1000000, 15000), ("catacomb_years", 0, 12000, 12000), ("catacomb_levels", 2, 4, 2),
     ("catacomb_galleries", 0, 4, 2), ("collapse_2", 0, 1000, 150), ("collapse_3", 0, 1000, 350),
     ("collapse_4", 0, 1000, 600), ("damage_2", 0, 1000, 200), ("damage_3", 0, 1000, 400), ("damage_4", 0, 1000, 600),
     ("cavein_2", 0, 1000, 100), ("cavein_3", 0, 1000, 250), ("cavein_4", 0, 1000, 450), ("storeys_lost_2", 0, 6, 1),

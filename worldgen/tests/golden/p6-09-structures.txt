@@ -160,7 +160,7 @@ kit lair 3 0 0 0 0 0 0 2 5 0 0 0 0 0 4 2 5 4 8 2 500 28 1 300 2 3 0 0 0 0
 kit mine 2 0 0 0 0 0 0 2 5 10 40 1 2 6 16 2 6 3 5 2 0 0 2 400 1 2 1 0 0 1
 kit undercroft 1 -1 0 0 0 0 0 0 0 8 14 0 0 0 0 2 5 4 7 2 0 0 2 500 1 1 0 0 0 1
 kit tomb 4 -1 0 0 0 0 0 1 1 3 6 0 2 0 0 2 3 3 4 2 0 10 0 0 1 1 1 0 1 1
-kit necropolis 4 -1 0 0 0 0 0 1 3 6 14 2 6 0 0 2 4 3 5 2 0 24 1 300 1 1 1 0 1 1
+kit necropolis 4 -1 0 0 0 0 0 1 3 16 28 2 6 0 0 2 4 3 4 2 0 40 1 300 1 1 1 0 1 1
 kit barrow 4 0 0 0 0 0 0 1 1 2 4 0 1 0 0 2 3 3 5 2 0 10 0 0 5 3 1 0 1 1
 kit hold 5 -1 0 0 0 0 0 2 4 8 24 1 2 5 12 2 5 5 9 2 0 0 1 300 1 0 1 0 0 0
 style_field scale 400 1500
@@ -176,7 +176,7 @@ style faerie 600 6 3 0 25 6
 style goblin 800 4 2 -1 25 10
 style human 1000 1 1 0 35 10
 style orc 1100 1 3 0 35 12
-field entry_search 0 64 32
+field entry_search 0 64 64
 field road_reach_cells 0 8 3
 field threshold_m 2 16 4
 field attempts 1 8 8
@@ -188,9 +188,9 @@ field quarter_pop_2 0 1000000 3000
 field quarter_pop_3 0 1000000 8000
 field quarter_levels_max 1 3 3
 field necropolis_spine 1 16 4
-field catacomb_tombs 2 64 6
-field catacomb_pop 0 1000000 5000
-field catacomb_years 0 12000 2500
+field catacomb_tombs 2 64 12
+field catacomb_pop 0 1000000 15000
+field catacomb_years 0 12000 12000
 field catacomb_levels 2 4 2
 field catacomb_galleries 0 4 2
 field collapse_2 0 1000 150
@@ -248,13 +248,13 @@ order cavein_3=1000 cavein_4=999 : structures: cavein chances descend
 order storeys_lost_2=3 storeys_lost_3=2 : structures: lost storeys descend
 order burrow_mouth_max=8 burrow_mouth_min=9 : structures: burrow_mouth_min is above burrow_mouth_max
 order burrow_mouth_max=8 burrow_mouth_min=9 quarter_pop_2=9000000 quarter_pop_3=0 : structures: quarter_pop_2 is above quarter_pop_3
-fixture structures-small derive/structures.toml 89021d63d049eb80c347d592daa38481713c2572306cbdde281ccdd1f3c37a79
+fixture structures-small derive/structures.toml e7b5581eaf87da72298d43deffca5f3e3a27e48e7af7da7336995747d0b93af9
 fixture structures-small digs.txt cfa43394289d895d668f05b6cc2566b2b404bf643d6c7632dbc88383aaab16b3
 fixture structures-small structure_kits/barrow.toml 937b20ae84f827474de25530491ea11444db0ed1d1b50a7e278ee7221a51e159
 fixture structures-small structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
 fixture structures-small structure_kits/lair.toml 65673ab1df254ac72fdd507280cfe8dc8d47cf19c76101e2a9553de8840f8de2
 fixture structures-small structure_kits/mine.toml bd815787799bdce989b26451935f3c2cb6579172cc946039d35fddce808db545
-fixture structures-small structure_kits/necropolis.toml f6848453a94b79b0b9ab0c2d6aed2ae11e48b86d0d80a237b2d299e0ec06ef1f
+fixture structures-small structure_kits/necropolis.toml d6a38808ba62d1bd0a17d3049c68074bb4a98e990cc548a03f677ad8743baa21
 fixture structures-small structure_kits/outpost.toml fff7d9e4117b76e2ffcf3d089813e0919f3f8eaefe766e838e38eac85b924f40
 fixture structures-small structure_kits/sanctum.toml dc3c680457a8d1dcbdc650c7fbd18c92b14761bbd9d32bbca038fabd51ddb047
 fixture structures-small structure_kits/seat.toml 2aaa59614ed7d456bb264fc0889b0f89aa7d0542624b87d538b4f0ed1593a3e1
@@ -263,13 +263,13 @@ fixture structures-small structure_kits/temple.toml 2e706cbe0c1593e500e45488bfd0
 fixture structures-small structure_kits/tomb.toml bf0959ef4a5711bc44399f4b4b0b8a743a5cd15376e1578856e6073795287a20
 fixture structures-small structure_kits/tower.toml 4a7fca13aca0e354283b3c1b55a9a068bf824f93f3e2d7453d6231afcebdb580
 fixture structures-small structure_kits/undercroft.toml 8f769d95379276bcdb53b1c7ae706feed0b855149d54e73351598036f7bec73d
-fixture structures-deep derive/structures.toml 591356309180577b537b8a18527c9274eb569bde674abff1602901609f38ab9b
+fixture structures-deep derive/structures.toml 067e47acd9b529d4f6549d8e2c7d2005ba2884c3bb92f4af15a2e0b950b66aac
 fixture structures-deep digs.txt cfa43394289d895d668f05b6cc2566b2b404bf643d6c7632dbc88383aaab16b3
 fixture structures-deep structure_kits/barrow.toml 8b0b243ccd495f1465525d660e813bad293f562a4f0e2a5c04f279019dac6c49
 fixture structures-deep structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
 fixture structures-deep structure_kits/lair.toml bd09b07eeb10f50373ec36964a948a8e0037bbc1b391f342c4a7e385d159a96d
 fixture structures-deep structure_kits/mine.toml 848e83cb7187b16ff19c306315f10b6d512a65698961eedffecad269790daa32
-fixture structures-deep structure_kits/necropolis.toml 8ae6c48d982f3054bdac33fe586dddbb69a928cd19530cdfe4f715ee2e9fabaf
+fixture structures-deep structure_kits/necropolis.toml a6c9edb06a604b14a362c773d98f7cf5ce9ad5a051ca7f8f1c8e3273a748e2ec
 fixture structures-deep structure_kits/outpost.toml fbefaab0a10db38377887bd356ab5bc8e6b74bd1cfc23670b79a84a9bdd5810d
 fixture structures-deep structure_kits/sanctum.toml fecb613b2529274244d5029c69e5639bd2f1e9c7bce7e3c25ffe07b1031126b9
 fixture structures-deep structure_kits/seat.toml 375fafd308a582917c4559fd70b56b48ca2b406cf1f25737a78e8bcb68907854
@@ -278,13 +278,13 @@ fixture structures-deep structure_kits/temple.toml 9627f306da98e27b5db5666343c9c
 fixture structures-deep structure_kits/tomb.toml eb27cdb0f002a2c365b7d5ece8d83716fbbef499b35bc7718e9dbecbb8789f59
 fixture structures-deep structure_kits/tower.toml 403969265493919a8957d5c0e14cf7fbb069b1ab63b0af864004eb5d73cc45a9
 fixture structures-deep structure_kits/undercroft.toml 6709ad4d3656a949e1e910e41bf7d16c1f8595d0f26d1dc38fcb47bc191889fc
-fixture structures-dug derive/structures.toml c167b8b9a1a50a3640e52392dcd5fce1b5f5996d7e054c0dc30086800b095035
+fixture structures-dug derive/structures.toml fc6a0b8d77eb17da8ba14daf9264a6d54b7bf3bf280fa172d4c71bd8955e031f
 fixture structures-dug digs.txt 722cdd399249d70c5dac1ff2b103a0b271d8fb9816fa52af6ce6b88eda1d389a
 fixture structures-dug structure_kits/barrow.toml 937b20ae84f827474de25530491ea11444db0ed1d1b50a7e278ee7221a51e159
 fixture structures-dug structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
 fixture structures-dug structure_kits/lair.toml 65673ab1df254ac72fdd507280cfe8dc8d47cf19c76101e2a9553de8840f8de2
 fixture structures-dug structure_kits/mine.toml bd815787799bdce989b26451935f3c2cb6579172cc946039d35fddce808db545
-fixture structures-dug structure_kits/necropolis.toml f6848453a94b79b0b9ab0c2d6aed2ae11e48b86d0d80a237b2d299e0ec06ef1f
+fixture structures-dug structure_kits/necropolis.toml d6a38808ba62d1bd0a17d3049c68074bb4a98e990cc548a03f677ad8743baa21
 fixture structures-dug structure_kits/outpost.toml fff7d9e4117b76e2ffcf3d089813e0919f3f8eaefe766e838e38eac85b924f40
 fixture structures-dug structure_kits/sanctum.toml dc3c680457a8d1dcbdc650c7fbd18c92b14761bbd9d32bbca038fabd51ddb047
 fixture structures-dug structure_kits/seat.toml 2aaa59614ed7d456bb264fc0889b0f89aa7d0542624b87d538b4f0ed1593a3e1
@@ -293,13 +293,13 @@ fixture structures-dug structure_kits/temple.toml 2e706cbe0c1593e500e45488bfd0ad
 fixture structures-dug structure_kits/tomb.toml bf0959ef4a5711bc44399f4b4b0b8a743a5cd15376e1578856e6073795287a20
 fixture structures-dug structure_kits/tower.toml 4a7fca13aca0e354283b3c1b55a9a068bf824f93f3e2d7453d6231afcebdb580
 fixture structures-dug structure_kits/undercroft.toml 8f769d95379276bcdb53b1c7ae706feed0b855149d54e73351598036f7bec73d
-fixture structures-flat derive/structures.toml d536d8c16e77d02f25fb3642c7cd8f1c29844332af515ebacc38f3e1ea2a7e2a
+fixture structures-flat derive/structures.toml ae5439c78d4c44da4e6995a8210744a8573c94eab364d7293ca866d36a17814f
 fixture structures-flat digs.txt fcf33dfbe13c2354bf0e1b063f9fb422747a46cee00b7420bceff2b81457b345
 fixture structures-flat structure_kits/barrow.toml 937b20ae84f827474de25530491ea11444db0ed1d1b50a7e278ee7221a51e159
 fixture structures-flat structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
 fixture structures-flat structure_kits/lair.toml 65673ab1df254ac72fdd507280cfe8dc8d47cf19c76101e2a9553de8840f8de2
 fixture structures-flat structure_kits/mine.toml bd815787799bdce989b26451935f3c2cb6579172cc946039d35fddce808db545
-fixture structures-flat structure_kits/necropolis.toml f6848453a94b79b0b9ab0c2d6aed2ae11e48b86d0d80a237b2d299e0ec06ef1f
+fixture structures-flat structure_kits/necropolis.toml d6a38808ba62d1bd0a17d3049c68074bb4a98e990cc548a03f677ad8743baa21
 fixture structures-flat structure_kits/outpost.toml fff7d9e4117b76e2ffcf3d089813e0919f3f8eaefe766e838e38eac85b924f40
 fixture structures-flat structure_kits/sanctum.toml dc3c680457a8d1dcbdc650c7fbd18c92b14761bbd9d32bbca038fabd51ddb047
 fixture structures-flat structure_kits/seat.toml 2aaa59614ed7d456bb264fc0889b0f89aa7d0542624b87d538b4f0ed1593a3e1
@@ -528,51 +528,51 @@ vector decay_band 300 1000 2500 age 9000 : 4
 vector catacomb tombs 1 pop 0 years 0 levels 1 : 0 1
 vector catacomb tombs 1 pop 0 years 0 levels 2 : 0 2
 vector catacomb tombs 1 pop 0 years 0 levels 4 : 0 4
-vector catacomb tombs 1 pop 0 years 2500 levels 1 : 0 1
-vector catacomb tombs 1 pop 0 years 2500 levels 2 : 0 2
-vector catacomb tombs 1 pop 0 years 2500 levels 4 : 0 4
-vector catacomb tombs 1 pop 5000 years 0 levels 1 : 0 1
-vector catacomb tombs 1 pop 5000 years 0 levels 2 : 0 2
-vector catacomb tombs 1 pop 5000 years 0 levels 4 : 0 4
-vector catacomb tombs 1 pop 5000 years 2500 levels 1 : 0 1
-vector catacomb tombs 1 pop 5000 years 2500 levels 2 : 0 2
-vector catacomb tombs 1 pop 5000 years 2500 levels 4 : 0 4
-vector catacomb tombs 5 pop 0 years 0 levels 1 : 0 1
-vector catacomb tombs 5 pop 0 years 0 levels 2 : 0 2
-vector catacomb tombs 5 pop 0 years 0 levels 4 : 0 4
-vector catacomb tombs 5 pop 0 years 2500 levels 1 : 1 2
-vector catacomb tombs 5 pop 0 years 2500 levels 2 : 1 2
-vector catacomb tombs 5 pop 0 years 2500 levels 4 : 1 4
-vector catacomb tombs 5 pop 5000 years 0 levels 1 : 1 2
-vector catacomb tombs 5 pop 5000 years 0 levels 2 : 1 2
-vector catacomb tombs 5 pop 5000 years 0 levels 4 : 1 4
-vector catacomb tombs 5 pop 5000 years 2500 levels 1 : 1 2
-vector catacomb tombs 5 pop 5000 years 2500 levels 2 : 1 2
-vector catacomb tombs 5 pop 5000 years 2500 levels 4 : 1 4
-vector catacomb tombs 6 pop 0 years 0 levels 1 : 1 2
-vector catacomb tombs 6 pop 0 years 0 levels 2 : 1 2
-vector catacomb tombs 6 pop 0 years 0 levels 4 : 1 4
-vector catacomb tombs 6 pop 0 years 2500 levels 1 : 1 2
-vector catacomb tombs 6 pop 0 years 2500 levels 2 : 1 2
-vector catacomb tombs 6 pop 0 years 2500 levels 4 : 1 4
-vector catacomb tombs 6 pop 5000 years 0 levels 1 : 1 2
-vector catacomb tombs 6 pop 5000 years 0 levels 2 : 1 2
-vector catacomb tombs 6 pop 5000 years 0 levels 4 : 1 4
-vector catacomb tombs 6 pop 5000 years 2500 levels 1 : 1 2
-vector catacomb tombs 6 pop 5000 years 2500 levels 2 : 1 2
-vector catacomb tombs 6 pop 5000 years 2500 levels 4 : 1 4
-vector catacomb tombs 20 pop 0 years 0 levels 1 : 1 3
-vector catacomb tombs 20 pop 0 years 0 levels 2 : 1 3
+vector catacomb tombs 1 pop 0 years 12000 levels 1 : 0 1
+vector catacomb tombs 1 pop 0 years 12000 levels 2 : 0 2
+vector catacomb tombs 1 pop 0 years 12000 levels 4 : 0 4
+vector catacomb tombs 1 pop 15000 years 0 levels 1 : 0 1
+vector catacomb tombs 1 pop 15000 years 0 levels 2 : 0 2
+vector catacomb tombs 1 pop 15000 years 0 levels 4 : 0 4
+vector catacomb tombs 1 pop 15000 years 12000 levels 1 : 0 1
+vector catacomb tombs 1 pop 15000 years 12000 levels 2 : 0 2
+vector catacomb tombs 1 pop 15000 years 12000 levels 4 : 0 4
+vector catacomb tombs 11 pop 0 years 0 levels 1 : 0 1
+vector catacomb tombs 11 pop 0 years 0 levels 2 : 0 2
+vector catacomb tombs 11 pop 0 years 0 levels 4 : 0 4
+vector catacomb tombs 11 pop 0 years 12000 levels 1 : 1 2
+vector catacomb tombs 11 pop 0 years 12000 levels 2 : 1 2
+vector catacomb tombs 11 pop 0 years 12000 levels 4 : 1 4
+vector catacomb tombs 11 pop 15000 years 0 levels 1 : 1 2
+vector catacomb tombs 11 pop 15000 years 0 levels 2 : 1 2
+vector catacomb tombs 11 pop 15000 years 0 levels 4 : 1 4
+vector catacomb tombs 11 pop 15000 years 12000 levels 1 : 1 2
+vector catacomb tombs 11 pop 15000 years 12000 levels 2 : 1 2
+vector catacomb tombs 11 pop 15000 years 12000 levels 4 : 1 4
+vector catacomb tombs 12 pop 0 years 0 levels 1 : 1 2
+vector catacomb tombs 12 pop 0 years 0 levels 2 : 1 2
+vector catacomb tombs 12 pop 0 years 0 levels 4 : 1 4
+vector catacomb tombs 12 pop 0 years 12000 levels 1 : 1 2
+vector catacomb tombs 12 pop 0 years 12000 levels 2 : 1 2
+vector catacomb tombs 12 pop 0 years 12000 levels 4 : 1 4
+vector catacomb tombs 12 pop 15000 years 0 levels 1 : 1 2
+vector catacomb tombs 12 pop 15000 years 0 levels 2 : 1 2
+vector catacomb tombs 12 pop 15000 years 0 levels 4 : 1 4
+vector catacomb tombs 12 pop 15000 years 12000 levels 1 : 1 2
+vector catacomb tombs 12 pop 15000 years 12000 levels 2 : 1 2
+vector catacomb tombs 12 pop 15000 years 12000 levels 4 : 1 4
+vector catacomb tombs 20 pop 0 years 0 levels 1 : 1 2
+vector catacomb tombs 20 pop 0 years 0 levels 2 : 1 2
 vector catacomb tombs 20 pop 0 years 0 levels 4 : 1 4
-vector catacomb tombs 20 pop 0 years 2500 levels 1 : 1 3
-vector catacomb tombs 20 pop 0 years 2500 levels 2 : 1 3
-vector catacomb tombs 20 pop 0 years 2500 levels 4 : 1 4
-vector catacomb tombs 20 pop 5000 years 0 levels 1 : 1 3
-vector catacomb tombs 20 pop 5000 years 0 levels 2 : 1 3
-vector catacomb tombs 20 pop 5000 years 0 levels 4 : 1 4
-vector catacomb tombs 20 pop 5000 years 2500 levels 1 : 1 3
-vector catacomb tombs 20 pop 5000 years 2500 levels 2 : 1 3
-vector catacomb tombs 20 pop 5000 years 2500 levels 4 : 1 4
+vector catacomb tombs 20 pop 0 years 12000 levels 1 : 1 2
+vector catacomb tombs 20 pop 0 years 12000 levels 2 : 1 2
+vector catacomb tombs 20 pop 0 years 12000 levels 4 : 1 4
+vector catacomb tombs 20 pop 15000 years 0 levels 1 : 1 2
+vector catacomb tombs 20 pop 15000 years 0 levels 2 : 1 2
+vector catacomb tombs 20 pop 15000 years 0 levels 4 : 1 4
+vector catacomb tombs 20 pop 15000 years 12000 levels 1 : 1 2
+vector catacomb tombs 20 pop 15000 years 12000 levels 2 : 1 2
+vector catacomb tombs 20 pop 15000 years 12000 levels 4 : 1 4
 vector draw shape seed 0 w 1 kappa 1 b 0 k 0 : 10559074219204227962 pick3 1 chance500 0
 vector draw shape seed 0 w 1 kappa 7 b 64 k 1 : 9329034955822189592 pick3 1 chance500 0
 vector draw shape seed 0 w 101 kappa 3 b 65 k 2 : 10463619159996475979 pick3 1 chance500 0
@@ -1320,53 +1320,52 @@ grid necropolis_5 row structure_site 5|1|2|0|0
 grid necropolis_5 table structure_level 2 8174fb1215b82e43747afae537e879c361956c2e4806103311c0b4578fe5a847
 grid necropolis_5 row structure_level 1|-2|11|2|-70|0
 grid necropolis_5 row structure_level 1|-1|11|1|-35|0
-grid necropolis_5 table structure_room 22 33f05651ab6d8a2361fc80f0f3c0d707d1a99ab2afd16c4eafccd39c68b37435
-grid necropolis_5 row structure_room 1|1|-1|1|1|18|24|28|32|0|0|0|
-grid necropolis_5 row structure_room 1|2|-1|16|1|22|32|24|46|0|0|0|
-grid necropolis_5 row structure_room 1|3|-1|16|1|6|36|22|38|0|0|0|
-grid necropolis_5 row structure_room 1|4|-1|16|1|24|36|40|38|0|0|0|
-grid necropolis_5 row structure_room 1|5|-1|16|1|-6|40|22|42|0|0|0|
-grid necropolis_5 row structure_room 1|6|-1|2|0|36|28|40|36|0|0|0|
-grid necropolis_5 row structure_room 1|7|-1|2|1|28|32|32|36|0|0|0|
-grid necropolis_5 row structure_room 1|8|-1|2|1|24|38|30|44|0|0|0|
-grid necropolis_5 row structure_room 1|9|-1|2|2|4|32|10|36|0|0|0|
-grid necropolis_5 row structure_room 1|10|-1|17|0|36|38|38|40|0|0|0|
-grid necropolis_5 row structure_room 1|11|-1|2|0|24|44|30|52|0|0|0|
-grid necropolis_5 row structure_room 1|12|-1|9|0|-6|42|0|52|1|0|0|
-grid necropolis_5 row structure_room 1|13|-1|9|0|22|52|28|58|3|0|0|
-grid necropolis_5 row structure_room 1|14|-1|9|0|40|34|50|42|4|0|0|
-grid necropolis_5 row structure_room 1|15|-1|8|1|50|36|54|40|0|0|0|
-grid necropolis_5 row structure_room 1|16|-1|9|0|-16|40|-6|48|5|0|0|
-grid necropolis_5 row structure_room 1|17|-2|1|1|18|40|26|50|0|0|0|
-grid necropolis_5 row structure_room 1|18|-2|16|0|22|50|24|62|0|0|0|
-grid necropolis_5 row structure_room 1|19|-2|2|0|14|54|22|60|0|0|0|
-grid necropolis_5 row structure_room 1|20|-2|2|2|24|50|32|54|0|0|0|
-grid necropolis_5 row structure_room 1|21|-2|9|0|14|60|22|70|2|0|0|
-grid necropolis_5 row structure_room 1|22|-2|8|0|10|62|14|66|0|0|0|
-grid necropolis_5 table structure_link 23 c83da2c1e518521ce9ccace3659693d75ee40b4099f63ea8f9be78c6ed4c5746
+grid necropolis_5 table structure_room 22 9fafadadfc3cc8de57377d9f938d9509e36e816e490058e7ade364c3431db7c5
+grid necropolis_5 row structure_room 1|1|-1|1|1|20|24|28|30|0|0|0|
+grid necropolis_5 row structure_room 1|2|-1|16|1|24|30|26|64|0|0|0|
+grid necropolis_5 row structure_room 1|3|-1|16|1|-14|40|24|42|0|0|0|
+grid necropolis_5 row structure_room 1|4|-1|16|1|26|40|64|42|0|0|0|
+grid necropolis_5 row structure_room 1|5|-1|16|1|-32|52|24|54|0|0|0|
+grid necropolis_5 row structure_room 1|6|-1|2|0|0|42|4|50|0|0|0|
+grid necropolis_5 row structure_room 1|7|-1|2|1|26|36|30|40|0|0|0|
+grid necropolis_5 row structure_room 1|8|-1|2|1|30|42|36|48|0|0|0|
+grid necropolis_5 row structure_room 1|9|-1|2|2|-12|36|-6|40|0|0|0|
+grid necropolis_5 row structure_room 1|10|-1|17|0|56|42|58|44|0|0|0|
+grid necropolis_5 row structure_room 1|11|-1|2|0|26|62|32|70|0|0|0|
+grid necropolis_5 row structure_room 1|12|-1|9|0|-20|38|-14|46|1|0|0|
+grid necropolis_5 row structure_room 1|13|-1|9|0|52|34|58|40|3|0|0|
+grid necropolis_5 row structure_room 1|14|-1|9|0|64|38|72|46|4|0|0|
+grid necropolis_5 row structure_room 1|15|-1|8|1|72|40|76|44|0|0|0|
+grid necropolis_5 row structure_room 1|16|-1|9|0|-40|52|-32|60|5|0|0|
+grid necropolis_5 row structure_room 1|17|-2|1|1|20|60|28|68|0|0|0|
+grid necropolis_5 row structure_room 1|18|-2|16|0|24|68|26|100|0|0|0|
+grid necropolis_5 row structure_room 1|19|-2|2|0|16|84|24|90|0|0|0|
+grid necropolis_5 row structure_room 1|20|-2|2|2|26|70|34|74|0|0|0|
+grid necropolis_5 row structure_room 1|21|-2|9|0|16|98|24|106|2|0|0|
+grid necropolis_5 row structure_room 1|22|-2|8|0|12|100|16|104|0|0|0|
+grid necropolis_5 table structure_link 22 1af21e8c60f693641dcc8335ac27d1644573cbd8eaea1690d83f8722e723ad75
 grid necropolis_5 row structure_link 1|1|1|0|0|-1|0|1|0|0|2|0|022e280008
-grid necropolis_5 row structure_link 1|2|2|0|-1|-1|1|2|0|0|2|0|012e40
-grid necropolis_5 row structure_link 1|3|2|0|-1|-1|2|3|0|0|2|0|012c4a
-grid necropolis_5 row structure_link 1|4|2|0|-1|-1|2|4|0|0|2|0|01304a
-grid necropolis_5 row structure_link 1|5|2|0|-1|-1|2|5|0|0|2|0|012c52
-grid necropolis_5 row structure_link 1|6|2|0|-1|-1|4|6|0|0|2|0|014e48
-grid necropolis_5 row structure_link 1|7|2|0|-1|-1|4|7|0|0|2|0|013e48
-grid necropolis_5 row structure_link 1|8|2|0|-1|-1|4|8|0|0|2|0|01364c
-grid necropolis_5 row structure_link 1|9|2|3|-1|-1|3|9|0|0|2|0|011248
-grid necropolis_5 row structure_link 1|10|2|0|-1|-1|4|10|0|0|2|0|014a4c
-grid necropolis_5 row structure_link 1|11|2|0|-1|-1|2|11|0|0|2|0|01305a
-grid necropolis_5 row structure_link 1|12|2|0|-1|-1|5|12|0|0|2|0|010554
-grid necropolis_5 row structure_link 1|13|2|0|-1|-1|11|13|0|0|2|0|013668
-grid necropolis_5 row structure_link 1|14|2|0|-1|-1|4|14|0|0|2|0|01504a
-grid necropolis_5 row structure_link 1|15|2|0|-1|-1|14|15|0|0|2|0|01644a
-grid necropolis_5 row structure_link 1|16|2|0|-1|-1|5|16|0|0|2|0|010b52
-grid necropolis_5 row structure_link 1|17|4|0|-1|-2|2|17|0|0|2|0|012e5a
-grid necropolis_5 row structure_link 1|18|2|0|-2|-2|17|18|0|0|2|0|012e64
-grid necropolis_5 row structure_link 1|19|2|0|-2|-2|18|19|0|0|2|0|012c72
-grid necropolis_5 row structure_link 1|20|2|3|-2|-2|18|20|0|0|2|0|013066
-grid necropolis_5 row structure_link 1|21|2|0|-2|-2|18|21|0|0|2|0|012c7a
-grid necropolis_5 row structure_link 1|22|2|1|-2|-2|21|22|0|0|2|0|011c7e
-grid necropolis_5 row structure_link 1|23|2|3|-2|-2|17|20|0|0|2|0|013264
+grid necropolis_5 row structure_link 1|2|2|0|-1|-1|1|2|0|0|2|0|01323c
+grid necropolis_5 row structure_link 1|3|2|0|-1|-1|2|3|0|0|2|0|013052
+grid necropolis_5 row structure_link 1|4|2|0|-1|-1|2|4|0|0|2|0|013452
+grid necropolis_5 row structure_link 1|5|2|0|-1|-1|2|5|0|0|2|0|01306a
+grid necropolis_5 row structure_link 1|6|2|0|-1|-1|3|6|0|0|2|0|010654
+grid necropolis_5 row structure_link 1|7|2|0|-1|-1|2|7|0|0|2|0|01344a
+grid necropolis_5 row structure_link 1|8|2|0|-1|-1|4|8|0|0|2|0|014254
+grid necropolis_5 row structure_link 1|9|2|3|-1|-1|3|9|0|0|2|0|011150
+grid necropolis_5 row structure_link 1|10|2|0|-1|-1|4|10|0|0|2|0|017254
+grid necropolis_5 row structure_link 1|11|2|0|-1|-1|2|11|0|0|2|0|01347e
+grid necropolis_5 row structure_link 1|12|2|0|-1|-1|3|12|0|0|2|0|011b52
+grid necropolis_5 row structure_link 1|13|2|0|-1|-1|4|13|0|0|2|0|016e50
+grid necropolis_5 row structure_link 1|14|2|0|-1|-1|4|14|0|0|2|0|01800152
+grid necropolis_5 row structure_link 1|15|2|0|-1|-1|14|15|0|0|2|0|01900152
+grid necropolis_5 row structure_link 1|16|2|0|-1|-1|5|16|0|0|2|0|013f6a
+grid necropolis_5 row structure_link 1|17|4|0|-1|-2|2|17|0|0|2|0|01327e
+grid necropolis_5 row structure_link 1|18|2|0|-2|-2|17|18|0|0|2|0|01328801
+grid necropolis_5 row structure_link 1|19|2|0|-2|-2|18|19|0|0|2|0|0130ae01
+grid necropolis_5 row structure_link 1|20|2|3|-2|-2|18|20|0|0|2|0|01348e01
+grid necropolis_5 row structure_link 1|21|2|0|-2|-2|18|21|0|0|2|0|0130c601
+grid necropolis_5 row structure_link 1|22|2|1|-2|-2|21|22|0|0|2|0|0120ca01
 grid necropolis_5 table structure_item 9 c9c9571632baf7413510ab6a780edf1f9fe96d5839936921ed0963c08cc8cbd6
 grid necropolis_5 row structure_item 1|1|12|7|11
 grid necropolis_5 row structure_item 1|2|21|1|2
@@ -1383,7 +1382,7 @@ grid necropolis_5 meta structures.entry_unplaced 0
 grid necropolis_5 meta structures.threshold_wet 0
 grid necropolis_5 meta structures.ground_relaxed 0
 grid necropolis_5 meta structures.rooms_dropped 0
-grid necropolis_5 meta structures.frontier 1
+grid necropolis_5 meta structures.frontier 0
 grid necropolis_5 meta structures.great 0
 grid necropolis_5 meta structures.catacombs 0
 grid necropolis_5 meta structures.burrows 0
@@ -1403,113 +1402,96 @@ grid catacomb_12 row structure_site 9|1|2|0|0
 grid catacomb_12 row structure_site 10|1|2|0|0
 grid catacomb_12 row structure_site 11|1|2|0|0
 grid catacomb_12 row structure_site 12|1|2|0|0
-grid catacomb_12 table structure_level 3 b4e26655ae8853d927f21aa66ca9a0c46c73a0f1d5935945ad3ee25b13e0820c
-grid catacomb_12 row structure_level 1|-3|11|3|-105|0
+grid catacomb_12 table structure_level 2 8174fb1215b82e43747afae537e879c361956c2e4806103311c0b4578fe5a847
 grid catacomb_12 row structure_level 1|-2|11|2|-70|0
 grid catacomb_12 row structure_level 1|-1|11|1|-35|0
-grid catacomb_12 table structure_room 40 711ecaf13cb96cf52090076d2308cb58a27894bc99d79ed8151402f839f29c17
-grid catacomb_12 row structure_room 1|1|-1|1|1|18|24|28|32|0|0|0|
-grid catacomb_12 row structure_room 1|2|-1|16|1|22|32|24|46|0|0|0|
-grid catacomb_12 row structure_room 1|3|-1|16|1|6|34|22|36|0|0|0|
-grid catacomb_12 row structure_room 1|4|-1|16|1|24|34|40|36|0|0|0|
-grid catacomb_12 row structure_room 1|5|-1|16|1|-6|38|22|40|0|0|0|
-grid catacomb_12 row structure_room 1|6|-1|16|0|24|38|50|40|0|0|0|
-grid catacomb_12 row structure_room 1|7|-1|16|1|6|42|22|44|0|0|0|
-grid catacomb_12 row structure_room 1|8|-1|2|1|38|28|44|34|0|0|0|
-grid catacomb_12 row structure_room 1|9|-1|2|2|8|30|14|34|0|0|0|
-grid catacomb_12 row structure_room 1|10|-1|17|0|-2|40|0|42|0|0|0|
-grid catacomb_12 row structure_room 1|11|-1|2|0|2|26|8|34|0|0|0|
-grid catacomb_12 row structure_room 1|12|-1|17|0|28|36|30|38|0|0|0|
-grid catacomb_12 row structure_room 1|13|-1|2|0|30|40|34|44|0|0|0|
-grid catacomb_12 row structure_room 1|14|-1|9|0|50|36|60|44|1|0|0|
-grid catacomb_12 row structure_room 1|15|-1|9|1|6|44|16|54|3|0|0|
-grid catacomb_12 row structure_room 1|16|-1|9|0|14|54|24|62|5|0|0|
-grid catacomb_12 row structure_room 1|17|-1|9|1|20|62|28|72|8|0|0|
-grid catacomb_12 row structure_room 1|18|-1|9|0|22|72|32|78|10|0|0|
-grid catacomb_12 row structure_room 1|19|-1|9|0|26|78|32|86|12|0|0|
-grid catacomb_12 row structure_room 1|20|-2|1|0|18|40|26|50|0|0|0|
-grid catacomb_12 row structure_room 1|21|-2|16|0|22|50|24|62|0|0|0|
-grid catacomb_12 row structure_room 1|22|-2|16|2|0|54|22|56|0|0|0|
-grid catacomb_12 row structure_room 1|23|-2|16|0|24|54|38|56|0|0|0|
-grid catacomb_12 row structure_room 1|24|-2|16|1|-6|58|22|60|0|0|0|
-grid catacomb_12 row structure_room 1|25|-2|17|1|20|52|22|54|0|0|0|
-grid catacomb_12 row structure_room 1|26|-2|17|2|12|52|14|54|0|0|0|
-grid catacomb_12 row structure_room 1|27|-2|9|1|18|62|26|70|2|0|0|
-grid catacomb_12 row structure_room 1|28|-2|9|1|38|54|46|60|4|0|0|
-grid catacomb_12 row structure_room 1|29|-2|9|0|18|70|28|78|6|0|0|
-grid catacomb_12 row structure_room 1|30|-2|9|1|0|60|8|66|9|0|0|
-grid catacomb_12 row structure_room 1|31|-2|9|1|26|78|36|88|11|0|0|
-grid catacomb_12 row structure_room 1|32|-3|1|0|18|58|28|64|0|0|0|
-grid catacomb_12 row structure_room 1|33|-3|16|0|22|64|24|80|0|0|0|
-grid catacomb_12 row structure_room 1|34|-3|16|1|0|68|22|70|0|0|0|
-grid catacomb_12 row structure_room 1|35|-3|16|2|24|68|48|70|0|0|0|
-grid catacomb_12 row structure_room 1|36|-3|16|2|4|74|22|76|0|0|0|
-grid catacomb_12 row structure_room 1|37|-3|16|1|24|74|50|76|0|0|0|
-grid catacomb_12 row structure_room 1|38|-3|17|2|0|66|2|68|0|0|0|
-grid catacomb_12 row structure_room 1|39|-3|17|1|38|76|40|78|0|0|0|
-grid catacomb_12 row structure_room 1|40|-3|9|1|50|70|56|78|7|0|0|
-grid catacomb_12 table structure_link 40 e414859d03add0706f77c9e93763d0ce9ca5dde28500a8d7f8c997584790f59d
+grid catacomb_12 table structure_room 32 5825bf5543621f657e9e1e8826f839beae1f56403813b968395fe659ea034abc
+grid catacomb_12 row structure_room 1|1|-1|1|1|20|24|28|30|0|0|0|
+grid catacomb_12 row structure_room 1|2|-1|16|1|24|30|26|64|0|0|0|
+grid catacomb_12 row structure_room 1|3|-1|16|1|-14|38|24|40|0|0|0|
+grid catacomb_12 row structure_room 1|4|-1|16|1|26|38|64|40|0|0|0|
+grid catacomb_12 row structure_room 1|5|-1|16|1|-32|46|24|48|0|0|0|
+grid catacomb_12 row structure_room 1|6|-1|16|0|26|46|78|48|0|0|0|
+grid catacomb_12 row structure_room 1|7|-1|16|1|-14|54|24|56|0|0|0|
+grid catacomb_12 row structure_room 1|8|-1|16|1|26|54|70|56|0|0|0|
+grid catacomb_12 row structure_room 1|9|-1|2|2|28|34|34|38|0|0|0|
+grid catacomb_12 row structure_room 1|10|-1|17|0|-22|48|-20|50|0|0|0|
+grid catacomb_12 row structure_room 1|11|-1|2|0|-18|30|-12|38|0|0|0|
+grid catacomb_12 row structure_room 1|12|-1|17|0|-12|48|-10|50|0|0|0|
+grid catacomb_12 row structure_room 1|13|-1|2|0|64|42|68|46|0|0|0|
+grid catacomb_12 row structure_room 1|14|-1|17|2|2|52|4|54|0|0|0|
+grid catacomb_12 row structure_room 1|15|-1|9|1|-40|46|-32|54|1|0|0|
+grid catacomb_12 row structure_room 1|16|-1|9|0|-22|54|-14|62|2|0|0|
+grid catacomb_12 row structure_room 1|17|-1|9|1|70|54|76|62|3|0|0|
+grid catacomb_12 row structure_room 1|18|-1|9|0|38|40|46|46|4|0|0|
+grid catacomb_12 row structure_room 1|19|-1|9|0|78|46|84|52|5|0|0|
+grid catacomb_12 row structure_room 1|20|-1|9|0|52|48|58|54|6|0|0|
+grid catacomb_12 row structure_room 1|21|-1|9|0|-22|38|-14|46|8|0|0|
+grid catacomb_12 row structure_room 1|22|-1|9|0|68|40|74|46|9|0|0|
+grid catacomb_12 row structure_room 1|23|-1|9|0|6|56|14|62|10|0|0|
+grid catacomb_12 row structure_room 1|24|-1|9|1|16|56|24|64|11|0|0|
+grid catacomb_12 row structure_room 1|25|-1|9|1|46|32|54|38|12|0|0|
+grid catacomb_12 row structure_room 1|26|-2|1|1|20|60|28|68|0|0|0|
+grid catacomb_12 row structure_room 1|27|-2|16|1|24|68|26|100|0|0|0|
+grid catacomb_12 row structure_room 1|28|-2|16|2|-24|84|24|86|0|0|0|
+grid catacomb_12 row structure_room 1|29|-2|16|0|26|84|62|86|0|0|0|
+grid catacomb_12 row structure_room 1|30|-2|17|1|22|98|24|100|0|0|0|
+grid catacomb_12 row structure_room 1|31|-2|17|1|22|78|24|80|0|0|0|
+grid catacomb_12 row structure_room 1|32|-2|9|0|22|100|28|106|7|0|0|
+grid catacomb_12 table structure_link 32 d887e7d54a75b9e3b71cdeba6b051dc30751bda2572609275d1b3bb045c0a266
 grid catacomb_12 row structure_link 1|1|1|0|0|-1|0|1|0|0|2|0|022e280008
-grid catacomb_12 row structure_link 1|2|2|0|-1|-1|1|2|0|0|2|0|012e40
-grid catacomb_12 row structure_link 1|3|2|0|-1|-1|2|3|0|0|2|0|012c46
-grid catacomb_12 row structure_link 1|4|2|0|-1|-1|2|4|0|0|2|0|013046
-grid catacomb_12 row structure_link 1|5|2|0|-1|-1|2|5|0|0|2|0|012c4e
-grid catacomb_12 row structure_link 1|6|2|0|-1|-1|2|6|0|0|2|0|01304e
-grid catacomb_12 row structure_link 1|7|2|0|-1|-1|2|7|0|0|2|0|012c56
-grid catacomb_12 row structure_link 1|8|2|0|-1|-1|4|8|0|0|2|0|014e44
-grid catacomb_12 row structure_link 1|9|2|3|-1|-1|3|9|0|0|2|0|011644
-grid catacomb_12 row structure_link 1|10|2|0|-1|-1|5|10|0|0|2|0|010150
-grid catacomb_12 row structure_link 1|11|2|0|-1|-1|3|11|0|0|2|0|010e44
-grid catacomb_12 row structure_link 1|12|2|0|-1|-1|4|12|0|0|2|0|013a48
-grid catacomb_12 row structure_link 1|13|2|0|-1|-1|6|13|0|0|2|0|014250
-grid catacomb_12 row structure_link 1|14|2|0|-1|-1|6|14|0|0|2|0|01644e
-grid catacomb_12 row structure_link 1|15|2|0|-1|-1|7|15|0|0|2|0|011658
-grid catacomb_12 row structure_link 1|16|2|0|-1|-1|15|16|0|0|2|0|011e6c
-grid catacomb_12 row structure_link 1|17|2|0|-1|-1|16|17|0|0|2|0|012e7c
-grid catacomb_12 row structure_link 1|18|2|0|-1|-1|17|18|0|0|2|0|01329001
-grid catacomb_12 row structure_link 1|19|2|0|-1|-1|18|19|0|0|2|0|013a9c01
-grid catacomb_12 row structure_link 1|20|4|0|-1|-2|2|20|0|0|2|0|012e5a
-grid catacomb_12 row structure_link 1|21|2|0|-2|-2|20|21|0|0|2|0|012e64
-grid catacomb_12 row structure_link 1|22|2|3|-2|-2|21|22|0|0|2|0|012c6e
-grid catacomb_12 row structure_link 1|23|2|0|-2|-2|21|23|0|0|2|0|01306e
-grid catacomb_12 row structure_link 1|24|2|0|-2|-2|21|24|0|0|2|0|012c76
-grid catacomb_12 row structure_link 1|25|2|0|-2|-2|21|25|0|0|2|0|012c6a
-grid catacomb_12 row structure_link 1|26|2|3|-2|-2|22|26|0|0|2|0|011a6c
-grid catacomb_12 row structure_link 1|27|2|0|-2|-2|21|27|0|0|2|0|012e7c
-grid catacomb_12 row structure_link 1|28|2|0|-2|-2|23|28|0|0|2|0|014c6e
-grid catacomb_12 row structure_link 1|29|2|0|-2|-2|27|29|0|0|2|0|012e8c01
-grid catacomb_12 row structure_link 1|30|2|0|-2|-2|24|30|0|0|2|0|010a78
-grid catacomb_12 row structure_link 1|31|2|0|-2|-2|29|31|0|0|2|0|01369c01
-grid catacomb_12 row structure_link 1|32|4|0|-2|-3|21|32|0|0|2|0|012e7a
-grid catacomb_12 row structure_link 1|33|2|0|-3|-3|32|33|0|0|2|0|012e8001
-grid catacomb_12 row structure_link 1|34|2|0|-3|-3|33|34|0|0|2|0|012c8a01
-grid catacomb_12 row structure_link 1|35|2|3|-3|-3|33|35|0|0|2|0|01308a01
-grid catacomb_12 row structure_link 1|36|2|3|-3|-3|33|36|0|0|2|0|012c9601
-grid catacomb_12 row structure_link 1|37|2|0|-3|-3|33|37|0|0|2|0|01309601
-grid catacomb_12 row structure_link 1|38|2|3|-3|-3|34|38|0|0|2|0|01028801
-grid catacomb_12 row structure_link 1|39|2|0|-3|-3|37|39|0|0|2|0|014e9801
-grid catacomb_12 row structure_link 1|40|2|0|-3|-3|37|40|0|0|2|0|01649601
-grid catacomb_12 table structure_item 13 0480b7b5dea51256271e0421a6e6eab0777c2acd75c62b1b9b69f747fcb1929e
-grid catacomb_12 row structure_item 1|1|14|7|11
-grid catacomb_12 row structure_item 1|2|27|7|12
-grid catacomb_12 row structure_item 1|3|15|7|13
-grid catacomb_12 row structure_item 1|4|28|7|14
-grid catacomb_12 row structure_item 1|5|16|7|15
-grid catacomb_12 row structure_item 1|6|29|7|16
-grid catacomb_12 row structure_item 1|7|40|1|7
-grid catacomb_12 row structure_item 1|8|40|7|17
-grid catacomb_12 row structure_item 1|9|17|7|18
-grid catacomb_12 row structure_item 1|10|30|7|19
-grid catacomb_12 row structure_item 1|11|18|7|20
-grid catacomb_12 row structure_item 1|12|31|7|21
-grid catacomb_12 row structure_item 1|13|19|7|22
+grid catacomb_12 row structure_link 1|2|2|0|-1|-1|1|2|0|0|2|0|01323c
+grid catacomb_12 row structure_link 1|3|2|0|-1|-1|2|3|0|0|2|0|01304e
+grid catacomb_12 row structure_link 1|4|2|0|-1|-1|2|4|0|0|2|0|01344e
+grid catacomb_12 row structure_link 1|5|2|0|-1|-1|2|5|0|0|2|0|01305e
+grid catacomb_12 row structure_link 1|6|2|0|-1|-1|2|6|0|0|2|0|01345e
+grid catacomb_12 row structure_link 1|7|2|0|-1|-1|2|7|0|0|2|0|01306e
+grid catacomb_12 row structure_link 1|8|2|0|-1|-1|2|8|0|0|2|0|01346e
+grid catacomb_12 row structure_link 1|9|2|3|-1|-1|4|9|0|0|2|0|013e4c
+grid catacomb_12 row structure_link 1|10|2|0|-1|-1|5|10|0|0|2|0|012960
+grid catacomb_12 row structure_link 1|11|2|0|-1|-1|3|11|0|0|2|0|01194c
+grid catacomb_12 row structure_link 1|12|2|0|-1|-1|5|12|0|0|2|0|011560
+grid catacomb_12 row structure_link 1|13|2|0|-1|-1|6|13|0|0|2|0|0186015c
+grid catacomb_12 row structure_link 1|14|2|3|-1|-1|7|14|0|0|2|0|01066c
+grid catacomb_12 row structure_link 1|15|2|0|-1|-1|5|15|0|0|2|0|013f5e
+grid catacomb_12 row structure_link 1|16|2|0|-1|-1|7|16|0|0|2|0|011b6e
+grid catacomb_12 row structure_link 1|17|2|0|-1|-1|8|17|0|0|2|0|018c016e
+grid catacomb_12 row structure_link 1|18|2|0|-1|-1|4|18|0|0|2|0|015650
+grid catacomb_12 row structure_link 1|19|2|0|-1|-1|6|19|0|0|2|0|019c015e
+grid catacomb_12 row structure_link 1|20|2|0|-1|-1|6|20|0|0|2|0|016e60
+grid catacomb_12 row structure_link 1|21|2|0|-1|-1|3|21|0|0|2|0|011b4e
+grid catacomb_12 row structure_link 1|22|2|0|-1|-1|6|22|0|0|2|0|018e015c
+grid catacomb_12 row structure_link 1|23|2|0|-1|-1|7|23|0|0|2|0|011670
+grid catacomb_12 row structure_link 1|24|2|0|-1|-1|7|24|0|0|2|0|012a70
+grid catacomb_12 row structure_link 1|25|2|0|-1|-1|4|25|0|0|2|0|01664c
+grid catacomb_12 row structure_link 1|26|4|0|-1|-2|2|26|0|0|2|0|01327e
+grid catacomb_12 row structure_link 1|27|2|0|-2|-2|26|27|0|0|2|0|01328801
+grid catacomb_12 row structure_link 1|28|2|3|-2|-2|27|28|0|0|2|0|0130aa01
+grid catacomb_12 row structure_link 1|29|2|0|-2|-2|27|29|0|0|2|0|0134aa01
+grid catacomb_12 row structure_link 1|30|2|0|-2|-2|27|30|0|0|2|0|0130c601
+grid catacomb_12 row structure_link 1|31|2|0|-2|-2|27|31|0|0|2|0|01309e01
+grid catacomb_12 row structure_link 1|32|2|0|-2|-2|27|32|0|0|2|0|0132c801
+grid catacomb_12 table structure_item 13 6bad2db6a68f68f58f845e515633f203726fb347b4d0532bcfce277a42b6021a
+grid catacomb_12 row structure_item 1|1|15|7|11
+grid catacomb_12 row structure_item 1|2|16|7|12
+grid catacomb_12 row structure_item 1|3|17|7|13
+grid catacomb_12 row structure_item 1|4|18|7|14
+grid catacomb_12 row structure_item 1|5|19|7|15
+grid catacomb_12 row structure_item 1|6|20|7|16
+grid catacomb_12 row structure_item 1|7|32|1|7
+grid catacomb_12 row structure_item 1|8|32|7|17
+grid catacomb_12 row structure_item 1|9|21|7|18
+grid catacomb_12 row structure_item 1|10|22|7|19
+grid catacomb_12 row structure_item 1|11|23|7|20
+grid catacomb_12 row structure_item 1|12|24|7|21
+grid catacomb_12 row structure_item 1|13|25|7|22
 grid catacomb_12 meta structures.count 1
 grid catacomb_12 meta structures.unplanned 0
 grid catacomb_12 meta structures.entry_unplaced 0
 grid catacomb_12 meta structures.threshold_wet 0
 grid catacomb_12 meta structures.ground_relaxed 0
 grid catacomb_12 meta structures.rooms_dropped 0
-grid catacomb_12 meta structures.frontier 6
+grid catacomb_12 meta structures.frontier 0
 grid catacomb_12 meta structures.great 0
 grid catacomb_12 meta structures.catacombs 1
 grid catacomb_12 meta structures.burrows 0
@@ -1520,39 +1502,38 @@ grid goblin_tomb table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a89
 grid goblin_tomb row structure_site 1|1|1|0|0
 grid goblin_tomb table structure_level 1 d6a8047e499624c733639d86f2306c355ec61780def7d9cec582418c146601f3
 grid goblin_tomb row structure_level 1|-1|11|1|-25|0
-grid goblin_tomb table structure_room 15 400010e867a1aca07597a8e3766f6acc32bfdc97ab11638ba7a044610f2b8ace
-grid goblin_tomb row structure_room 1|1|-1|1|1|-4|0|4|6|0|0|0|0808020008030209000101000702010c00
-grid goblin_tomb row structure_room 1|2|-1|16|1|0|6|2|18|0|0|0|060412000e0104010500090207
-grid goblin_tomb row structure_room 1|3|-1|16|1|-12|8|0|10|0|0|0|06001203020b00070108010e00
-grid goblin_tomb row structure_room 1|4|-1|16|1|2|8|14|10|0|0|0|061c1203020f00030104011000
-grid goblin_tomb row structure_room 1|5|-1|16|1|-22|12|0|14|0|0|0|06001a0502230001010e011800
-grid goblin_tomb row structure_room 1|6|-1|16|0|2|12|22|14|0|0|0|062c1a070213000b010c011200
-grid goblin_tomb row structure_room 1|7|-1|16|1|-12|14|0|16|0|0|0|06001e01020f00050102010e00
-grid goblin_tomb row structure_room 1|8|-1|16|1|2|14|18|16|0|0|0|06241e05020f00090108011600
-grid goblin_tomb row structure_room 1|9|-1|2|2|4|4|8|8|0|0|0|08100a0004010203000101000302010400
-grid goblin_tomb row structure_room 1|10|-1|17|0|-18|14|-16|16|0|0|0|041f1e010201010201
-grid goblin_tomb row structure_room 1|11|-1|2|0|-14|2|-10|8|0|0|0|0813080006010203000103000502010400
-grid goblin_tomb row structure_room 1|12|-1|17|0|-16|14|-14|16|0|0|0|041b1e010201010201
-grid goblin_tomb row structure_room 1|13|-1|2|0|16|8|20|12|0|0|0|0828120004010203000101000302010400
-grid goblin_tomb row structure_room 1|14|-1|17|2|2|6|4|8|0|0|0|04080e010201010201
-grid goblin_tomb row structure_room 1|15|-1|9|1|-30|12|-22|20|1|0|0|082b1c0008010409000303000904010a00
-grid goblin_tomb table structure_link 16 c3afa9aa32da32989acf78e12b311b0e731e6ed686aed152ccc6d8559ae4561c
+grid goblin_tomb table structure_room 15 8f1d10e085ce4180152e9f59d6fed53c1730a331c272dac773d453d3d1865577
+grid goblin_tomb row structure_room 1|1|-1|1|1|-4|0|2|4|0|0|0|0804020004030205000101000302010800
+grid goblin_tomb row structure_room 1|2|-1|16|1|-2|4|0|32|0|0|0|060014002401080109001d020f
+grid goblin_tomb row structure_room 1|3|-1|16|1|-32|10|-2|12|0|0|0|06031607021f00130114012600
+grid goblin_tomb row structure_room 1|4|-1|16|1|0|10|30|12|0|0|0|063c1607022b0007010a012800
+grid goblin_tomb row structure_room 1|5|-1|16|1|-46|18|-2|20|0|0|0|0603260b02490001011a013200
+grid goblin_tomb row structure_room 1|6|-1|16|0|0|18|42|20|0|0|0|0654260f022b0017011c012000
+grid goblin_tomb row structure_room 1|7|-1|16|1|-32|24|-2|26|0|0|0|06033201022b000d0102012a00
+grid goblin_tomb row structure_room 1|8|-1|16|1|0|24|36|26|0|0|0|0648320b022300170110013400
+grid goblin_tomb row structure_room 1|9|-1|2|2|2|6|6|10|0|0|0|080c0e0004010203000101000302010400
+grid goblin_tomb row structure_room 1|10|-1|17|0|-38|20|-36|22|0|0|0|04472a010201010201
+grid goblin_tomb row structure_room 1|11|-1|2|0|-34|4|-30|10|0|0|0|083b0c0006010203000103000502010400
+grid goblin_tomb row structure_room 1|12|-1|17|0|-32|20|-30|22|0|0|0|043b2a010201010201
+grid goblin_tomb row structure_room 1|13|-1|2|0|30|14|34|18|0|0|0|08441e0004010203000101000302010400
+grid goblin_tomb row structure_room 1|14|-1|17|2|-20|22|-18|24|0|0|0|04232e010201010201
+grid goblin_tomb row structure_room 1|15|-1|9|1|-52|18|-46|24|1|0|0|085b280004010405000303000504010600
+grid goblin_tomb table structure_link 15 8f483578cef46648eb8511d17f4934ecc10b9e65532575f0dc7319966c9a8002
 grid goblin_tomb row structure_link 1|1|1|0|0|-1|0|1|0|0|2|0|0201070008
-grid goblin_tomb row structure_link 1|2|2|0|-1|-1|1|2|0|0|2|0|01020c
-grid goblin_tomb row structure_link 1|3|2|0|-1|-1|2|3|0|0|2|0|010012
-grid goblin_tomb row structure_link 1|4|2|0|-1|-1|2|4|0|0|2|0|010412
-grid goblin_tomb row structure_link 1|5|2|0|-1|-1|2|5|0|0|2|0|01001a
-grid goblin_tomb row structure_link 1|6|2|0|-1|-1|2|6|0|0|2|0|01041a
-grid goblin_tomb row structure_link 1|7|2|0|-1|-1|2|7|0|0|2|0|01001e
-grid goblin_tomb row structure_link 1|8|2|0|-1|-1|2|8|0|0|2|0|01041e
-grid goblin_tomb row structure_link 1|9|2|3|-1|-1|4|9|0|0|2|0|010e10
-grid goblin_tomb row structure_link 1|10|2|0|-1|-1|5|10|0|0|2|0|01211c
-grid goblin_tomb row structure_link 1|11|2|0|-1|-1|3|11|0|0|2|0|011510
-grid goblin_tomb row structure_link 1|12|2|0|-1|-1|5|12|0|0|2|0|011d1c
-grid goblin_tomb row structure_link 1|13|2|0|-1|-1|6|13|0|0|2|0|012618
-grid goblin_tomb row structure_link 1|14|2|3|-1|-1|4|14|0|0|2|0|010610
-grid goblin_tomb row structure_link 1|15|2|0|-1|-1|5|15|0|0|2|0|012b1a
-grid goblin_tomb row structure_link 1|16|2|3|-1|-1|6|8|0|0|2|0|01161c
+grid goblin_tomb row structure_link 1|2|2|0|-1|-1|1|2|0|0|2|0|010108
+grid goblin_tomb row structure_link 1|3|2|0|-1|-1|2|3|0|0|2|0|010316
+grid goblin_tomb row structure_link 1|4|2|0|-1|-1|2|4|0|0|2|0|010016
+grid goblin_tomb row structure_link 1|5|2|0|-1|-1|2|5|0|0|2|0|010326
+grid goblin_tomb row structure_link 1|6|2|0|-1|-1|2|6|0|0|2|0|010026
+grid goblin_tomb row structure_link 1|7|2|0|-1|-1|2|7|0|0|2|0|010332
+grid goblin_tomb row structure_link 1|8|2|0|-1|-1|2|8|0|0|2|0|010032
+grid goblin_tomb row structure_link 1|9|2|3|-1|-1|4|9|0|0|2|0|010a14
+grid goblin_tomb row structure_link 1|10|2|0|-1|-1|5|10|0|0|2|0|014928
+grid goblin_tomb row structure_link 1|11|2|0|-1|-1|3|11|0|0|2|0|013d14
+grid goblin_tomb row structure_link 1|12|2|0|-1|-1|5|12|0|0|2|0|013d28
+grid goblin_tomb row structure_link 1|13|2|0|-1|-1|6|13|0|0|2|0|014224
+grid goblin_tomb row structure_link 1|14|2|3|-1|-1|7|14|0|0|2|0|012530
+grid goblin_tomb row structure_link 1|15|2|0|-1|-1|5|15|0|0|2|0|015b26
 grid goblin_tomb table structure_item 2 4d47f4a1fe81d62d8b850f9cb19b947f39ce67708478804c388dc16dbb8dafb5
 grid goblin_tomb row structure_item 1|1|15|1|1
 grid goblin_tomb row structure_item 1|2|15|7|31
@@ -1913,7 +1894,7 @@ grid undercroft_dug_necropolis row structure_site 3|2|2|0|0
 grid undercroft_dug_necropolis table structure_level 2 7d2917f1f251d767d5279ecdd6c8bf137a44a4566a0f373706cef3c9e4a999da
 grid undercroft_dug_necropolis row structure_level 1|-1|3|1|-35|0
 grid undercroft_dug_necropolis row structure_level 2|-1|11|1|-35|0
-grid undercroft_dug_necropolis table structure_room 25 559a724e1ced7db9fe6da48d5658747ae108d9feeb8f966559fc2d70a7a5b938
+grid undercroft_dug_necropolis table structure_room 25 ee37c42d80842e556c0a0d833630c657ef1a6d39a1ffcb264abafdb22b85dc83
 grid undercroft_dug_necropolis row structure_room 1|1|-1|1|1|-2|8|4|18|0|0|0|
 grid undercroft_dug_necropolis row structure_room 1|2|-1|2|1|4|8|18|18|0|0|0|
 grid undercroft_dug_necropolis row structure_room 1|3|-1|2|1|-18|8|-2|18|0|0|0|
@@ -1930,16 +1911,16 @@ grid undercroft_dug_necropolis row structure_room 1|13|-1|2|0|14|36|18|44|0|0|0|
 grid undercroft_dug_necropolis row structure_room 1|14|-1|7|0|-8|36|-2|44|0|0|0|
 grid undercroft_dug_necropolis row structure_room 1|15|-1|2|1|-18|32|-8|40|0|0|0|
 grid undercroft_dug_necropolis row structure_room 1|16|-1|8|0|-18|40|-8|44|0|0|0|
-grid undercroft_dug_necropolis row structure_room 2|1|-1|1|1|-4|-22|4|-12|0|0|0|
-grid undercroft_dug_necropolis row structure_room 2|2|-1|16|0|-2|-38|0|-22|0|0|0|
-grid undercroft_dug_necropolis row structure_room 2|3|-1|16|1|0|-32|14|-30|0|0|0|
-grid undercroft_dug_necropolis row structure_room 2|4|-1|2|0|10|-30|18|-22|0|0|0|
+grid undercroft_dug_necropolis row structure_room 2|1|-1|1|1|-4|-20|4|-12|0|0|0|
+grid undercroft_dug_necropolis row structure_room 2|2|-1|16|0|-2|-60|0|-20|0|0|0|
+grid undercroft_dug_necropolis row structure_room 2|3|-1|16|1|0|-42|34|-40|0|0|0|
+grid undercroft_dug_necropolis row structure_room 2|4|-1|2|0|28|-40|36|-32|0|0|0|
 grid undercroft_dug_necropolis row structure_room 2|5|-1|17|2|0|-26|2|-24|0|0|0|
-grid undercroft_dug_necropolis row structure_room 2|6|-1|2|0|-10|-38|-2|-34|0|0|0|
-grid undercroft_dug_necropolis row structure_room 2|7|-1|2|0|6|-38|12|-32|0|0|0|
-grid undercroft_dug_necropolis row structure_room 2|8|-1|9|0|-12|-34|-2|-26|2|0|0|
-grid undercroft_dug_necropolis row structure_room 2|9|-1|9|0|14|-38|20|-30|3|0|0|
-grid undercroft_dug_necropolis table structure_link 31 e14d12cf25ffee474d2217fcc56409b6491678c70334a0502fdcc446454fdbe6
+grid undercroft_dug_necropolis row structure_room 2|6|-1|2|0|-10|-24|-2|-20|0|0|0|
+grid undercroft_dug_necropolis row structure_room 2|7|-1|2|0|2|-48|8|-42|0|0|0|
+grid undercroft_dug_necropolis row structure_room 2|8|-1|9|0|14|-40|22|-32|2|0|0|
+grid undercroft_dug_necropolis row structure_room 2|9|-1|9|0|2|-40|8|-34|3|0|0|
+grid undercroft_dug_necropolis table structure_link 31 1e0c304d76c2437bfecde33b0342fe3b49f86fedc6a900d3c185c73a3fbd2d7e
 grid undercroft_dug_necropolis row structure_link 1|1|1|0|0|-1|0|1|0|0|2|0|0201080008
 grid undercroft_dug_necropolis row structure_link 1|2|2|0|-1|-1|1|2|0|0|2|0|01081a
 grid undercroft_dug_necropolis row structure_link 1|3|2|0|-1|-1|1|3|0|0|2|0|01031a
@@ -1963,14 +1944,14 @@ grid undercroft_dug_necropolis row structure_link 1|20|8|0|-1|-1|4|5|0|0|1|0|010
 grid undercroft_dug_necropolis row structure_link 1|21|8|0|-1|-1|4|6|0|0|1|0|01032a
 grid undercroft_dug_necropolis row structure_link 1|22|8|0|-1|-1|1|0|2|1|1|0|0202100027
 grid undercroft_dug_necropolis row structure_link 2|1|1|2|0|-1|0|1|0|0|2|0|02020f0007
-grid undercroft_dug_necropolis row structure_link 2|2|2|0|-1|-1|1|2|0|0|2|0|01012b
-grid undercroft_dug_necropolis row structure_link 2|3|2|0|-1|-1|2|3|0|0|2|0|01003d
-grid undercroft_dug_necropolis row structure_link 2|4|2|0|-1|-1|3|4|0|0|2|0|01163b
+grid undercroft_dug_necropolis row structure_link 2|2|2|0|-1|-1|1|2|0|0|2|0|010127
+grid undercroft_dug_necropolis row structure_link 2|3|2|0|-1|-1|2|3|0|0|2|0|010051
+grid undercroft_dug_necropolis row structure_link 2|4|2|0|-1|-1|3|4|0|0|2|0|013e4f
 grid undercroft_dug_necropolis row structure_link 2|5|2|3|-1|-1|2|5|0|0|2|0|010031
-grid undercroft_dug_necropolis row structure_link 2|6|2|0|-1|-1|2|6|0|0|2|0|010345
-grid undercroft_dug_necropolis row structure_link 2|7|2|0|-1|-1|3|7|0|0|2|0|01123f
-grid undercroft_dug_necropolis row structure_link 2|8|2|0|-1|-1|2|8|0|0|2|0|010339
-grid undercroft_dug_necropolis row structure_link 2|9|2|0|-1|-1|3|9|0|0|2|0|011c3d
+grid undercroft_dug_necropolis row structure_link 2|6|2|0|-1|-1|2|6|0|0|2|0|010329
+grid undercroft_dug_necropolis row structure_link 2|7|2|0|-1|-1|3|7|0|0|2|0|010a53
+grid undercroft_dug_necropolis row structure_link 2|8|2|0|-1|-1|3|8|0|0|2|0|01224f
+grid undercroft_dug_necropolis row structure_link 2|9|2|0|-1|-1|3|9|0|0|2|0|010a4f
 grid undercroft_dug_necropolis table structure_item 5 575f546dc98324618c602a11c3711677f910b9e1a6790d1ab5f60e65895032ce
 grid undercroft_dug_necropolis row structure_item 1|1|14|2|41
 grid undercroft_dug_necropolis row structure_item 1|2|16|3|91
@@ -2064,15 +2045,15 @@ reader_sql st12_burrow_width dug UPDATE structure_link SET width = 2 WHERE struc
 reader st12_burrow_width : structure: x30 link 23 is a bad burrow
 reader_sql st12_burrow_state dug UPDATE structure_link SET state = 1 WHERE structure = 30 AND seq = 23
 reader st12_burrow_state : structure: x30 lacks an item of kind 8
-case structures-small-0-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
+case structures-small-0-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case structures-small-0-512 table structure 44 b6c0f7207d31e7b16c17c30e2f4f105559da9e44652577fd35c9c073bb81aca2
+case structures-small-0-512 table structure 44 b1f8187aca89604b160b8e60b6e6cac9aa9b740272aa9fc2ae37314c10fb7c7c
 case structures-small-0-512 table structure_site 75 a129b8bc64185ea4a26a85d693bb5bbc9860796c3608db45c01a5f35ad0ce36b
-case structures-small-0-512 table structure_level 77 7b39e3dcdc0834eefe2707c2578b971e9bd1a09ebc83000c008e926722514aba
-case structures-small-0-512 table structure_room 535 e68f02acc4e8f0f710aad62c1f40946f90f43275b7ca98eebc839c141fe270d3
-case structures-small-0-512 table structure_link 556 f18911a77bcd44fc4d36bece29a5eda63d56e1954dd07a263f8a5b5581a89f32
-case structures-small-0-512 table structure_item 54 974341b4c9520e8b8a6165611ff484d59fc6527760fe556861a1c03a8b0cb050
+case structures-small-0-512 table structure_level 73 a41d52f06610fe48d8e484e289400a151e24e0e7cc838589e7fd06f40f1e4d77
+case structures-small-0-512 table structure_room 485 285f1e53cb2412d786bb544ed86c41c14e0fd72d9e53e2474ad127f572acf7c1
+case structures-small-0-512 table structure_link 503 32581730746dbfe79306c0c065b8551c95975955441dd4d4d2b5fa08dfa5f18c
+case structures-small-0-512 table structure_item 54 18df3e92a5223ed814bc192f230cd6a904b0aca1f089468a84e7472a122e8503
 case structures-small-0-512 meta structures.attempts 8
 case structures-small-0-512 meta structures.burrow_cross 1
 case structures-small-0-512 meta structures.burrow_joins 2
@@ -2084,10 +2065,10 @@ case structures-small-0-512 meta structures.burrow_vault_permille 500
 case structures-small-0-512 meta structures.burrows 1
 case structures-small-0-512 meta structures.catacomb_galleries 2
 case structures-small-0-512 meta structures.catacomb_levels 2
-case structures-small-0-512 meta structures.catacomb_pop 5000
-case structures-small-0-512 meta structures.catacomb_tombs 6
-case structures-small-0-512 meta structures.catacomb_years 2500
-case structures-small-0-512 meta structures.catacombs 5
+case structures-small-0-512 meta structures.catacomb_pop 15000
+case structures-small-0-512 meta structures.catacomb_tombs 12
+case structures-small-0-512 meta structures.catacomb_years 12000
+case structures-small-0-512 meta structures.catacombs 0
 case structures-small-0-512 meta structures.cavein_2 100
 case structures-small-0-512 meta structures.cavein_3 250
 case structures-small-0-512 meta structures.cavein_4 450
@@ -2098,11 +2079,11 @@ case structures-small-0-512 meta structures.count 44
 case structures-small-0-512 meta structures.damage_2 200
 case structures-small-0-512 meta structures.damage_3 400
 case structures-small-0-512 meta structures.damage_4 600
-case structures-small-0-512 meta structures.entry_search 32
+case structures-small-0-512 meta structures.entry_search 64
 case structures-small-0-512 meta structures.entry_unplaced 0
 case structures-small-0-512 meta structures.fallen_site_endings 816
 case structures-small-0-512 meta structures.floor_great 1
-case structures-small-0-512 meta structures.frontier 2
+case structures-small-0-512 meta structures.frontier 0
 case structures-small-0-512 meta structures.great 23
 case structures-small-0-512 meta structures.great_add 4
 case structures-small-0-512 meta structures.ground_relaxed 1
@@ -2131,40 +2112,40 @@ case structures-small-0-512 report by_state = 16/8/4/7/9
 case structures-small-0-512 report sites = 25/18/15/14/3
 case structures-small-0-512 report holds = 19/19/4/1
 case structures-small-0-512 report child_mines = 1
-case structures-small-0-512 report levels = 77/38/6
-case structures-small-0-512 report rooms = 535/138
-case structures-small-0-512 report rooms_by_family = 126/83/13/147/166
+case structures-small-0-512 report levels = 73/34/6
+case structures-small-0-512 report rooms = 485/138
+case structures-small-0-512 report rooms_by_family = 126/83/13/97/166
 case structures-small-0-512 report rooms_p50_by_family = 8/59/3/8/8
 case structures-small-0-512 report rooms_p50 = 8
 case structures-small-0-512 report rooms_max = 59
 case structures-small-0-512 report built = 25/126/8
 case structures-small-0-512 report mines = 26/61/61/3512
-case structures-small-0-512 report caverns = 44/15
-case structures-small-0-512 report crypts = 53/26/19/4
-case structures-small-0-512 report catacombs = 5/2
-case structures-small-0-512 report room_states = 417/74/33/11
-case structures-small-0-512 report links = 44/234/95/23/10/5/144/1
-case structures-small-0-512 report link_states = 510/2/8/36/0
+case structures-small-0-512 report caverns = 32/15
+case structures-small-0-512 report crypts = 25/26/12/4
+case structures-small-0-512 report catacombs = 0/0
+case structures-small-0-512 report room_states = 391/61/22/11
+case structures-small-0-512 report links = 44/185/95/19/10/5/144/1
+case structures-small-0-512 report link_states = 469/2/8/24/0
 case structures-small-0-512 report burrows = 1/0/0/0/1
 case structures-small-0-512 report items = 4/6/8/11/0/0/23/2
 case structures-small-0-512 report at_plots = 1
 case structures-small-0-512 report on_roads = 9
 case structures-small-0-512 report great = 23
 case structures-small-0-512 report rooms_dropped = 0
-case structures-small-0-512 report frontier = 2
+case structures-small-0-512 report frontier = 0
 case structures-small-0-512 report ground = 0/0/1/0
 case structures-small-0-512 report unplanned = 3
-case structures-small-0-512 report point_bytes = 1711/671
+case structures-small-0-512 report point_bytes = 1557/515
 case structures-small-0-512 floor families 4 great_rooms 59 levels 6 structures 44 types 10 vault_items 6
-case structures-small-1-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
+case structures-small-1-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-1-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-1-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case structures-small-1-512 table structure 83 7a8e13b8a8acb1795e765e503589323eb25cc23795827e2deb888b045a530daf
+case structures-small-1-512 table structure 83 0acf692546fca0de1109ad2d331fa2edc88c8fb574a505d145d5df1729b9b8cd
 case structures-small-1-512 table structure_site 115 eddd42c0efd97ce3ae751959aa263594ca8d76ff3c11511d09adb12d58cf27c2
-case structures-small-1-512 table structure_level 116 6158ff9559d35a005ce17fd00179d33cda1b6825fd57c15c85d5da43086d801d
-case structures-small-1-512 table structure_room 620 e3f0cf36dccdbb5bcf26d12797477bf1f145deaf0b200e0f5c9e8fa75f11007d
-case structures-small-1-512 table structure_link 626 a0625d81606d62fff8087ef7a2f4d55a9e6174fed7c50eb5ee13c94d6cdd1d44
-case structures-small-1-512 table structure_item 91 d0b86383fb5d22641097928deebfd3ab835db318a7af3af50028887270fae533
+case structures-small-1-512 table structure_level 112 73b00e839870dcd63240aefc0e659a3addae774a4a37de5990d2d3944ceb8ba8
+case structures-small-1-512 table structure_room 576 4f2b438153a7e942682f739cf1954fa348c414ae579dfae5a41aefd7338b8d71
+case structures-small-1-512 table structure_link 580 64bdfdb3c55b0e35718b7fc0da1105d4b2334ffce765f7b39212a4c3a7d59f54
+case structures-small-1-512 table structure_item 91 1ad45747bd606af1070a71692b4c02fb9b918e64990e1c78f31b86d7a43620c3
 case structures-small-1-512 meta structures.attempts 8
 case structures-small-1-512 meta structures.burrow_cross 1
 case structures-small-1-512 meta structures.burrow_joins 2
@@ -2176,10 +2157,10 @@ case structures-small-1-512 meta structures.burrow_vault_permille 500
 case structures-small-1-512 meta structures.burrows 0
 case structures-small-1-512 meta structures.catacomb_galleries 2
 case structures-small-1-512 meta structures.catacomb_levels 2
-case structures-small-1-512 meta structures.catacomb_pop 5000
-case structures-small-1-512 meta structures.catacomb_tombs 6
-case structures-small-1-512 meta structures.catacomb_years 2500
-case structures-small-1-512 meta structures.catacombs 4
+case structures-small-1-512 meta structures.catacomb_pop 15000
+case structures-small-1-512 meta structures.catacomb_tombs 12
+case structures-small-1-512 meta structures.catacomb_years 12000
+case structures-small-1-512 meta structures.catacombs 1
 case structures-small-1-512 meta structures.cavein_2 100
 case structures-small-1-512 meta structures.cavein_3 250
 case structures-small-1-512 meta structures.cavein_4 450
@@ -2190,11 +2171,11 @@ case structures-small-1-512 meta structures.count 83
 case structures-small-1-512 meta structures.damage_2 200
 case structures-small-1-512 meta structures.damage_3 400
 case structures-small-1-512 meta structures.damage_4 600
-case structures-small-1-512 meta structures.entry_search 32
+case structures-small-1-512 meta structures.entry_search 64
 case structures-small-1-512 meta structures.entry_unplaced 0
 case structures-small-1-512 meta structures.fallen_site_endings 816
 case structures-small-1-512 meta structures.floor_great 1
-case structures-small-1-512 meta structures.frontier 7
+case structures-small-1-512 meta structures.frontier 3
 case structures-small-1-512 meta structures.great 83
 case structures-small-1-512 meta structures.great_add 4
 case structures-small-1-512 meta structures.ground_relaxed 0
@@ -2223,40 +2204,40 @@ case structures-small-1-512 report by_state = 35/7/9/19/13
 case structures-small-1-512 report sites = 45/38/19/11/2
 case structures-small-1-512 report holds = 38/37/7/0
 case structures-small-1-512 report child_mines = 1
-case structures-small-1-512 report levels = 116/56/6
-case structures-small-1-512 report rooms = 620/192
-case structures-small-1-512 report rooms_by_family = 156/11/32/191/230
+case structures-small-1-512 report levels = 112/52/6
+case structures-small-1-512 report rooms = 576/192
+case structures-small-1-512 report rooms_by_family = 156/11/32/147/230
 case structures-small-1-512 report rooms_p50_by_family = 8/9/32/1/5
 case structures-small-1-512 report rooms_p50 = 8
-case structures-small-1-512 report rooms_max = 56
+case structures-small-1-512 report rooms_max = 47
 case structures-small-1-512 report built = 31/156/7
 case structures-small-1-512 report mines = 2/6/6/338
-case structures-small-1-512 report caverns = 126/15
-case structures-small-1-512 report crypts = 57/57/21/17
-case structures-small-1-512 report catacombs = 4/3
-case structures-small-1-512 report room_states = 447/103/64/6
-case structures-small-1-512 report links = 83/296/29/20/13/6/179/0
-case structures-small-1-512 report link_states = 536/3/19/68/0
+case structures-small-1-512 report caverns = 104/15
+case structures-small-1-512 report crypts = 33/57/14/17
+case structures-small-1-512 report catacombs = 1/2
+case structures-small-1-512 report room_states = 431/91/48/6
+case structures-small-1-512 report links = 83/254/29/16/13/6/179/0
+case structures-small-1-512 report link_states = 508/3/19/50/0
 case structures-small-1-512 report burrows = 0/0/0/0/0
 case structures-small-1-512 report items = 5/13/8/13/1/0/48/3
 case structures-small-1-512 report at_plots = 5
 case structures-small-1-512 report on_roads = 12
 case structures-small-1-512 report great = 83
 case structures-small-1-512 report rooms_dropped = 0
-case structures-small-1-512 report frontier = 7
+case structures-small-1-512 report frontier = 3
 case structures-small-1-512 report ground = 0/0/0/0
 case structures-small-1-512 report unplanned = 2
-case structures-small-1-512 report point_bytes = 1693/2077
+case structures-small-1-512 report point_bytes = 1539/1752
 case structures-small-1-512 floor families 4 great_rooms 32 levels 6 structures 83 types 9 vault_items 8
-case structures-small-2-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
+case structures-small-2-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-2-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-2-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case structures-small-2-512 table structure 38 d45bcb2906f3d01fb322be599679e688b24b4cf3211d0f0e87ae0ad4172ab879
+case structures-small-2-512 table structure 38 38c9f804d7658ac29f2a8979f5471c5a3d94fb4cb258910415cff31e755cc30b
 case structures-small-2-512 table structure_site 54 18eb289fd6d106fa4133a822714bf46b9cf0ab942ed5e6e27056db2a327b2485
-case structures-small-2-512 table structure_level 57 54c75c7c20e1dc932ba21a5c198562b0dbbac61b19d6110845911b965c9cca09
-case structures-small-2-512 table structure_room 469 6d6131d40b41d023a3797f8094647c774feb290ab3bd87daa54922bceef7884f
-case structures-small-2-512 table structure_link 495 5bbeb99f55dc4a99b67b2d4aae7e939642e7105f11ad1294395ca4f061d617c9
-case structures-small-2-512 table structure_item 43 59c08949c4075bcc718d5dd145dd3c53b78b32976c3686a1126bb82afa7d2614
+case structures-small-2-512 table structure_level 55 c3be266e0f5235b352c0ec20f7d263f8c30c473df0789ea39bdea5a1bc0563d7
+case structures-small-2-512 table structure_room 448 84a900005cd0528d164a3e331ae5779752585820d9ab99b52a327486e57663b8
+case structures-small-2-512 table structure_link 472 4366cc16efe854cf4148d859a9bb362061fc45feeff59f2d958525d7e65d3d2c
+case structures-small-2-512 table structure_item 43 faccf0731d96661ab9f97d332aae07ab1eeb920165f8e737cfe023dd4c05a606
 case structures-small-2-512 meta structures.attempts 8
 case structures-small-2-512 meta structures.burrow_cross 1
 case structures-small-2-512 meta structures.burrow_joins 2
@@ -2268,10 +2249,10 @@ case structures-small-2-512 meta structures.burrow_vault_permille 500
 case structures-small-2-512 meta structures.burrows 3
 case structures-small-2-512 meta structures.catacomb_galleries 2
 case structures-small-2-512 meta structures.catacomb_levels 2
-case structures-small-2-512 meta structures.catacomb_pop 5000
-case structures-small-2-512 meta structures.catacomb_tombs 6
-case structures-small-2-512 meta structures.catacomb_years 2500
-case structures-small-2-512 meta structures.catacombs 2
+case structures-small-2-512 meta structures.catacomb_pop 15000
+case structures-small-2-512 meta structures.catacomb_tombs 12
+case structures-small-2-512 meta structures.catacomb_years 12000
+case structures-small-2-512 meta structures.catacombs 0
 case structures-small-2-512 meta structures.cavein_2 100
 case structures-small-2-512 meta structures.cavein_3 250
 case structures-small-2-512 meta structures.cavein_4 450
@@ -2282,7 +2263,7 @@ case structures-small-2-512 meta structures.count 38
 case structures-small-2-512 meta structures.damage_2 200
 case structures-small-2-512 meta structures.damage_3 400
 case structures-small-2-512 meta structures.damage_4 600
-case structures-small-2-512 meta structures.entry_search 32
+case structures-small-2-512 meta structures.entry_search 64
 case structures-small-2-512 meta structures.entry_unplaced 0
 case structures-small-2-512 meta structures.fallen_site_endings 816
 case structures-small-2-512 meta structures.floor_great 1
@@ -2315,20 +2296,20 @@ case structures-small-2-512 report by_state = 21/6/1/6/4
 case structures-small-2-512 report sites = 21/7/12/11/3
 case structures-small-2-512 report holds = 17/16/1/0
 case structures-small-2-512 report child_mines = 2
-case structures-small-2-512 report levels = 57/34/5
-case structures-small-2-512 report rooms = 469/155
-case structures-small-2-512 report rooms_by_family = 92/94/43/68/172
+case structures-small-2-512 report levels = 55/32/5
+case structures-small-2-512 report rooms = 448/155
+case structures-small-2-512 report rooms_by_family = 92/94/43/47/172
 case structures-small-2-512 report rooms_p50_by_family = 10/21/8/9/11
 case structures-small-2-512 report rooms_p50 = 12
 case structures-small-2-512 report rooms_max = 45
 case structures-small-2-512 report built = 14/92/4
 case structures-small-2-512 report mines = 28/58/58/3284
-case structures-small-2-512 report caverns = 62/22
-case structures-small-2-512 report crypts = 23/14/9/2
-case structures-small-2-512 report catacombs = 2/2
-case structures-small-2-512 report room_states = 407/39/19/4
-case structures-small-2-512 report links = 38/149/115/13/4/4/169/3
-case structures-small-2-512 report link_states = 460/5/8/22/0
+case structures-small-2-512 report caverns = 52/22
+case structures-small-2-512 report crypts = 11/14/8/2
+case structures-small-2-512 report catacombs = 0/0
+case structures-small-2-512 report room_states = 402/29/13/4
+case structures-small-2-512 report links = 38/128/115/11/4/4/169/3
+case structures-small-2-512 report link_states = 443/5/8/16/0
 case structures-small-2-512 report burrows = 0/1/2/0/1
 case structures-small-2-512 report items = 3/7/7/5/0/2/14/5
 case structures-small-2-512 report at_plots = 3
@@ -2338,17 +2319,17 @@ case structures-small-2-512 report rooms_dropped = 0
 case structures-small-2-512 report frontier = 0
 case structures-small-2-512 report ground = 0/0/0/0
 case structures-small-2-512 report unplanned = 3
-case structures-small-2-512 report point_bytes = 1418/1008
+case structures-small-2-512 report point_bytes = 1349/858
 case structures-small-2-512 floor families 4 great_rooms 45 levels 5 structures 38 types 9 vault_items 8
-case structures-small-3-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
+case structures-small-3-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-3-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-3-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case structures-small-3-512 table structure 97 d35193eb25b375de4c2991f7c6467c1a7c9ac734b8fedd5792867e717e3f35ae
+case structures-small-3-512 table structure 97 502291980b61582d53d416f1ebc0704bdeaf765e023afbb83a7975966c865489
 case structures-small-3-512 table structure_site 150 4355fbff7d9e83431c182db25fc6180a7f978914445553e56901274cd6616a2d
-case structures-small-3-512 table structure_level 127 4f9c1060b419f1611d3f47ffed19ec2dc1e825247b51280d71201d0f377524d1
-case structures-small-3-512 table structure_room 666 7f3992bdb6e78d0a681a98fcc6dbd6fd1ce9116f6c8eac328293c058e6505322
-case structures-small-3-512 table structure_link 682 3cc2cfc443803c953950ae966fff7f7cbdf2ef8d9532edc37104ac15fbe99f59
-case structures-small-3-512 table structure_item 107 46bb868e54f3ca3abab79c8f6d852348fe729d30d761559b41f00a1dddb2b68c
+case structures-small-3-512 table structure_level 121 c2dce48dce759d30958df6d619edd958a1938404400d61b298667c52c806fb66
+case structures-small-3-512 table structure_room 604 2b132626ce8bb9b07874a2285685091f9fba0c2a60a45268846c4d209e6ae964
+case structures-small-3-512 table structure_link 615 0baed73430f8dd6807a2ba2380861363d9c8d477c532015c0b918bba9304adab
+case structures-small-3-512 table structure_item 107 eccaa030d872b2f1ec64506331b2ec49d163a4261d7dfad7c0c70efadfc14494
 case structures-small-3-512 meta structures.attempts 8
 case structures-small-3-512 meta structures.burrow_cross 1
 case structures-small-3-512 meta structures.burrow_joins 2
@@ -2360,10 +2341,10 @@ case structures-small-3-512 meta structures.burrow_vault_permille 500
 case structures-small-3-512 meta structures.burrows 4
 case structures-small-3-512 meta structures.catacomb_galleries 2
 case structures-small-3-512 meta structures.catacomb_levels 2
-case structures-small-3-512 meta structures.catacomb_pop 5000
-case structures-small-3-512 meta structures.catacomb_tombs 6
-case structures-small-3-512 meta structures.catacomb_years 2500
-case structures-small-3-512 meta structures.catacombs 6
+case structures-small-3-512 meta structures.catacomb_pop 15000
+case structures-small-3-512 meta structures.catacomb_tombs 12
+case structures-small-3-512 meta structures.catacomb_years 12000
+case structures-small-3-512 meta structures.catacombs 1
 case structures-small-3-512 meta structures.cavein_2 100
 case structures-small-3-512 meta structures.cavein_3 250
 case structures-small-3-512 meta structures.cavein_4 450
@@ -2374,11 +2355,11 @@ case structures-small-3-512 meta structures.count 97
 case structures-small-3-512 meta structures.damage_2 200
 case structures-small-3-512 meta structures.damage_3 400
 case structures-small-3-512 meta structures.damage_4 600
-case structures-small-3-512 meta structures.entry_search 32
+case structures-small-3-512 meta structures.entry_search 64
 case structures-small-3-512 meta structures.entry_unplaced 0
 case structures-small-3-512 meta structures.fallen_site_endings 816
 case structures-small-3-512 meta structures.floor_great 1
-case structures-small-3-512 meta structures.frontier 8
+case structures-small-3-512 meta structures.frontier 2
 case structures-small-3-512 meta structures.great 53
 case structures-small-3-512 meta structures.great_add 4
 case structures-small-3-512 meta structures.ground_relaxed 0
@@ -2407,40 +2388,40 @@ case structures-small-3-512 report by_state = 33/13/10/28/13
 case structures-small-3-512 report sites = 63/44/20/19/4
 case structures-small-3-512 report holds = 34/32/4/0
 case structures-small-3-512 report child_mines = 0
-case structures-small-3-512 report levels = 127/74/7
-case structures-small-3-512 report rooms = 666/169
-case structures-small-3-512 report rooms_by_family = 191/0/29/243/203
+case structures-small-3-512 report levels = 121/68/7
+case structures-small-3-512 report rooms = 604/169
+case structures-small-3-512 report rooms_by_family = 191/0/29/181/203
 case structures-small-3-512 report rooms_p50_by_family = 8/0/4/1/5
 case structures-small-3-512 report rooms_p50 = 7
-case structures-small-3-512 report rooms_max = 44
+case structures-small-3-512 report rooms_max = 36
 case structures-small-3-512 report built = 35/191/5
 case structures-small-3-512 report mines = 0/0/0/0
-case structures-small-3-512 report caverns = 154/14
-case structures-small-3-512 report crypts = 76/71/27/25
-case structures-small-3-512 report catacombs = 6/3
-case structures-small-3-512 report room_states = 490/116/50/10
-case structures-small-3-512 report links = 97/370/17/20/10/3/161/4
-case structures-small-3-512 report link_states = 593/5/28/55/1
+case structures-small-3-512 report caverns = 125/14
+case structures-small-3-512 report crypts = 44/71/15/25
+case structures-small-3-512 report catacombs = 1/2
+case structures-small-3-512 report room_states = 466/94/34/10
+case structures-small-3-512 report links = 97/309/17/14/10/3/161/4
+case structures-small-3-512 report link_states = 544/5/28/37/1
 case structures-small-3-512 report burrows = 0/0/4/0/2
 case structures-small-3-512 report items = 2/14/15/12/1/0/58/5
 case structures-small-3-512 report at_plots = 5
 case structures-small-3-512 report on_roads = 18
 case structures-small-3-512 report great = 53
 case structures-small-3-512 report rooms_dropped = 0
-case structures-small-3-512 report frontier = 8
+case structures-small-3-512 report frontier = 2
 case structures-small-3-512 report ground = 0/0/0/0
 case structures-small-3-512 report unplanned = 4
-case structures-small-3-512 report point_bytes = 1835/2349
+case structures-small-3-512 report point_bytes = 1611/1946
 case structures-small-3-512 floor families 3 great_rooms 22 levels 7 structures 97 types 10 vault_items 8
-case structures-small-4-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
+case structures-small-4-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-4-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-4-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case structures-small-4-512 table structure 188 2a1c99953bf64de9108cafda440c1e6997aaadb9dfdc6fd841623a12478ab82d
+case structures-small-4-512 table structure 188 2f3f4fcce2e2adf746ea093dab8dd077d92c76b6338eaf4ef4ca1cf9c2a035bd
 case structures-small-4-512 table structure_site 270 474b664710e5bb03b972a5322be8c0d5e3b6c5574213a2b4f6af98b415418f06
-case structures-small-4-512 table structure_level 234 d97292db23d4a71ac1f94515f298c434d8d9f3b87f67be7877305c0b59def015
-case structures-small-4-512 table structure_room 1140 08e947d18b61a7b94ce834ad418ec7b29cdb9e5b6ec3eb2c5bbcc9edc9f318f6
-case structures-small-4-512 table structure_link 1165 f07152f1f1d12d9afd46558d090565d9fcecebd9e073c3fd0eb3c998f1f10c26
-case structures-small-4-512 table structure_item 154 72975234f85cdcef60d3d9dc68b18186b1f9ad2ff244f1d71fb51cdb00ab489c
+case structures-small-4-512 table structure_level 224 e682c121db893ee4aa5cd7be4912a9ddb57964823dddd6ccf6221b4946fcfbe6
+case structures-small-4-512 table structure_room 1032 fdaef55ade5e654b36a827a80cd6b06681b59b247bba282c9ae3c6fac4dcd84b
+case structures-small-4-512 table structure_link 1057 ff85226e9f66c079b1768f15426e90a1858fb56d06c6032c00750eee5442f1f9
+case structures-small-4-512 table structure_item 154 7744ba5c5809f854a8036ce94e187d73d9950ca9c55ea001369154e1c77afd97
 case structures-small-4-512 meta structures.attempts 8
 case structures-small-4-512 meta structures.burrow_cross 1
 case structures-small-4-512 meta structures.burrow_joins 2
@@ -2452,10 +2433,10 @@ case structures-small-4-512 meta structures.burrow_vault_permille 500
 case structures-small-4-512 meta structures.burrows 8
 case structures-small-4-512 meta structures.catacomb_galleries 2
 case structures-small-4-512 meta structures.catacomb_levels 2
-case structures-small-4-512 meta structures.catacomb_pop 5000
-case structures-small-4-512 meta structures.catacomb_tombs 6
-case structures-small-4-512 meta structures.catacomb_years 2500
-case structures-small-4-512 meta structures.catacombs 10
+case structures-small-4-512 meta structures.catacomb_pop 15000
+case structures-small-4-512 meta structures.catacomb_tombs 12
+case structures-small-4-512 meta structures.catacomb_years 12000
+case structures-small-4-512 meta structures.catacombs 2
 case structures-small-4-512 meta structures.cavein_2 100
 case structures-small-4-512 meta structures.cavein_3 250
 case structures-small-4-512 meta structures.cavein_4 450
@@ -2466,11 +2447,11 @@ case structures-small-4-512 meta structures.count 188
 case structures-small-4-512 meta structures.damage_2 200
 case structures-small-4-512 meta structures.damage_3 400
 case structures-small-4-512 meta structures.damage_4 600
-case structures-small-4-512 meta structures.entry_search 32
+case structures-small-4-512 meta structures.entry_search 64
 case structures-small-4-512 meta structures.entry_unplaced 0
 case structures-small-4-512 meta structures.fallen_site_endings 816
 case structures-small-4-512 meta structures.floor_great 1
-case structures-small-4-512 meta structures.frontier 16
+case structures-small-4-512 meta structures.frontier 3
 case structures-small-4-512 meta structures.great 50
 case structures-small-4-512 meta structures.great_add 4
 case structures-small-4-512 meta structures.ground_relaxed 1
@@ -2481,7 +2462,7 @@ case structures-small-4-512 meta structures.quarter_levels_max 3
 case structures-small-4-512 meta structures.quarter_pop_2 3000
 case structures-small-4-512 meta structures.quarter_pop_3 8000
 case structures-small-4-512 meta structures.road_reach_cells 3
-case structures-small-4-512 meta structures.rooms_dropped 2
+case structures-small-4-512 meta structures.rooms_dropped 1
 case structures-small-4-512 meta structures.split_depth 4
 case structures-small-4-512 meta structures.split_permille 350
 case structures-small-4-512 meta structures.storeys_lost_2 1
@@ -2499,40 +2480,40 @@ case structures-small-4-512 report by_state = 36/12/25/93/22
 case structures-small-4-512 report sites = 148/76/20/21/5
 case structures-small-4-512 report holds = 40/39/4/1
 case structures-small-4-512 report child_mines = 2
-case structures-small-4-512 report levels = 234/173/7
-case structures-small-4-512 report rooms = 1140/199
-case structures-small-4-512 report rooms_by_family = 329/89/24/448/250
+case structures-small-4-512 report levels = 224/163/7
+case structures-small-4-512 report rooms = 1032/199
+case structures-small-4-512 report rooms_by_family = 329/89/24/340/250
 case structures-small-4-512 report rooms_p50_by_family = 9/5/7/1/5
 case structures-small-4-512 report rooms_p50 = 8
 case structures-small-4-512 report rooms_max = 58
 case structures-small-4-512 report built = 52/329/14
 case structures-small-4-512 report mines = 29/65/65/4078
-case structures-small-4-512 report caverns = 211/23
-case structures-small-4-512 report crypts = 120/175/54/90
-case structures-small-4-512 report catacombs = 10/3
-case structures-small-4-512 report room_states = 745/258/115/22
-case structures-small-4-512 report links = 188/617/111/35/11/5/190/8
-case structures-small-4-512 report link_states = 942/1/98/124/0
+case structures-small-4-512 report caverns = 160/23
+case structures-small-4-512 report crypts = 62/175/36/90
+case structures-small-4-512 report catacombs = 2/2
+case structures-small-4-512 report room_states = 698/222/90/22
+case structures-small-4-512 report links = 188/519/111/25/11/5/190/8
+case structures-small-4-512 report link_states = 858/1/98/100/0
 case structures-small-4-512 report burrows = 5/1/2/0/6
 case structures-small-4-512 report items = 4/20/15/18/0/0/96/1
 case structures-small-4-512 report at_plots = 6
 case structures-small-4-512 report on_roads = 36
 case structures-small-4-512 report great = 50
-case structures-small-4-512 report rooms_dropped = 2
-case structures-small-4-512 report frontier = 16
+case structures-small-4-512 report rooms_dropped = 1
+case structures-small-4-512 report frontier = 3
 case structures-small-4-512 report ground = 0/0/1/0
 case structures-small-4-512 report unplanned = 5
-case structures-small-4-512 report point_bytes = 3806/3138
+case structures-small-4-512 report point_bytes = 3486/2440
 case structures-small-4-512 floor families 4 great_rooms 58 levels 7 structures 188 types 10 vault_items 11
-case structures-deep-0-512 table structure_kit 13 d2c0629bd1c601658e07cba55a51558f7dc2624049e31d1e3bbbf3ae0e6865ab
+case structures-deep-0-512 table structure_kit 13 7ce2e58fc778d5fbd1c6d8ee9f86949063b47346d04b246aba51557c715b1173
 case structures-deep-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-deep-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
 case structures-deep-0-512 table structure 44 9c3f3c01d6528abfa9cdbd965eb19f90619230b5f58976b60ea343092124f99e
 case structures-deep-0-512 table structure_site 75 a129b8bc64185ea4a26a85d693bb5bbc9860796c3608db45c01a5f35ad0ce36b
 case structures-deep-0-512 table structure_level 108 19f863dbec5124f28a25345a988f0f2c8b93cd23b76424b8efe9c2f3cc366b27
-case structures-deep-0-512 table structure_room 601 2c7a88c40961ae629d7855252eb319e2aaaab537dd7eb3e6448bd68ad6fae32b
-case structures-deep-0-512 table structure_link 629 05d1a4fd7d710d48305cc99bb4138815eefe8db1506436c42c133bbbb5289ab3
-case structures-deep-0-512 table structure_item 54 a912edadbf3cc5916c34d90fc8a084663165454aa659a81a40bea9af2bc2843e
+case structures-deep-0-512 table structure_room 591 eec62e97d1b81b252237bee674c461cc73fa0883e7d64f759ef779167e9f500c
+case structures-deep-0-512 table structure_link 613 17b2fc52fb1165537ba92c277ab996248c92080201f3bbdd8f9c73b16392a720
+case structures-deep-0-512 table structure_item 54 b545c0767140b955b742ca4b8acee7fb694f74578407cfc444159544067b0ef5
 case structures-deep-0-512 meta structures.attempts 8
 case structures-deep-0-512 meta structures.burrow_cross 1
 case structures-deep-0-512 meta structures.burrow_joins 2
@@ -2544,9 +2525,9 @@ case structures-deep-0-512 meta structures.burrow_vault_permille 500
 case structures-deep-0-512 meta structures.burrows 1
 case structures-deep-0-512 meta structures.catacomb_galleries 2
 case structures-deep-0-512 meta structures.catacomb_levels 2
-case structures-deep-0-512 meta structures.catacomb_pop 5000
+case structures-deep-0-512 meta structures.catacomb_pop 15000
 case structures-deep-0-512 meta structures.catacomb_tombs 2
-case structures-deep-0-512 meta structures.catacomb_years 2500
+case structures-deep-0-512 meta structures.catacomb_years 12000
 case structures-deep-0-512 meta structures.catacombs 6
 case structures-deep-0-512 meta structures.cavein_2 1000
 case structures-deep-0-512 meta structures.cavein_3 1000
@@ -2558,11 +2539,11 @@ case structures-deep-0-512 meta structures.count 44
 case structures-deep-0-512 meta structures.damage_2 1000
 case structures-deep-0-512 meta structures.damage_3 1000
 case structures-deep-0-512 meta structures.damage_4 1000
-case structures-deep-0-512 meta structures.entry_search 32
+case structures-deep-0-512 meta structures.entry_search 64
 case structures-deep-0-512 meta structures.entry_unplaced 0
 case structures-deep-0-512 meta structures.fallen_site_endings 816
 case structures-deep-0-512 meta structures.floor_great 0
-case structures-deep-0-512 meta structures.frontier 20
+case structures-deep-0-512 meta structures.frontier 23
 case structures-deep-0-512 meta structures.great 0
 case structures-deep-0-512 meta structures.great_add 4
 case structures-deep-0-512 meta structures.ground_relaxed 1
@@ -2573,7 +2554,7 @@ case structures-deep-0-512 meta structures.quarter_levels_max 3
 case structures-deep-0-512 meta structures.quarter_pop_2 0
 case structures-deep-0-512 meta structures.quarter_pop_3 0
 case structures-deep-0-512 meta structures.road_reach_cells 3
-case structures-deep-0-512 meta structures.rooms_dropped 51
+case structures-deep-0-512 meta structures.rooms_dropped 61
 case structures-deep-0-512 meta structures.split_depth 4
 case structures-deep-0-512 meta structures.split_permille 1000
 case structures-deep-0-512 meta structures.storeys_lost_2 6
@@ -2592,39 +2573,39 @@ case structures-deep-0-512 report sites = 25/18/15/14/3
 case structures-deep-0-512 report holds = 19/19/19/1
 case structures-deep-0-512 report child_mines = 1
 case structures-deep-0-512 report levels = 108/41/6
-case structures-deep-0-512 report rooms = 601/138
-case structures-deep-0-512 report rooms_by_family = 149/55/13/217/167
+case structures-deep-0-512 report rooms = 591/138
+case structures-deep-0-512 report rooms_by_family = 149/55/13/207/167
 case structures-deep-0-512 report rooms_p50_by_family = 14/39/4/18/8
 case structures-deep-0-512 report rooms_p50 = 17
 case structures-deep-0-512 report rooms_max = 39
 case structures-deep-0-512 report built = 19/149/14
 case structures-deep-0-512 report mines = 19/41/41/2326
-case structures-deep-0-512 report caverns = 57/13
-case structures-deep-0-512 report crypts = 147/26/12/4
+case structures-deep-0-512 report caverns = 55/13
+case structures-deep-0-512 report crypts = 147/26/5/4
 case structures-deep-0-512 report catacombs = 6/3
-case structures-deep-0-512 report room_states = 290/71/227/13
-case structures-deep-0-512 report links = 44/338/67/29/42/2/106/1
-case structures-deep-0-512 report link_states = 382/2/8/237/0
+case structures-deep-0-512 report room_states = 290/68/220/13
+case structures-deep-0-512 report links = 44/322/67/29/42/2/106/1
+case structures-deep-0-512 report link_states = 379/2/8/224/0
 case structures-deep-0-512 report burrows = 1/0/0/0/1
 case structures-deep-0-512 report items = 4/6/8/11/0/0/23/2
 case structures-deep-0-512 report at_plots = 1
 case structures-deep-0-512 report on_roads = 9
 case structures-deep-0-512 report great = 0
-case structures-deep-0-512 report rooms_dropped = 51
-case structures-deep-0-512 report frontier = 20
+case structures-deep-0-512 report rooms_dropped = 61
+case structures-deep-0-512 report frontier = 23
 case structures-deep-0-512 report ground = 0/0/1/0
 case structures-deep-0-512 report unplanned = 3
-case structures-deep-0-512 report point_bytes = 1977/829
+case structures-deep-0-512 report point_bytes = 1980/824
 case structures-deep-0-512 floor families 4 great_rooms 0 levels 6 structures 44 types 10 vault_items 6
-case structures-dug-0-512 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
+case structures-dug-0-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-dug-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-dug-0-512 table structure_digger 43 d40bda6d4173315bd8ade566e68d6a9ba8c045005619ebb497aec7d378a0237e
-case structures-dug-0-512 table structure 44 b6c0f7207d31e7b16c17c30e2f4f105559da9e44652577fd35c9c073bb81aca2
+case structures-dug-0-512 table structure 44 b1f8187aca89604b160b8e60b6e6cac9aa9b740272aa9fc2ae37314c10fb7c7c
 case structures-dug-0-512 table structure_site 75 a129b8bc64185ea4a26a85d693bb5bbc9860796c3608db45c01a5f35ad0ce36b
-case structures-dug-0-512 table structure_level 77 7b39e3dcdc0834eefe2707c2578b971e9bd1a09ebc83000c008e926722514aba
-case structures-dug-0-512 table structure_room 535 e68f02acc4e8f0f710aad62c1f40946f90f43275b7ca98eebc839c141fe270d3
-case structures-dug-0-512 table structure_link 566 3cf50d9a114d68460987d6bffed690002371b544eb406421da13d6fc3c5dc0b3
-case structures-dug-0-512 table structure_item 54 974341b4c9520e8b8a6165611ff484d59fc6527760fe556861a1c03a8b0cb050
+case structures-dug-0-512 table structure_level 73 a41d52f06610fe48d8e484e289400a151e24e0e7cc838589e7fd06f40f1e4d77
+case structures-dug-0-512 table structure_room 485 285f1e53cb2412d786bb544ed86c41c14e0fd72d9e53e2474ad127f572acf7c1
+case structures-dug-0-512 table structure_link 513 ad21c5e43354109781f8eef567e4f82e32850ed22ec3b17e1fe8e7250b13ae6c
+case structures-dug-0-512 table structure_item 54 18df3e92a5223ed814bc192f230cd6a904b0aca1f089468a84e7472a122e8503
 case structures-dug-0-512 meta structures.attempts 8
 case structures-dug-0-512 meta structures.burrow_cross 1
 case structures-dug-0-512 meta structures.burrow_joins 4
@@ -2636,10 +2617,10 @@ case structures-dug-0-512 meta structures.burrow_vault_permille 1000
 case structures-dug-0-512 meta structures.burrows 11
 case structures-dug-0-512 meta structures.catacomb_galleries 2
 case structures-dug-0-512 meta structures.catacomb_levels 2
-case structures-dug-0-512 meta structures.catacomb_pop 5000
-case structures-dug-0-512 meta structures.catacomb_tombs 6
-case structures-dug-0-512 meta structures.catacomb_years 2500
-case structures-dug-0-512 meta structures.catacombs 5
+case structures-dug-0-512 meta structures.catacomb_pop 15000
+case structures-dug-0-512 meta structures.catacomb_tombs 12
+case structures-dug-0-512 meta structures.catacomb_years 12000
+case structures-dug-0-512 meta structures.catacombs 0
 case structures-dug-0-512 meta structures.cavein_2 100
 case structures-dug-0-512 meta structures.cavein_3 250
 case structures-dug-0-512 meta structures.cavein_4 450
@@ -2650,11 +2631,11 @@ case structures-dug-0-512 meta structures.count 44
 case structures-dug-0-512 meta structures.damage_2 200
 case structures-dug-0-512 meta structures.damage_3 400
 case structures-dug-0-512 meta structures.damage_4 600
-case structures-dug-0-512 meta structures.entry_search 32
+case structures-dug-0-512 meta structures.entry_search 64
 case structures-dug-0-512 meta structures.entry_unplaced 0
 case structures-dug-0-512 meta structures.fallen_site_endings 816
 case structures-dug-0-512 meta structures.floor_great 1
-case structures-dug-0-512 meta structures.frontier 2
+case structures-dug-0-512 meta structures.frontier 0
 case structures-dug-0-512 meta structures.great 23
 case structures-dug-0-512 meta structures.great_add 4
 case structures-dug-0-512 meta structures.ground_relaxed 1
@@ -2683,40 +2664,40 @@ case structures-dug-0-512 report by_state = 16/8/4/7/9
 case structures-dug-0-512 report sites = 25/18/15/14/3
 case structures-dug-0-512 report holds = 19/19/4/1
 case structures-dug-0-512 report child_mines = 1
-case structures-dug-0-512 report levels = 77/38/6
-case structures-dug-0-512 report rooms = 535/138
-case structures-dug-0-512 report rooms_by_family = 126/83/13/147/166
+case structures-dug-0-512 report levels = 73/34/6
+case structures-dug-0-512 report rooms = 485/138
+case structures-dug-0-512 report rooms_by_family = 126/83/13/97/166
 case structures-dug-0-512 report rooms_p50_by_family = 8/59/3/8/8
 case structures-dug-0-512 report rooms_p50 = 8
 case structures-dug-0-512 report rooms_max = 59
 case structures-dug-0-512 report built = 25/126/8
 case structures-dug-0-512 report mines = 26/61/61/3512
-case structures-dug-0-512 report caverns = 44/15
-case structures-dug-0-512 report crypts = 53/26/19/4
-case structures-dug-0-512 report catacombs = 5/2
-case structures-dug-0-512 report room_states = 417/74/33/11
-case structures-dug-0-512 report links = 44/234/95/23/10/5/144/11
-case structures-dug-0-512 report link_states = 519/2/9/36/0
+case structures-dug-0-512 report caverns = 32/15
+case structures-dug-0-512 report crypts = 25/26/12/4
+case structures-dug-0-512 report catacombs = 0/0
+case structures-dug-0-512 report room_states = 391/61/22/11
+case structures-dug-0-512 report links = 44/185/95/19/10/5/144/11
+case structures-dug-0-512 report link_states = 478/2/9/24/0
 case structures-dug-0-512 report burrows = 2/1/8/0/3
 case structures-dug-0-512 report items = 4/6/8/11/0/0/23/2
 case structures-dug-0-512 report at_plots = 1
 case structures-dug-0-512 report on_roads = 9
 case structures-dug-0-512 report great = 23
 case structures-dug-0-512 report rooms_dropped = 0
-case structures-dug-0-512 report frontier = 2
+case structures-dug-0-512 report frontier = 0
 case structures-dug-0-512 report ground = 0/0/1/0
 case structures-dug-0-512 report unplanned = 3
-case structures-dug-0-512 report point_bytes = 1753/671
+case structures-dug-0-512 report point_bytes = 1625/515
 case structures-dug-0-512 floor families 4 great_rooms 59 levels 6 structures 44 types 10 vault_items 6
-case shipped-0-1024 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
+case shipped-0-1024 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case shipped-0-1024 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case shipped-0-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case shipped-0-1024 table structure 111 f20d50368c82d824e5fb7501fc7768ca168981fd49c1945c5a96d07f09ebd640
+case shipped-0-1024 table structure 111 a40d2c2f463f3c739d4bd92d39d02d337736cd07632452df5166397db92e251b
 case shipped-0-1024 table structure_site 128 c2510bae96f6700e6d8928809d88091e37ba3ccca2913d845b65c6e932a24188
-case shipped-0-1024 table structure_level 160 2a726953d9c0aacf0298bd837a13d944270d803ea6965e8944618bb5671f9054
-case shipped-0-1024 table structure_room 1030 367fe4de518f8c513a8c72374a15c9cb28052f626d75f195407ef8487c35cc2a
-case shipped-0-1024 table structure_link 1059 818d34b7e5dafbb573b931d0677a46e06eeb5212b513e837f4d0a6d2a350c36e
-case shipped-0-1024 table structure_item 93 9f0bf92d8563c84852563f0ebfec8b3cd8ac37eadba2850bebf7ad0ae926b985
+case shipped-0-1024 table structure_level 155 b1c85eaf1f15781229c17bc0bd3ca88c145d34189c30eb39ca74e3b8c9870e07
+case shipped-0-1024 table structure_room 971 f575983c7afaf0a68498da417a38a976823b7c87bb68991e7f15d07b45c4b517
+case shipped-0-1024 table structure_link 997 566189af0e74396113b20659a3e78ecae16790965a8f9d3494b5a56aa1a727c9
+case shipped-0-1024 table structure_item 93 c29fecab66d20f1f50d9d2f3afdfb253f7129f55af5f6755c952d71788161037
 case shipped-0-1024 meta structures.attempts 8
 case shipped-0-1024 meta structures.burrow_cross 1
 case shipped-0-1024 meta structures.burrow_joins 2
@@ -2728,10 +2709,10 @@ case shipped-0-1024 meta structures.burrow_vault_permille 500
 case shipped-0-1024 meta structures.burrows 7
 case shipped-0-1024 meta structures.catacomb_galleries 2
 case shipped-0-1024 meta structures.catacomb_levels 2
-case shipped-0-1024 meta structures.catacomb_pop 5000
-case shipped-0-1024 meta structures.catacomb_tombs 6
-case shipped-0-1024 meta structures.catacomb_years 2500
-case shipped-0-1024 meta structures.catacombs 5
+case shipped-0-1024 meta structures.catacomb_pop 15000
+case shipped-0-1024 meta structures.catacomb_tombs 12
+case shipped-0-1024 meta structures.catacomb_years 12000
+case shipped-0-1024 meta structures.catacombs 0
 case shipped-0-1024 meta structures.cavein_2 100
 case shipped-0-1024 meta structures.cavein_3 250
 case shipped-0-1024 meta structures.cavein_4 450
@@ -2742,11 +2723,11 @@ case shipped-0-1024 meta structures.count 111
 case shipped-0-1024 meta structures.damage_2 200
 case shipped-0-1024 meta structures.damage_3 400
 case shipped-0-1024 meta structures.damage_4 600
-case shipped-0-1024 meta structures.entry_search 32
+case shipped-0-1024 meta structures.entry_search 64
 case shipped-0-1024 meta structures.entry_unplaced 0
 case shipped-0-1024 meta structures.fallen_site_endings 816
 case shipped-0-1024 meta structures.floor_great 1
-case shipped-0-1024 meta structures.frontier 3
+case shipped-0-1024 meta structures.frontier 0
 case shipped-0-1024 meta structures.great 53
 case shipped-0-1024 meta structures.great_add 4
 case shipped-0-1024 meta structures.ground_relaxed 0
@@ -2757,7 +2738,7 @@ case shipped-0-1024 meta structures.quarter_levels_max 3
 case shipped-0-1024 meta structures.quarter_pop_2 3000
 case shipped-0-1024 meta structures.quarter_pop_3 8000
 case shipped-0-1024 meta structures.road_reach_cells 3
-case shipped-0-1024 meta structures.rooms_dropped 2
+case shipped-0-1024 meta structures.rooms_dropped 1
 case shipped-0-1024 meta structures.split_depth 4
 case shipped-0-1024 meta structures.split_permille 350
 case shipped-0-1024 meta structures.storeys_lost_2 1
@@ -2775,40 +2756,40 @@ case shipped-0-1024 report by_state = 56/14/1/23/17
 case shipped-0-1024 report sites = 72/16/20/17/3
 case shipped-0-1024 report holds = 39/39/6/1
 case shipped-0-1024 report child_mines = 5
-case shipped-0-1024 report levels = 160/95/6
-case shipped-0-1024 report rooms = 1030/286
-case shipped-0-1024 report rooms_by_family = 249/181/80/180/340
+case shipped-0-1024 report levels = 155/90/6
+case shipped-0-1024 report rooms = 971/286
+case shipped-0-1024 report rooms_by_family = 249/181/80/121/340
 case shipped-0-1024 report rooms_p50_by_family = 11/19/5/1/5
 case shipped-0-1024 report rooms_p50 = 7
 case shipped-0-1024 report rooms_max = 60
 case shipped-0-1024 report built = 42/249/12
 case shipped-0-1024 report mines = 56/122/122/7304
-case shipped-0-1024 report caverns = 123/53
-case shipped-0-1024 report crypts = 51/47/27/22
-case shipped-0-1024 report catacombs = 5/2
-case shipped-0-1024 report room_states = 801/124/79/26
-case shipped-0-1024 report links = 111/381/231/48/13/2/266/7
-case shipped-0-1024 report link_states = 922/10/25/102/0
+case shipped-0-1024 report caverns = 110/53
+case shipped-0-1024 report crypts = 20/47/19/22
+case shipped-0-1024 report catacombs = 0/0
+case shipped-0-1024 report room_states = 770/110/65/26
+case shipped-0-1024 report links = 111/324/231/43/13/2/266/7
+case shipped-0-1024 report link_states = 877/10/25/85/0
 case shipped-0-1024 report burrows = 2/1/4/0/4
 case shipped-0-1024 report items = 6/19/14/13/0/0/31/10
 case shipped-0-1024 report at_plots = 12
 case shipped-0-1024 report on_roads = 9
 case shipped-0-1024 report great = 53
-case shipped-0-1024 report rooms_dropped = 2
-case shipped-0-1024 report frontier = 3
+case shipped-0-1024 report rooms_dropped = 1
+case shipped-0-1024 report frontier = 0
 case shipped-0-1024 report ground = 0/0/0/0
 case shipped-0-1024 report unplanned = 3
-case shipped-0-1024 report point_bytes = 3579/1997
+case shipped-0-1024 report point_bytes = 3379/1812
 case shipped-0-1024 floor families 4 great_rooms 60 levels 6 structures 111 types 10 vault_items 16
-case shipped-1-1024 table structure_kit 13 781c9633404eed86c52a5f413a09481634bc1804d6d372540df4d127f021ca0d
+case shipped-1-1024 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case shipped-1-1024 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case shipped-1-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case shipped-1-1024 table structure 242 b3e10f4eab8b7f317f08c5bf646abbc47c668999330470f2aed46471582d7dc9
+case shipped-1-1024 table structure 242 bdc6cd733ff26dc0475d89ca63c6330a5503a1057ba00e43ce980f847394287f
 case shipped-1-1024 table structure_site 293 e8567f35ff168a939e7aa8616b7bef71e4041743a51fd65ab5c69a11eafe6f8e
-case shipped-1-1024 table structure_level 294 7b915c8adab8f9a5d9799a980f1c143cf31300921c6dea3b645b7ebca6fff238
-case shipped-1-1024 table structure_room 1438 48c52de884ba2607b9f27cda8c5bd5c07ec51b58759c0fc833a06569048e029e
-case shipped-1-1024 table structure_link 1474 cb83db70cf6e3587f78c8f023a5fbe1be5059a6f6bad9559e9f9a50105117602
-case shipped-1-1024 table structure_item 185 922de163f0225e4d36ccd90ab40934878f51a2a7cfeb7053e4c1080baaf9de2a
+case shipped-1-1024 table structure_level 286 cc9abc359c7bbdf7dc0f566f6fd2d59a6fb5bf2d6344a378d394b5c38ba0a466
+case shipped-1-1024 table structure_room 1355 82414b2486c7bcce0ea2e279325dcb29c052ee46086cfb16698721ffe6daa6e4
+case shipped-1-1024 table structure_link 1382 d0258d8206361fe207f8b82e5821dd2c5a382a0be11df52223254e72e4d7559e
+case shipped-1-1024 table structure_item 185 78a5ee28e84ecb9387ae2be3ef3e4cbc158cd908de4a892843a834690a9e66b9
 case shipped-1-1024 meta structures.attempts 8
 case shipped-1-1024 meta structures.burrow_cross 1
 case shipped-1-1024 meta structures.burrow_joins 2
@@ -2820,10 +2801,10 @@ case shipped-1-1024 meta structures.burrow_vault_permille 500
 case shipped-1-1024 meta structures.burrows 11
 case shipped-1-1024 meta structures.catacomb_galleries 2
 case shipped-1-1024 meta structures.catacomb_levels 2
-case shipped-1-1024 meta structures.catacomb_pop 5000
-case shipped-1-1024 meta structures.catacomb_tombs 6
-case shipped-1-1024 meta structures.catacomb_years 2500
-case shipped-1-1024 meta structures.catacombs 10
+case shipped-1-1024 meta structures.catacomb_pop 15000
+case shipped-1-1024 meta structures.catacomb_tombs 12
+case shipped-1-1024 meta structures.catacomb_years 12000
+case shipped-1-1024 meta structures.catacombs 0
 case shipped-1-1024 meta structures.cavein_2 100
 case shipped-1-1024 meta structures.cavein_3 250
 case shipped-1-1024 meta structures.cavein_4 450
@@ -2834,11 +2815,11 @@ case shipped-1-1024 meta structures.count 242
 case shipped-1-1024 meta structures.damage_2 200
 case shipped-1-1024 meta structures.damage_3 400
 case shipped-1-1024 meta structures.damage_4 600
-case shipped-1-1024 meta structures.entry_search 32
+case shipped-1-1024 meta structures.entry_search 64
 case shipped-1-1024 meta structures.entry_unplaced 0
 case shipped-1-1024 meta structures.fallen_site_endings 816
 case shipped-1-1024 meta structures.floor_great 1
-case shipped-1-1024 meta structures.frontier 22
+case shipped-1-1024 meta structures.frontier 1
 case shipped-1-1024 meta structures.great 106
 case shipped-1-1024 meta structures.great_add 4
 case shipped-1-1024 meta structures.ground_relaxed 0
@@ -2849,7 +2830,7 @@ case shipped-1-1024 meta structures.quarter_levels_max 3
 case shipped-1-1024 meta structures.quarter_pop_2 3000
 case shipped-1-1024 meta structures.quarter_pop_3 8000
 case shipped-1-1024 meta structures.road_reach_cells 3
-case shipped-1-1024 meta structures.rooms_dropped 4
+case shipped-1-1024 meta structures.rooms_dropped 0
 case shipped-1-1024 meta structures.split_depth 4
 case shipped-1-1024 meta structures.split_permille 350
 case shipped-1-1024 meta structures.storeys_lost_2 1
@@ -2867,28 +2848,28 @@ case shipped-1-1024 report by_state = 87/17/25/92/21
 case shipped-1-1024 report sites = 148/90/19/33/3
 case shipped-1-1024 report holds = 94/93/13/0
 case shipped-1-1024 report child_mines = 2
-case shipped-1-1024 report levels = 294/171/7
-case shipped-1-1024 report rooms = 1438/441
-case shipped-1-1024 report rooms_by_family = 314/76/67/446/535
+case shipped-1-1024 report levels = 286/163/7
+case shipped-1-1024 report rooms = 1355/441
+case shipped-1-1024 report rooms_by_family = 314/76/67/363/535
 case shipped-1-1024 report rooms_p50_by_family = 9/9/6/1/5
 case shipped-1-1024 report rooms_p50 = 8
 case shipped-1-1024 report rooms_max = 47
 case shipped-1-1024 report built = 49/314/10
 case shipped-1-1024 report mines = 20/48/48/2772
-case shipped-1-1024 report caverns = 287/27
-case shipped-1-1024 report crypts = 111/185/41/87
-case shipped-1-1024 report catacombs = 10/2
-case shipped-1-1024 report room_states = 1166/179/80/13
-case shipped-1-1024 report links = 242/627/111/30/28/9/416/11
-case shipped-1-1024 report link_states = 1276/8/98/92/0
+case shipped-1-1024 report caverns = 225/27
+case shipped-1-1024 report crypts = 60/185/29/87
+case shipped-1-1024 report catacombs = 0/0
+case shipped-1-1024 report room_states = 1121/162/59/13
+case shipped-1-1024 report links = 242/543/111/22/28/9/416/11
+case shipped-1-1024 report link_states = 1213/8/98/63/0
 case shipped-1-1024 report burrows = 4/1/6/0/7
 case shipped-1-1024 report items = 9/23/18/16/0/2/109/8
 case shipped-1-1024 report at_plots = 6
 case shipped-1-1024 report on_roads = 42
 case shipped-1-1024 report great = 106
-case shipped-1-1024 report rooms_dropped = 4
-case shipped-1-1024 report frontier = 22
+case shipped-1-1024 report rooms_dropped = 0
+case shipped-1-1024 report frontier = 1
 case shipped-1-1024 report ground = 0/0/0/0
 case shipped-1-1024 report unplanned = 3
-case shipped-1-1024 report point_bytes = 3920/4376
+case shipped-1-1024 report point_bytes = 3654/3547
 case shipped-1-1024 floor families 4 great_rooms 47 levels 7 structures 242 types 9 vault_items 14

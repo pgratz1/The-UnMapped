@@ -87,11 +87,11 @@ inline const std::vector<Field>& style_fields() {   // 14: 6 fields; shipped = t
 }
 inline const std::vector<Field>& fields() {   // 15: the 39 fields of derive.structures
     static const std::vector<Field> f = {
-        {"entry_search", 0, 64, 32}, {"road_reach_cells", 0, 8, 3}, {"threshold_m", 2, 16, 4},
+        {"entry_search", 0, 64, 64}, {"road_reach_cells", 0, 8, 3}, {"threshold_m", 2, 16, 4},
         {"attempts", 1, 8, 8}, {"split_permille", 0, 1000, 350}, {"split_depth", 1, 5, 4},
         {"niche_permille", 0, 1000, 400}, {"ore_sample_m", 16, 256, 64}, {"quarter_pop_2", 0, 1000000, 3000},
         {"quarter_pop_3", 0, 1000000, 8000}, {"quarter_levels_max", 1, 3, 3}, {"necropolis_spine", 1, 16, 4},
-        {"catacomb_tombs", 2, 64, 6}, {"catacomb_pop", 0, 1000000, 5000}, {"catacomb_years", 0, 12000, 2500},
+        {"catacomb_tombs", 2, 64, 12}, {"catacomb_pop", 0, 1000000, 15000}, {"catacomb_years", 0, 12000, 12000},
         {"catacomb_levels", 2, 4, 2}, {"catacomb_galleries", 0, 4, 2}, {"collapse_2", 0, 1000, 150},
         {"collapse_3", 0, 1000, 350}, {"collapse_4", 0, 1000, 600}, {"damage_2", 0, 1000, 200},
         {"damage_3", 0, 1000, 400}, {"damage_4", 0, 1000, 600}, {"cavein_2", 0, 1000, 100},

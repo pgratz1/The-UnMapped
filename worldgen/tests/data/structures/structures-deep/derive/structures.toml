@@ -1,4 +1,4 @@
-entry_search = 32
+entry_search = 64
 road_reach_cells = 3
 threshold_m = 4
 attempts = 8
@@ -11,8 +11,8 @@ quarter_pop_3 = 0
 quarter_levels_max = 3
 necropolis_spine = 4
 catacomb_tombs = 2
-catacomb_pop = 5000
-catacomb_years = 2500
+catacomb_pop = 15000
+catacomb_years = 12000
 catacomb_levels = 2
 catacomb_galleries = 2
 collapse_2 = 1000

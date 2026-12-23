@@ -1,4 +1,4 @@
-entry_search = 32
+entry_search = 64
 road_reach_cells = 3
 threshold_m = 4
 attempts = 1
