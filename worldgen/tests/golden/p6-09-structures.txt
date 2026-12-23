@@ -216,7 +216,8 @@ field veil 0 1 1
 field floor_great 0 1 1
 field great_add 0 8 4
 field great_min 0 64 12
-meta_keys 51 structures.attempts structures.burrow_cross structures.burrow_joins structures.burrow_mouth_max structures.burrow_mouth_min structures.burrow_reach structures.burrow_unplaced structures.burrow_vault_permille structures.burrows structures.catacomb_galleries structures.catacomb_levels structures.catacomb_pop structures.catacomb_tombs structures.catacomb_years structures.catacombs structures.cavein_2 structures.cavein_3 structures.cavein_4 structures.collapse_2 structures.collapse_3 structures.collapse_4 structures.count structures.damage_2 structures.damage_3 structures.damage_4 structures.entry_search structures.entry_unplaced structures.fallen_site_endings structures.floor_great structures.frontier structures.great structures.great_add structures.great_min structures.ground_relaxed structures.necropolis_spine structures.niche_permille structures.ore_sample_m structures.quarter_levels_max structures.quarter_pop_2 structures.quarter_pop_3 structures.road_reach_cells structures.rooms_dropped structures.split_depth structures.split_permille structures.storeys_lost_2 structures.storeys_lost_3 structures.storeys_lost_4 structures.threshold_m structures.threshold_wet structures.unplanned structures.veil
+field great_rank 0 1 0
+meta_keys 52 structures.attempts structures.burrow_cross structures.burrow_joins structures.burrow_mouth_max structures.burrow_mouth_min structures.burrow_reach structures.burrow_unplaced structures.burrow_vault_permille structures.burrows structures.catacomb_galleries structures.catacomb_levels structures.catacomb_pop structures.catacomb_tombs structures.catacomb_years structures.catacombs structures.cavein_2 structures.cavein_3 structures.cavein_4 structures.collapse_2 structures.collapse_3 structures.collapse_4 structures.count structures.damage_2 structures.damage_3 structures.damage_4 structures.entry_search structures.entry_unplaced structures.fallen_site_endings structures.floor_great structures.frontier structures.great structures.great_add structures.great_min structures.great_rank structures.ground_relaxed structures.necropolis_spine structures.niche_permille structures.ore_sample_m structures.quarter_levels_max structures.quarter_pop_2 structures.quarter_pop_3 structures.road_reach_cells structures.rooms_dropped structures.split_depth structures.split_permille structures.storeys_lost_2 structures.storeys_lost_3 structures.storeys_lost_4 structures.threshold_m structures.threshold_wet structures.unplanned structures.veil
 digs 1 troll ymrach ysgarth zhakul
 digs 2 giant_spider
 digs 3 deep_crawler ghoul
@@ -249,7 +250,7 @@ order cavein_3=1000 cavein_4=999 : structures: cavein chances descend
 order storeys_lost_2=3 storeys_lost_3=2 : structures: lost storeys descend
 order burrow_mouth_max=8 burrow_mouth_min=9 : structures: burrow_mouth_min is above burrow_mouth_max
 order burrow_mouth_max=8 burrow_mouth_min=9 quarter_pop_2=9000000 quarter_pop_3=0 : structures: quarter_pop_2 is above quarter_pop_3
-fixture structures-small derive/structures.toml 25d37d094396dec84d54333afb59c2882a05ab49e13b4bd6195fef724afad8e7
+fixture structures-small derive/structures.toml b2b8b19886c426aa4ab314a5e752391f1d4110def1ac28edd3adb4c9a073eb1d
 fixture structures-small digs.txt cfa43394289d895d668f05b6cc2566b2b404bf643d6c7632dbc88383aaab16b3
 fixture structures-small structure_kits/barrow.toml 937b20ae84f827474de25530491ea11444db0ed1d1b50a7e278ee7221a51e159
 fixture structures-small structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
@@ -264,7 +265,7 @@ fixture structures-small structure_kits/temple.toml 2e706cbe0c1593e500e45488bfd0
 fixture structures-small structure_kits/tomb.toml bf0959ef4a5711bc44399f4b4b0b8a743a5cd15376e1578856e6073795287a20
 fixture structures-small structure_kits/tower.toml 4a7fca13aca0e354283b3c1b55a9a068bf824f93f3e2d7453d6231afcebdb580
 fixture structures-small structure_kits/undercroft.toml 8f769d95379276bcdb53b1c7ae706feed0b855149d54e73351598036f7bec73d
-fixture structures-deep derive/structures.toml 2019438b7863cdb05a7a1b57533744a6c26c23be2d921e069e0d5254fb658bd6
+fixture structures-deep derive/structures.toml 7be7c20bfe11aa6be45fb681d35a5b5e78e1248c52c05809383cf3cb45f7ed5f
 fixture structures-deep digs.txt cfa43394289d895d668f05b6cc2566b2b404bf643d6c7632dbc88383aaab16b3
 fixture structures-deep structure_kits/barrow.toml 8b0b243ccd495f1465525d660e813bad293f562a4f0e2a5c04f279019dac6c49
 fixture structures-deep structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
@@ -279,7 +280,7 @@ fixture structures-deep structure_kits/temple.toml 9627f306da98e27b5db5666343c9c
 fixture structures-deep structure_kits/tomb.toml eb27cdb0f002a2c365b7d5ece8d83716fbbef499b35bc7718e9dbecbb8789f59
 fixture structures-deep structure_kits/tower.toml 403969265493919a8957d5c0e14cf7fbb069b1ab63b0af864004eb5d73cc45a9
 fixture structures-deep structure_kits/undercroft.toml 6709ad4d3656a949e1e910e41bf7d16c1f8595d0f26d1dc38fcb47bc191889fc
-fixture structures-dug derive/structures.toml 2fae37bfcb25a033fe49f6d5d0f2e6e8ab600f9b1ce31c94d7c06fdcdedb6053
+fixture structures-dug derive/structures.toml 8cc89ef635913e3264b7c06568f5dfc9367e2fc2b9399e7f5ca5ee4bea3e941f
 fixture structures-dug digs.txt 722cdd399249d70c5dac1ff2b103a0b271d8fb9816fa52af6ce6b88eda1d389a
 fixture structures-dug structure_kits/barrow.toml 937b20ae84f827474de25530491ea11444db0ed1d1b50a7e278ee7221a51e159
 fixture structures-dug structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
@@ -294,7 +295,7 @@ fixture structures-dug structure_kits/temple.toml 2e706cbe0c1593e500e45488bfd0ad
 fixture structures-dug structure_kits/tomb.toml bf0959ef4a5711bc44399f4b4b0b8a743a5cd15376e1578856e6073795287a20
 fixture structures-dug structure_kits/tower.toml 4a7fca13aca0e354283b3c1b55a9a068bf824f93f3e2d7453d6231afcebdb580
 fixture structures-dug structure_kits/undercroft.toml 8f769d95379276bcdb53b1c7ae706feed0b855149d54e73351598036f7bec73d
-fixture structures-flat derive/structures.toml d061adec2ce0383c13eebd92cebb834e2d6f2afce9a1e6f2471504f1873dc655
+fixture structures-flat derive/structures.toml 8f4da58ba54e9de10346832260bfba322575b4d0a97a5b499d6d8599d66c7b7c
 fixture structures-flat digs.txt fcf33dfbe13c2354bf0e1b063f9fb422747a46cee00b7420bceff2b81457b345
 fixture structures-flat structure_kits/barrow.toml 937b20ae84f827474de25530491ea11444db0ed1d1b50a7e278ee7221a51e159
 fixture structures-flat structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
@@ -662,7 +663,7 @@ vector winding sigma 0 gap 8 laterals j%3-1 : 10 1 12 2 14 0 16 1 18 2 20 0 22 1
 vector winding sigma 3 gap 8 laterals j%3-1 : 1 -6 2 -8 0 -10 1 -12 2 -14 0 -16 1 -18
 vector winding sigma 0 gap 40 laterals j%3-1 : 14 1 20 2 26 0 32 1 38 2 44 0 50 1 56 2 62 0 68 1 74 2 80 0 86 1
 vector winding sigma 3 gap 40 laterals j%3-1 : 1 -10 2 -16 0 -22 1 -28 2 -34 0 -40 1 -46 2 -52 0 -58 1 -64 2 -70 0 -76 1 -82
-grids_sha256 f8007c74e51ed24c0ed481efef10ea978216ee4fb46fbf16278422a269202ccd
+grids_sha256 f0dc9bb603f741ee674581da36c5ba996f223b676159a9d96613c56376e066bb
 grid tower_slope table structure 1 6a3a222bc5887f8568fc22596b7c308bc97acd87d4c9fcdda7d403e16af125c2
 grid tower_slope row structure 1|1|1|9|1|0|0|0|0|5|10|10|1000|0|0|3|1|0|0|1|0|0|1|1|35|1000|0|0|0|0|0|111
 grid tower_slope table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -729,7 +730,7 @@ grid tower_slope meta structures.great 0
 grid tower_slope meta structures.catacombs 0
 grid tower_slope meta structures.burrows 0
 grid tower_slope meta structures.burrow_unplaced 0
-greatrule grid tower_slope chosen 0 stored 0 candidates - tried -
+greatrule grid tower_slope chosen 0 stored 0 candidates - tried - worthy -
 grid tower_ruined table structure 1 0f8211854e94004ac17c87cf39026917073f6e4fc086d20f377fb7e6da3b6506
 grid tower_ruined row structure 1|1|1|9|1|0|0|0|0|1|10|10|1000|0|0|0|1|0|0|3|4|4|1|1|35|1000|0|0|0|0|0|112
 grid tower_ruined table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -769,7 +770,7 @@ grid tower_ruined meta structures.great 0
 grid tower_ruined meta structures.catacombs 0
 grid tower_ruined meta structures.burrows 0
 grid tower_ruined meta structures.burrow_unplaced 0
-greatrule grid tower_ruined chosen 0 stored 0 candidates - tried -
+greatrule grid tower_ruined chosen 0 stored 0 candidates - tried - worthy -
 grid tower_wet table structure 1 567716955853336c1337b0efab9d3de07615308ac46a954a27a1ff850f774b4f
 grid tower_wet row structure 1|1|1|9|1|0|0|0|0|5|10|10|1000|24|-24|1|1|0|1|1|0|0|1|1|35|1000|0|0|0|0|0|113
 grid tower_wet table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -804,7 +805,7 @@ grid tower_wet meta structures.great 0
 grid tower_wet meta structures.catacombs 0
 grid tower_wet meta structures.burrows 0
 grid tower_wet meta structures.burrow_unplaced 0
-greatrule grid tower_wet chosen 0 stored 0 candidates - tried -
+greatrule grid tower_wet chosen 0 stored 0 candidates - tried - worthy -
 grid reserved_cell table structure 1 55cd5355848cdb65f1a9538d38c42423f0ca40d51ffe058740e329f1535a515c
 grid reserved_cell row structure 1|6|1|9|1|0|0|0|0|0|13|12|1000|0|0|0|1|0|0|1|0|0|1|1|35|1000|0|0|0|0|0|114
 grid reserved_cell table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -827,7 +828,7 @@ grid reserved_cell meta structures.great 0
 grid reserved_cell meta structures.catacombs 0
 grid reserved_cell meta structures.burrows 0
 grid reserved_cell meta structures.burrow_unplaced 0
-greatrule grid reserved_cell chosen 0 stored 0 candidates - tried -
+greatrule grid reserved_cell chosen 0 stored 0 candidates - tried - worthy -
 grid seat_keep table structure 1 d5e2b8e1f0ad7237814d1bd277c696034f0499232afa1df91f083ee25c7640bd
 grid seat_keep row structure 1|5|1|9|1|0|0|0|0|3|8|8|1000|0|0|0|1|0|1|1|0|0|3|1|40|1000|0|0|0|0|0|115
 grid seat_keep table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -893,7 +894,7 @@ grid seat_keep meta structures.great 0
 grid seat_keep meta structures.catacombs 0
 grid seat_keep meta structures.burrows 0
 grid seat_keep meta structures.burrow_unplaced 0
-greatrule grid seat_keep chosen 0 stored 0 candidates - tried -
+greatrule grid seat_keep chosen 0 stored 0 candidates - tried - worthy -
 grid mine_plot_ore_left table structure 1 efe24f6a100a78db473f4a8f4ef162885d75b00f559d19eecb580c6b2aa715ce
 grid mine_plot_ore_left row structure 1|8|2|9|1|0|0|1|2|5|12|12|1000|20|10|3|4|0|0|1|0|0|1|2|35|1000|0|0|0|1|0|116
 grid mine_plot_ore_left table structure_site 1 9c78c28c2ca3b06e95cb32bd88242904873d8642a3a91fe9fa18d0d59d45e9c0
@@ -993,7 +994,7 @@ grid mine_plot_ore_left meta structures.great 1
 grid mine_plot_ore_left meta structures.catacombs 0
 grid mine_plot_ore_left meta structures.burrows 0
 grid mine_plot_ore_left meta structures.burrow_unplaced 0
-greatrule grid mine_plot_ore_left chosen 1 stored 39 candidates 1 tried 1:39
+greatrule grid mine_plot_ore_left chosen 1 stored 39 candidates 1 tried 1:39 worthy -
 grid child_mine_seal table structure 2 e4943c926ec7f1c241fc2f28b58119ca247205bf96c07d764d42cca492927d87
 grid child_mine_seal row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|1|0|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
 grid child_mine_seal row structure 2|8|2|9|1|1|3|1|4|3|12|12|1000|-30|10|1|6|0|0|1|0|0|3|2|40|1000|0|0|0|1|0|117
@@ -1189,7 +1190,7 @@ grid child_mine_seal meta structures.great 2
 grid child_mine_seal meta structures.catacombs 0
 grid child_mine_seal meta structures.burrows 0
 grid child_mine_seal meta structures.burrow_unplaced 0
-greatrule grid child_mine_seal chosen 2 stored 81 candidates 2 tried 2:81
+greatrule grid child_mine_seal chosen 2 stored 81 candidates 2 tried 2:81 worthy 2
 grid mountain_hold table structure 1 68b829e375970e1f7793ad21f31ba66cd63e1292478ad47ce95bdea837a316df
 grid mountain_hold row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|1|0|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
 grid mountain_hold table structure_site 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1228,7 +1229,7 @@ grid mountain_hold meta structures.great 0
 grid mountain_hold meta structures.catacombs 0
 grid mountain_hold meta structures.burrows 0
 grid mountain_hold meta structures.burrow_unplaced 0
-greatrule grid mountain_hold chosen 0 stored 0 candidates - tried -
+greatrule grid mountain_hold chosen 0 stored 0 candidates - tried - worthy -
 grid hill_hold table structure 1 2479ee0f2d18556d6089770c4c7964e8e5c913efe3cb158e584e568d8b74a0b4
 grid hill_hold row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|5|4|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
 grid hill_hold table structure_site 1 5c69c4fb9263f84ae75b562023d8ef45e2fc96308c45a693c4ee321fd3fc8d88
@@ -1257,7 +1258,7 @@ grid hill_hold meta structures.great 0
 grid hill_hold meta structures.catacombs 0
 grid hill_hold meta structures.burrows 0
 grid hill_hold meta structures.burrow_unplaced 0
-greatrule grid hill_hold chosen 0 stored 0 candidates - tried -
+greatrule grid hill_hold chosen 0 stored 0 candidates - tried - worthy -
 grid goblin_warren_sealed table structure 1 fe293197beb6e63e502a5828fe658bba70f0920f896e5d0dde06037a1f382bfb
 grid goblin_warren_sealed row structure 1|13|5|4|1|0|0|1|0|2|12|12|1000|0|0|0|7|0|0|1|0|0|4|2|25|800|0|0|0|0|0|5458551832901739450
 grid goblin_warren_sealed table structure_site 1 5c69c4fb9263f84ae75b562023d8ef45e2fc96308c45a693c4ee321fd3fc8d88
@@ -1339,7 +1340,7 @@ grid goblin_warren_sealed meta structures.great 0
 grid goblin_warren_sealed meta structures.catacombs 0
 grid goblin_warren_sealed meta structures.burrows 0
 grid goblin_warren_sealed meta structures.burrow_unplaced 0
-greatrule grid goblin_warren_sealed chosen 0 stored 0 candidates - tried -
+greatrule grid goblin_warren_sealed chosen 0 stored 0 candidates - tried - worthy -
 grid necropolis_5 table structure 1 0b872220e9fd2e9560a6363841e4bb514c8c959b7aa2319fb8c2b432b57c1577
 grid necropolis_5 row structure 1|11|4|9|1|0|0|1|2|5|12|12|1000|24|24|0|4|0|0|5|3|0|1|1|35|1000|0|0|0|0|0|201
 grid necropolis_5 table structure_site 5 ef6f13667a644478178f03601ee2f6d4060b27881ffe9809ec74eb6a7e181415
@@ -1418,7 +1419,7 @@ grid necropolis_5 meta structures.great 0
 grid necropolis_5 meta structures.catacombs 0
 grid necropolis_5 meta structures.burrows 0
 grid necropolis_5 meta structures.burrow_unplaced 0
-greatrule grid necropolis_5 chosen 0 stored 0 candidates - tried -
+greatrule grid necropolis_5 chosen 0 stored 0 candidates - tried - worthy -
 grid catacomb_12 table structure 1 81ff7cf0bfc6d0fc586d75b5ebc2704413e9ac85bda3ab5d68d81d42c5fdcc6e
 grid catacomb_12 row structure 1|11|4|9|1|0|0|1|2|5|12|12|1000|24|24|0|4|0|0|5|3|0|1|1|35|1000|0|0|0|0|1|201
 grid catacomb_12 table structure_site 12 0356da36622521113339a0125486571e91fd945f570b23c56b944265efc32ae5
@@ -1528,7 +1529,7 @@ grid catacomb_12 meta structures.great 0
 grid catacomb_12 meta structures.catacombs 1
 grid catacomb_12 meta structures.burrows 0
 grid catacomb_12 meta structures.burrow_unplaced 0
-greatrule grid catacomb_12 chosen 0 stored 0 candidates - tried -
+greatrule grid catacomb_12 chosen 0 stored 0 candidates - tried - worthy -
 grid goblin_tomb table structure 1 256ca28b959cdd7ea4ac29211623836bdc861553996d2e824aaffaa2e21de432
 grid goblin_tomb row structure 1|11|4|9|1|0|0|0|0|2|10|10|1000|0|0|0|3|0|0|5|3|0|4|1|25|800|0|0|0|1|0|121
 grid goblin_tomb table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -1581,7 +1582,7 @@ grid goblin_tomb meta structures.great 1
 grid goblin_tomb meta structures.catacombs 0
 grid goblin_tomb meta structures.burrows 0
 grid goblin_tomb meta structures.burrow_unplaced 0
-greatrule grid goblin_tomb chosen 1 stored 13 candidates 1 tried 1:13
+greatrule grid goblin_tomb chosen 1 stored 13 candidates 1 tried 1:13 worthy 1
 grid barrow_plain table structure 1 209f3e77f5bd67c2dc775107365916970f46bba5ec88e08eb9e5d17eb5e62085
 grid barrow_plain row structure 1|12|4|9|1|0|0|0|0|0|8|14|1000|0|0|0|2|0|0|4|3|0|5|3|35|1000|0|0|0|0|0|122
 grid barrow_plain table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -1607,7 +1608,7 @@ grid barrow_plain meta structures.great 0
 grid barrow_plain meta structures.catacombs 0
 grid barrow_plain meta structures.burrows 0
 grid barrow_plain meta structures.burrow_unplaced 0
-greatrule grid barrow_plain chosen 0 stored 0 candidates - tried -
+greatrule grid barrow_plain chosen 0 stored 0 candidates - tried - worthy -
 grid barrow_ghouls table structure 1 130f7025e4cc715ad0b17bd5bcea90d32959780978941a5d56e58cf8156d5a66
 grid barrow_ghouls row structure 1|12|4|9|1|0|0|0|0|0|8|14|1000|0|0|0|2|0|0|5|3|0|5|3|35|1000|0|0|0|0|0|122
 grid barrow_ghouls table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -1635,7 +1636,7 @@ grid barrow_ghouls meta structures.great 0
 grid barrow_ghouls meta structures.catacombs 0
 grid barrow_ghouls meta structures.burrows 1
 grid barrow_ghouls meta structures.burrow_unplaced 0
-greatrule grid barrow_ghouls chosen 0 stored 0 candidates - tried -
+greatrule grid barrow_ghouls chosen 0 stored 0 candidates - tried - worthy -
 grid lair_horror_awake table structure 1 8da849e51ba3413c203cb32b74768035d1de6f5fcfd3c90521b4f60a3a3b6993
 grid lair_horror_awake row structure 1|7|3|9|1|0|0|0|0|0|6|6|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|123
 grid lair_horror_awake table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -1746,7 +1747,7 @@ grid lair_horror_awake meta structures.great 1
 grid lair_horror_awake meta structures.catacombs 0
 grid lair_horror_awake meta structures.burrows 0
 grid lair_horror_awake meta structures.burrow_unplaced 0
-greatrule grid lair_horror_awake chosen 1 stored 42 candidates 1 tried 1:42
+greatrule grid lair_horror_awake chosen 1 stored 42 candidates 1 tried 1:42 worthy 1
 grid fallen_temple_relic table structure 1 9db6ce3b50c4cc124df09b3b17a6846dba4db1a94e015ac1f2912641a4ce7054
 grid fallen_temple_relic row structure 1|3|1|9|1|0|0|1|2|5|12|12|1000|-20|-16|1|4|0|0|5|2|0|1|1|35|1000|0|0|0|1|0|124
 grid fallen_temple_relic table structure_site 1 9c78c28c2ca3b06e95cb32bd88242904873d8642a3a91fe9fa18d0d59d45e9c0
@@ -1833,7 +1834,7 @@ grid fallen_temple_relic meta structures.great 1
 grid fallen_temple_relic meta structures.catacombs 0
 grid fallen_temple_relic meta structures.burrows 0
 grid fallen_temple_relic meta structures.burrow_unplaced 0
-greatrule grid fallen_temple_relic chosen 1 stored 29 candidates 1 tried 1:29
+greatrule grid fallen_temple_relic chosen 1 stored 29 candidates 1 tried 1:29 worthy 1
 grid undercroft_no_plot table structure 1 5a5d5f88ce92feff196603fd36332c4edc0f77fe293a50f66cb444317d07e3e0
 grid undercroft_no_plot row structure 1|9|1|9|1|0|0|1|0|5|12|12|1000|0|0|2|4|0|0|5|3|0|1|1|35|1000|0|0|0|1|0|125
 grid undercroft_no_plot table structure_site 1 7bf70c99c2fa0e435949b9ee8968bbeb296e44a4db5cbc59df9d5d09c300357e
@@ -1922,7 +1923,7 @@ grid undercroft_no_plot meta structures.great 1
 grid undercroft_no_plot meta structures.catacombs 0
 grid undercroft_no_plot meta structures.burrows 0
 grid undercroft_no_plot meta structures.burrow_unplaced 0
-greatrule grid undercroft_no_plot chosen 1 stored 25 candidates 1 tried 1:25
+greatrule grid undercroft_no_plot chosen 1 stored 25 candidates 1 tried 1:25 worthy 1
 grid undercroft_dug_necropolis table structure 2 e627ec0cc18069f784efbb2439133adfbcf33f549f81fc3822df84953c4c3e75
 grid undercroft_dug_necropolis row structure 1|9|1|9|1|0|0|1|2|5|12|12|1000|0|8|0|4|0|0|5|3|0|1|1|35|1000|0|0|0|1|0|126
 grid undercroft_dug_necropolis row structure 2|11|4|9|2|0|0|1|3|5|12|12|1000|0|-12|2|4|0|0|4|3|0|1|1|35|1000|0|0|0|0|0|127
@@ -2008,7 +2009,7 @@ grid undercroft_dug_necropolis meta structures.great 1
 grid undercroft_dug_necropolis meta structures.catacombs 0
 grid undercroft_dug_necropolis meta structures.burrows 4
 grid undercroft_dug_necropolis meta structures.burrow_unplaced 0
-greatrule grid undercroft_dug_necropolis chosen 1 stored 16 candidates 1 tried 1:16
+greatrule grid undercroft_dug_necropolis chosen 1 stored 16 candidates 1 tried 1:16 worthy 1
 grid great_second_fit table structure 2 bba025689637e4d198c529bcbc9ae7d49dd7b863e5e4f811e73d313bd926d4fc
 grid great_second_fit row structure 1|3|1|9|1|0|0|0|0|5|13|12|1000|0|0|0|1|0|0|5|2|1|1|1|35|1000|0|0|0|0|0|131
 grid great_second_fit row structure 2|7|3|9|2|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|132
@@ -2110,7 +2111,7 @@ grid great_second_fit meta structures.great 2
 grid great_second_fit meta structures.catacombs 0
 grid great_second_fit meta structures.burrows 0
 grid great_second_fit meta structures.burrow_unplaced 0
-greatrule grid great_second_fit chosen 2 stored 31 candidates 1 2 tried 1:4 2:31
+greatrule grid great_second_fit chosen 2 stored 31 candidates 1 2 tried 1:4 2:31 worthy 1 2
 grid great_none_fit table structure 2 bba025689637e4d198c529bcbc9ae7d49dd7b863e5e4f811e73d313bd926d4fc
 grid great_none_fit row structure 1|3|1|9|1|0|0|0|0|5|13|12|1000|0|0|0|1|0|0|5|2|1|1|1|35|1000|0|0|0|0|0|131
 grid great_none_fit row structure 2|7|3|9|2|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|132
@@ -2212,7 +2213,7 @@ grid great_none_fit meta structures.great 2
 grid great_none_fit meta structures.catacombs 0
 grid great_none_fit meta structures.burrows 0
 grid great_none_fit meta structures.burrow_unplaced 0
-greatrule grid great_none_fit chosen 2 stored 31 candidates 1 2 tried 1:4 2:31
+greatrule grid great_none_fit chosen 2 stored 31 candidates 1 2 tried 1:4 2:31 worthy 1 2
 grid catacomb_plain_two_levels table structure 1 4359d4871d545d3df2990eb3f66db2b3ee674f9fb42f08c95d82dae1c4e00b98
 grid catacomb_plain_two_levels row structure 1|11|4|9|1|0|0|1|2|5|12|12|1000|24|24|0|4|0|0|4|3|0|1|1|35|1000|0|0|0|0|1|201
 grid catacomb_plain_two_levels table structure_site 12 0356da36622521113339a0125486571e91fd945f570b23c56b944265efc32ae5
@@ -2321,7 +2322,7 @@ grid catacomb_plain_two_levels meta structures.great 0
 grid catacomb_plain_two_levels meta structures.catacombs 1
 grid catacomb_plain_two_levels meta structures.burrows 0
 grid catacomb_plain_two_levels meta structures.burrow_unplaced 0
-greatrule grid catacomb_plain_two_levels chosen 0 stored 0 candidates - tried -
+greatrule grid catacomb_plain_two_levels chosen 0 stored 0 candidates - tried - worthy -
 grid gallery_long_rough table structure 1 d972ee6822f480baf2dbb35fea8d57c86cb6eecf74b6587e3f8e8c09c12d3ddc
 grid gallery_long_rough row structure 1|11|4|9|1|0|0|0|0|2|10|10|1000|0|0|0|3|0|0|5|3|0|4|1|25|800|0|0|0|1|0|133
 grid gallery_long_rough table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -2374,7 +2375,1226 @@ grid gallery_long_rough meta structures.great 1
 grid gallery_long_rough meta structures.catacombs 0
 grid gallery_long_rough meta structures.burrows 0
 grid gallery_long_rough meta structures.burrow_unplaced 0
-greatrule grid gallery_long_rough chosen 1 stored 13 candidates 1 tried 1:13
+greatrule grid gallery_long_rough chosen 1 stored 13 candidates 1 tried 1:13 worthy 1
+grid great_worthy_beats_large table structure 2 be60fd707c4f8836ef67d9dd270908e62a9ec61c590f66fb565dfdcc1b12bf38
+grid great_worthy_beats_large row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|141
+grid great_worthy_beats_large row structure 2|7|3|9|2|0|0|0|0|0|16|16|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|142
+grid great_worthy_beats_large table structure_site 2 57475c6bc94adbfa4dc86818fc1278b1b9c055bdc6384c90c2f2fdb374f7600c
+grid great_worthy_beats_large row structure_site 1|1|1|0|0
+grid great_worthy_beats_large row structure_site 2|2|1|0|0
+grid great_worthy_beats_large table structure_level 6 0f3282b156d41efe09741877055decf946463759b051dbb04926a2a0834825d5
+grid great_worthy_beats_large row structure_level 1|-3|6|4|-120|0
+grid great_worthy_beats_large row structure_level 1|-2|6|3|-80|0
+grid great_worthy_beats_large row structure_level 1|-1|6|2|-40|0
+grid great_worthy_beats_large row structure_level 1|0|5|1|0|0
+grid great_worthy_beats_large row structure_level 2|-1|4|2|-35|0
+grid great_worthy_beats_large row structure_level 2|0|4|1|0|0
+grid great_worthy_beats_large table structure_room 55 8431f6857738177edb0a14f8c21c648f3d8a729a34e7feaea4b60e684b4c7fa6
+grid great_worthy_beats_large row structure_room 1|1|0|1|0|-6|0|4|10|0|0|0|
+grid great_worthy_beats_large row structure_room 1|2|0|15|0|-2|38|0|40|0|0|0|
+grid great_worthy_beats_large row structure_room 1|3|0|13|0|-52|34|-48|44|0|0|0|
+grid great_worthy_beats_large row structure_room 1|4|0|13|0|-124|34|-118|42|0|0|0|
+grid great_worthy_beats_large row structure_room 1|5|0|15|0|-2|52|0|54|0|0|0|
+grid great_worthy_beats_large row structure_room 1|6|0|13|0|-68|48|-56|58|0|0|0|
+grid great_worthy_beats_large row structure_room 1|7|-1|1|0|-6|50|4|58|0|0|0|
+grid great_worthy_beats_large row structure_room 1|8|-1|15|0|-2|72|0|74|0|0|0|
+grid great_worthy_beats_large row structure_room 1|9|-1|13|0|34|70|46|76|0|0|0|
+grid great_worthy_beats_large row structure_room 1|10|-1|13|0|-62|70|-56|76|0|0|0|
+grid great_worthy_beats_large row structure_room 1|11|-1|15|0|-2|106|0|108|0|0|0|
+grid great_worthy_beats_large row structure_room 1|12|-1|13|0|44|100|48|112|0|0|0|
+grid great_worthy_beats_large row structure_room 1|13|-1|13|0|102|102|106|108|0|0|0|
+grid great_worthy_beats_large row structure_room 1|14|-1|15|0|-2|130|0|132|0|0|0|
+grid great_worthy_beats_large row structure_room 1|15|-1|13|0|52|128|60|132|0|0|0|
+grid great_worthy_beats_large row structure_room 1|16|-1|13|0|138|124|148|134|0|0|0|
+grid great_worthy_beats_large row structure_room 1|17|-1|15|0|-2|164|0|166|0|0|0|
+grid great_worthy_beats_large row structure_room 1|18|-1|13|0|68|158|72|170|0|0|0|
+grid great_worthy_beats_large row structure_room 1|19|-2|1|0|-6|160|2|170|0|0|0|
+grid great_worthy_beats_large row structure_room 1|20|-2|15|0|-4|182|-2|184|0|0|0|
+grid great_worthy_beats_large row structure_room 1|21|-2|13|0|58|178|70|188|0|0|0|
+grid great_worthy_beats_large row structure_room 1|22|-2|13|0|132|180|144|184|0|0|0|
+grid great_worthy_beats_large row structure_room 1|23|-2|15|0|-4|216|-2|218|0|0|0|
+grid great_worthy_beats_large row structure_room 1|24|-2|13|0|54|212|66|222|0|0|0|
+grid great_worthy_beats_large row structure_room 1|25|-3|1|0|-8|214|2|220|0|0|0|
+grid great_worthy_beats_large row structure_room 1|26|-3|15|0|-4|236|-2|238|0|0|0|
+grid great_worthy_beats_large row structure_room 1|27|-3|13|0|-76|232|-72|242|0|0|0|
+grid great_worthy_beats_large row structure_room 1|28|-3|13|0|34|232|46|242|0|0|0|
+grid great_worthy_beats_large row structure_room 1|29|-3|15|0|-4|258|-2|260|0|0|0|
+grid great_worthy_beats_large row structure_room 1|30|-3|13|0|-78|252|-72|264|0|0|0|
+grid great_worthy_beats_large row structure_room 1|31|-3|15|0|-4|282|-2|284|0|0|0|
+grid great_worthy_beats_large row structure_room 1|32|-3|13|0|-48|278|-44|286|0|0|0|
+grid great_worthy_beats_large row structure_room 1|33|-3|15|0|-4|306|-2|308|0|0|0|
+grid great_worthy_beats_large row structure_room 1|34|-3|13|0|-50|304|-42|310|0|0|0|
+grid great_worthy_beats_large row structure_room 2|1|0|1|0|-8|0|8|8|0|0|0|081002000c030217000303000904011a00
+grid great_worthy_beats_large row structure_room 2|2|0|2|0|6|14|16|18|0|0|0|08201e000401020f000101000302011000
+grid great_worthy_beats_large row structure_room 2|3|0|2|0|-2|22|8|28|0|0|0|081030000401040f000101000504030e00
+grid great_worthy_beats_large row structure_room 2|4|0|2|0|4|34|14|38|0|0|0|081c46000401020f000101000302011000
+grid great_worthy_beats_large row structure_room 2|5|0|2|0|10|26|16|34|0|0|0|0820380008030405000101000902030600
+grid great_worthy_beats_large row structure_room 2|6|0|2|0|20|20|26|30|0|0|0|08342a000e010405000303000b02030600
+grid great_worthy_beats_large row structure_room 2|7|0|2|0|22|6|28|16|0|0|0|08380e0010010205000301000f02010600
+grid great_worthy_beats_large row structure_room 2|8|0|2|0|16|8|20|12|0|0|0|0828120004010203000101000302010400
+grid great_worthy_beats_large row structure_room 2|9|0|2|0|36|12|44|22|0|0|0|08581c000c030409000101000f04010800
+grid great_worthy_beats_large row structure_room 2|10|0|2|0|28|16|34|20|0|0|0|0844220004010207000101000302010800
+grid great_worthy_beats_large row structure_room 2|11|-1|1|0|2|28|16|44|0|0|0|08203e0018030215000101001508071200
+grid great_worthy_beats_large row structure_room 2|12|-1|2|0|22|28|26|34|0|0|0|08343a0008010203000101000702010400
+grid great_worthy_beats_large row structure_room 2|13|-1|2|0|20|34|30|38|0|0|0|083c46000401020f000101000302011000
+grid great_worthy_beats_large row structure_room 2|14|-1|2|0|38|36|48|46|0|0|0|08604a000c01060d000301000b06050a00
+grid great_worthy_beats_large row structure_room 2|15|-1|2|0|48|38|52|46|0|0|0|08684e000c010203000101000b02010400
+grid great_worthy_beats_large row structure_room 2|16|-1|2|0|26|26|36|30|0|0|0|084836000401020f000101000302011000
+grid great_worthy_beats_large row structure_room 2|17|-1|2|0|38|28|44|34|0|0|0|08583c0006030205000103000504010400
+grid great_worthy_beats_large row structure_room 2|18|-1|2|0|36|18|44|26|0|0|0|085828000a010209000301000902030a00
+grid great_worthy_beats_large row structure_room 2|19|-1|2|0|40|10|44|16|0|0|0|0858160008010203000101000702010400
+grid great_worthy_beats_large row structure_room 2|20|-1|2|0|6|46|10|54|0|0|0|08145e000c010203000101000b02010400
+grid great_worthy_beats_large row structure_room 2|21|-1|7|0|48|8|64|22|0|0|0|088001180010030413000703000f08071000
+grid great_worthy_beats_large table structure_link 55 704de65fe32022a08ef258cf541ca73b9a68c5fd0750adef1312ed7e51dad051
+grid great_worthy_beats_large row structure_link 1|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_beats_large row structure_link 1|2|3|0|0|0|1|2|0|0|2|0|0201140038
+grid great_worthy_beats_large row structure_link 1|3|3|0|0|0|2|3|0|0|2|0|02034e5b00
+grid great_worthy_beats_large row structure_link 1|4|3|0|0|0|3|4|0|0|2|0|02674a830100
+grid great_worthy_beats_large row structure_link 1|5|3|0|0|0|2|5|0|0|2|0|0201500018
+grid great_worthy_beats_large row structure_link 1|6|3|0|0|0|5|6|0|0|2|0|02036a6b00
+grid great_worthy_beats_large row structure_link 1|7|5|0|0|-1|5|7|0|0|2|0|01016a
+grid great_worthy_beats_large row structure_link 1|8|3|0|-1|-1|7|8|0|0|2|0|020174001c
+grid great_worthy_beats_large row structure_link 1|9|3|0|-1|-1|8|9|0|0|2|0|020092014400
+grid great_worthy_beats_large row structure_link 1|10|3|0|-1|-1|8|10|0|0|2|0|020392016b00
+grid great_worthy_beats_large row structure_link 1|11|3|0|-1|-1|8|11|0|0|2|0|020194010040
+grid great_worthy_beats_large row structure_link 1|12|3|0|-1|-1|11|12|0|0|2|0|0200d6015800
+grid great_worthy_beats_large row structure_link 1|13|3|0|-1|-1|12|13|0|0|2|0|0260d2016c00
+grid great_worthy_beats_large row structure_link 1|14|3|0|-1|-1|11|14|0|0|2|0|0201d801002c
+grid great_worthy_beats_large row structure_link 1|15|3|0|-1|-1|14|15|0|0|2|0|020086026800
+grid great_worthy_beats_large row structure_link 1|16|3|0|-1|-1|15|16|0|0|2|0|027882029c0100
+grid great_worthy_beats_large row structure_link 1|17|3|0|-1|-1|14|17|0|0|2|0|020188020040
+grid great_worthy_beats_large row structure_link 1|18|3|0|-1|-1|17|18|0|0|2|0|0200ca02880100
+grid great_worthy_beats_large row structure_link 1|19|5|0|-1|-2|17|19|0|0|2|0|0101ca02
+grid great_worthy_beats_large row structure_link 1|20|3|0|-2|-2|19|20|0|0|2|0|0205d4020018
+grid great_worthy_beats_large row structure_link 1|21|3|0|-2|-2|20|21|0|0|2|0|0203ee027800
+grid great_worthy_beats_large row structure_link 1|22|3|0|-2|-2|21|22|0|0|2|0|028c01ea027c00
+grid great_worthy_beats_large row structure_link 1|23|3|0|-2|-2|20|23|0|0|2|0|0205f0020040
+grid great_worthy_beats_large row structure_link 1|24|3|0|-2|-2|23|24|0|0|2|0|0203b2037000
+grid great_worthy_beats_large row structure_link 1|25|5|0|-2|-3|23|25|0|0|2|0|0105b203
+grid great_worthy_beats_large row structure_link 1|26|3|0|-3|-3|25|26|0|0|2|0|0205b8030020
+grid great_worthy_beats_large row structure_link 1|27|3|0|-3|-3|26|27|0|0|2|0|0207da03870100
+grid great_worthy_beats_large row structure_link 1|28|3|0|-3|-3|26|28|0|0|2|0|0203da034800
+grid great_worthy_beats_large row structure_link 1|29|3|0|-3|-3|26|29|0|0|2|0|0205dc030028
+grid great_worthy_beats_large row structure_link 1|30|3|0|-3|-3|29|30|0|0|2|0|02078604870100
+grid great_worthy_beats_large row structure_link 1|31|3|0|-3|-3|29|31|0|0|2|0|02058804002c
+grid great_worthy_beats_large row structure_link 1|32|3|0|-3|-3|31|32|0|0|2|0|0207b6044f00
+grid great_worthy_beats_large row structure_link 1|33|3|0|-3|-3|31|33|0|0|2|0|0205b804002c
+grid great_worthy_beats_large row structure_link 1|34|3|0|-3|-3|33|34|0|0|2|0|0207e6044b00
+grid great_worthy_beats_large row structure_link 2|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_beats_large row structure_link 2|2|3|0|0|0|1|2|0|0|2|0|040e10010404040104
+grid great_worthy_beats_large row structure_link 2|3|3|0|0|0|2|3|0|0|2|0|030e2400040004
+grid great_worthy_beats_large row structure_link 2|4|3|0|0|0|3|4|0|0|2|0|040e38000400040004
+grid great_worthy_beats_large row structure_link 2|5|2|0|0|0|4|5|0|0|2|0|011a44
+grid great_worthy_beats_large row structure_link 2|6|3|0|0|0|5|6|0|0|2|0|03203604020401
+grid great_worthy_beats_large row structure_link 2|7|3|0|0|0|6|7|0|0|2|0|03322800030003
+grid great_worthy_beats_large row structure_link 2|8|3|0|0|0|7|8|0|0|2|0|022c120300
+grid great_worthy_beats_large row structure_link 2|9|3|0|0|0|7|9|0|0|2|0|05381a0402040104000400
+grid great_worthy_beats_large row structure_link 2|10|3|0|0|0|9|10|0|0|2|0|0248220300
+grid great_worthy_beats_large row structure_link 2|11|6|0|0|-1|4|11|0|0|2|0|011248
+grid great_worthy_beats_large row structure_link 2|12|3|0|-1|-1|11|12|0|0|2|0|04203e040004010402
+grid great_worthy_beats_large row structure_link 2|13|2|0|-1|-1|12|13|0|0|2|0|013244
+grid great_worthy_beats_large row structure_link 2|14|3|0|-1|-1|13|14|0|0|2|0|053c4a0401040404030402
+grid great_worthy_beats_large row structure_link 2|15|2|0|-1|-1|14|15|0|0|2|0|016052
+grid great_worthy_beats_large row structure_link 2|16|2|0|-1|-1|12|16|0|0|2|0|01343a
+grid great_worthy_beats_large row structure_link 2|17|3|0|-1|-1|16|17|0|0|2|0|02483a0400
+grid great_worthy_beats_large row structure_link 2|18|3|0|-1|-1|17|18|0|0|2|0|0252380003
+grid great_worthy_beats_large row structure_link 2|19|3|0|-1|-1|18|19|0|0|2|0|0256240003
+grid great_worthy_beats_large row structure_link 2|20|3|0|-1|-1|11|20|0|0|2|0|0212580004
+grid great_worthy_beats_large row structure_link 2|21|3|0|-1|-1|19|21|0|0|2|0|03581a04020401
+grid great_worthy_beats_large table structure_item 1 6f69419e9b8c4c65b7994e5f6c7848517269b18820ef31865e1d3699732d753e
+grid great_worthy_beats_large row structure_item 2|1|21|1|2
+grid great_worthy_beats_large meta structures.count 2
+grid great_worthy_beats_large meta structures.unplanned 0
+grid great_worthy_beats_large meta structures.entry_unplaced 0
+grid great_worthy_beats_large meta structures.threshold_wet 0
+grid great_worthy_beats_large meta structures.ground_relaxed 0
+grid great_worthy_beats_large meta structures.rooms_dropped 0
+grid great_worthy_beats_large meta structures.frontier 0
+grid great_worthy_beats_large meta structures.great 2
+grid great_worthy_beats_large meta structures.catacombs 0
+grid great_worthy_beats_large meta structures.burrows 0
+grid great_worthy_beats_large meta structures.burrow_unplaced 0
+greatrule grid great_worthy_beats_large chosen 2 stored 21 candidates 1 2 tried 2:21 worthy 2
+grid great_none_worthy table structure 2 045819b730298384af46530102ced1869b20d9be627786844f852277b6d9d52c
+grid great_none_worthy row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|1|0|141
+grid great_none_worthy row structure 2|8|2|9|2|0|0|0|0|3|16|16|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|143
+grid great_none_worthy table structure_site 2 57475c6bc94adbfa4dc86818fc1278b1b9c055bdc6384c90c2f2fdb374f7600c
+grid great_none_worthy row structure_site 1|1|1|0|0
+grid great_none_worthy row structure_site 2|2|1|0|0
+grid great_none_worthy table structure_level 6 18f43995a492387ccea4f246bb7a80bb195ee2a2980e6280c506307f098b4d1d
+grid great_none_worthy row structure_level 1|-3|6|4|-120|0
+grid great_none_worthy row structure_level 1|-2|6|3|-80|0
+grid great_none_worthy row structure_level 1|-1|6|2|-40|0
+grid great_none_worthy row structure_level 1|0|5|1|0|0
+grid great_none_worthy row structure_level 2|-1|6|2|-40|0
+grid great_none_worthy row structure_level 2|0|5|1|0|0
+grid great_none_worthy table structure_room 97 c8f013b2a5aadc0f3449d93caff778038e71cf0c62409bf8bc32d541e2c777be
+grid great_none_worthy row structure_room 1|1|0|1|0|-6|0|4|10|0|0|0|
+grid great_none_worthy row structure_room 1|2|0|15|0|-2|38|0|40|0|0|0|
+grid great_none_worthy row structure_room 1|3|0|13|0|-52|34|-48|44|0|0|0|
+grid great_none_worthy row structure_room 1|4|0|13|0|-124|34|-118|42|0|0|0|
+grid great_none_worthy row structure_room 1|5|0|13|0|22|36|28|40|0|0|0|
+grid great_none_worthy row structure_room 1|6|0|15|0|-2|66|0|68|0|0|0|
+grid great_none_worthy row structure_room 1|7|0|13|0|-54|62|-48|72|0|0|0|
+grid great_none_worthy row structure_room 1|8|0|13|0|48|60|54|72|0|0|0|
+grid great_none_worthy row structure_room 1|9|0|13|0|134|60|142|70|0|0|0|
+grid great_none_worthy row structure_room 1|10|0|15|0|-2|96|0|98|0|0|0|
+grid great_none_worthy row structure_room 1|11|0|13|0|-82|94|-74|98|0|0|0|
+grid great_none_worthy row structure_room 1|12|0|13|0|72|94|82|100|0|0|0|
+grid great_none_worthy row structure_room 1|13|0|15|0|-2|118|0|120|0|0|0|
+grid great_none_worthy row structure_room 1|14|0|13|0|-44|112|-32|124|0|0|0|
+grid great_none_worthy row structure_room 1|15|0|15|0|-2|146|0|148|0|0|0|
+grid great_none_worthy row structure_room 1|16|0|13|0|-88|144|-82|148|0|0|0|
+grid great_none_worthy row structure_room 1|17|0|13|0|-158|140|-148|152|0|0|0|
+grid great_none_worthy row structure_room 1|18|0|15|0|-2|168|0|170|0|0|0|
+grid great_none_worthy row structure_room 1|19|0|13|0|-60|162|-50|174|0|0|0|
+grid great_none_worthy row structure_room 1|20|0|13|0|-132|164|-122|170|0|0|0|
+grid great_none_worthy row structure_room 1|21|-1|1|0|-6|166|4|174|0|0|0|
+grid great_none_worthy row structure_room 1|22|-1|15|0|-2|188|0|190|0|0|0|
+grid great_none_worthy row structure_room 1|23|-1|13|0|34|186|46|192|0|0|0|
+grid great_none_worthy row structure_room 1|24|-1|13|0|-62|186|-56|192|0|0|0|
+grid great_none_worthy row structure_room 1|25|-1|15|0|-2|222|0|224|0|0|0|
+grid great_none_worthy row structure_room 1|26|-1|13|0|44|216|48|228|0|0|0|
+grid great_none_worthy row structure_room 1|27|-1|13|0|102|218|106|224|0|0|0|
+grid great_none_worthy row structure_room 1|28|-1|13|0|-90|218|-82|226|0|0|0|
+grid great_none_worthy row structure_room 1|29|-1|13|0|-150|220|-142|224|0|0|0|
+grid great_none_worthy row structure_room 1|30|-1|15|0|-2|252|0|254|0|0|0|
+grid great_none_worthy row structure_room 1|31|-1|13|0|80|246|88|258|0|0|0|
+grid great_none_worthy row structure_room 1|32|-1|13|0|-74|246|-70|258|0|0|0|
+grid great_none_worthy row structure_room 1|33|-1|15|0|-2|268|0|270|0|0|0|
+grid great_none_worthy row structure_room 1|34|-1|13|0|38|264|48|272|0|0|0|
+grid great_none_worthy row structure_room 1|35|-1|15|0|-2|298|0|300|0|0|0|
+grid great_none_worthy row structure_room 1|36|-1|13|0|44|294|56|302|0|0|0|
+grid great_none_worthy row structure_room 1|37|-1|15|0|-2|328|0|330|0|0|0|
+grid great_none_worthy row structure_room 1|38|-1|13|0|30|326|40|332|0|0|0|
+grid great_none_worthy row structure_room 1|39|-2|1|0|-6|324|2|334|0|0|0|
+grid great_none_worthy row structure_room 1|40|-2|15|0|-4|346|-2|348|0|0|0|
+grid great_none_worthy row structure_room 1|41|-2|13|0|58|342|70|352|0|0|0|
+grid great_none_worthy row structure_room 1|42|-2|13|0|132|344|144|348|0|0|0|
+grid great_none_worthy row structure_room 1|43|-2|13|0|-92|340|-82|352|0|0|0|
+grid great_none_worthy row structure_room 1|44|-2|15|0|-4|374|-2|376|0|0|0|
+grid great_none_worthy row structure_room 1|45|-2|13|0|42|370|46|378|0|0|0|
+grid great_none_worthy row structure_room 1|46|-2|13|0|-50|370|-44|380|0|0|0|
+grid great_none_worthy row structure_room 1|47|-2|13|0|-104|372|-96|376|0|0|0|
+grid great_none_worthy row structure_room 1|48|-2|15|0|-4|400|-2|402|0|0|0|
+grid great_none_worthy row structure_room 1|49|-2|13|0|62|398|72|402|0|0|0|
+grid great_none_worthy row structure_room 1|50|-2|13|0|-84|394|-74|406|0|0|0|
+grid great_none_worthy row structure_room 1|51|-2|13|0|-136|396|-128|404|0|0|0|
+grid great_none_worthy row structure_room 1|52|-2|15|0|-4|424|-2|426|0|0|0|
+grid great_none_worthy row structure_room 1|53|-2|13|0|68|422|74|426|0|0|0|
+grid great_none_worthy row structure_room 1|54|-2|13|0|94|418|100|428|0|0|0|
+grid great_none_worthy row structure_room 1|55|-2|15|0|-4|444|-2|446|0|0|0|
+grid great_none_worthy row structure_room 1|56|-2|13|0|42|442|54|446|0|0|0|
+grid great_none_worthy row structure_room 1|57|-2|15|0|-4|462|-2|464|0|0|0|
+grid great_none_worthy row structure_room 1|58|-2|13|0|18|456|28|468|0|0|0|
+grid great_none_worthy row structure_room 1|59|-2|13|0|64|456|74|468|0|0|0|
+grid great_none_worthy row structure_room 1|60|-3|1|0|-8|460|2|466|0|0|0|
+grid great_none_worthy row structure_room 1|61|-3|15|0|-4|482|-2|484|0|0|0|
+grid great_none_worthy row structure_room 1|62|-3|13|0|-76|478|-72|488|0|0|0|
+grid great_none_worthy row structure_room 1|63|-3|13|0|34|478|46|488|0|0|0|
+grid great_none_worthy row structure_room 1|64|-3|15|0|-4|504|-2|506|0|0|0|
+grid great_none_worthy row structure_room 1|65|-3|13|0|-78|498|-72|510|0|0|0|
+grid great_none_worthy row structure_room 1|66|-3|13|0|60|500|64|508|0|0|0|
+grid great_none_worthy row structure_room 1|67|-3|15|0|-4|526|-2|528|0|0|0|
+grid great_none_worthy row structure_room 1|68|-3|13|0|-68|522|-64|530|0|0|0|
+grid great_none_worthy row structure_room 1|69|-3|13|0|-114|522|-106|528|0|0|0|
+grid great_none_worthy row structure_room 1|70|-3|13|0|30|520|34|532|0|0|0|
+grid great_none_worthy row structure_room 1|71|-3|13|0|96|520|108|530|0|0|0|
+grid great_none_worthy row structure_room 1|72|-3|15|0|-4|554|-2|556|0|0|0|
+grid great_none_worthy row structure_room 1|73|-3|13|0|-40|552|-32|558|0|0|0|
+grid great_none_worthy row structure_room 1|74|-3|15|0|-4|572|-2|574|0|0|0|
+grid great_none_worthy row structure_room 1|75|-3|13|0|-38|566|-34|578|0|0|0|
+grid great_none_worthy row structure_room 1|76|-3|15|0|-4|590|-2|592|0|0|0|
+grid great_none_worthy row structure_room 1|77|-3|13|0|-52|588|-40|594|0|0|0|
+grid great_none_worthy row structure_room 2|1|0|1|0|-6|0|4|6|0|0|0|
+grid great_none_worthy row structure_room 2|2|0|15|0|-2|18|0|20|0|0|0|
+grid great_none_worthy row structure_room 2|3|0|13|0|52|16|64|22|0|0|0|
+grid great_none_worthy row structure_room 2|4|0|13|0|-78|16|-66|20|0|0|0|
+grid great_none_worthy row structure_room 2|5|0|15|0|-2|46|0|48|0|0|0|
+grid great_none_worthy row structure_room 2|6|0|13|0|52|40|58|52|0|0|0|
+grid great_none_worthy row structure_room 2|7|0|15|0|-2|80|0|82|0|0|0|
+grid great_none_worthy row structure_room 2|8|0|13|0|42|78|46|84|0|0|0|
+grid great_none_worthy row structure_room 2|9|0|13|0|100|74|110|86|0|0|0|
+grid great_none_worthy row structure_room 2|10|0|15|0|-2|96|0|98|0|0|0|
+grid great_none_worthy row structure_room 2|11|0|13|0|36|90|44|102|0|0|0|
+grid great_none_worthy row structure_room 2|12|0|13|0|90|92|96|98|0|0|0|
+grid great_none_worthy row structure_room 2|13|-1|1|0|-6|92|2|102|0|0|0|
+grid great_none_worthy row structure_room 2|14|-1|15|0|-4|120|-2|122|0|0|0|
+grid great_none_worthy row structure_room 2|15|-1|13|0|22|118|34|122|0|0|0|
+grid great_none_worthy row structure_room 2|16|-1|13|0|110|114|122|126|0|0|0|
+grid great_none_worthy row structure_room 2|17|-1|13|0|-56|116|-52|126|0|0|0|
+grid great_none_worthy row structure_room 2|18|-1|15|0|-4|134|-2|136|0|0|0|
+grid great_none_worthy row structure_room 2|19|-1|13|0|78|132|84|138|0|0|0|
+grid great_none_worthy row structure_room 2|20|-1|13|0|148|130|158|138|0|0|0|
+grid great_none_worthy table structure_link 97 5f32f9fd46b1f4337adc0df6841401a306d6ceb4cde868d081cff924535b555b
+grid great_none_worthy row structure_link 1|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_none_worthy row structure_link 1|2|3|0|0|0|1|2|0|0|2|0|0201140038
+grid great_none_worthy row structure_link 1|3|3|0|0|0|2|3|0|0|2|0|02034e5b00
+grid great_none_worthy row structure_link 1|4|3|0|0|0|3|4|0|0|2|0|02674a830100
+grid great_none_worthy row structure_link 1|5|3|0|0|0|2|5|0|0|2|0|02004e2c00
+grid great_none_worthy row structure_link 1|6|3|0|0|0|2|6|0|0|2|0|0201500034
+grid great_none_worthy row structure_link 1|7|3|0|0|0|6|7|0|0|2|0|020386015b00
+grid great_none_worthy row structure_link 1|8|3|0|0|0|6|8|0|0|2|0|020086016000
+grid great_none_worthy row structure_link 1|9|3|0|0|0|8|9|0|0|2|0|026c8201a00100
+grid great_none_worthy row structure_link 1|10|3|0|0|0|6|10|0|0|2|0|020188010038
+grid great_none_worthy row structure_link 1|11|3|0|0|0|10|11|0|0|2|0|0203c2018f0100
+grid great_none_worthy row structure_link 1|12|3|0|0|0|10|12|0|0|2|0|0200c201900100
+grid great_none_worthy row structure_link 1|13|3|0|0|0|10|13|0|0|2|0|0201c4010028
+grid great_none_worthy row structure_link 1|14|3|0|0|0|13|14|0|0|2|0|0203ee013b00
+grid great_none_worthy row structure_link 1|15|3|0|0|0|13|15|0|0|2|0|0201f0010034
+grid great_none_worthy row structure_link 1|16|3|0|0|0|15|16|0|0|2|0|0203a6029f0100
+grid great_none_worthy row structure_link 1|17|3|0|0|0|16|17|0|0|2|0|02af01a2027700
+grid great_none_worthy row structure_link 1|18|3|0|0|0|15|18|0|0|2|0|0201a8020028
+grid great_none_worthy row structure_link 1|19|3|0|0|0|18|19|0|0|2|0|0203d2025f00
+grid great_none_worthy row structure_link 1|20|3|0|0|0|19|20|0|0|2|0|0277ce027b00
+grid great_none_worthy row structure_link 1|21|5|0|0|-1|18|21|0|0|2|0|0101d202
+grid great_none_worthy row structure_link 1|22|3|0|-1|-1|21|22|0|0|2|0|0201dc02001c
+grid great_none_worthy row structure_link 1|23|3|0|-1|-1|22|23|0|0|2|0|0200fa024400
+grid great_none_worthy row structure_link 1|24|3|0|-1|-1|22|24|0|0|2|0|0203fa026b00
+grid great_none_worthy row structure_link 1|25|3|0|-1|-1|22|25|0|0|2|0|0201fc020040
+grid great_none_worthy row structure_link 1|26|3|0|-1|-1|25|26|0|0|2|0|0200be035800
+grid great_none_worthy row structure_link 1|27|3|0|-1|-1|26|27|0|0|2|0|0260ba036c00
+grid great_none_worthy row structure_link 1|28|3|0|-1|-1|25|28|0|0|2|0|0203be039f0100
+grid great_none_worthy row structure_link 1|29|3|0|-1|-1|28|29|0|0|2|0|02b301ba036700
+grid great_none_worthy row structure_link 1|30|3|0|-1|-1|25|30|0|0|2|0|0201c0030038
+grid great_none_worthy row structure_link 1|31|3|0|-1|-1|30|31|0|0|2|0|0200fa03a00100
+grid great_none_worthy row structure_link 1|32|3|0|-1|-1|30|32|0|0|2|0|0203fa03870100
+grid great_none_worthy row structure_link 1|33|3|0|-1|-1|30|33|0|0|2|0|0201fc03001c
+grid great_none_worthy row structure_link 1|34|3|0|-1|-1|33|34|0|0|2|0|02009a044c00
+grid great_none_worthy row structure_link 1|35|3|0|-1|-1|33|35|0|0|2|0|02019c040038
+grid great_none_worthy row structure_link 1|36|3|0|-1|-1|35|36|0|0|2|0|0200d6045800
+grid great_none_worthy row structure_link 1|37|3|0|-1|-1|35|37|0|0|2|0|0201d8040038
+grid great_none_worthy row structure_link 1|38|3|0|-1|-1|37|38|0|0|2|0|020092053c00
+grid great_none_worthy row structure_link 1|39|5|0|-1|-2|37|39|0|0|2|0|01019205
+grid great_none_worthy row structure_link 1|40|3|0|-2|-2|39|40|0|0|2|0|02059c050018
+grid great_none_worthy row structure_link 1|41|3|0|-2|-2|40|41|0|0|2|0|0203b6057800
+grid great_none_worthy row structure_link 1|42|3|0|-2|-2|41|42|0|0|2|0|028c01b2057c00
+grid great_none_worthy row structure_link 1|43|3|0|-2|-2|40|43|0|0|2|0|0207b6059b0100
+grid great_none_worthy row structure_link 1|44|3|0|-2|-2|40|44|0|0|2|0|0205b8050034
+grid great_none_worthy row structure_link 1|45|3|0|-2|-2|44|45|0|0|2|0|0203ee055800
+grid great_none_worthy row structure_link 1|46|3|0|-2|-2|44|46|0|0|2|0|0207ee054f00
+grid great_none_worthy row structure_link 1|47|3|0|-2|-2|46|47|0|0|2|0|0263ea055b00
+grid great_none_worthy row structure_link 1|48|3|0|-2|-2|44|48|0|0|2|0|0205f0050030
+grid great_none_worthy row structure_link 1|49|3|0|-2|-2|48|49|0|0|2|0|0203a206800100
+grid great_none_worthy row structure_link 1|50|3|0|-2|-2|48|50|0|0|2|0|0207a2068b0100
+grid great_none_worthy row structure_link 1|51|3|0|-2|-2|50|51|0|0|2|0|02a7019e065700
+grid great_none_worthy row structure_link 1|52|3|0|-2|-2|48|52|0|0|2|0|0205a406002c
+grid great_none_worthy row structure_link 1|53|3|0|-2|-2|52|53|0|0|2|0|0203d2068c0100
+grid great_none_worthy row structure_link 1|54|3|0|-2|-2|53|54|0|0|2|0|029401ce062800
+grid great_none_worthy row structure_link 1|55|3|0|-2|-2|52|55|0|0|2|0|0205d4060024
+grid great_none_worthy row structure_link 1|56|3|0|-2|-2|55|56|0|0|2|0|0203fa065800
+grid great_none_worthy row structure_link 1|57|3|0|-2|-2|55|57|0|0|2|0|0205fc060020
+grid great_none_worthy row structure_link 1|58|3|0|-2|-2|57|58|0|0|2|0|02039e072800
+grid great_none_worthy row structure_link 1|59|3|0|-2|-2|58|59|0|0|2|0|02389a074800
+grid great_none_worthy row structure_link 1|60|5|0|-2|-3|57|60|0|0|2|0|01059e07
+grid great_none_worthy row structure_link 1|61|3|0|-3|-3|60|61|0|0|2|0|0205a4070020
+grid great_none_worthy row structure_link 1|62|3|0|-3|-3|61|62|0|0|2|0|0207c607870100
+grid great_none_worthy row structure_link 1|63|3|0|-3|-3|61|63|0|0|2|0|0203c6074800
+grid great_none_worthy row structure_link 1|64|3|0|-3|-3|61|64|0|0|2|0|0205c8070028
+grid great_none_worthy row structure_link 1|65|3|0|-3|-3|64|65|0|0|2|0|0207f207870100
+grid great_none_worthy row structure_link 1|66|3|0|-3|-3|64|66|0|0|2|0|0203f2077c00
+grid great_none_worthy row structure_link 1|67|3|0|-3|-3|64|67|0|0|2|0|0205f4070028
+grid great_none_worthy row structure_link 1|68|3|0|-3|-3|67|68|0|0|2|0|02079e087700
+grid great_none_worthy row structure_link 1|69|3|0|-3|-3|68|69|0|0|2|0|0287019a084b00
+grid great_none_worthy row structure_link 1|70|3|0|-3|-3|67|70|0|0|2|0|02039e084000
+grid great_none_worthy row structure_link 1|71|3|0|-3|-3|70|71|0|0|2|0|02449a087c00
+grid great_none_worthy row structure_link 1|72|3|0|-3|-3|67|72|0|0|2|0|0205a0080034
+grid great_none_worthy row structure_link 1|73|3|0|-3|-3|72|73|0|0|2|0|0207d6083700
+grid great_none_worthy row structure_link 1|74|3|0|-3|-3|72|74|0|0|2|0|0205d8080020
+grid great_none_worthy row structure_link 1|75|3|0|-3|-3|74|75|0|0|2|0|0207fa083b00
+grid great_none_worthy row structure_link 1|76|3|0|-3|-3|74|76|0|0|2|0|0205fc080020
+grid great_none_worthy row structure_link 1|77|3|0|-3|-3|76|77|0|0|2|0|02079e094700
+grid great_none_worthy row structure_link 2|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_none_worthy row structure_link 2|2|3|0|0|0|1|2|0|0|2|0|02010c0018
+grid great_none_worthy row structure_link 2|3|3|0|0|0|2|3|0|0|2|0|0200266800
+grid great_none_worthy row structure_link 2|4|3|0|0|0|2|4|0|0|2|0|0203267f00
+grid great_none_worthy row structure_link 2|5|3|0|0|0|2|5|0|0|2|0|0201280034
+grid great_none_worthy row structure_link 2|6|3|0|0|0|5|6|0|0|2|0|02005e6800
+grid great_none_worthy row structure_link 2|7|3|0|0|0|5|7|0|0|2|0|0201600040
+grid great_none_worthy row structure_link 2|8|3|0|0|0|7|8|0|0|2|0|0200a2015400
+grid great_none_worthy row structure_link 2|9|3|0|0|0|8|9|0|0|2|0|025ca2016c00
+grid great_none_worthy row structure_link 2|10|3|0|0|0|7|10|0|0|2|0|0201a401001c
+grid great_none_worthy row structure_link 2|11|3|0|0|0|10|11|0|0|2|0|0200c2014800
+grid great_none_worthy row structure_link 2|12|3|0|0|0|11|12|0|0|2|0|0258be015c00
+grid great_none_worthy row structure_link 2|13|5|0|0|-1|10|13|0|0|2|0|0101c201
+grid great_none_worthy row structure_link 2|14|3|0|-1|-1|13|14|0|0|2|0|0205cc010024
+grid great_none_worthy row structure_link 2|15|3|0|-1|-1|14|15|0|0|2|0|0203f2013000
+grid great_none_worthy row structure_link 2|16|3|0|-1|-1|15|16|0|0|2|0|0244ee01980100
+grid great_none_worthy row structure_link 2|17|3|0|-1|-1|14|17|0|0|2|0|0207f2015f00
+grid great_none_worthy row structure_link 2|18|3|0|-1|-1|14|18|0|0|2|0|0205f4010018
+grid great_none_worthy row structure_link 2|19|3|0|-1|-1|18|19|0|0|2|0|02038e02a00100
+grid great_none_worthy row structure_link 2|20|3|0|-1|-1|19|20|0|0|2|0|02a8018e02800100
+grid great_none_worthy table structure_item 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid great_none_worthy meta structures.count 2
+grid great_none_worthy meta structures.unplanned 0
+grid great_none_worthy meta structures.entry_unplaced 0
+grid great_none_worthy meta structures.threshold_wet 0
+grid great_none_worthy meta structures.ground_relaxed 0
+grid great_none_worthy meta structures.rooms_dropped 0
+grid great_none_worthy meta structures.frontier 0
+grid great_none_worthy meta structures.great 1
+grid great_none_worthy meta structures.catacombs 0
+grid great_none_worthy meta structures.burrows 0
+grid great_none_worthy meta structures.burrow_unplaced 0
+greatrule grid great_none_worthy chosen 1 stored 77 candidates 1 2 tried 1:77 worthy -
+grid great_none_worthy_none_fit table structure 2 045819b730298384af46530102ced1869b20d9be627786844f852277b6d9d52c
+grid great_none_worthy_none_fit row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|1|0|141
+grid great_none_worthy_none_fit row structure 2|8|2|9|2|0|0|0|0|3|16|16|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|143
+grid great_none_worthy_none_fit table structure_site 2 57475c6bc94adbfa4dc86818fc1278b1b9c055bdc6384c90c2f2fdb374f7600c
+grid great_none_worthy_none_fit row structure_site 1|1|1|0|0
+grid great_none_worthy_none_fit row structure_site 2|2|1|0|0
+grid great_none_worthy_none_fit table structure_level 3 daaea5e41f49d100dbacb1eb97a844beec1d6648b6e7aca0eb056b2338d2f428
+grid great_none_worthy_none_fit row structure_level 1|-1|6|2|-40|0
+grid great_none_worthy_none_fit row structure_level 1|0|5|1|0|0
+grid great_none_worthy_none_fit row structure_level 2|0|5|1|0|0
+grid great_none_worthy_none_fit table structure_room 50 c2330d86d9e0bc312c6c7377da41247e8c47872e13a22ece307c2970f6d62934
+grid great_none_worthy_none_fit row structure_room 1|1|0|1|0|-6|0|4|10|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|2|0|15|0|-2|38|0|40|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|3|0|13|0|-52|34|-48|44|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|4|0|13|0|-124|34|-118|42|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|5|0|13|0|22|36|28|40|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|6|0|15|0|-2|66|0|68|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|7|0|13|0|-54|62|-48|72|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|8|0|13|0|48|60|54|72|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|9|0|13|0|134|60|142|70|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|10|0|15|0|-2|96|0|98|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|11|0|13|0|-82|94|-74|98|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|12|0|13|0|72|94|82|100|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|13|0|15|0|-2|118|0|120|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|14|0|13|0|-44|112|-32|124|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|15|0|15|0|-2|146|0|148|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|16|0|13|0|-88|144|-82|148|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|17|0|13|0|-158|140|-148|152|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|18|0|15|0|-2|168|0|170|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|19|0|13|0|-60|162|-50|174|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|20|0|13|0|-132|164|-122|170|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|21|-1|1|0|-6|166|4|174|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|22|-1|15|0|-2|188|0|190|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|23|-1|13|0|34|186|46|192|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|24|-1|13|0|-62|186|-56|192|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|25|-1|15|0|-2|222|0|224|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|26|-1|13|0|44|216|48|228|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|27|-1|13|0|102|218|106|224|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|28|-1|13|0|-90|218|-82|226|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|29|-1|13|0|-150|220|-142|224|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|30|-1|15|0|-2|252|0|254|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|31|-1|13|0|80|246|88|258|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|32|-1|13|0|-74|246|-70|258|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|33|-1|15|0|-2|268|0|270|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|34|-1|13|0|38|264|48|272|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|35|-1|15|0|-2|298|0|300|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|36|-1|13|0|44|294|56|302|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|37|-1|15|0|-2|328|0|330|0|0|0|
+grid great_none_worthy_none_fit row structure_room 1|38|-1|13|0|30|326|40|332|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|1|0|1|0|-6|0|4|6|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|2|0|15|0|-2|18|0|20|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|3|0|13|0|52|16|64|22|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|4|0|13|0|-78|16|-66|20|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|5|0|15|0|-2|46|0|48|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|6|0|13|0|52|40|58|52|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|7|0|15|0|-2|80|0|82|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|8|0|13|0|42|78|46|84|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|9|0|13|0|100|74|110|86|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|10|0|15|0|-2|96|0|98|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|11|0|13|0|36|90|44|102|0|0|0|
+grid great_none_worthy_none_fit row structure_room 2|12|0|13|0|90|92|96|98|0|0|0|
+grid great_none_worthy_none_fit table structure_link 50 53fcb236034b695bcf6735052cb166363fb7f80ac793ab2c2a98cca018a6e0ec
+grid great_none_worthy_none_fit row structure_link 1|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_none_worthy_none_fit row structure_link 1|2|3|0|0|0|1|2|0|0|2|0|0201140038
+grid great_none_worthy_none_fit row structure_link 1|3|3|0|0|0|2|3|0|0|2|0|02034e5b00
+grid great_none_worthy_none_fit row structure_link 1|4|3|0|0|0|3|4|0|0|2|0|02674a830100
+grid great_none_worthy_none_fit row structure_link 1|5|3|0|0|0|2|5|0|0|2|0|02004e2c00
+grid great_none_worthy_none_fit row structure_link 1|6|3|0|0|0|2|6|0|0|2|0|0201500034
+grid great_none_worthy_none_fit row structure_link 1|7|3|0|0|0|6|7|0|0|2|0|020386015b00
+grid great_none_worthy_none_fit row structure_link 1|8|3|0|0|0|6|8|0|0|2|0|020086016000
+grid great_none_worthy_none_fit row structure_link 1|9|3|0|0|0|8|9|0|0|2|0|026c8201a00100
+grid great_none_worthy_none_fit row structure_link 1|10|3|0|0|0|6|10|0|0|2|0|020188010038
+grid great_none_worthy_none_fit row structure_link 1|11|3|0|0|0|10|11|0|0|2|0|0203c2018f0100
+grid great_none_worthy_none_fit row structure_link 1|12|3|0|0|0|10|12|0|0|2|0|0200c201900100
+grid great_none_worthy_none_fit row structure_link 1|13|3|0|0|0|10|13|0|0|2|0|0201c4010028
+grid great_none_worthy_none_fit row structure_link 1|14|3|0|0|0|13|14|0|0|2|0|0203ee013b00
+grid great_none_worthy_none_fit row structure_link 1|15|3|0|0|0|13|15|0|0|2|0|0201f0010034
+grid great_none_worthy_none_fit row structure_link 1|16|3|0|0|0|15|16|0|0|2|0|0203a6029f0100
+grid great_none_worthy_none_fit row structure_link 1|17|3|0|0|0|16|17|0|0|2|0|02af01a2027700
+grid great_none_worthy_none_fit row structure_link 1|18|3|0|0|0|15|18|0|0|2|0|0201a8020028
+grid great_none_worthy_none_fit row structure_link 1|19|3|0|0|0|18|19|0|0|2|0|0203d2025f00
+grid great_none_worthy_none_fit row structure_link 1|20|3|0|0|0|19|20|0|0|2|0|0277ce027b00
+grid great_none_worthy_none_fit row structure_link 1|21|5|0|0|-1|18|21|0|0|2|0|0101d202
+grid great_none_worthy_none_fit row structure_link 1|22|3|0|-1|-1|21|22|0|0|2|0|0201dc02001c
+grid great_none_worthy_none_fit row structure_link 1|23|3|0|-1|-1|22|23|0|0|2|0|0200fa024400
+grid great_none_worthy_none_fit row structure_link 1|24|3|0|-1|-1|22|24|0|0|2|0|0203fa026b00
+grid great_none_worthy_none_fit row structure_link 1|25|3|0|-1|-1|22|25|0|0|2|0|0201fc020040
+grid great_none_worthy_none_fit row structure_link 1|26|3|0|-1|-1|25|26|0|0|2|0|0200be035800
+grid great_none_worthy_none_fit row structure_link 1|27|3|0|-1|-1|26|27|0|0|2|0|0260ba036c00
+grid great_none_worthy_none_fit row structure_link 1|28|3|0|-1|-1|25|28|0|0|2|0|0203be039f0100
+grid great_none_worthy_none_fit row structure_link 1|29|3|0|-1|-1|28|29|0|0|2|0|02b301ba036700
+grid great_none_worthy_none_fit row structure_link 1|30|3|0|-1|-1|25|30|0|0|2|0|0201c0030038
+grid great_none_worthy_none_fit row structure_link 1|31|3|0|-1|-1|30|31|0|0|2|0|0200fa03a00100
+grid great_none_worthy_none_fit row structure_link 1|32|3|0|-1|-1|30|32|0|0|2|0|0203fa03870100
+grid great_none_worthy_none_fit row structure_link 1|33|3|0|-1|-1|30|33|0|0|2|0|0201fc03001c
+grid great_none_worthy_none_fit row structure_link 1|34|3|0|-1|-1|33|34|0|0|2|0|02009a044c00
+grid great_none_worthy_none_fit row structure_link 1|35|3|0|-1|-1|33|35|0|0|2|0|02019c040038
+grid great_none_worthy_none_fit row structure_link 1|36|3|0|-1|-1|35|36|0|0|2|0|0200d6045800
+grid great_none_worthy_none_fit row structure_link 1|37|3|0|-1|-1|35|37|0|0|2|0|0201d8040038
+grid great_none_worthy_none_fit row structure_link 1|38|3|0|-1|-1|37|38|0|0|2|0|020092053c00
+grid great_none_worthy_none_fit row structure_link 2|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_none_worthy_none_fit row structure_link 2|2|3|0|0|0|1|2|0|0|2|0|02010c0018
+grid great_none_worthy_none_fit row structure_link 2|3|3|0|0|0|2|3|0|0|2|0|0200266800
+grid great_none_worthy_none_fit row structure_link 2|4|3|0|0|0|2|4|0|0|2|0|0203267f00
+grid great_none_worthy_none_fit row structure_link 2|5|3|0|0|0|2|5|0|0|2|0|0201280034
+grid great_none_worthy_none_fit row structure_link 2|6|3|0|0|0|5|6|0|0|2|0|02005e6800
+grid great_none_worthy_none_fit row structure_link 2|7|3|0|0|0|5|7|0|0|2|0|0201600040
+grid great_none_worthy_none_fit row structure_link 2|8|3|0|0|0|7|8|0|0|2|0|0200a2015400
+grid great_none_worthy_none_fit row structure_link 2|9|3|0|0|0|8|9|0|0|2|0|025ca2016c00
+grid great_none_worthy_none_fit row structure_link 2|10|3|0|0|0|7|10|0|0|2|0|0201a401001c
+grid great_none_worthy_none_fit row structure_link 2|11|3|0|0|0|10|11|0|0|2|0|0200c2014800
+grid great_none_worthy_none_fit row structure_link 2|12|3|0|0|0|11|12|0|0|2|0|0258be015c00
+grid great_none_worthy_none_fit table structure_item 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid great_none_worthy_none_fit meta structures.count 2
+grid great_none_worthy_none_fit meta structures.unplanned 0
+grid great_none_worthy_none_fit meta structures.entry_unplaced 0
+grid great_none_worthy_none_fit meta structures.threshold_wet 0
+grid great_none_worthy_none_fit meta structures.ground_relaxed 0
+grid great_none_worthy_none_fit meta structures.rooms_dropped 0
+grid great_none_worthy_none_fit meta structures.frontier 0
+grid great_none_worthy_none_fit meta structures.great 1
+grid great_none_worthy_none_fit meta structures.catacombs 0
+grid great_none_worthy_none_fit meta structures.burrows 0
+grid great_none_worthy_none_fit meta structures.burrow_unplaced 0
+greatrule grid great_none_worthy_none_fit chosen 1 stored 38 candidates 1 2 tried 1:38 2:19 worthy -
+grid great_worthy_none_fit table structure 3 ce33e4f6aec831889f8cf0ecc8be6ce6612e11eb35d9dc4b09056a716bd1ae52
+grid great_worthy_none_fit row structure 1|3|1|9|1|0|0|0|0|5|13|12|1000|0|0|0|1|0|0|5|2|1|1|1|35|1000|0|0|0|0|0|131
+grid great_worthy_none_fit row structure 2|7|3|9|2|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|142
+grid great_worthy_none_fit row structure 3|8|2|9|3|0|0|0|0|3|19|19|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|141
+grid great_worthy_none_fit table structure_site 3 77d35cd4da10325cd63866ba6a06175310719a9de66c714821361000103dd7d5
+grid great_worthy_none_fit row structure_site 1|1|1|0|0
+grid great_worthy_none_fit row structure_site 2|2|1|0|0
+grid great_worthy_none_fit row structure_site 3|3|1|0|0
+grid great_worthy_none_fit table structure_level 9 62e5fe29d2ddabb0a715100aee68227a2f14f878f24841ff33c96e31b1864aa4
+grid great_worthy_none_fit row structure_level 1|-2|3|3|-70|0
+grid great_worthy_none_fit row structure_level 1|-1|3|2|-35|0
+grid great_worthy_none_fit row structure_level 1|0|1|1|0|0
+grid great_worthy_none_fit row structure_level 2|-1|4|2|-35|0
+grid great_worthy_none_fit row structure_level 2|0|4|1|0|0
+grid great_worthy_none_fit row structure_level 3|-3|6|4|-120|0
+grid great_worthy_none_fit row structure_level 3|-2|6|3|-80|0
+grid great_worthy_none_fit row structure_level 3|-1|6|2|-40|0
+grid great_worthy_none_fit row structure_level 3|0|5|1|0|0
+grid great_worthy_none_fit table structure_room 64 b26cb31da7801c738bead80b7c69f8839b4bfdce27298b583ace2a9de01626a8
+grid great_worthy_none_fit row structure_room 1|1|0|11|3|-4|0|2|6|0|0|0|
+grid great_worthy_none_fit row structure_room 1|2|-1|1|0|-4|0|2|6|0|0|0|
+grid great_worthy_none_fit row structure_room 1|3|-2|7|0|-4|2|2|6|0|0|0|
+grid great_worthy_none_fit row structure_room 1|4|-2|8|0|-4|0|2|2|0|0|0|
+grid great_worthy_none_fit row structure_room 2|1|0|1|0|-8|0|8|8|0|0|0|081002000c030217000303000904011a00
+grid great_worthy_none_fit row structure_room 2|2|0|2|0|6|14|16|18|0|0|0|08201e000401020f000101000302011000
+grid great_worthy_none_fit row structure_room 2|3|0|2|0|-2|22|8|28|0|0|0|081030000401040f000101000504030e00
+grid great_worthy_none_fit row structure_room 2|4|0|2|0|4|34|14|38|0|0|0|081c46000401020f000101000302011000
+grid great_worthy_none_fit row structure_room 2|5|0|2|0|10|26|16|34|0|0|0|0820380008030405000101000902030600
+grid great_worthy_none_fit row structure_room 2|6|0|2|0|20|20|26|30|0|0|0|08342a000e010405000303000b02030600
+grid great_worthy_none_fit row structure_room 2|7|0|2|0|22|6|28|16|0|0|0|08380e0010010205000301000f02010600
+grid great_worthy_none_fit row structure_room 2|8|0|2|0|16|8|20|12|0|0|0|0828120004010203000101000302010400
+grid great_worthy_none_fit row structure_room 2|9|0|2|0|36|12|44|22|0|0|0|08581c000c030409000101000f04010800
+grid great_worthy_none_fit row structure_room 2|10|0|2|0|28|16|34|20|0|0|0|0844220004010207000101000302010800
+grid great_worthy_none_fit row structure_room 2|11|-1|1|0|2|28|16|44|0|0|0|08203e0018030215000101001508071200
+grid great_worthy_none_fit row structure_room 2|12|-1|2|0|22|28|26|34|0|0|0|08343a0008010203000101000702010400
+grid great_worthy_none_fit row structure_room 2|13|-1|2|0|20|34|30|38|0|0|0|083c46000401020f000101000302011000
+grid great_worthy_none_fit row structure_room 2|14|-1|2|0|38|36|48|46|0|0|0|08604a000c01060d000301000b06050a00
+grid great_worthy_none_fit row structure_room 2|15|-1|2|0|48|38|52|46|0|0|0|08684e000c010203000101000b02010400
+grid great_worthy_none_fit row structure_room 2|16|-1|2|0|26|26|36|30|0|0|0|084836000401020f000101000302011000
+grid great_worthy_none_fit row structure_room 2|17|-1|2|0|38|28|44|34|0|0|0|08583c0006030205000103000504010400
+grid great_worthy_none_fit row structure_room 2|18|-1|2|0|36|18|44|26|0|0|0|085828000a010209000301000902030a00
+grid great_worthy_none_fit row structure_room 2|19|-1|2|0|40|10|44|16|0|0|0|0858160008010203000101000702010400
+grid great_worthy_none_fit row structure_room 2|20|-1|2|0|6|46|10|54|0|0|0|08145e000c010203000101000b02010400
+grid great_worthy_none_fit row structure_room 2|21|-1|7|0|48|8|64|22|0|0|0|088001180010030413000703000f08071000
+grid great_worthy_none_fit row structure_room 3|1|0|1|0|-4|0|4|10|0|0|0|
+grid great_worthy_none_fit row structure_room 3|2|0|15|0|-2|26|0|28|0|0|0|
+grid great_worthy_none_fit row structure_room 3|3|0|13|0|48|22|54|32|0|0|0|
+grid great_worthy_none_fit row structure_room 3|4|0|13|0|114|24|124|30|0|0|0|
+grid great_worthy_none_fit row structure_room 3|5|0|13|0|-48|24|-36|28|0|0|0|
+grid great_worthy_none_fit row structure_room 3|6|0|13|0|-78|20|-68|30|0|0|0|
+grid great_worthy_none_fit row structure_room 3|7|0|15|0|-2|50|0|52|0|0|0|
+grid great_worthy_none_fit row structure_room 3|8|0|13|0|48|46|56|54|0|0|0|
+grid great_worthy_none_fit row structure_room 3|9|0|13|0|134|44|144|56|0|0|0|
+grid great_worthy_none_fit row structure_room 3|10|0|15|0|-2|72|0|74|0|0|0|
+grid great_worthy_none_fit row structure_room 3|11|0|13|0|74|70|82|76|0|0|0|
+grid great_worthy_none_fit row structure_room 3|12|0|15|0|-2|96|0|98|0|0|0|
+grid great_worthy_none_fit row structure_room 3|13|0|13|0|50|94|62|98|0|0|0|
+grid great_worthy_none_fit row structure_room 3|14|-1|1|0|-4|92|2|102|0|0|0|
+grid great_worthy_none_fit row structure_room 3|15|-1|15|0|-2|128|0|130|0|0|0|
+grid great_worthy_none_fit row structure_room 3|16|-1|13|0|-62|124|-58|132|0|0|0|
+grid great_worthy_none_fit row structure_room 3|17|-1|13|0|-108|124|-100|132|0|0|0|
+grid great_worthy_none_fit row structure_room 3|18|-1|15|0|-2|160|0|162|0|0|0|
+grid great_worthy_none_fit row structure_room 3|19|-1|13|0|-82|156|-78|164|0|0|0|
+grid great_worthy_none_fit row structure_room 3|20|-2|1|0|-6|158|4|164|0|0|0|
+grid great_worthy_none_fit row structure_room 3|21|-2|15|0|-2|194|0|196|0|0|0|
+grid great_worthy_none_fit row structure_room 3|22|-2|13|0|54|190|58|200|0|0|0|
+grid great_worthy_none_fit row structure_room 3|23|-2|13|0|-78|192|-72|198|0|0|0|
+grid great_worthy_none_fit row structure_room 3|24|-2|15|0|-2|226|0|228|0|0|0|
+grid great_worthy_none_fit row structure_room 3|25|-2|13|0|52|222|62|230|0|0|0|
+grid great_worthy_none_fit row structure_room 3|26|-2|13|0|94|220|106|232|0|0|0|
+grid great_worthy_none_fit row structure_room 3|27|-3|1|0|-6|224|4|230|0|0|0|
+grid great_worthy_none_fit row structure_room 3|28|-3|15|0|-2|248|0|250|0|0|0|
+grid great_worthy_none_fit row structure_room 3|29|-3|13|0|22|244|32|252|0|0|0|
+grid great_worthy_none_fit row structure_room 3|30|-3|13|0|70|246|80|250|0|0|0|
+grid great_worthy_none_fit row structure_room 3|31|-3|13|0|-82|246|-70|250|0|0|0|
+grid great_worthy_none_fit row structure_room 3|32|-3|13|0|-132|246|-120|250|0|0|0|
+grid great_worthy_none_fit row structure_room 3|33|-3|15|0|-2|280|0|282|0|0|0|
+grid great_worthy_none_fit row structure_room 3|34|-3|13|0|64|274|74|286|0|0|0|
+grid great_worthy_none_fit row structure_room 3|35|-3|15|0|-2|306|0|308|0|0|0|
+grid great_worthy_none_fit row structure_room 3|36|-3|13|0|34|304|42|310|0|0|0|
+grid great_worthy_none_fit row structure_room 3|37|-3|13|0|112|300|122|312|0|0|0|
+grid great_worthy_none_fit row structure_room 3|38|-3|15|0|-2|334|0|336|0|0|0|
+grid great_worthy_none_fit row structure_room 3|39|-3|13|0|20|328|32|340|0|0|0|
+grid great_worthy_none_fit table structure_link 64 7e3bbfc2a7bcc34df91cfb36e977a49f5ae6dbb27e4acab2bc0f783a140ae01a
+grid great_worthy_none_fit row structure_link 1|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_none_fit row structure_link 1|2|4|0|0|-1|1|2|0|0|2|0|010106
+grid great_worthy_none_fit row structure_link 1|3|4|0|-1|-2|2|3|0|0|2|0|010106
+grid great_worthy_none_fit row structure_link 1|4|2|1|-2|-2|3|4|0|0|2|0|010104
+grid great_worthy_none_fit row structure_link 2|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_none_fit row structure_link 2|2|3|0|0|0|1|2|0|0|2|0|040e10010404040104
+grid great_worthy_none_fit row structure_link 2|3|3|0|0|0|2|3|0|0|2|0|030e2400040004
+grid great_worthy_none_fit row structure_link 2|4|3|0|0|0|3|4|0|0|2|0|040e38000400040004
+grid great_worthy_none_fit row structure_link 2|5|2|0|0|0|4|5|0|0|2|0|011a44
+grid great_worthy_none_fit row structure_link 2|6|3|0|0|0|5|6|0|0|2|0|03203604020401
+grid great_worthy_none_fit row structure_link 2|7|3|0|0|0|6|7|0|0|2|0|03322800030003
+grid great_worthy_none_fit row structure_link 2|8|3|0|0|0|7|8|0|0|2|0|022c120300
+grid great_worthy_none_fit row structure_link 2|9|3|0|0|0|7|9|0|0|2|0|05381a0402040104000400
+grid great_worthy_none_fit row structure_link 2|10|3|0|0|0|9|10|0|0|2|0|0248220300
+grid great_worthy_none_fit row structure_link 2|11|6|0|0|-1|4|11|0|0|2|0|011248
+grid great_worthy_none_fit row structure_link 2|12|3|0|-1|-1|11|12|0|0|2|0|04203e040004010402
+grid great_worthy_none_fit row structure_link 2|13|2|0|-1|-1|12|13|0|0|2|0|013244
+grid great_worthy_none_fit row structure_link 2|14|3|0|-1|-1|13|14|0|0|2|0|053c4a0401040404030402
+grid great_worthy_none_fit row structure_link 2|15|2|0|-1|-1|14|15|0|0|2|0|016052
+grid great_worthy_none_fit row structure_link 2|16|2|0|-1|-1|12|16|0|0|2|0|01343a
+grid great_worthy_none_fit row structure_link 2|17|3|0|-1|-1|16|17|0|0|2|0|02483a0400
+grid great_worthy_none_fit row structure_link 2|18|3|0|-1|-1|17|18|0|0|2|0|0252380003
+grid great_worthy_none_fit row structure_link 2|19|3|0|-1|-1|18|19|0|0|2|0|0256240003
+grid great_worthy_none_fit row structure_link 2|20|3|0|-1|-1|11|20|0|0|2|0|0212580004
+grid great_worthy_none_fit row structure_link 2|21|3|0|-1|-1|19|21|0|0|2|0|03581a04020401
+grid great_worthy_none_fit row structure_link 3|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_none_fit row structure_link 3|2|3|0|0|0|1|2|0|0|2|0|0201140020
+grid great_worthy_none_fit row structure_link 3|3|3|0|0|0|2|3|0|0|2|0|0200366000
+grid great_worthy_none_fit row structure_link 3|4|3|0|0|0|3|4|0|0|2|0|026c367800
+grid great_worthy_none_fit row structure_link 3|5|3|0|0|0|2|5|0|0|2|0|0203364300
+grid great_worthy_none_fit row structure_link 3|6|3|0|0|0|5|6|0|0|2|0|025f322700
+grid great_worthy_none_fit row structure_link 3|7|3|0|0|0|2|7|0|0|2|0|020138002c
+grid great_worthy_none_fit row structure_link 3|8|3|0|0|0|7|8|0|0|2|0|0200666000
+grid great_worthy_none_fit row structure_link 3|9|3|0|0|0|8|9|0|0|2|0|0270629c0100
+grid great_worthy_none_fit row structure_link 3|10|3|0|0|0|7|10|0|0|2|0|0201680028
+grid great_worthy_none_fit row structure_link 3|11|3|0|0|0|10|11|0|0|2|0|02009201940100
+grid great_worthy_none_fit row structure_link 3|12|3|0|0|0|10|12|0|0|2|0|02019401002c
+grid great_worthy_none_fit row structure_link 3|13|3|0|0|0|12|13|0|0|2|0|0200c2016400
+grid great_worthy_none_fit row structure_link 3|14|5|0|0|-1|12|14|0|0|2|0|0101c201
+grid great_worthy_none_fit row structure_link 3|15|3|0|-1|-1|14|15|0|0|2|0|0201cc010034
+grid great_worthy_none_fit row structure_link 3|16|3|0|-1|-1|15|16|0|0|2|0|020382026f00
+grid great_worthy_none_fit row structure_link 3|17|3|0|-1|-1|16|17|0|0|2|0|027bfe014b00
+grid great_worthy_none_fit row structure_link 3|18|3|0|-1|-1|15|18|0|0|2|0|02018402003c
+grid great_worthy_none_fit row structure_link 3|19|3|0|-1|-1|18|19|0|0|2|0|0203c202970100
+grid great_worthy_none_fit row structure_link 3|20|5|0|-1|-2|18|20|0|0|2|0|0101c202
+grid great_worthy_none_fit row structure_link 3|21|3|0|-2|-2|20|21|0|0|2|0|0201c802003c
+grid great_worthy_none_fit row structure_link 3|22|3|0|-2|-2|21|22|0|0|2|0|020086036c00
+grid great_worthy_none_fit row structure_link 3|23|3|0|-2|-2|21|23|0|0|2|0|020386038b0100
+grid great_worthy_none_fit row structure_link 3|24|3|0|-2|-2|21|24|0|0|2|0|02018803003c
+grid great_worthy_none_fit row structure_link 3|25|3|0|-2|-2|24|25|0|0|2|0|0200c6036800
+grid great_worthy_none_fit row structure_link 3|26|3|0|-2|-2|25|26|0|0|2|0|027cc2034000
+grid great_worthy_none_fit row structure_link 3|27|5|0|-2|-3|24|27|0|0|2|0|0101c603
+grid great_worthy_none_fit row structure_link 3|28|3|0|-3|-3|27|28|0|0|2|0|0201cc030024
+grid great_worthy_none_fit row structure_link 3|29|3|0|-3|-3|28|29|0|0|2|0|0200f2032c00
+grid great_worthy_none_fit row structure_link 3|30|3|0|-3|-3|29|30|0|0|2|0|0240ee034c00
+grid great_worthy_none_fit row structure_link 3|31|3|0|-3|-3|28|31|0|0|2|0|0203f203870100
+grid great_worthy_none_fit row structure_link 3|32|3|0|-3|-3|31|32|0|0|2|0|02a301ee034b00
+grid great_worthy_none_fit row structure_link 3|33|3|0|-3|-3|28|33|0|0|2|0|0201f403003c
+grid great_worthy_none_fit row structure_link 3|34|3|0|-3|-3|33|34|0|0|2|0|0200b204800100
+grid great_worthy_none_fit row structure_link 3|35|3|0|-3|-3|33|35|0|0|2|0|0201b4040030
+grid great_worthy_none_fit row structure_link 3|36|3|0|-3|-3|35|36|0|0|2|0|0200e6044400
+grid great_worthy_none_fit row structure_link 3|37|3|0|-3|-3|36|37|0|0|2|0|0254e6048c0100
+grid great_worthy_none_fit row structure_link 3|38|3|0|-3|-3|35|38|0|0|2|0|0201e8040034
+grid great_worthy_none_fit row structure_link 3|39|3|0|-3|-3|38|39|0|0|2|0|02009e052800
+grid great_worthy_none_fit table structure_item 4 e439089b4bfc2760a1f66c1bb28be4a16be3c82919994dd0db5b9a20ff91b061
+grid great_worthy_none_fit row structure_item 1|1|3|1|1
+grid great_worthy_none_fit row structure_item 1|2|4|3|81
+grid great_worthy_none_fit row structure_item 1|3|3|8|4
+grid great_worthy_none_fit row structure_item 2|1|21|1|2
+grid great_worthy_none_fit meta structures.count 3
+grid great_worthy_none_fit meta structures.unplanned 0
+grid great_worthy_none_fit meta structures.entry_unplaced 0
+grid great_worthy_none_fit meta structures.threshold_wet 0
+grid great_worthy_none_fit meta structures.ground_relaxed 0
+grid great_worthy_none_fit meta structures.rooms_dropped 0
+grid great_worthy_none_fit meta structures.frontier 0
+grid great_worthy_none_fit meta structures.great 2
+grid great_worthy_none_fit meta structures.catacombs 0
+grid great_worthy_none_fit meta structures.burrows 0
+grid great_worthy_none_fit meta structures.burrow_unplaced 0
+greatrule grid great_worthy_none_fit chosen 2 stored 21 candidates 3 1 2 tried 1:4 2:21 worthy 1 2
+grid great_rank_0 table structure 2 4a8c5d0f3fadbeaa74102bda0509409e15151a9e5540428f02fb9ba526e4f174
+grid great_rank_0 row structure 1|7|3|9|1|0|0|0|0|0|6|6|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|146
+grid great_rank_0 row structure 2|7|3|9|2|0|0|0|0|0|16|16|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|0|0|147
+grid great_rank_0 table structure_site 2 57475c6bc94adbfa4dc86818fc1278b1b9c055bdc6384c90c2f2fdb374f7600c
+grid great_rank_0 row structure_site 1|1|1|0|0
+grid great_rank_0 row structure_site 2|2|1|0|0
+grid great_rank_0 table structure_level 5 43901d18c988e93ad7f63afe658c5764b8ce40c3ccbe297de7fd0e61bb5c7f86
+grid great_rank_0 row structure_level 1|-2|4|3|-70|0
+grid great_rank_0 row structure_level 1|-1|4|2|-35|0
+grid great_rank_0 row structure_level 1|0|4|1|0|0
+grid great_rank_0 row structure_level 2|-1|4|2|-35|0
+grid great_rank_0 row structure_level 2|0|4|1|0|0
+grid great_rank_0 table structure_room 43 23d885ac5cf2ac6780adf017929ac54b7e2495468e0d9a97da0ea5d04f37acbf
+grid great_rank_0 row structure_room 1|1|0|1|0|-8|0|6|16|0|0|0|080c02001c03020f000701001906031200
+grid great_rank_0 row structure_room 1|2|0|2|0|6|14|12|24|0|0|0|08181e000e030403000303000d02010600
+grid great_rank_0 row structure_room 1|3|0|2|0|6|28|10|38|0|0|0|08143a0010010203000101000f02010400
+grid great_rank_0 row structure_room 1|4|0|2|0|6|42|10|48|0|0|0|0814560008010203000101000702010400
+grid great_rank_0 row structure_room 1|5|0|2|0|6|48|12|52|0|0|0|0818620004010207000101000302010800
+grid great_rank_0 row structure_room 1|6|0|2|0|8|56|18|64|0|0|0|082472000a03040d000103000702031000
+grid great_rank_0 row structure_room 1|7|0|2|0|20|58|26|68|0|0|0|083476000e030403000301000d02030600
+grid great_rank_0 row structure_room 1|8|0|2|0|22|44|26|54|0|0|0|08345a0010010203000101000f02010400
+grid great_rank_0 row structure_room 1|9|0|2|0|-6|18|2|26|0|0|0|080426000a030407000301000902030a00
+grid great_rank_0 row structure_room 1|10|0|2|0|12|14|22|24|0|0|0|082c20000c01040b000503000904050a00
+grid great_rank_0 row structure_room 1|11|-1|1|0|14|58|30|68|0|0|0|083c760010050217000103000b02031c00
+grid great_rank_0 row structure_room 1|12|-1|2|0|0|64|10|68|0|0|0|08148201000401020f000101000302011000
+grid great_rank_0 row structure_room 1|13|-1|2|0|14|70|24|76|0|0|0|08308e01000801020d000301000504030e00
+grid great_rank_0 row structure_room 1|14|-1|2|0|6|74|10|78|0|0|0|081496010004010203000101000302010400
+grid great_rank_0 row structure_room 1|15|-1|2|0|10|82|18|92|0|0|0|0824a801000c01040b000103000d04010a00
+grid great_rank_0 row structure_room 1|16|-1|2|0|2|84|6|94|0|0|0|080caa010010010203000101000f02010400
+grid great_rank_0 row structure_room 1|17|-1|2|0|24|48|28|54|0|0|0|0838620008010203000101000702010400
+grid great_rank_0 row structure_room 1|18|-1|2|0|26|34|34|40|0|0|0|0844480006010209000303000504010a00
+grid great_rank_0 row structure_room 1|19|-1|2|0|22|26|28|30|0|0|0|0838360004010207000101000302010800
+grid great_rank_0 row structure_room 1|20|-1|2|0|26|90|36|100|0|0|0|0848b801000e030209000503000d04010a00
+grid great_rank_0 row structure_room 1|21|-1|7|0|22|100|34|116|0|0|0|0844ce01001803020d000505001506031000
+grid great_rank_0 row structure_room 1|22|-2|1|0|22|100|34|116|0|0|0|0844cc01001a07020d000101001b08010e00
+grid great_rank_0 row structure_room 1|23|-2|2|0|36|100|44|104|0|0|0|0858ca01000401020b000101000302010c00
+grid great_rank_0 row structure_room 1|24|-2|2|0|34|110|44|118|0|0|0|0858e001000801040f000101000b02011000
+grid great_rank_0 row structure_room 1|25|-2|2|0|50|108|60|112|0|0|0|0878da01000401020f000101000302011000
+grid great_rank_0 row structure_room 1|26|-2|2|0|68|110|76|120|0|0|0|089801e001000c030409000103000b02030a00
+grid great_rank_0 row structure_room 1|27|-2|2|0|70|126|80|134|0|0|0|08a0018002000801040f000101000902030e00
+grid great_rank_0 row structure_room 1|28|-2|2|0|74|136|78|142|0|0|0|089c0192020008010203000101000702010400
+grid great_rank_0 row structure_room 1|29|-2|2|0|66|100|72|108|0|0|0|089001cc01000a030205000101000b04010600
+grid great_rank_0 row structure_room 1|30|-2|2|0|84|132|90|136|0|0|0|08b4018a020004010207000101000302010800
+grid great_rank_0 row structure_room 1|31|-2|2|0|30|118|40|126|0|0|0|0850ee01000a03040b000303000702031000
+grid great_rank_0 row structure_room 2|1|0|1|0|-8|0|8|8|0|0|0|081002000c030217000303000904011a00
+grid great_rank_0 row structure_room 2|2|0|2|0|6|14|16|18|0|0|0|08201e000401020f000101000302011000
+grid great_rank_0 row structure_room 2|3|0|2|0|-2|22|8|28|0|0|0|081030000401040f000101000504030e00
+grid great_rank_0 row structure_room 2|4|0|2|0|4|34|14|38|0|0|0|081c46000401020f000101000302011000
+grid great_rank_0 row structure_room 2|5|0|2|0|10|26|16|34|0|0|0|0820380008030405000101000902030600
+grid great_rank_0 row structure_room 2|6|0|2|0|20|20|26|30|0|0|0|08342a000e010405000303000b02030600
+grid great_rank_0 row structure_room 2|7|-1|1|0|2|28|16|44|0|0|0|08203e0018030215000101001508071200
+grid great_rank_0 row structure_room 2|8|-1|2|0|22|28|26|34|0|0|0|08343a0008010203000101000702010400
+grid great_rank_0 row structure_room 2|9|-1|2|0|20|34|30|38|0|0|0|083c46000401020f000101000302011000
+grid great_rank_0 row structure_room 2|10|-1|2|0|38|36|48|46|0|0|0|08604a000c01060d000301000b06050a00
+grid great_rank_0 row structure_room 2|11|-1|7|0|48|36|56|50|0|0|0|08704c0014010409000303001302030a00
+grid great_rank_0 row structure_room 2|12|-1|8|0|56|40|60|44|0|0|0|0878520004010203000101000302010400
+grid great_rank_0 table structure_link 44 ececb66d2a75a36a2805641a5d5b747a957c70142b2359075acd1cb597d2b23d
+grid great_rank_0 row structure_link 1|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_rank_0 row structure_link 1|2|2|0|0|0|1|2|0|0|2|0|010c1e
+grid great_rank_0 row structure_link 1|3|3|0|0|0|2|3|0|0|2|0|03123002040104
+grid great_rank_0 row structure_link 1|4|3|0|0|0|3|4|0|0|2|0|03124c00040004
+grid great_rank_0 row structure_link 1|5|2|0|0|0|4|5|0|0|2|0|011260
+grid great_rank_0 row structure_link 1|6|3|0|0|0|5|6|0|0|2|0|03166802040104
+grid great_rank_0 row structure_link 1|7|3|0|0|0|6|7|0|0|2|0|02247a0400
+grid great_rank_0 row structure_link 1|8|3|0|0|0|7|8|0|0|2|0|03327402030103
+grid great_rank_0 row structure_link 1|9|3|0|0|0|2|9|0|0|2|0|030c2a03020301
+grid great_rank_0 row structure_link 1|10|2|0|0|0|2|10|0|0|2|0|011826
+grid great_rank_0 row structure_link 1|11|6|0|0|-1|7|11|0|0|2|0|012e7e
+grid great_rank_0 row structure_link 1|12|3|0|-1|-1|11|12|0|0|2|0|031c820103000300
+grid great_rank_0 row structure_link 1|13|3|0|-1|-1|11|13|0|0|2|0|022688010004
+grid great_rank_0 row structure_link 1|14|3|0|-1|-1|13|14|0|0|2|0|031c960103020301
+grid great_rank_0 row structure_link 1|15|3|0|-1|-1|13|15|0|0|2|0|04229801020401040004
+grid great_rank_0 row structure_link 1|16|3|0|-1|-1|15|16|0|0|2|0|0314ae0103010302
+grid great_rank_0 row structure_link 1|17|3|0|-1|-1|11|17|0|0|2|0|03367401030203
+grid great_rank_0 row structure_link 1|18|3|0|-1|-1|17|18|0|0|2|0|0536600003000301030203
+grid great_rank_0 row structure_link 1|19|3|0|-1|-1|18|19|0|0|2|0|03364401030203
+grid great_rank_0 row structure_link 1|20|3|0|-1|-1|15|20|0|0|2|0|0524b6010401040004020400
+grid great_rank_0 row structure_link 1|21|2|0|-1|-1|20|21|0|0|2|0|013ec801
+grid great_rank_0 row structure_link 1|22|6|0|-1|-2|21|22|0|0|2|0|0138d801
+grid great_rank_0 row structure_link 1|23|3|0|-2|-2|22|23|0|0|2|0|0244ca010400
+grid great_rank_0 row structure_link 1|24|3|0|-2|-2|23|24|0|0|2|0|0452d001000402040104
+grid great_rank_0 row structure_link 1|25|3|0|-2|-2|24|25|0|0|2|0|0458de01040204030402
+grid great_rank_0 row structure_link 1|26|3|0|-2|-2|25|26|0|0|2|0|0578de010402040304000402
+grid great_rank_0 row structure_link 1|27|3|0|-2|-2|26|27|0|0|2|0|049201f001020401040004
+grid great_rank_0 row structure_link 1|28|3|0|-2|-2|27|28|0|0|2|0|029a018c020004
+grid great_rank_0 row structure_link 1|29|3|0|-2|-2|26|29|0|0|2|0|028e01dc010003
+grid great_rank_0 row structure_link 1|30|3|0|-2|-2|27|30|0|0|2|0|03a0018a0204020401
+grid great_rank_0 row structure_link 1|31|2|0|-2|-2|24|31|0|0|2|0|014aec01
+grid great_rank_0 row structure_link 1|32|2|0|-2|-2|22|24|0|0|2|0|0144e201
+grid great_rank_0 row structure_link 2|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_rank_0 row structure_link 2|2|3|0|0|0|1|2|0|0|2|0|040e10010404040104
+grid great_rank_0 row structure_link 2|3|3|0|0|0|2|3|0|0|2|0|030e2400040004
+grid great_rank_0 row structure_link 2|4|3|0|0|0|3|4|0|0|2|0|040e38000400040004
+grid great_rank_0 row structure_link 2|5|2|0|0|0|4|5|0|0|2|0|011a44
+grid great_rank_0 row structure_link 2|6|3|0|0|0|5|6|0|0|2|0|03203604020401
+grid great_rank_0 row structure_link 2|7|6|0|0|-1|4|7|0|0|2|0|011248
+grid great_rank_0 row structure_link 2|8|3|0|-1|-1|7|8|0|0|2|0|04203e040004010402
+grid great_rank_0 row structure_link 2|9|2|0|-1|-1|8|9|0|0|2|0|013244
+grid great_rank_0 row structure_link 2|10|3|0|-1|-1|9|10|0|0|2|0|053c4a0401040404030402
+grid great_rank_0 row structure_link 2|11|2|0|-1|-1|10|11|0|0|2|0|016052
+grid great_rank_0 row structure_link 2|12|2|1|-1|-1|11|12|0|0|2|0|017052
+grid great_rank_0 table structure_item 4 7d12c58f39b31f468c939516c61f20952f97be4258096b84e554774f261725f0
+grid great_rank_0 row structure_item 1|1|21|1|1
+grid great_rank_0 row structure_item 2|1|11|1|2
+grid great_rank_0 row structure_item 2|2|12|3|61
+grid great_rank_0 row structure_item 2|3|11|8|12
+grid great_rank_0 meta structures.count 2
+grid great_rank_0 meta structures.unplanned 0
+grid great_rank_0 meta structures.entry_unplaced 0
+grid great_rank_0 meta structures.threshold_wet 0
+grid great_rank_0 meta structures.ground_relaxed 0
+grid great_rank_0 meta structures.rooms_dropped 0
+grid great_rank_0 meta structures.frontier 0
+grid great_rank_0 meta structures.great 1
+grid great_rank_0 meta structures.catacombs 0
+grid great_rank_0 meta structures.burrows 0
+grid great_rank_0 meta structures.burrow_unplaced 0
+greatrule grid great_rank_0 chosen 1 stored 31 candidates 1 2 tried 1:31 worthy 1 2
+grid great_rank_1 table structure 2 aa1d3b02f9339f0111166067c2bdb548d7eac4a404bb38766c47e8413f738c01
+grid great_rank_1 row structure 1|7|3|9|1|0|0|0|0|0|6|6|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|0|0|146
+grid great_rank_1 row structure 2|7|3|9|2|0|0|0|0|0|16|16|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|147
+grid great_rank_1 table structure_site 2 57475c6bc94adbfa4dc86818fc1278b1b9c055bdc6384c90c2f2fdb374f7600c
+grid great_rank_1 row structure_site 1|1|1|0|0
+grid great_rank_1 row structure_site 2|2|1|0|0
+grid great_rank_1 table structure_level 5 43901d18c988e93ad7f63afe658c5764b8ce40c3ccbe297de7fd0e61bb5c7f86
+grid great_rank_1 row structure_level 1|-2|4|3|-70|0
+grid great_rank_1 row structure_level 1|-1|4|2|-35|0
+grid great_rank_1 row structure_level 1|0|4|1|0|0
+grid great_rank_1 row structure_level 2|-1|4|2|-35|0
+grid great_rank_1 row structure_level 2|0|4|1|0|0
+grid great_rank_1 table structure_room 35 e7992fb270be14448bbd633a7de9bee39f1c075a52a7c6121f82f141701523fb
+grid great_rank_1 row structure_room 1|1|0|1|0|-8|0|6|16|0|0|0|080c02001c03020f000701001906031200
+grid great_rank_1 row structure_room 1|2|0|2|0|6|14|12|24|0|0|0|08181e000e030403000303000d02010600
+grid great_rank_1 row structure_room 1|3|0|2|0|6|28|10|38|0|0|0|08143a0010010203000101000f02010400
+grid great_rank_1 row structure_room 1|4|-1|1|0|0|28|16|38|0|0|0|08203a0010050217000103000b02031c00
+grid great_rank_1 row structure_room 1|5|-1|2|0|-14|34|-4|38|0|0|0|080746000401020f000101000302011000
+grid great_rank_1 row structure_room 1|6|-1|2|0|0|40|10|46|0|0|0|081452000801020d000301000504030e00
+grid great_rank_1 row structure_room 1|7|-1|2|0|-8|44|-4|48|0|0|0|08075a0004010203000101000302010400
+grid great_rank_1 row structure_room 1|8|-1|2|0|-4|52|4|62|0|0|0|08086c000c01040b000103000d04010a00
+grid great_rank_1 row structure_room 1|9|-1|2|0|-12|54|-8|64|0|0|0|080f6e0010010203000101000f02010400
+grid great_rank_1 row structure_room 1|10|-1|7|0|-16|42|-8|52|0|0|0|080f56000e010409000303000b02030a00
+grid great_rank_1 row structure_room 1|11|-2|1|0|-18|40|-6|56|0|0|0|080b54001a07020d000101001b08010e00
+grid great_rank_1 row structure_room 1|12|-2|2|0|-4|40|4|44|0|0|0|080852000401020b000101000302010c00
+grid great_rank_1 row structure_room 1|13|-2|2|0|-6|50|4|58|0|0|0|080868000801040f000101000b02011000
+grid great_rank_1 row structure_room 2|1|0|1|0|-8|0|8|8|0|0|0|081002000c030217000303000904011a00
+grid great_rank_1 row structure_room 2|2|0|2|0|6|14|16|18|0|0|0|08201e000401020f000101000302011000
+grid great_rank_1 row structure_room 2|3|0|2|0|-2|22|8|28|0|0|0|081030000401040f000101000504030e00
+grid great_rank_1 row structure_room 2|4|0|2|0|4|34|14|38|0|0|0|081c46000401020f000101000302011000
+grid great_rank_1 row structure_room 2|5|0|2|0|10|26|16|34|0|0|0|0820380008030405000101000902030600
+grid great_rank_1 row structure_room 2|6|0|2|0|20|20|26|30|0|0|0|08342a000e010405000303000b02030600
+grid great_rank_1 row structure_room 2|7|0|2|0|22|6|28|16|0|0|0|08380e0010010205000301000f02010600
+grid great_rank_1 row structure_room 2|8|0|2|0|16|8|20|12|0|0|0|0828120004010203000101000302010400
+grid great_rank_1 row structure_room 2|9|0|2|0|36|12|44|22|0|0|0|08581c000c030409000101000f04010800
+grid great_rank_1 row structure_room 2|10|0|2|0|28|16|34|20|0|0|0|0844220004010207000101000302010800
+grid great_rank_1 row structure_room 2|11|-1|1|0|2|28|16|44|0|0|0|08203e0018030215000101001508071200
+grid great_rank_1 row structure_room 2|12|-1|2|0|22|28|26|34|0|0|0|08343a0008010203000101000702010400
+grid great_rank_1 row structure_room 2|13|-1|2|0|20|34|30|38|0|0|0|083c46000401020f000101000302011000
+grid great_rank_1 row structure_room 2|14|-1|2|0|38|36|48|46|0|0|0|08604a000c01060d000301000b06050a00
+grid great_rank_1 row structure_room 2|15|-1|2|0|48|38|52|46|0|0|0|08684e000c010203000101000b02010400
+grid great_rank_1 row structure_room 2|16|-1|2|0|26|26|36|30|0|0|0|084836000401020f000101000302011000
+grid great_rank_1 row structure_room 2|17|-1|2|0|38|28|44|34|0|0|0|08583c0006030205000103000504010400
+grid great_rank_1 row structure_room 2|18|-1|2|0|36|18|44|26|0|0|0|085828000a010209000301000902030a00
+grid great_rank_1 row structure_room 2|19|-1|2|0|40|10|44|16|0|0|0|0858160008010203000101000702010400
+grid great_rank_1 row structure_room 2|20|-1|2|0|6|46|10|54|0|0|0|08145e000c010203000101000b02010400
+grid great_rank_1 row structure_room 2|21|-1|7|0|48|8|64|22|0|0|0|088001180010030413000703000f08071000
+grid great_rank_1 row structure_room 2|22|-1|8|0|64|12|68|16|0|0|0|0888011a0004010203000101000302010400
+grid great_rank_1 table structure_link 36 7b29ff782595213022d0f2062e561dafd9c986647a5ff4880b7cf6773ceeccc3
+grid great_rank_1 row structure_link 1|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_rank_1 row structure_link 1|2|2|0|0|0|1|2|0|0|2|0|010c1e
+grid great_rank_1 row structure_link 1|3|3|0|0|0|2|3|0|0|2|0|03123002040104
+grid great_rank_1 row structure_link 1|4|6|0|0|-1|3|4|0|0|2|0|011042
+grid great_rank_1 row structure_link 1|5|3|0|-1|-1|4|5|0|0|2|0|03004603000300
+grid great_rank_1 row structure_link 1|6|3|0|-1|-1|4|6|0|0|2|0|020a4c0004
+grid great_rank_1 row structure_link 1|7|3|0|-1|-1|6|7|0|0|2|0|03005a03020301
+grid great_rank_1 row structure_link 1|8|3|0|-1|-1|6|8|0|0|2|0|04065c020401040004
+grid great_rank_1 row structure_link 1|9|3|0|-1|-1|8|9|0|0|2|0|03077203010302
+grid great_rank_1 row structure_link 1|10|3|0|-1|-1|9|10|0|0|2|0|02116c0003
+grid great_rank_1 row structure_link 1|11|6|0|-1|-2|10|11|0|0|2|0|01175e
+grid great_rank_1 row structure_link 1|12|3|0|-2|-2|11|12|0|0|2|0|020b520400
+grid great_rank_1 row structure_link 1|13|3|0|-2|-2|12|13|0|0|2|0|040258000402040104
+grid great_rank_1 row structure_link 1|14|2|0|-2|-2|11|13|0|0|2|0|010b6a
+grid great_rank_1 row structure_link 2|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_rank_1 row structure_link 2|2|3|0|0|0|1|2|0|0|2|0|040e10010404040104
+grid great_rank_1 row structure_link 2|3|3|0|0|0|2|3|0|0|2|0|030e2400040004
+grid great_rank_1 row structure_link 2|4|3|0|0|0|3|4|0|0|2|0|040e38000400040004
+grid great_rank_1 row structure_link 2|5|2|0|0|0|4|5|0|0|2|0|011a44
+grid great_rank_1 row structure_link 2|6|3|0|0|0|5|6|0|0|2|0|03203604020401
+grid great_rank_1 row structure_link 2|7|3|0|0|0|6|7|0|0|2|0|03322800030003
+grid great_rank_1 row structure_link 2|8|3|0|0|0|7|8|0|0|2|0|022c120300
+grid great_rank_1 row structure_link 2|9|3|0|0|0|7|9|0|0|2|0|05381a0402040104000400
+grid great_rank_1 row structure_link 2|10|3|0|0|0|9|10|0|0|2|0|0248220300
+grid great_rank_1 row structure_link 2|11|6|0|0|-1|4|11|0|0|2|0|011248
+grid great_rank_1 row structure_link 2|12|3|0|-1|-1|11|12|0|0|2|0|04203e040004010402
+grid great_rank_1 row structure_link 2|13|2|0|-1|-1|12|13|0|0|2|0|013244
+grid great_rank_1 row structure_link 2|14|3|0|-1|-1|13|14|0|0|2|0|053c4a0401040404030402
+grid great_rank_1 row structure_link 2|15|2|0|-1|-1|14|15|0|0|2|0|016052
+grid great_rank_1 row structure_link 2|16|2|0|-1|-1|12|16|0|0|2|0|01343a
+grid great_rank_1 row structure_link 2|17|3|0|-1|-1|16|17|0|0|2|0|02483a0400
+grid great_rank_1 row structure_link 2|18|3|0|-1|-1|17|18|0|0|2|0|0252380003
+grid great_rank_1 row structure_link 2|19|3|0|-1|-1|18|19|0|0|2|0|0256240003
+grid great_rank_1 row structure_link 2|20|3|0|-1|-1|11|20|0|0|2|0|0212580004
+grid great_rank_1 row structure_link 2|21|3|0|-1|-1|19|21|0|0|2|0|03581a04020401
+grid great_rank_1 row structure_link 2|22|2|1|-1|-1|21|22|0|0|2|0|0180011a
+grid great_rank_1 table structure_item 4 e7bd95c309a62d0b95ae75bdbf9454ff2e76b7a4685a0ddf7e0271796cfc227e
+grid great_rank_1 row structure_item 1|1|10|1|1
+grid great_rank_1 row structure_item 2|1|21|1|2
+grid great_rank_1 row structure_item 2|2|22|3|61
+grid great_rank_1 row structure_item 2|3|21|8|22
+grid great_rank_1 meta structures.count 2
+grid great_rank_1 meta structures.unplanned 0
+grid great_rank_1 meta structures.entry_unplaced 0
+grid great_rank_1 meta structures.threshold_wet 0
+grid great_rank_1 meta structures.ground_relaxed 0
+grid great_rank_1 meta structures.rooms_dropped 0
+grid great_rank_1 meta structures.frontier 0
+grid great_rank_1 meta structures.great 2
+grid great_rank_1 meta structures.catacombs 0
+grid great_rank_1 meta structures.burrows 0
+grid great_rank_1 meta structures.burrow_unplaced 0
+greatrule grid great_rank_1 chosen 2 stored 22 candidates 2 1 tried 2:22 worthy 2 1
+grid great_worthy_disused table structure 2 f443103e2142c7a136df5698efc8649aa7001add574900bfc1536e578eb28ed8
+grid great_worthy_disused row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|141
+grid great_worthy_disused row structure 2|8|2|9|2|0|0|0|0|3|16|16|1000|0|0|0|2|0|0|2|3|0|3|2|40|1000|0|0|0|1|0|148
+grid great_worthy_disused table structure_site 2 57475c6bc94adbfa4dc86818fc1278b1b9c055bdc6384c90c2f2fdb374f7600c
+grid great_worthy_disused row structure_site 1|1|1|0|0
+grid great_worthy_disused row structure_site 2|2|1|0|0
+grid great_worthy_disused table structure_level 6 18f43995a492387ccea4f246bb7a80bb195ee2a2980e6280c506307f098b4d1d
+grid great_worthy_disused row structure_level 1|-3|6|4|-120|0
+grid great_worthy_disused row structure_level 1|-2|6|3|-80|0
+grid great_worthy_disused row structure_level 1|-1|6|2|-40|0
+grid great_worthy_disused row structure_level 1|0|5|1|0|0
+grid great_worthy_disused row structure_level 2|-1|6|2|-40|0
+grid great_worthy_disused row structure_level 2|0|5|1|0|0
+grid great_worthy_disused table structure_room 73 e19da18bc4e60295ef931aa143bd01cc044aecc2434bd4df286719983584515f
+grid great_worthy_disused row structure_room 1|1|0|1|0|-6|0|4|10|0|0|0|
+grid great_worthy_disused row structure_room 1|2|0|15|0|-2|38|0|40|0|0|0|
+grid great_worthy_disused row structure_room 1|3|0|13|0|-52|34|-48|44|0|0|0|
+grid great_worthy_disused row structure_room 1|4|0|13|0|-124|34|-118|42|0|0|0|
+grid great_worthy_disused row structure_room 1|5|0|15|0|-2|52|0|54|0|0|0|
+grid great_worthy_disused row structure_room 1|6|0|13|0|-68|48|-56|58|0|0|0|
+grid great_worthy_disused row structure_room 1|7|-1|1|0|-6|50|4|58|0|0|0|
+grid great_worthy_disused row structure_room 1|8|-1|15|0|-2|72|0|74|0|0|0|
+grid great_worthy_disused row structure_room 1|9|-1|13|0|34|70|46|76|0|0|0|
+grid great_worthy_disused row structure_room 1|10|-1|13|0|-62|70|-56|76|0|0|0|
+grid great_worthy_disused row structure_room 1|11|-1|15|0|-2|106|0|108|0|0|0|
+grid great_worthy_disused row structure_room 1|12|-1|13|0|44|100|48|112|0|0|0|
+grid great_worthy_disused row structure_room 1|13|-1|13|0|102|102|106|108|0|0|0|
+grid great_worthy_disused row structure_room 1|14|-1|15|0|-2|130|0|132|0|0|0|
+grid great_worthy_disused row structure_room 1|15|-1|13|0|52|128|60|132|0|0|0|
+grid great_worthy_disused row structure_room 1|16|-1|13|0|138|124|148|134|0|0|0|
+grid great_worthy_disused row structure_room 1|17|-1|15|0|-2|164|0|166|0|0|0|
+grid great_worthy_disused row structure_room 1|18|-1|13|0|68|158|72|170|0|0|0|
+grid great_worthy_disused row structure_room 1|19|-2|1|0|-6|160|2|170|0|0|0|
+grid great_worthy_disused row structure_room 1|20|-2|15|0|-4|182|-2|184|0|0|0|
+grid great_worthy_disused row structure_room 1|21|-2|13|0|58|178|70|188|0|0|0|
+grid great_worthy_disused row structure_room 1|22|-2|13|0|132|180|144|184|0|0|0|
+grid great_worthy_disused row structure_room 1|23|-2|15|0|-4|216|-2|218|0|0|0|
+grid great_worthy_disused row structure_room 1|24|-2|13|0|54|212|66|222|0|0|0|
+grid great_worthy_disused row structure_room 1|25|-3|1|0|-8|214|2|220|0|0|0|
+grid great_worthy_disused row structure_room 1|26|-3|15|0|-4|236|-2|238|0|0|0|
+grid great_worthy_disused row structure_room 1|27|-3|13|0|-76|232|-72|242|0|0|0|
+grid great_worthy_disused row structure_room 1|28|-3|13|0|34|232|46|242|0|0|0|
+grid great_worthy_disused row structure_room 1|29|-3|15|0|-4|258|-2|260|0|0|0|
+grid great_worthy_disused row structure_room 1|30|-3|13|0|-78|252|-72|264|0|0|0|
+grid great_worthy_disused row structure_room 1|31|-3|15|0|-4|282|-2|284|0|0|0|
+grid great_worthy_disused row structure_room 1|32|-3|13|0|-48|278|-44|286|0|0|0|
+grid great_worthy_disused row structure_room 1|33|-3|15|0|-4|306|-2|308|0|0|0|
+grid great_worthy_disused row structure_room 1|34|-3|13|0|-50|304|-42|310|0|0|0|
+grid great_worthy_disused row structure_room 2|1|0|1|1|-6|0|4|6|0|0|0|
+grid great_worthy_disused row structure_room 2|2|0|15|0|-2|18|0|20|0|0|0|
+grid great_worthy_disused row structure_room 2|3|0|13|1|52|16|64|22|0|0|0|
+grid great_worthy_disused row structure_room 2|4|0|13|0|-78|16|-66|20|0|0|0|
+grid great_worthy_disused row structure_room 2|5|0|15|1|-2|46|0|48|0|0|0|
+grid great_worthy_disused row structure_room 2|6|0|13|0|52|40|58|52|0|0|0|
+grid great_worthy_disused row structure_room 2|7|0|13|0|-40|40|-34|52|0|0|0|
+grid great_worthy_disused row structure_room 2|8|0|13|2|-86|42|-82|48|0|0|0|
+grid great_worthy_disused row structure_room 2|9|0|15|0|-2|78|0|80|0|0|0|
+grid great_worthy_disused row structure_room 2|10|0|13|0|22|76|30|80|0|0|0|
+grid great_worthy_disused row structure_room 2|11|0|13|0|-46|72|-38|84|0|0|0|
+grid great_worthy_disused row structure_room 2|12|0|13|0|-98|74|-92|80|0|0|0|
+grid great_worthy_disused row structure_room 2|13|0|15|0|-2|110|0|112|0|0|0|
+grid great_worthy_disused row structure_room 2|14|0|13|0|26|108|34|112|0|0|0|
+grid great_worthy_disused row structure_room 2|15|0|13|2|92|106|102|112|0|0|0|
+grid great_worthy_disused row structure_room 2|16|0|15|0|-2|140|0|142|0|0|0|
+grid great_worthy_disused row structure_room 2|17|0|13|0|56|134|66|146|0|0|0|
+grid great_worthy_disused row structure_room 2|18|0|15|0|-2|156|0|158|0|0|0|
+grid great_worthy_disused row structure_room 2|19|0|13|0|64|152|74|162|0|0|0|
+grid great_worthy_disused row structure_room 2|20|-1|1|0|-6|152|2|162|0|0|0|
+grid great_worthy_disused row structure_room 2|21|-1|15|1|-4|180|-2|182|0|0|0|
+grid great_worthy_disused row structure_room 2|22|-1|13|0|22|178|34|182|0|0|0|
+grid great_worthy_disused row structure_room 2|23|-1|13|0|110|174|122|186|0|0|0|
+grid great_worthy_disused row structure_room 2|24|-1|13|1|-56|176|-52|186|0|0|0|
+grid great_worthy_disused row structure_room 2|25|-1|15|1|-4|194|-2|196|0|0|0|
+grid great_worthy_disused row structure_room 2|26|-1|13|2|78|192|84|198|0|0|0|
+grid great_worthy_disused row structure_room 2|27|-1|13|2|148|190|158|198|0|0|0|
+grid great_worthy_disused row structure_room 2|28|-1|13|0|-44|190|-40|198|0|0|0|
+grid great_worthy_disused row structure_room 2|29|-1|13|1|-104|188|-100|198|0|0|0|
+grid great_worthy_disused row structure_room 2|30|-1|15|0|-4|222|-2|224|0|0|0|
+grid great_worthy_disused row structure_room 2|31|-1|13|0|72|218|80|228|0|0|0|
+grid great_worthy_disused row structure_room 2|32|-1|13|0|-68|220|-62|226|0|0|0|
+grid great_worthy_disused row structure_room 2|33|-1|15|0|-4|254|-2|256|0|0|0|
+grid great_worthy_disused row structure_room 2|34|-1|13|0|58|252|62|256|0|0|0|
+grid great_worthy_disused row structure_room 2|35|-1|13|1|86|252|94|256|0|0|0|
+grid great_worthy_disused row structure_room 2|36|-1|15|0|-4|278|-2|280|0|0|0|
+grid great_worthy_disused row structure_room 2|37|-1|13|1|42|276|50|280|0|0|0|
+grid great_worthy_disused row structure_room 2|38|-1|15|0|-4|292|-2|294|0|0|0|
+grid great_worthy_disused row structure_room 2|39|-1|13|1|66|286|70|298|0|0|0|
+grid great_worthy_disused table structure_link 73 127e034b713ca0045295e483aabb3ecace5b6933297a5e73ac89899bc8708914
+grid great_worthy_disused row structure_link 1|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_disused row structure_link 1|2|3|0|0|0|1|2|0|0|2|0|0201140038
+grid great_worthy_disused row structure_link 1|3|3|0|0|0|2|3|0|0|2|0|02034e5b00
+grid great_worthy_disused row structure_link 1|4|3|0|0|0|3|4|0|0|2|0|02674a830100
+grid great_worthy_disused row structure_link 1|5|3|0|0|0|2|5|0|0|2|0|0201500018
+grid great_worthy_disused row structure_link 1|6|3|0|0|0|5|6|0|0|2|0|02036a6b00
+grid great_worthy_disused row structure_link 1|7|5|0|0|-1|5|7|0|0|2|0|01016a
+grid great_worthy_disused row structure_link 1|8|3|0|-1|-1|7|8|0|0|2|0|020174001c
+grid great_worthy_disused row structure_link 1|9|3|0|-1|-1|8|9|0|0|2|0|020092014400
+grid great_worthy_disused row structure_link 1|10|3|0|-1|-1|8|10|0|0|2|0|020392016b00
+grid great_worthy_disused row structure_link 1|11|3|0|-1|-1|8|11|0|0|2|0|020194010040
+grid great_worthy_disused row structure_link 1|12|3|0|-1|-1|11|12|0|0|2|0|0200d6015800
+grid great_worthy_disused row structure_link 1|13|3|0|-1|-1|12|13|0|0|2|0|0260d2016c00
+grid great_worthy_disused row structure_link 1|14|3|0|-1|-1|11|14|0|0|2|0|0201d801002c
+grid great_worthy_disused row structure_link 1|15|3|0|-1|-1|14|15|0|0|2|0|020086026800
+grid great_worthy_disused row structure_link 1|16|3|0|-1|-1|15|16|0|0|2|0|027882029c0100
+grid great_worthy_disused row structure_link 1|17|3|0|-1|-1|14|17|0|0|2|0|020188020040
+grid great_worthy_disused row structure_link 1|18|3|0|-1|-1|17|18|0|0|2|0|0200ca02880100
+grid great_worthy_disused row structure_link 1|19|5|0|-1|-2|17|19|0|0|2|0|0101ca02
+grid great_worthy_disused row structure_link 1|20|3|0|-2|-2|19|20|0|0|2|0|0205d4020018
+grid great_worthy_disused row structure_link 1|21|3|0|-2|-2|20|21|0|0|2|0|0203ee027800
+grid great_worthy_disused row structure_link 1|22|3|0|-2|-2|21|22|0|0|2|0|028c01ea027c00
+grid great_worthy_disused row structure_link 1|23|3|0|-2|-2|20|23|0|0|2|0|0205f0020040
+grid great_worthy_disused row structure_link 1|24|3|0|-2|-2|23|24|0|0|2|0|0203b2037000
+grid great_worthy_disused row structure_link 1|25|5|0|-2|-3|23|25|0|0|2|0|0105b203
+grid great_worthy_disused row structure_link 1|26|3|0|-3|-3|25|26|0|0|2|0|0205b8030020
+grid great_worthy_disused row structure_link 1|27|3|0|-3|-3|26|27|0|0|2|0|0207da03870100
+grid great_worthy_disused row structure_link 1|28|3|0|-3|-3|26|28|0|0|2|0|0203da034800
+grid great_worthy_disused row structure_link 1|29|3|0|-3|-3|26|29|0|0|2|0|0205dc030028
+grid great_worthy_disused row structure_link 1|30|3|0|-3|-3|29|30|0|0|2|0|02078604870100
+grid great_worthy_disused row structure_link 1|31|3|0|-3|-3|29|31|0|0|2|0|02058804002c
+grid great_worthy_disused row structure_link 1|32|3|0|-3|-3|31|32|0|0|2|0|0207b6044f00
+grid great_worthy_disused row structure_link 1|33|3|0|-3|-3|31|33|0|0|2|0|0205b804002c
+grid great_worthy_disused row structure_link 1|34|3|0|-3|-3|33|34|0|0|2|0|0207e6044b00
+grid great_worthy_disused row structure_link 2|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_disused row structure_link 2|2|3|0|0|0|1|2|0|0|2|0|02010c0018
+grid great_worthy_disused row structure_link 2|3|3|0|0|0|2|3|0|0|2|0|0200266800
+grid great_worthy_disused row structure_link 2|4|3|3|0|0|2|4|0|0|2|0|0203267f00
+grid great_worthy_disused row structure_link 2|5|3|0|0|0|2|5|0|0|2|0|0201280034
+grid great_worthy_disused row structure_link 2|6|3|0|0|0|5|6|0|0|2|0|02005e6800
+grid great_worthy_disused row structure_link 2|7|3|3|0|0|5|7|0|0|2|0|02035e3f00
+grid great_worthy_disused row structure_link 2|8|3|3|0|0|7|8|0|0|2|0|024f5a5300
+grid great_worthy_disused row structure_link 2|9|3|0|0|0|5|9|0|0|2|0|020160003c
+grid great_worthy_disused row structure_link 2|10|3|0|0|0|9|10|0|0|2|0|02009e012c00
+grid great_worthy_disused row structure_link 2|11|3|0|0|0|9|11|0|0|2|0|02039e014700
+grid great_worthy_disused row structure_link 2|12|3|0|0|0|11|12|0|0|2|0|025b9a015b00
+grid great_worthy_disused row structure_link 2|13|3|0|0|0|9|13|0|0|2|0|0201a001003c
+grid great_worthy_disused row structure_link 2|14|3|0|0|0|13|14|0|0|2|0|0200de013400
+grid great_worthy_disused row structure_link 2|15|3|3|0|0|14|15|0|0|2|0|0244da017400
+grid great_worthy_disused row structure_link 2|16|3|0|0|0|13|16|0|0|2|0|0201e0010038
+grid great_worthy_disused row structure_link 2|17|3|3|0|0|16|17|0|0|2|0|02009a027000
+grid great_worthy_disused row structure_link 2|18|3|3|0|0|16|18|0|0|2|0|02019c02001c
+grid great_worthy_disused row structure_link 2|19|3|0|0|0|18|19|0|0|2|0|0200ba02800100
+grid great_worthy_disused row structure_link 2|20|5|0|0|-1|18|20|0|0|2|0|0101ba02
+grid great_worthy_disused row structure_link 2|21|3|0|-1|-1|20|21|0|0|2|0|0205c4020024
+grid great_worthy_disused row structure_link 2|22|3|0|-1|-1|21|22|0|0|2|0|0203ea023000
+grid great_worthy_disused row structure_link 2|23|3|0|-1|-1|22|23|0|0|2|0|0244e602980100
+grid great_worthy_disused row structure_link 2|24|3|3|-1|-1|21|24|0|0|2|0|0207ea025f00
+grid great_worthy_disused row structure_link 2|25|3|0|-1|-1|21|25|0|0|2|0|0205ec020018
+grid great_worthy_disused row structure_link 2|26|3|3|-1|-1|25|26|0|0|2|0|02038603a00100
+grid great_worthy_disused row structure_link 2|27|3|3|-1|-1|26|27|0|0|2|0|02a8018603800100
+grid great_worthy_disused row structure_link 2|28|3|0|-1|-1|25|28|0|0|2|0|020786034700
+grid great_worthy_disused row structure_link 2|29|3|0|-1|-1|28|29|0|0|2|0|025782036f00
+grid great_worthy_disused row structure_link 2|30|3|0|-1|-1|25|30|0|0|2|0|020588030034
+grid great_worthy_disused row structure_link 2|31|3|0|-1|-1|30|31|0|0|2|0|0203be03940100
+grid great_worthy_disused row structure_link 2|32|3|3|-1|-1|30|32|0|0|2|0|0207be037300
+grid great_worthy_disused row structure_link 2|33|3|0|-1|-1|30|33|0|0|2|0|0205c003003c
+grid great_worthy_disused row structure_link 2|34|3|0|-1|-1|33|34|0|0|2|0|0203fe037800
+grid great_worthy_disused row structure_link 2|35|3|0|-1|-1|34|35|0|0|2|0|027cfa033000
+grid great_worthy_disused row structure_link 2|36|3|0|-1|-1|33|36|0|0|2|0|02058004002c
+grid great_worthy_disused row structure_link 2|37|3|0|-1|-1|36|37|0|0|2|0|0203ae045800
+grid great_worthy_disused row structure_link 2|38|3|0|-1|-1|36|38|0|0|2|0|0205b0040018
+grid great_worthy_disused row structure_link 2|39|3|0|-1|-1|38|39|0|0|2|0|0203ca04880100
+grid great_worthy_disused table structure_item 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid great_worthy_disused meta structures.count 2
+grid great_worthy_disused meta structures.unplanned 0
+grid great_worthy_disused meta structures.entry_unplaced 0
+grid great_worthy_disused meta structures.threshold_wet 0
+grid great_worthy_disused meta structures.ground_relaxed 0
+grid great_worthy_disused meta structures.rooms_dropped 0
+grid great_worthy_disused meta structures.frontier 0
+grid great_worthy_disused meta structures.great 2
+grid great_worthy_disused meta structures.catacombs 0
+grid great_worthy_disused meta structures.burrows 0
+grid great_worthy_disused meta structures.burrow_unplaced 0
+greatrule grid great_worthy_disused chosen 2 stored 35 candidates 1 2 tried 2:35 worthy 2
+grid great_worthy_min_0 table structure 2 f443103e2142c7a136df5698efc8649aa7001add574900bfc1536e578eb28ed8
+grid great_worthy_min_0 row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|141
+grid great_worthy_min_0 row structure 2|8|2|9|2|0|0|0|0|3|16|16|1000|0|0|0|2|0|0|2|3|0|3|2|40|1000|0|0|0|1|0|148
+grid great_worthy_min_0 table structure_site 2 57475c6bc94adbfa4dc86818fc1278b1b9c055bdc6384c90c2f2fdb374f7600c
+grid great_worthy_min_0 row structure_site 1|1|1|0|0
+grid great_worthy_min_0 row structure_site 2|2|1|0|0
+grid great_worthy_min_0 table structure_level 6 18f43995a492387ccea4f246bb7a80bb195ee2a2980e6280c506307f098b4d1d
+grid great_worthy_min_0 row structure_level 1|-3|6|4|-120|0
+grid great_worthy_min_0 row structure_level 1|-2|6|3|-80|0
+grid great_worthy_min_0 row structure_level 1|-1|6|2|-40|0
+grid great_worthy_min_0 row structure_level 1|0|5|1|0|0
+grid great_worthy_min_0 row structure_level 2|-1|6|2|-40|0
+grid great_worthy_min_0 row structure_level 2|0|5|1|0|0
+grid great_worthy_min_0 table structure_room 73 e19da18bc4e60295ef931aa143bd01cc044aecc2434bd4df286719983584515f
+grid great_worthy_min_0 row structure_room 1|1|0|1|0|-6|0|4|10|0|0|0|
+grid great_worthy_min_0 row structure_room 1|2|0|15|0|-2|38|0|40|0|0|0|
+grid great_worthy_min_0 row structure_room 1|3|0|13|0|-52|34|-48|44|0|0|0|
+grid great_worthy_min_0 row structure_room 1|4|0|13|0|-124|34|-118|42|0|0|0|
+grid great_worthy_min_0 row structure_room 1|5|0|15|0|-2|52|0|54|0|0|0|
+grid great_worthy_min_0 row structure_room 1|6|0|13|0|-68|48|-56|58|0|0|0|
+grid great_worthy_min_0 row structure_room 1|7|-1|1|0|-6|50|4|58|0|0|0|
+grid great_worthy_min_0 row structure_room 1|8|-1|15|0|-2|72|0|74|0|0|0|
+grid great_worthy_min_0 row structure_room 1|9|-1|13|0|34|70|46|76|0|0|0|
+grid great_worthy_min_0 row structure_room 1|10|-1|13|0|-62|70|-56|76|0|0|0|
+grid great_worthy_min_0 row structure_room 1|11|-1|15|0|-2|106|0|108|0|0|0|
+grid great_worthy_min_0 row structure_room 1|12|-1|13|0|44|100|48|112|0|0|0|
+grid great_worthy_min_0 row structure_room 1|13|-1|13|0|102|102|106|108|0|0|0|
+grid great_worthy_min_0 row structure_room 1|14|-1|15|0|-2|130|0|132|0|0|0|
+grid great_worthy_min_0 row structure_room 1|15|-1|13|0|52|128|60|132|0|0|0|
+grid great_worthy_min_0 row structure_room 1|16|-1|13|0|138|124|148|134|0|0|0|
+grid great_worthy_min_0 row structure_room 1|17|-1|15|0|-2|164|0|166|0|0|0|
+grid great_worthy_min_0 row structure_room 1|18|-1|13|0|68|158|72|170|0|0|0|
+grid great_worthy_min_0 row structure_room 1|19|-2|1|0|-6|160|2|170|0|0|0|
+grid great_worthy_min_0 row structure_room 1|20|-2|15|0|-4|182|-2|184|0|0|0|
+grid great_worthy_min_0 row structure_room 1|21|-2|13|0|58|178|70|188|0|0|0|
+grid great_worthy_min_0 row structure_room 1|22|-2|13|0|132|180|144|184|0|0|0|
+grid great_worthy_min_0 row structure_room 1|23|-2|15|0|-4|216|-2|218|0|0|0|
+grid great_worthy_min_0 row structure_room 1|24|-2|13|0|54|212|66|222|0|0|0|
+grid great_worthy_min_0 row structure_room 1|25|-3|1|0|-8|214|2|220|0|0|0|
+grid great_worthy_min_0 row structure_room 1|26|-3|15|0|-4|236|-2|238|0|0|0|
+grid great_worthy_min_0 row structure_room 1|27|-3|13|0|-76|232|-72|242|0|0|0|
+grid great_worthy_min_0 row structure_room 1|28|-3|13|0|34|232|46|242|0|0|0|
+grid great_worthy_min_0 row structure_room 1|29|-3|15|0|-4|258|-2|260|0|0|0|
+grid great_worthy_min_0 row structure_room 1|30|-3|13|0|-78|252|-72|264|0|0|0|
+grid great_worthy_min_0 row structure_room 1|31|-3|15|0|-4|282|-2|284|0|0|0|
+grid great_worthy_min_0 row structure_room 1|32|-3|13|0|-48|278|-44|286|0|0|0|
+grid great_worthy_min_0 row structure_room 1|33|-3|15|0|-4|306|-2|308|0|0|0|
+grid great_worthy_min_0 row structure_room 1|34|-3|13|0|-50|304|-42|310|0|0|0|
+grid great_worthy_min_0 row structure_room 2|1|0|1|1|-6|0|4|6|0|0|0|
+grid great_worthy_min_0 row structure_room 2|2|0|15|0|-2|18|0|20|0|0|0|
+grid great_worthy_min_0 row structure_room 2|3|0|13|1|52|16|64|22|0|0|0|
+grid great_worthy_min_0 row structure_room 2|4|0|13|0|-78|16|-66|20|0|0|0|
+grid great_worthy_min_0 row structure_room 2|5|0|15|1|-2|46|0|48|0|0|0|
+grid great_worthy_min_0 row structure_room 2|6|0|13|0|52|40|58|52|0|0|0|
+grid great_worthy_min_0 row structure_room 2|7|0|13|0|-40|40|-34|52|0|0|0|
+grid great_worthy_min_0 row structure_room 2|8|0|13|2|-86|42|-82|48|0|0|0|
+grid great_worthy_min_0 row structure_room 2|9|0|15|0|-2|78|0|80|0|0|0|
+grid great_worthy_min_0 row structure_room 2|10|0|13|0|22|76|30|80|0|0|0|
+grid great_worthy_min_0 row structure_room 2|11|0|13|0|-46|72|-38|84|0|0|0|
+grid great_worthy_min_0 row structure_room 2|12|0|13|0|-98|74|-92|80|0|0|0|
+grid great_worthy_min_0 row structure_room 2|13|0|15|0|-2|110|0|112|0|0|0|
+grid great_worthy_min_0 row structure_room 2|14|0|13|0|26|108|34|112|0|0|0|
+grid great_worthy_min_0 row structure_room 2|15|0|13|2|92|106|102|112|0|0|0|
+grid great_worthy_min_0 row structure_room 2|16|0|15|0|-2|140|0|142|0|0|0|
+grid great_worthy_min_0 row structure_room 2|17|0|13|0|56|134|66|146|0|0|0|
+grid great_worthy_min_0 row structure_room 2|18|0|15|0|-2|156|0|158|0|0|0|
+grid great_worthy_min_0 row structure_room 2|19|0|13|0|64|152|74|162|0|0|0|
+grid great_worthy_min_0 row structure_room 2|20|-1|1|0|-6|152|2|162|0|0|0|
+grid great_worthy_min_0 row structure_room 2|21|-1|15|1|-4|180|-2|182|0|0|0|
+grid great_worthy_min_0 row structure_room 2|22|-1|13|0|22|178|34|182|0|0|0|
+grid great_worthy_min_0 row structure_room 2|23|-1|13|0|110|174|122|186|0|0|0|
+grid great_worthy_min_0 row structure_room 2|24|-1|13|1|-56|176|-52|186|0|0|0|
+grid great_worthy_min_0 row structure_room 2|25|-1|15|1|-4|194|-2|196|0|0|0|
+grid great_worthy_min_0 row structure_room 2|26|-1|13|2|78|192|84|198|0|0|0|
+grid great_worthy_min_0 row structure_room 2|27|-1|13|2|148|190|158|198|0|0|0|
+grid great_worthy_min_0 row structure_room 2|28|-1|13|0|-44|190|-40|198|0|0|0|
+grid great_worthy_min_0 row structure_room 2|29|-1|13|1|-104|188|-100|198|0|0|0|
+grid great_worthy_min_0 row structure_room 2|30|-1|15|0|-4|222|-2|224|0|0|0|
+grid great_worthy_min_0 row structure_room 2|31|-1|13|0|72|218|80|228|0|0|0|
+grid great_worthy_min_0 row structure_room 2|32|-1|13|0|-68|220|-62|226|0|0|0|
+grid great_worthy_min_0 row structure_room 2|33|-1|15|0|-4|254|-2|256|0|0|0|
+grid great_worthy_min_0 row structure_room 2|34|-1|13|0|58|252|62|256|0|0|0|
+grid great_worthy_min_0 row structure_room 2|35|-1|13|1|86|252|94|256|0|0|0|
+grid great_worthy_min_0 row structure_room 2|36|-1|15|0|-4|278|-2|280|0|0|0|
+grid great_worthy_min_0 row structure_room 2|37|-1|13|1|42|276|50|280|0|0|0|
+grid great_worthy_min_0 row structure_room 2|38|-1|15|0|-4|292|-2|294|0|0|0|
+grid great_worthy_min_0 row structure_room 2|39|-1|13|1|66|286|70|298|0|0|0|
+grid great_worthy_min_0 table structure_link 73 127e034b713ca0045295e483aabb3ecace5b6933297a5e73ac89899bc8708914
+grid great_worthy_min_0 row structure_link 1|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_min_0 row structure_link 1|2|3|0|0|0|1|2|0|0|2|0|0201140038
+grid great_worthy_min_0 row structure_link 1|3|3|0|0|0|2|3|0|0|2|0|02034e5b00
+grid great_worthy_min_0 row structure_link 1|4|3|0|0|0|3|4|0|0|2|0|02674a830100
+grid great_worthy_min_0 row structure_link 1|5|3|0|0|0|2|5|0|0|2|0|0201500018
+grid great_worthy_min_0 row structure_link 1|6|3|0|0|0|5|6|0|0|2|0|02036a6b00
+grid great_worthy_min_0 row structure_link 1|7|5|0|0|-1|5|7|0|0|2|0|01016a
+grid great_worthy_min_0 row structure_link 1|8|3|0|-1|-1|7|8|0|0|2|0|020174001c
+grid great_worthy_min_0 row structure_link 1|9|3|0|-1|-1|8|9|0|0|2|0|020092014400
+grid great_worthy_min_0 row structure_link 1|10|3|0|-1|-1|8|10|0|0|2|0|020392016b00
+grid great_worthy_min_0 row structure_link 1|11|3|0|-1|-1|8|11|0|0|2|0|020194010040
+grid great_worthy_min_0 row structure_link 1|12|3|0|-1|-1|11|12|0|0|2|0|0200d6015800
+grid great_worthy_min_0 row structure_link 1|13|3|0|-1|-1|12|13|0|0|2|0|0260d2016c00
+grid great_worthy_min_0 row structure_link 1|14|3|0|-1|-1|11|14|0|0|2|0|0201d801002c
+grid great_worthy_min_0 row structure_link 1|15|3|0|-1|-1|14|15|0|0|2|0|020086026800
+grid great_worthy_min_0 row structure_link 1|16|3|0|-1|-1|15|16|0|0|2|0|027882029c0100
+grid great_worthy_min_0 row structure_link 1|17|3|0|-1|-1|14|17|0|0|2|0|020188020040
+grid great_worthy_min_0 row structure_link 1|18|3|0|-1|-1|17|18|0|0|2|0|0200ca02880100
+grid great_worthy_min_0 row structure_link 1|19|5|0|-1|-2|17|19|0|0|2|0|0101ca02
+grid great_worthy_min_0 row structure_link 1|20|3|0|-2|-2|19|20|0|0|2|0|0205d4020018
+grid great_worthy_min_0 row structure_link 1|21|3|0|-2|-2|20|21|0|0|2|0|0203ee027800
+grid great_worthy_min_0 row structure_link 1|22|3|0|-2|-2|21|22|0|0|2|0|028c01ea027c00
+grid great_worthy_min_0 row structure_link 1|23|3|0|-2|-2|20|23|0|0|2|0|0205f0020040
+grid great_worthy_min_0 row structure_link 1|24|3|0|-2|-2|23|24|0|0|2|0|0203b2037000
+grid great_worthy_min_0 row structure_link 1|25|5|0|-2|-3|23|25|0|0|2|0|0105b203
+grid great_worthy_min_0 row structure_link 1|26|3|0|-3|-3|25|26|0|0|2|0|0205b8030020
+grid great_worthy_min_0 row structure_link 1|27|3|0|-3|-3|26|27|0|0|2|0|0207da03870100
+grid great_worthy_min_0 row structure_link 1|28|3|0|-3|-3|26|28|0|0|2|0|0203da034800
+grid great_worthy_min_0 row structure_link 1|29|3|0|-3|-3|26|29|0|0|2|0|0205dc030028
+grid great_worthy_min_0 row structure_link 1|30|3|0|-3|-3|29|30|0|0|2|0|02078604870100
+grid great_worthy_min_0 row structure_link 1|31|3|0|-3|-3|29|31|0|0|2|0|02058804002c
+grid great_worthy_min_0 row structure_link 1|32|3|0|-3|-3|31|32|0|0|2|0|0207b6044f00
+grid great_worthy_min_0 row structure_link 1|33|3|0|-3|-3|31|33|0|0|2|0|0205b804002c
+grid great_worthy_min_0 row structure_link 1|34|3|0|-3|-3|33|34|0|0|2|0|0207e6044b00
+grid great_worthy_min_0 row structure_link 2|1|1|0|0|0|0|1|0|0|2|0|0201070008
+grid great_worthy_min_0 row structure_link 2|2|3|0|0|0|1|2|0|0|2|0|02010c0018
+grid great_worthy_min_0 row structure_link 2|3|3|0|0|0|2|3|0|0|2|0|0200266800
+grid great_worthy_min_0 row structure_link 2|4|3|3|0|0|2|4|0|0|2|0|0203267f00
+grid great_worthy_min_0 row structure_link 2|5|3|0|0|0|2|5|0|0|2|0|0201280034
+grid great_worthy_min_0 row structure_link 2|6|3|0|0|0|5|6|0|0|2|0|02005e6800
+grid great_worthy_min_0 row structure_link 2|7|3|3|0|0|5|7|0|0|2|0|02035e3f00
+grid great_worthy_min_0 row structure_link 2|8|3|3|0|0|7|8|0|0|2|0|024f5a5300
+grid great_worthy_min_0 row structure_link 2|9|3|0|0|0|5|9|0|0|2|0|020160003c
+grid great_worthy_min_0 row structure_link 2|10|3|0|0|0|9|10|0|0|2|0|02009e012c00
+grid great_worthy_min_0 row structure_link 2|11|3|0|0|0|9|11|0|0|2|0|02039e014700
+grid great_worthy_min_0 row structure_link 2|12|3|0|0|0|11|12|0|0|2|0|025b9a015b00
+grid great_worthy_min_0 row structure_link 2|13|3|0|0|0|9|13|0|0|2|0|0201a001003c
+grid great_worthy_min_0 row structure_link 2|14|3|0|0|0|13|14|0|0|2|0|0200de013400
+grid great_worthy_min_0 row structure_link 2|15|3|3|0|0|14|15|0|0|2|0|0244da017400
+grid great_worthy_min_0 row structure_link 2|16|3|0|0|0|13|16|0|0|2|0|0201e0010038
+grid great_worthy_min_0 row structure_link 2|17|3|3|0|0|16|17|0|0|2|0|02009a027000
+grid great_worthy_min_0 row structure_link 2|18|3|3|0|0|16|18|0|0|2|0|02019c02001c
+grid great_worthy_min_0 row structure_link 2|19|3|0|0|0|18|19|0|0|2|0|0200ba02800100
+grid great_worthy_min_0 row structure_link 2|20|5|0|0|-1|18|20|0|0|2|0|0101ba02
+grid great_worthy_min_0 row structure_link 2|21|3|0|-1|-1|20|21|0|0|2|0|0205c4020024
+grid great_worthy_min_0 row structure_link 2|22|3|0|-1|-1|21|22|0|0|2|0|0203ea023000
+grid great_worthy_min_0 row structure_link 2|23|3|0|-1|-1|22|23|0|0|2|0|0244e602980100
+grid great_worthy_min_0 row structure_link 2|24|3|3|-1|-1|21|24|0|0|2|0|0207ea025f00
+grid great_worthy_min_0 row structure_link 2|25|3|0|-1|-1|21|25|0|0|2|0|0205ec020018
+grid great_worthy_min_0 row structure_link 2|26|3|3|-1|-1|25|26|0|0|2|0|02038603a00100
+grid great_worthy_min_0 row structure_link 2|27|3|3|-1|-1|26|27|0|0|2|0|02a8018603800100
+grid great_worthy_min_0 row structure_link 2|28|3|0|-1|-1|25|28|0|0|2|0|020786034700
+grid great_worthy_min_0 row structure_link 2|29|3|0|-1|-1|28|29|0|0|2|0|025782036f00
+grid great_worthy_min_0 row structure_link 2|30|3|0|-1|-1|25|30|0|0|2|0|020588030034
+grid great_worthy_min_0 row structure_link 2|31|3|0|-1|-1|30|31|0|0|2|0|0203be03940100
+grid great_worthy_min_0 row structure_link 2|32|3|3|-1|-1|30|32|0|0|2|0|0207be037300
+grid great_worthy_min_0 row structure_link 2|33|3|0|-1|-1|30|33|0|0|2|0|0205c003003c
+grid great_worthy_min_0 row structure_link 2|34|3|0|-1|-1|33|34|0|0|2|0|0203fe037800
+grid great_worthy_min_0 row structure_link 2|35|3|0|-1|-1|34|35|0|0|2|0|027cfa033000
+grid great_worthy_min_0 row structure_link 2|36|3|0|-1|-1|33|36|0|0|2|0|02058004002c
+grid great_worthy_min_0 row structure_link 2|37|3|0|-1|-1|36|37|0|0|2|0|0203ae045800
+grid great_worthy_min_0 row structure_link 2|38|3|0|-1|-1|36|38|0|0|2|0|0205b0040018
+grid great_worthy_min_0 row structure_link 2|39|3|0|-1|-1|38|39|0|0|2|0|0203ca04880100
+grid great_worthy_min_0 table structure_item 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid great_worthy_min_0 meta structures.count 2
+grid great_worthy_min_0 meta structures.unplanned 0
+grid great_worthy_min_0 meta structures.entry_unplaced 0
+grid great_worthy_min_0 meta structures.threshold_wet 0
+grid great_worthy_min_0 meta structures.ground_relaxed 0
+grid great_worthy_min_0 meta structures.rooms_dropped 0
+grid great_worthy_min_0 meta structures.frontier 0
+grid great_worthy_min_0 meta structures.great 2
+grid great_worthy_min_0 meta structures.catacombs 0
+grid great_worthy_min_0 meta structures.burrows 0
+grid great_worthy_min_0 meta structures.burrow_unplaced 0
+greatrule grid great_worthy_min_0 chosen 2 stored 35 candidates 1 2 tried - worthy 2
 reader_sql st0_rows_without_stage small UPDATE meta SET value = replace(value, ',structures', '') WHERE key = 'stages'
 reader st0_rows_without_stage : structure: rows in a world without structures
 reader_sql st0_kit small UPDATE structure_kit SET shape = 3 WHERE type = 1
@@ -2454,12 +3674,12 @@ reader st12_burrow_state : structure: x30 lacks an item of kind 8
 case structures-small-0-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case structures-small-0-512 table structure 44 b1f8187aca89604b160b8e60b6e6cac9aa9b740272aa9fc2ae37314c10fb7c7c
+case structures-small-0-512 table structure 44 ba5d2a1ed72232cb3935d30f2abc2c0a3fff5b07f3c21d6c4caa1db7b93fef70
 case structures-small-0-512 table structure_site 75 a129b8bc64185ea4a26a85d693bb5bbc9860796c3608db45c01a5f35ad0ce36b
 case structures-small-0-512 table structure_level 73 a41d52f06610fe48d8e484e289400a151e24e0e7cc838589e7fd06f40f1e4d77
-case structures-small-0-512 table structure_room 485 6fbd8cfdacd9989670e8e5a27101e12517fd124a5ac3f4692bcd812326efdaab
-case structures-small-0-512 table structure_link 503 32581730746dbfe79306c0c065b8551c95975955441dd4d4d2b5fa08dfa5f18c
-case structures-small-0-512 table structure_item 54 18df3e92a5223ed814bc192f230cd6a904b0aca1f089468a84e7472a122e8503
+case structures-small-0-512 table structure_room 447 bdbb2f1e9aa39986b2c350dbc5404f146c62fca0d29bb7275749e91ffa715ece
+case structures-small-0-512 table structure_link 465 e0845f4dc864acd04da85925c2ff410deb6a78f81af51b0d2ac0b34444d5527f
+case structures-small-0-512 table structure_item 54 c66ee03e866f22fdcf61d5b30b22888ed8b79dc47c2bea1de42c34c21476c77c
 case structures-small-0-512 meta structures.attempts 8
 case structures-small-0-512 meta structures.burrow_cross 1
 case structures-small-0-512 meta structures.burrow_joins 2
@@ -2490,9 +3710,10 @@ case structures-small-0-512 meta structures.entry_unplaced 0
 case structures-small-0-512 meta structures.fallen_site_endings 816
 case structures-small-0-512 meta structures.floor_great 1
 case structures-small-0-512 meta structures.frontier 0
-case structures-small-0-512 meta structures.great 23
+case structures-small-0-512 meta structures.great 24
 case structures-small-0-512 meta structures.great_add 4
 case structures-small-0-512 meta structures.great_min 12
+case structures-small-0-512 meta structures.great_rank 0
 case structures-small-0-512 meta structures.ground_relaxed 1
 case structures-small-0-512 meta structures.necropolis_spine 4
 case structures-small-0-512 meta structures.niche_permille 400
@@ -2520,31 +3741,31 @@ case structures-small-0-512 report sites = 25/18/15/14/3
 case structures-small-0-512 report holds = 19/19/4/1
 case structures-small-0-512 report child_mines = 1
 case structures-small-0-512 report levels = 73/34/6
-case structures-small-0-512 report rooms = 485/138
-case structures-small-0-512 report rooms_by_family = 126/83/13/97/166
-case structures-small-0-512 report rooms_p50_by_family = 8/59/3/8/8
+case structures-small-0-512 report rooms = 447/138
+case structures-small-0-512 report rooms_by_family = 126/33/25/97/166
+case structures-small-0-512 report rooms_p50_by_family = 8/23/3/8/8
 case structures-small-0-512 report rooms_p50 = 8
-case structures-small-0-512 report rooms_max = 59
+case structures-small-0-512 report rooms_max = 32
 case structures-small-0-512 report built = 25/126/8
-case structures-small-0-512 report mines = 26/61/61/3512
-case structures-small-0-512 report caverns = 32/15
+case structures-small-0-512 report mines = 12/25/25/1518
+case structures-small-0-512 report caverns = 44/22
 case structures-small-0-512 report crypts = 25/26/12/4
 case structures-small-0-512 report catacombs = 0/0
-case structures-small-0-512 report room_states = 391/61/22/11
-case structures-small-0-512 report links = 44/185/95/19/10/5/144/1
-case structures-small-0-512 report link_states = 469/2/8/24/0
+case structures-small-0-512 report room_states = 353/61/22/11
+case structures-small-0-512 report links = 44/188/54/19/10/5/144/1
+case structures-small-0-512 report link_states = 431/2/8/24/0
 case structures-small-0-512 report burrows = 1/0/0/0/1
 case structures-small-0-512 report items = 4/6/8/11/0/0/23/2
 case structures-small-0-512 report at_plots = 1
 case structures-small-0-512 report on_roads = 9
-case structures-small-0-512 report great = 23
+case structures-small-0-512 report great = 24
 case structures-small-0-512 report rooms_dropped = 0
 case structures-small-0-512 report frontier = 0
 case structures-small-0-512 report ground = 0/0/1/0
 case structures-small-0-512 report unplanned = 3
-case structures-small-0-512 report point_bytes = 1557/515
-greatrule case structures-small-0-512 chosen 23 stored 83 candidates 23 24 30 20 tried 23:83
-case structures-small-0-512 floor families 4 great_rooms 59 levels 6 structures 44 types 10 vault_items 6
+case structures-small-0-512 report point_bytes = 1339/724
+greatrule case structures-small-0-512 chosen 24 stored 22 candidates 23 24 30 20 tried 24:22 worthy 24 30 20
+case structures-small-0-512 floor families 4 great_rooms 22 levels 6 structures 44 types 10 vault_items 6
 case structures-small-1-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-1-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-1-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2587,6 +3808,7 @@ case structures-small-1-512 meta structures.frontier 3
 case structures-small-1-512 meta structures.great 83
 case structures-small-1-512 meta structures.great_add 4
 case structures-small-1-512 meta structures.great_min 12
+case structures-small-1-512 meta structures.great_rank 0
 case structures-small-1-512 meta structures.ground_relaxed 0
 case structures-small-1-512 meta structures.necropolis_spine 4
 case structures-small-1-512 meta structures.niche_permille 400
@@ -2637,7 +3859,7 @@ case structures-small-1-512 report frontier = 3
 case structures-small-1-512 report ground = 0/0/0/0
 case structures-small-1-512 report unplanned = 2
 case structures-small-1-512 report point_bytes = 1552/1766
-greatrule case structures-small-1-512 chosen 83 stored 32 candidates 83 48 60 tried 83:32
+greatrule case structures-small-1-512 chosen 83 stored 32 candidates 83 48 60 tried 83:32 worthy 83 48 60
 case structures-small-1-512 floor families 4 great_rooms 32 levels 6 structures 83 types 9 vault_items 8
 case structures-small-2-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-2-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
@@ -2681,6 +3903,7 @@ case structures-small-2-512 meta structures.frontier 0
 case structures-small-2-512 meta structures.great 20
 case structures-small-2-512 meta structures.great_add 4
 case structures-small-2-512 meta structures.great_min 12
+case structures-small-2-512 meta structures.great_rank 0
 case structures-small-2-512 meta structures.ground_relaxed 0
 case structures-small-2-512 meta structures.necropolis_spine 4
 case structures-small-2-512 meta structures.niche_permille 400
@@ -2731,7 +3954,7 @@ case structures-small-2-512 report frontier = 0
 case structures-small-2-512 report ground = 0/0/0/0
 case structures-small-2-512 report unplanned = 3
 case structures-small-2-512 report point_bytes = 1349/858
-greatrule case structures-small-2-512 chosen 20 stored 63 candidates 20 23 25 22 29 30 24 21 28 tried 20:63
+greatrule case structures-small-2-512 chosen 20 stored 63 candidates 20 23 25 22 29 30 24 21 28 tried 20:63 worthy 20 25 22 29 30 24
 case structures-small-2-512 floor families 4 great_rooms 45 levels 5 structures 38 types 9 vault_items 8
 case structures-small-3-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-3-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
@@ -2775,6 +3998,7 @@ case structures-small-3-512 meta structures.frontier 2
 case structures-small-3-512 meta structures.great 53
 case structures-small-3-512 meta structures.great_add 4
 case structures-small-3-512 meta structures.great_min 12
+case structures-small-3-512 meta structures.great_rank 0
 case structures-small-3-512 meta structures.ground_relaxed 0
 case structures-small-3-512 meta structures.necropolis_spine 4
 case structures-small-3-512 meta structures.niche_permille 400
@@ -2825,17 +4049,17 @@ case structures-small-3-512 report frontier = 2
 case structures-small-3-512 report ground = 0/0/0/0
 case structures-small-3-512 report unplanned = 4
 case structures-small-3-512 report point_bytes = 1615/1939
-greatrule case structures-small-3-512 chosen 53 stored 22 candidates 53 40 41 45 70 38 39 44 47 54 tried 53:22
+greatrule case structures-small-3-512 chosen 53 stored 22 candidates 53 40 41 45 70 38 39 44 47 54 tried 53:22 worthy 53 40 41 45 70 44 47 54
 case structures-small-3-512 floor families 3 great_rooms 22 levels 7 structures 97 types 10 vault_items 8
 case structures-small-4-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-small-4-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-small-4-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case structures-small-4-512 table structure 188 2f3f4fcce2e2adf746ea093dab8dd077d92c76b6338eaf4ef4ca1cf9c2a035bd
+case structures-small-4-512 table structure 188 dd2080d54239f684b542fc6cc5b6b2850586701fc700a716104faa699905270e
 case structures-small-4-512 table structure_site 270 474b664710e5bb03b972a5322be8c0d5e3b6c5574213a2b4f6af98b415418f06
 case structures-small-4-512 table structure_level 224 e682c121db893ee4aa5cd7be4912a9ddb57964823dddd6ccf6221b4946fcfbe6
-case structures-small-4-512 table structure_room 1031 978b621059b1ad88cd414fe80fe949544a9f05808097efaee209c9f9f878c9f6
-case structures-small-4-512 table structure_link 1055 36eb8e56d2bc764fd7f198f295d71d4fd0882bc9250e629136a87da711a76d6b
-case structures-small-4-512 table structure_item 154 4c41da86f67f778c5eacda5e77af8cf4f8f7712073843533d12b0e3297fb1d8b
+case structures-small-4-512 table structure_room 992 8d4c5eb43d3f2ad13757f15a58f307df0fd2b391cabbcb2d580f0a1cdbd3a65f
+case structures-small-4-512 table structure_link 1016 c26f1465b21450a8bd59b7af6e7ddd6ef5a4508dc2ca23e48eb519c4faaa3ed8
+case structures-small-4-512 table structure_item 154 b7f2ac84f850be4e19962345f7e4ef22d32e3db058897aca437bacd31d08e732
 case structures-small-4-512 meta structures.attempts 8
 case structures-small-4-512 meta structures.burrow_cross 1
 case structures-small-4-512 meta structures.burrow_joins 2
@@ -2866,9 +4090,10 @@ case structures-small-4-512 meta structures.entry_unplaced 0
 case structures-small-4-512 meta structures.fallen_site_endings 816
 case structures-small-4-512 meta structures.floor_great 1
 case structures-small-4-512 meta structures.frontier 3
-case structures-small-4-512 meta structures.great 50
+case structures-small-4-512 meta structures.great 64
 case structures-small-4-512 meta structures.great_add 4
 case structures-small-4-512 meta structures.great_min 12
+case structures-small-4-512 meta structures.great_rank 0
 case structures-small-4-512 meta structures.ground_relaxed 1
 case structures-small-4-512 meta structures.necropolis_spine 4
 case structures-small-4-512 meta structures.niche_permille 400
@@ -2896,31 +4121,31 @@ case structures-small-4-512 report sites = 148/76/20/21/5
 case structures-small-4-512 report holds = 40/39/4/1
 case structures-small-4-512 report child_mines = 2
 case structures-small-4-512 report levels = 224/163/7
-case structures-small-4-512 report rooms = 1031/199
-case structures-small-4-512 report rooms_by_family = 329/89/24/339/250
+case structures-small-4-512 report rooms = 992/199
+case structures-small-4-512 report rooms_by_family = 340/39/24/339/250
 case structures-small-4-512 report rooms_p50_by_family = 9/5/7/1/5
 case structures-small-4-512 report rooms_p50 = 8
-case structures-small-4-512 report rooms_max = 58
-case structures-small-4-512 report built = 52/329/14
-case structures-small-4-512 report mines = 29/65/65/4078
+case structures-small-4-512 report rooms_max = 47
+case structures-small-4-512 report built = 52/340/14
+case structures-small-4-512 report mines = 15/29/29/1714
 case structures-small-4-512 report caverns = 159/23
 case structures-small-4-512 report crypts = 61/175/36/90
 case structures-small-4-512 report catacombs = 2/2
-case structures-small-4-512 report room_states = 696/225/88/22
-case structures-small-4-512 report links = 188/517/111/25/11/5/190/8
-case structures-small-4-512 report link_states = 859/1/98/97/0
+case structures-small-4-512 report room_states = 647/230/93/22
+case structures-small-4-512 report links = 188/528/61/25/11/5/190/8
+case structures-small-4-512 report link_states = 815/1/98/102/0
 case structures-small-4-512 report burrows = 5/1/2/0/6
 case structures-small-4-512 report items = 4/20/15/18/0/0/96/1
 case structures-small-4-512 report at_plots = 6
 case structures-small-4-512 report on_roads = 36
-case structures-small-4-512 report great = 50
+case structures-small-4-512 report great = 64
 case structures-small-4-512 report rooms_dropped = 1
 case structures-small-4-512 report frontier = 3
 case structures-small-4-512 report ground = 0/0/1/0
 case structures-small-4-512 report unplanned = 5
-case structures-small-4-512 report point_bytes = 3486/2433
-greatrule case structures-small-4-512 chosen 50 stored 82 candidates 50 64 188 135 110 132 46 49 71 tried 50:82
-case structures-small-4-512 floor families 4 great_rooms 58 levels 7 structures 188 types 10 vault_items 11
+case structures-small-4-512 report point_bytes = 3202/2433
+greatrule case structures-small-4-512 chosen 64 stored 35 candidates 50 64 188 135 110 132 46 49 71 tried 64:35 worthy 64 188 135 110 132 46
+case structures-small-4-512 floor families 4 great_rooms 43 levels 7 structures 188 types 10 vault_items 11
 case structures-deep-0-512 table structure_kit 13 7ce2e58fc778d5fbd1c6d8ee9f86949063b47346d04b246aba51557c715b1173
 case structures-deep-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-deep-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -2963,6 +4188,7 @@ case structures-deep-0-512 meta structures.frontier 23
 case structures-deep-0-512 meta structures.great 0
 case structures-deep-0-512 meta structures.great_add 4
 case structures-deep-0-512 meta structures.great_min 12
+case structures-deep-0-512 meta structures.great_rank 0
 case structures-deep-0-512 meta structures.ground_relaxed 1
 case structures-deep-0-512 meta structures.necropolis_spine 4
 case structures-deep-0-512 meta structures.niche_permille 400
@@ -3013,17 +4239,17 @@ case structures-deep-0-512 report frontier = 23
 case structures-deep-0-512 report ground = 0/0/1/0
 case structures-deep-0-512 report unplanned = 3
 case structures-deep-0-512 report point_bytes = 1982/824
-greatrule case structures-deep-0-512 chosen 0 stored 0 candidates - tried -
+greatrule case structures-deep-0-512 chosen 0 stored 0 candidates - tried - worthy -
 case structures-deep-0-512 floor families 4 great_rooms 0 levels 6 structures 44 types 10 vault_items 6
 case structures-dug-0-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case structures-dug-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case structures-dug-0-512 table structure_digger 43 d40bda6d4173315bd8ade566e68d6a9ba8c045005619ebb497aec7d378a0237e
-case structures-dug-0-512 table structure 44 b1f8187aca89604b160b8e60b6e6cac9aa9b740272aa9fc2ae37314c10fb7c7c
+case structures-dug-0-512 table structure 44 ba5d2a1ed72232cb3935d30f2abc2c0a3fff5b07f3c21d6c4caa1db7b93fef70
 case structures-dug-0-512 table structure_site 75 a129b8bc64185ea4a26a85d693bb5bbc9860796c3608db45c01a5f35ad0ce36b
 case structures-dug-0-512 table structure_level 73 a41d52f06610fe48d8e484e289400a151e24e0e7cc838589e7fd06f40f1e4d77
-case structures-dug-0-512 table structure_room 485 6fbd8cfdacd9989670e8e5a27101e12517fd124a5ac3f4692bcd812326efdaab
-case structures-dug-0-512 table structure_link 513 ad21c5e43354109781f8eef567e4f82e32850ed22ec3b17e1fe8e7250b13ae6c
-case structures-dug-0-512 table structure_item 54 18df3e92a5223ed814bc192f230cd6a904b0aca1f089468a84e7472a122e8503
+case structures-dug-0-512 table structure_room 447 bdbb2f1e9aa39986b2c350dbc5404f146c62fca0d29bb7275749e91ffa715ece
+case structures-dug-0-512 table structure_link 475 028ccc61f920b08099d2d357ab486885313d61a4f9895b18d0487d36a8f5ef84
+case structures-dug-0-512 table structure_item 54 c66ee03e866f22fdcf61d5b30b22888ed8b79dc47c2bea1de42c34c21476c77c
 case structures-dug-0-512 meta structures.attempts 8
 case structures-dug-0-512 meta structures.burrow_cross 1
 case structures-dug-0-512 meta structures.burrow_joins 4
@@ -3054,9 +4280,10 @@ case structures-dug-0-512 meta structures.entry_unplaced 0
 case structures-dug-0-512 meta structures.fallen_site_endings 816
 case structures-dug-0-512 meta structures.floor_great 1
 case structures-dug-0-512 meta structures.frontier 0
-case structures-dug-0-512 meta structures.great 23
+case structures-dug-0-512 meta structures.great 24
 case structures-dug-0-512 meta structures.great_add 4
 case structures-dug-0-512 meta structures.great_min 12
+case structures-dug-0-512 meta structures.great_rank 0
 case structures-dug-0-512 meta structures.ground_relaxed 1
 case structures-dug-0-512 meta structures.necropolis_spine 4
 case structures-dug-0-512 meta structures.niche_permille 400
@@ -3084,40 +4311,40 @@ case structures-dug-0-512 report sites = 25/18/15/14/3
 case structures-dug-0-512 report holds = 19/19/4/1
 case structures-dug-0-512 report child_mines = 1
 case structures-dug-0-512 report levels = 73/34/6
-case structures-dug-0-512 report rooms = 485/138
-case structures-dug-0-512 report rooms_by_family = 126/83/13/97/166
-case structures-dug-0-512 report rooms_p50_by_family = 8/59/3/8/8
+case structures-dug-0-512 report rooms = 447/138
+case structures-dug-0-512 report rooms_by_family = 126/33/25/97/166
+case structures-dug-0-512 report rooms_p50_by_family = 8/23/3/8/8
 case structures-dug-0-512 report rooms_p50 = 8
-case structures-dug-0-512 report rooms_max = 59
+case structures-dug-0-512 report rooms_max = 32
 case structures-dug-0-512 report built = 25/126/8
-case structures-dug-0-512 report mines = 26/61/61/3512
-case structures-dug-0-512 report caverns = 32/15
+case structures-dug-0-512 report mines = 12/25/25/1518
+case structures-dug-0-512 report caverns = 44/22
 case structures-dug-0-512 report crypts = 25/26/12/4
 case structures-dug-0-512 report catacombs = 0/0
-case structures-dug-0-512 report room_states = 391/61/22/11
-case structures-dug-0-512 report links = 44/185/95/19/10/5/144/11
-case structures-dug-0-512 report link_states = 478/2/9/24/0
+case structures-dug-0-512 report room_states = 353/61/22/11
+case structures-dug-0-512 report links = 44/188/54/19/10/5/144/11
+case structures-dug-0-512 report link_states = 440/2/9/24/0
 case structures-dug-0-512 report burrows = 2/1/8/0/3
 case structures-dug-0-512 report items = 4/6/8/11/0/0/23/2
 case structures-dug-0-512 report at_plots = 1
 case structures-dug-0-512 report on_roads = 9
-case structures-dug-0-512 report great = 23
+case structures-dug-0-512 report great = 24
 case structures-dug-0-512 report rooms_dropped = 0
 case structures-dug-0-512 report frontier = 0
 case structures-dug-0-512 report ground = 0/0/1/0
 case structures-dug-0-512 report unplanned = 3
-case structures-dug-0-512 report point_bytes = 1625/515
-greatrule case structures-dug-0-512 chosen 23 stored 83 candidates 23 24 30 20 tried 23:83
-case structures-dug-0-512 floor families 4 great_rooms 59 levels 6 structures 44 types 10 vault_items 6
+case structures-dug-0-512 report point_bytes = 1407/724
+greatrule case structures-dug-0-512 chosen 24 stored 22 candidates 23 24 30 20 tried 24:22 worthy 24 30 20
+case structures-dug-0-512 floor families 4 great_rooms 22 levels 6 structures 44 types 10 vault_items 6
 case shipped-0-1024 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case shipped-0-1024 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case shipped-0-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
-case shipped-0-1024 table structure 111 a40d2c2f463f3c739d4bd92d39d02d337736cd07632452df5166397db92e251b
+case shipped-0-1024 table structure 111 b5a7c552a7c1965529e297f77891fd6aa864f9ec59fa3deeca221466d5b54265
 case shipped-0-1024 table structure_site 128 c2510bae96f6700e6d8928809d88091e37ba3ccca2913d845b65c6e932a24188
 case shipped-0-1024 table structure_level 155 b1c85eaf1f15781229c17bc0bd3ca88c145d34189c30eb39ca74e3b8c9870e07
-case shipped-0-1024 table structure_room 971 6abaf2813bb626cd9dd3f70c9e2969e13e1506e1c3bf37d7bae73fef948fa272
-case shipped-0-1024 table structure_link 997 566189af0e74396113b20659a3e78ecae16790965a8f9d3494b5a56aa1a727c9
-case shipped-0-1024 table structure_item 93 c29fecab66d20f1f50d9d2f3afdfb253f7129f55af5f6755c952d71788161037
+case shipped-0-1024 table structure_room 931 631b36a3d997bf1af2d960d6a3767640b4b7bf84e1b20bb9092ad4e9e7c50ee8
+case shipped-0-1024 table structure_link 957 b4e32b26a7351c82e8d46c9259396663533c69c61fb3bb3ea39cac97a1c6335b
+case shipped-0-1024 table structure_item 93 837f125b18ba71ad4025cc71caad0b020c56b57f59252113ab318014028b0a98
 case shipped-0-1024 meta structures.attempts 8
 case shipped-0-1024 meta structures.burrow_cross 1
 case shipped-0-1024 meta structures.burrow_joins 2
@@ -3148,9 +4375,10 @@ case shipped-0-1024 meta structures.entry_unplaced 0
 case shipped-0-1024 meta structures.fallen_site_endings 816
 case shipped-0-1024 meta structures.floor_great 1
 case shipped-0-1024 meta structures.frontier 0
-case shipped-0-1024 meta structures.great 53
+case shipped-0-1024 meta structures.great 94
 case shipped-0-1024 meta structures.great_add 4
 case shipped-0-1024 meta structures.great_min 12
+case shipped-0-1024 meta structures.great_rank 0
 case shipped-0-1024 meta structures.ground_relaxed 0
 case shipped-0-1024 meta structures.necropolis_spine 4
 case shipped-0-1024 meta structures.niche_permille 400
@@ -3178,31 +4406,31 @@ case shipped-0-1024 report sites = 72/16/20/17/3
 case shipped-0-1024 report holds = 39/39/6/1
 case shipped-0-1024 report child_mines = 5
 case shipped-0-1024 report levels = 155/90/6
-case shipped-0-1024 report rooms = 971/286
-case shipped-0-1024 report rooms_by_family = 249/181/80/121/340
+case shipped-0-1024 report rooms = 931/286
+case shipped-0-1024 report rooms_by_family = 256/134/80/121/340
 case shipped-0-1024 report rooms_p50_by_family = 11/19/5/1/5
 case shipped-0-1024 report rooms_p50 = 7
-case shipped-0-1024 report rooms_max = 60
-case shipped-0-1024 report built = 42/249/12
-case shipped-0-1024 report mines = 56/122/122/7304
+case shipped-0-1024 report rooms_max = 27
+case shipped-0-1024 report built = 42/256/12
+case shipped-0-1024 report mines = 43/88/88/5352
 case shipped-0-1024 report caverns = 110/53
 case shipped-0-1024 report crypts = 20/47/19/22
 case shipped-0-1024 report catacombs = 0/0
-case shipped-0-1024 report room_states = 770/110/65/26
-case shipped-0-1024 report links = 111/324/231/43/13/2/266/7
-case shipped-0-1024 report link_states = 877/10/25/85/0
+case shipped-0-1024 report room_states = 724/115/66/26
+case shipped-0-1024 report links = 111/331/184/43/13/2/266/7
+case shipped-0-1024 report link_states = 837/10/25/85/0
 case shipped-0-1024 report burrows = 2/1/4/0/4
 case shipped-0-1024 report items = 6/19/14/13/0/0/31/10
 case shipped-0-1024 report at_plots = 12
 case shipped-0-1024 report on_roads = 9
-case shipped-0-1024 report great = 53
+case shipped-0-1024 report great = 94
 case shipped-0-1024 report rooms_dropped = 1
 case shipped-0-1024 report frontier = 0
 case shipped-0-1024 report ground = 0/0/0/0
 case shipped-0-1024 report unplanned = 3
-case shipped-0-1024 report point_bytes = 3379/1812
-greatrule case shipped-0-1024 chosen 53 stored 84 candidates 53 52 58 64 94 48 55 63 77 59 44 45 51 56 40 41 42 43 46 49 50 54 57 61 62 76 tried 53:84
-case shipped-0-1024 floor families 4 great_rooms 60 levels 6 structures 111 types 10 vault_items 16
+case shipped-0-1024 report point_bytes = 3108/1812
+greatrule case shipped-0-1024 chosen 94 stored 20 candidates 53 52 58 64 94 48 55 63 77 59 44 45 51 56 40 41 42 43 46 49 50 54 57 61 62 76 tried 94:20 worthy 94 48 55 63 77 59 44 45 51 56 40 43 50 54 57 61 62
+case shipped-0-1024 floor families 4 great_rooms 27 levels 6 structures 111 types 10 vault_items 16
 case shipped-1-1024 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
 case shipped-1-1024 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c2960933282abb3c9fe32e3207d48ee
 case shipped-1-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
@@ -3245,6 +4473,7 @@ case shipped-1-1024 meta structures.frontier 1
 case shipped-1-1024 meta structures.great 106
 case shipped-1-1024 meta structures.great_add 4
 case shipped-1-1024 meta structures.great_min 12
+case shipped-1-1024 meta structures.great_rank 0
 case shipped-1-1024 meta structures.ground_relaxed 0
 case shipped-1-1024 meta structures.necropolis_spine 4
 case shipped-1-1024 meta structures.niche_permille 400
@@ -3295,5 +4524,5 @@ case shipped-1-1024 report frontier = 1
 case shipped-1-1024 report ground = 0/0/0/0
 case shipped-1-1024 report unplanned = 3
 case shipped-1-1024 report point_bytes = 3654/3546
-greatrule case shipped-1-1024 chosen 106 stored 65 candidates 106 124 100 107 134 135 96 98 105 111 122 97 101 102 110 tried 106:65
+greatrule case shipped-1-1024 chosen 106 stored 65 candidates 106 124 100 107 134 135 96 98 105 111 122 97 101 102 110 tried 106:65 worthy 106 124 100 107 134 135 96 98 105 111 122
 case shipped-1-1024 floor families 4 great_rooms 47 levels 7 structures 242 types 9 vault_items 14

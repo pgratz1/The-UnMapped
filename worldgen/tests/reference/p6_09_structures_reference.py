@@ -24,6 +24,10 @@ Round 2: the lead rulings R2-1 (the field great_min and the choice of the great 
 plain line of a major catacomb fills every level) and R2-3 (both cuts of an outline corner are bounded by the room's
 shorter side) of docs/reviews/p6-09-round2-rulings.md amend spec r2 and are marked `R2-n` below.
 
+Round 3: the lead rulings R3-1 (the great dungeon is chosen among the worthy candidates first: an inhabitant, a goal
+or a structure not in use) and R3-2 (the field great_rank: the order of the candidates) of
+docs/reviews/p6-09-round3-rulings.md, marked `R3-n` below.
+
 Readings where the spec is open are T-1 to T-n in docs/reviews/p6-09-tests-notes.md (marked `T-n` below).
 Integer arithmetic only; Python's // and % are the spec's div and mod. Never regenerate the golden file to make a C++
 test pass.
@@ -224,7 +228,8 @@ FIELDS = [   # (name, lo, hi, shipped), in the file's order
     ("storeys_lost_3", 0, 6, 2), ("storeys_lost_4", 0, 6, 6), ("burrow_reach", 0, 16, 8), ("burrow_joins", 0, 4, 2),
     ("burrow_vault_permille", 0, 1000, 500), ("burrow_cross", 0, 1, 1), ("burrow_mouth_min", 1, 32, 4),
     ("burrow_mouth_max", 1, 32, 16), ("fallen_site_endings", 0, 65535, 816), ("veil", 0, 1, 1), ("floor_great", 0, 1, 1),
-    ("great_add", 0, 8, 4), ("great_min", 0, 64, 12)]   # R2-1 (T-31: last in the file, range 0 to 64)
+    ("great_add", 0, 8, 4), ("great_min", 0, 64, 12),   # R2-1 (T-31: range 0 to 64)
+    ("great_rank", 0, 1, 0)]    # R3-2: last in the file; 0 = (T, prizes, -owner id), 1 = (prizes, T, -owner id)
 FIELD_NAMES = [f[0] for f in FIELDS]
 COUNTERS = ("count", "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped", "frontier",
             "great", "catacombs", "burrows", "burrow_unplaced")
@@ -1393,12 +1398,15 @@ def prepass(inp):
                 if inp.is_digger(inp.occupant(y)):
                     st.digger_site = y
                     break
-    # the candidates of the great dungeon (9.5), largest (T, prizes, -owner id) first; R2-1 chooses among them in derive
+    # the candidates of the great dungeon (9.5), largest (T, prizes, -owner id) first, or with great_rank 1 largest
+    # (prizes, T, -owner id) first (R3-2); R2-1 and R3-1 choose among them in derive
     cands = []
     if inp.t["floor_great"] == 1:
         for st in S:
             if st.owner_type == 9 and st.owner_id in inp.dung and st.type in (7, 8, 9, 3, 4, 11):
-                cands.append(((st.T, sum(len(inp.prizes.get(y, [])) for y in st.covered), -st.owner_id), st))
+                pz = sum(len(inp.prizes.get(y, [])) for y in st.covered)
+                key = (pz, st.T, -st.owner_id) if inp.t["great_rank"] == 1 else (st.T, pz, -st.owner_id)
+                cands.append((key, st))
         cands = [st for _, st in sorted(cands, key=lambda c: c[0], reverse=True)]
     cnt["great"] = 0
     cnt["count"] = len(S)
@@ -1429,11 +1437,23 @@ def great_trial(inp, st):
     return sum(1 for r in n.rooms if r.state != 2)
 
 
+def worthy(inp, st):
+    """R3-1: the owner's dungeon row has an inhabitant or a goal, or the structure is not in use (T-38: the owner's row
+    only, not the rows of covered sites; T-39: the state of the pre-pass, which a trial does not change)."""
+    d = inp.dung[st.owner_id]
+    return d["itype"] != 0 or d["goal_type"] != 0 or st.state != 1
+
+
 def choose_great(inp, cands):
-    """R2-1: (the great dungeon or None, [(candidate, rooms tried)]). The first fit candidate in the order of 9.5; none
-    fit: the one of most rooms, the earlier on a tie. great_min 0 switches the rule off (the first candidate, untried)."""
+    """R2-1 and R3-1: (the great dungeon or None, [(candidate, rooms tried)]). Pass 1 over the worthy candidates only,
+    pass 2 over all of them only when none is worthy (T-40: no unworthy candidate is tried when one is worthy). In a
+    pass: the first fit candidate in its order; none fit: the one of most rooms, the earlier on a tie. great_min 0
+    switches the trials off (the first candidate of the pass, untried)."""
     if not cands:
         return None, []
+    w = [st for st in cands if worthy(inp, st)]
+    if w:
+        cands = w
     need = inp.t["great_min"]
     if need == 0:
         return cands[0], []
@@ -2306,6 +2326,7 @@ def derive(inp):
     res = tables(inp, S, cls, cnt)
     res["great_tried"] = [(st.id, n) for st, n in tried]
     res["great_candidates"] = [st.id for st in cands]
+    res["great_worthy"] = [st.id for st in cands if worthy(inp, st)]
     return res
 
 
@@ -2590,6 +2611,25 @@ def grid_defs():
     G["catacomb_plain_two_levels"] = base(extra=_town(1, 5, 3000, None, 0, 2000, burial) + tombs(12))
     G["gallery_long_rough"] = base(extra=["site 1 13 10 10 0 2 4500 - 0 133", "tomb 1 32 1", "dungeon 1 5 32 0 0 1",
                                           "kit necropolis span_min 60", "kit necropolis span_max 60"])
+    # round 3 (rulings R3-1 and R3-2). A working mine with an empty dungeon row is the unworthy candidate; a mine's
+    # room count follows its levels alone here (four levels 77 or 79 rooms, two 38, one 19)
+    mine = ["slope 100 1 1", "site 1 3 6 6 0 3 5200 - 0 141", "dungeon 1 0 0 0 0 4"]
+    G["great_worthy_beats_large"] = base(extra=mine + ["site 2 1 16 16 0 0 5500 - 0 142", "dungeon 2 1 3 0 0 2"])
+    G["great_none_worthy"] = base(extra=mine + ["site 2 3 16 16 0 3 5300 - 0 143", "dungeon 2 0 0 0 0 2"])
+    G["great_none_worthy_none_fit"] = base(extra=[
+        "slope 100 1 1", "site 1 3 6 6 0 3 5200 - 0 141", "dungeon 1 0 0 0 0 2", "site 2 3 16 16 0 3 5300 - 0 143",
+        "dungeon 2 0 0 0 0 1", "tuning great_min 40"])
+    G["great_worthy_none_fit"] = base(extra=_town(1, 5, 3000, 5200, 1, 1200, []) + [
+        "slope 100 1 1", "site 1 6 13 12 1 5 3500 5200 5 131", "dungeon 1 4 2 1 81 3", "prize 81 1 1 12",
+        "site 2 1 5 5 0 0 5500 - 0 142", "dungeon 2 1 3 0 0 2", "site 3 3 19 19 0 3 5200 - 0 141",
+        "dungeon 3 0 0 0 0 4", "tuning great_min 30"])
+    rank = ["slope 100 1 1", "site 1 1 6 6 0 0 5500 - 0 146", "dungeon 1 1 3 0 0 3", "site 2 1 16 16 0 0 5500 - 0 147",
+            "dungeon 2 1 4 2 61 2", "prize 61 2 2 7"]
+    G["great_rank_0"] = base(extra=rank)
+    G["great_rank_1"] = base(extra=rank + ["tuning great_rank 1"])
+    disused = mine + ["site 2 3 16 16 0 3 4000 5000 7 148", "dungeon 2 0 0 0 0 2"]
+    G["great_worthy_disused"] = base(extra=disused)
+    G["great_worthy_min_0"] = base(extra=disused + ["tuning great_min 0"])
     return G
 
 
@@ -2980,9 +3020,9 @@ def great_line(kind, name, res):
     tried with great = 1, in the order tried. `stored` is that count on the chosen structure's stored rows."""
     g = res["meta"]["structures.great"]
     stored = sum(1 for r in res["structure_room"] if r[0] == g and r[4] != 2) if g else 0
-    return "greatrule %s %s chosen %d stored %d candidates %s tried %s" % (
+    return "greatrule %s %s chosen %d stored %d candidates %s tried %s worthy %s" % (
         kind, name, g, stored, " ".join(map(str, res["great_candidates"])) or "-",
-        " ".join("%d:%d" % x for x in res["great_tried"]) or "-")
+        " ".join("%d:%d" % x for x in res["great_tried"]) or "-", " ".join(map(str, res["great_worthy"])) or "-")
 
 
 # --- 25: the invariants by an independent scan of the rows --------------------------------------------------------------------------
@@ -3641,7 +3681,7 @@ def census(directory):
 
 
 def selfcheck():
-    assert len(KIT_FIELDS) == 30 and len(FIELDS) == 40 and len(meta_keys()) == 51
+    assert len(KIT_FIELDS) == 30 and len(FIELDS) == 41 and len(meta_keys()) == 52
     for ty, k in shipped_kits().items():
         assert kit_in_range(k) and not kit_messages(TYPE_WORDS[ty], k), ty
     assert not structures_order(shipped_tuning()) and tuning_in_range(shipped_tuning())
@@ -3660,6 +3700,11 @@ def selfcheck():
             stored = sum(1 for r in res["structure_room"] if r[0] == g and r[4] != 2)
             assert stored == tried[g], (name, stored, tried)
             assert stored >= inp.t["great_min"] or stored == max(tried.values()), (name, tried)
+        wy = res["great_worthy"]     # R3-1: a worthy candidate beats every unworthy one; only one pass is tried
+        assert g == 0 or not wy or g in wy, (name, g, wy)
+        assert all((c in wy) == bool(wy) for c in tried), (name, tried, wy)
+        if g and not tried:          # great_min 0: the first worthy candidate, else the first candidate
+            assert g == (wy or res["great_candidates"])[0], name
         res2 = derive(grid_inp_again(name))
         assert all(res[t] == res2[t] for t in NEW_TABLES), name
     print("selfcheck ok")

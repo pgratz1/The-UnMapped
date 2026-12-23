@@ -154,3 +154,62 @@ No pixel test was added (R2-4 is drawing only). No CMake change: every new case 
 - The property "or no candidate has" rests on the reader's recomputation and, for the nine golden cases, on the reference; a shipped world outside the golden whose great dungeon is below `great_min` only warns.
 - No default world of the golden has an unfit first candidate; the rule's second branch is covered by the two hand grids and, by the reference alone, by seed 102 at 1024. A slow case on seed 102 would cover it in a world.
 - Other tests that count the structures meta keys or fields outside the P6-09 files were not searched beyond a grep for `great_add` (none found).
+
+## 10. Round 3 (lead rulings R3-1 and R3-2, `p6-09-round3-rulings.md`)
+
+Written from the ruling text alone; the engine's round-3 change was not read and nothing was built. Python ran; **no C++ edit of this round has been compiled.**
+
+### 10.1 What changed
+
+- **Reference** (`p6_09_structures_reference.py`): the field `great_rank` (41 fields, 52 meta keys); `worthy` and the two passes in `choose_great` (R3-1); the candidates' key by `great_rank` in the pre-pass (R3-2); the `greatrule` line gains ` worthy <ids|->` at its end (the worthy candidates in the candidates' order); `selfcheck` asserts that a chosen structure is worthy whenever one is, that only the candidates of one pass are tried, and the `great_min` 0 choice.
+- **Data**: the line `great_rank = 0` appended after `great_min = 12` in `game/data/derive/structures.toml` and in the same fourteen byte-identical copies as in round 2 (9.1); the four fixture files under `structures/` are rewritten by `grids` and end with the same line.
+- **Hand grids** (31, eight new; a working mine with an empty dungeon row is the unworthy candidate): `great_worthy_beats_large` (mine of four levels, 77 rooms, unworthy and first; a lair of two levels with a monster, 21 rooms, is chosen); `great_none_worthy` (two working mines: R2-1 over all, the first is fit); `great_none_worthy_none_fit` (mines of two levels and one, `great_min` 40: both tried, the larger chosen); `great_worthy_none_fit` (`great_min` 30: an unworthy mine of 79 rooms, a fallen temple of 4 and a lair of 21: the lair); `great_rank_0` and `great_rank_1` (a lair of three levels and no prize against one of two levels and a prize: the order and the choice swap); `great_worthy_disused` (a mine abandoned in year 5000 with an empty row beats the working mine); `great_worthy_min_0` (the same with `great_min` 0: no trial, the first worthy candidate).
+
+### 10.2 Re-records
+
+| File | Command | Moved |
+| --- | --- | --- |
+| `grids.txt` and the fixture files | `p6_09_structures_reference.py grids` | eight new blocks; the four `derive/structures.toml` gain the last line |
+| `p6-09-structures.txt` | `golden` (the 0.58.0 worlds of round 2) | 3,299 to 4,528 lines: `field great_rank`, `meta_keys 52`, four fixture hashes, `grids_sha256`, the eight grids, every `greatrule` line (new last part), one meta line per world case. **Four of the nine world cases change their great dungeon**: `structures-small-0-512` and `structures-dug-0-512` (x23, 83 rooms, to x24, 22 rooms), `structures-small-4-512` (x50, 82, to x64, 35) and `shipped-0-1024` (x53, 84, to x94, 20, the fifth candidate; 14 of its 26 candidates are worthy). In each the former choice was the first candidate and is unworthy. Every new choice is fit |
+| `p6-09-identity.txt` | `identity --check` | reproduced, not moved |
+| `p3-01-data.txt` | `p3_data_reference.py golden` | game/data 8c06112d... to a3271639..., geo a7053ec2... to 9558946b..., geo-small 927d8788... to 9349e660... |
+| pin in `history_alliances_data_test.cpp` | by hand | the game/data value |
+
+After them: `selfcheck` ok, `grids --check` 61 files reproduced, `golden --check` and `identity --check` reproduced.
+
+### 10.3 Readings of the rulings (continuing 9.3; 37 is taken)
+
+38. "Its owner's `dungeon` row" is the row of the structure's owner site only; a covered site's row (a member tomb of a necropolis) does not make it worthy.
+    Every candidate has an owner row by 9.5, so the test is always defined. (`T-38`.)
+39. The `state` of R3-1 is the structure's state of 12.1 as the pre-pass sets it, before any trial; a trial does not change it.
+    So worthiness needs no build and is the same in `great_min` 0 and in the trials. (`T-39`.)
+40. When a candidate is worthy, no unworthy candidate is tried with `great` = 1, also when no worthy one is fit.
+    The `greatrule` line's `tried` part therefore lists candidates of one pass only. (`T-40`.)
+41. `great_rank` has no `structures_order` message; out of range (2, -1) is the loader's range message, and a file without the line is the loader's missing-field refusal.
+    The CLI test asks only that either message names `great_rank`.
+42. With `great_rank` 1 the third key stays `-owner id` and T and prizes keep their 9.5 definitions (prizes summed over the covered sites).
+    Only the first two keys swap; ids, row order and draw keys do not depend on the field.
+43. With `floor_great` 0 there are no candidates, so neither `great_rank` nor worthiness is used.
+    `structures-deep` keeps `chosen 0` and its `worthy` part is `-`.
+44. A lair with a living inhabitant has state 1 (in use) and is worthy through its inhabitant; a lair with nobody has state 2 and is worthy through its state.
+    So only structures of a living realm (in the grids: a working mine) can be unworthy.
+
+For the lead to reconcile with the engineer: 38 and 40.
+
+### 10.4 C++ tests (uncompiled)
+
+- `p6_09_checks.hpp`: `great_rank` in `fields()`; `GreatRule::worthy` and `pass()`; the parser reads the `worthy` part and requires it.
+- `p6_09_property_common.hpp`: `check_great_rule` wants the choice among the worthy when there is one, and "all tried" means all of the pass.
+- `derive_structures_p609_test.cpp`: 41 fields, 52 keys; `great_min` is the last field but one; the new case on `great_rank` (last, shipped 0, range 0 to 1, meta key, the golden's echo lines).
+- `..._unit_test.cpp`: 31 grids; the new case on the eight round-3 grids by hand.
+- `..._golden_test.cpp`: 52 meta lines; the great dungeon is a worthy candidate of the `greatrule` line.
+- `..._property_test.cpp`: the `greatrule` case rewritten for the two passes, `great_min` 0 and the two rank grids.
+- `cli_structures_p609_test.cpp`: `great_rank = 2` and a file without `great_rank` stop `generate` with a message naming the field.
+
+No CMake change: every new case is in a file that already has its entry.
+
+### 10.5 Open
+
+- Nothing here is compiled or run against the round-3 engine; `check-world --cli` waits for it.
+- No world case of the golden has a pass with no worthy candidate or an unfit first worthy candidate; those branches rest on the hand grids.
+- The C++ tests cannot tell "worthy" from stored rows of a generated world outside the golden without porting the dungeon read; the nine golden cases are checked against the reference's line and the rest by `verify_problem`.
