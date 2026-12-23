@@ -591,9 +591,13 @@ std::optional<std::string> structure_tables_problem(const StructureTables& t, co
             }
         }
         std::int64_t great = 0, catacombs = 0, burrows = 0;
-        bool first_great = false;  // R4-2: the row structures.great names has great 1
+        std::int64_t over_great = 0;  // L-27: the row that passes great_count, in id order
+        bool first_great = false;     // R4-2: the row structures.great names has great 1
         for (const db::StructureTableRow& x : t.structures) {
             great += x.great;
+            if (x.great == 1 && great == in.tuning.great_count + 1) {
+                over_great = x.id;
+            }
             catacombs += x.catacomb;
             first_great = first_great || (x.great == 1 && world.counters.great == x.id);
         }
@@ -613,7 +617,10 @@ std::optional<std::string> structure_tables_problem(const StructureTables& t, co
             }
         }
         // ST3 (R4-2): at most great_count rows, and the one the meta key names among them
-        if (great > in.tuning.great_count || first_great != (world.counters.great != 0) ||
+        if (over_great != 0) {
+            return bad("x" + num(over_great) + " has a bad value");
+        }
+        if (first_great != (world.counters.great != 0) ||
             (great != 0 && !first_great) || catacombs != world.counters.catacombs) {
             return bad("x" + num(world.counters.great) + " has a bad value");
         }

@@ -201,3 +201,29 @@ Head before: merge cb1ef6fb (engine b84a6bd4, reference and tests `p6/09-r3-test
 - Not run, by the brief: debug and sanitizer presets, MSVC, the viewer checks, calibration, `world-hashes.sh`, the world-file golden records.
 
 Logs: `~/.cache/the-unmapped/out/p6-09/round3-int/` (`worlds/s<seed>-1024.db`, `cw-<seed>.txt`, `ctest-full.log`, `ctest-clang.log`).
+
+## Round 4 (2026-12-23): rulings R4-1 to R4-4 built and compared
+
+Head before: merge ab828dec (engine fa6c2fe1, reference and tests `p6/09-r4-tests`). The test writer's uncompiled C++ compiled as written: `linux-gcc-release` builds with 0 errors and 0 warnings; lint 0 findings. One engine file (a reader check's message, L-27) and one test file (a stale count, L-28) changed in this pass; no reference file, no data file and no golden changed. **No world byte moved since fa6c2fe1**: the worlds of seeds 0, 5, 25 and 102 at 1024 are byte-identical to the ones the engineer generated at fa6c2fe1.
+
+### Rulings
+
+**L-27. ST3 names the row that passes the count (engine fixed; lead's ruling for tests reading 48 against engineer reading 5).** With more than `great_count` rows of `great` 1, the first error is `x<id> has a bad value` for the row that passes the count in id order (the `great_count + 1`-th such row), not for the row `structures.great` names. A row `structures.great` names that has `great` 0 still names that row; a wrong flag within the count, and a further one unset, stay ST14 (`differs from the rules`). The ruling text (R4-2 point 4) fixes no message, so nothing contradicts it. Changed: `structure_checks.cpp` (the count test runs first and keeps the passing row's id). The golden cases `st3_great_count` (x44), `st3_great_first`, `st14_great_extra` and `st14_great_unset` pass in both readers.
+
+**L-28. Three grids skip an unworthy first candidate, not four (test fixed).** `derive_structures_p609_property_test.cpp:191` pinned `skipped_unworthy_first >= 4`. With `great_rank` 1 (R4-1) the candidates of `great_worthy_none_fit` are ordered 1 3 2 (3 1 2 in round 3), so its first candidate is worthy; the golden's `greatrule` lines give three such grids (`great_worthy_beats_large`, `great_worthy_disused`, `great_worthy_min_0`). The check now asks for three. The golden was not touched.
+
+**L-29. The readings of R4-2 agree (neither side changed).** One walk over the worthy candidates in their order, the worthy ones before the first great dungeon being unfit (impl 2, tests 45); a first great dungeon from a fallback has no further ones, also with `great_min` 0 (impl 1 and 3, tests 46 and 50); `great_count` counts the first (tests 51); the report line is `great = <first>/<further by ascending id>` and `0` with none (impl 4, tests 47); the trials stop at the fit candidate that fills the count (tests 52: the engine's `choose_great` already breaks there, and the `tried` parts of the twelve round-4 grids match); ids, build order and keys come from the pre-pass before any trial (impl "point 3", tests 49). Confirmed by 0 differences on 22 worlds and by the twelve round-4 hand grids against the engine.
+
+### Results
+
+- Reference: `selfcheck` ok; `golden --check`, `identity --check` and `grids --check` reproduce; `check-world --tuning shipped --cli` gives 0 differences on seeds 0 to 19, 25 and 102 at 1024.
+- `linux-gcc-release`, `ctest --test-dir <tree> -R 'structures|p609|partition|golden|alliances$|engineer-a|history-settings|sky'`: 41 entries, all pass after L-27 and L-28 (874 s at `-j 3`; before them `worldgen-tests-structures` failed on `st3_great_count` at `derive_structures_p609_test.cpp:471` and `:472`, and `-structures-property-a` on line 191). `worldgen-tests-slow-sky` (R4-4) and `-slow-structures` are among the passes. No P6-09 case reports "not integrated" (the `*p609*` files of both test executables, run directly).
+- `linux-clang-release`: 0 errors, 0 warnings; the 38 default entries of the same pattern pass (504 s); `hash --detail` of seeds 0 to 4, 25 and 102 at 1024 (98 lines each) identical to GCC.
+
+### Open
+
+- No reader case starts from a world with three great dungeons, and no golden world case has a first great dungeon chosen by a fallback (tests notes 11.5); those branches rest on the hand grids.
+- The viewer's `--expect-great` check and the scan witness `great_dungeon` were not looked at.
+- Not run, by the brief: the full default suite, debug and sanitizer presets, MSVC, the viewer checks, calibration, `world-hashes.sh`, the world-file golden records; the three older stale slow identity goldens stay for P6-10.
+
+Logs: `~/.cache/the-unmapped/out/p6-09/round4-int/` (`gcc.status`, `b.status`, `worlds/s<seed>-1024.db`, `cw-<seed>.txt`, `ctest-gcc.log`, `ctest-clang.log`, `hash-<compiler>-<seed>.txt`).

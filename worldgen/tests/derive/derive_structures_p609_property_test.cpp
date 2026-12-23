@@ -188,7 +188,8 @@ TEST_CASE("P6-09 9.5, rulings R2-1, R3-1 and R4-2: the first great dungeon is th
     CHECK(none_fit >= 3);     // the hand grids great_none_fit, great_none_worthy_none_fit and great_worthy_none_fit
     CHECK(worthy_pass >= 1);
     CHECK(all_pass >= 2);                 // great_none_worthy and great_none_worthy_none_fit
-    CHECK(skipped_unworthy_first >= 4);   // great_worthy_beats_large, great_worthy_none_fit, great_worthy_disused, great_worthy_min_0
+    // L-28: with great_rank 1 (R4-1) the worthy tomb of great_worthy_none_fit is the first candidate, so three grids are left
+    CHECK(skipped_unworthy_first >= 3);   // great_worthy_beats_large, great_worthy_disused, great_worthy_min_0
     CHECK(untried == 2);                  // great_worthy_min_0 and great_count_min_0
     // R3-2: the two rank grids hold the same two candidates in opposite orders and choose the first of each
     std::map<std::string, GreatRule> by;
