@@ -1,0 +1,530 @@
+# P6-09 hand grids (docs/specs/p6-09-site-plans.md 27.4), written by
+# worldgen/tests/reference/p6_09_structures_reference.py grids. One block per grid, `grid <name>` to `end`.
+# Lines (integers unless said): seed; end_year E; map n (n x n cells: elevation 100 stored units, water 0, ore 0,
+# stone 0 unless set); slope base dx dy (elevation = base + dx x + dy y); water x0 y0 x1 y1 (cells of open
+# water, code 2, elevation -10); ore x0 y0 x1 y1 v; stone x0 y0 x1 y1 v (rock type); decay_years y1 y2 y3;
+# race id key above tunnel veil_m veil_welcome_m; civ id race;
+# settlement id x y founded ruined|- ending population plan_year;
+# plan id settlement kit cx cy (anchor: the settlement's cell); part plan seq kind use width ref below u v ...;
+# road id kind trace built_year x y ...; site id kind x y settlement founder_civ origin_year ended|- ending
+# layout_seed; dungeon site inhabitant_type inhabitant goal_type goal levels; prize id site kind ref;
+# occupant site type id (else the dungeon's inhabitant); digs type id (that occupant digs); tomb site figure
+# ruler; rest figure barrow; book id site place; chronicle id site; deepened event mine depth; delved event
+# settlement depth; warren_sealed event settlement; kit <type word> field value; tuning field value.
+# Kits, styles (by race key) and tuning are the shipped ones unless a line changes them.
+grid tower_slope
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+slope 100 2 0
+site 1 4 10 10 0 5 5000 - 0 111
+book 1 1 1
+chronicle 1 1
+end
+grid tower_ruined
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+slope 100 0 1
+site 1 4 10 10 0 1 2000 3000 4 112
+book 1 1 1
+book 2 1 1
+end
+grid tower_wet
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+water 9 9 11 11
+road 1 1 1 4000 13 5 13 6 13 7 13 8 13 9 13 10 13 11 13 12
+site 1 4 10 10 0 5 5000 - 0 113
+end
+grid reserved_cell
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 4000 - 0 800 6000
+plan 1 1 5 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+site 1 2 13 12 1 0 5500 - 0 114
+end
+grid seat_keep
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+road 1 1 1 4500 8 6 8 7 8 8 8 9
+site 1 9 8 8 0 3 5000 - 0 115
+end
+grid mine_plot_ore_left
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 4000 - 0 1500 6000
+plan 1 1 5 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 7 28 0 1 0 14 4 26 4 26 16 14 16
+ore 12 0 23 11 500
+site 1 3 16 12 1 5 5200 - 0 116
+dungeon 1 0 0 0 0 2
+deepened 900 1 1
+end
+grid child_mine_seal
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 3000 - 0 2500 6000
+plan 1 1 3 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 2 0 0 0 0 0 -20 8 -18 14 -14 18 -8 20 0 18 8 14 14 8 18 0 20 -8 18 -14 14 -18 8 -20 0 -18 -8 -14 -14 -8 -18
+part 1 3 7 10 0 0 1 22 -8 38 -8 38 8 22 8
+part 1 4 7 28 0 1 1 -36 4 -24 4 -24 16 -36 16
+part 1 5 11 1 3 3 0 0 0 30 0
+part 1 6 11 1 3 4 0 0 0 -30 10
+site 1 3 9 13 1 3 4000 - 0 117
+dungeon 1 3 5 4 950 4
+deepened 901 1 1
+deepened 902 1 2
+deepened 903 1 3
+end
+grid mountain_hold
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 2000 - 0 9000 6000
+plan 1 1 3 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 7 10 0 0 1 19 -9 37 -9 37 9 19 9
+part 1 3 7 11 0 0 1 -7 23 7 23 7 37 -7 37
+part 1 4 7 20 0 0 1 -33 -5 -23 -5 -23 5 -33 5
+part 1 5 11 1 3 2 0 0 0 28 0
+part 1 6 11 1 3 3 0 0 0 0 30
+part 1 7 11 1 3 4 0 0 0 -28 0
+part 1 8 11 2 3 3 0 28 0 0 30
+part 1 9 11 3 3 0 0 10 -10 40 -40
+part 1 10 11 3 3 0 0 -10 -10 -40 -40
+part 1 11 11 3 3 0 0 0 -12 0 -50
+part 1 12 11 3 3 0 0 -12 14 -44 40
+part 1 13 12 4 0 9 0 23 -33 29 -33 29 -27 23 -27
+part 1 14 12 3 0 9 0 31 -29 37 -29 37 -23 31 -23
+part 1 15 12 5 0 11 0 1 -33 7 -33 7 -27 1 -27
+end
+grid hill_hold
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 2500 - 0 2000 6000
+plan 1 1 3 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 2 0 0 0 0 0 -24 9 -22 17 -17 22 -9 24 0 22 9 17 17 9 22 0 24 -9 22 -17 17 -22 9 -24 0 -22 -9 -17 -17 -9 -22
+part 1 3 7 20 0 0 1 29 -1 39 -1 39 9 29 9
+part 1 4 7 11 0 0 0 -6 -16 6 -16 6 -4 -6 -4
+part 1 5 11 1 3 3 0 0 0 34 4
+part 1 6 11 3 3 0 0 -8 8 -36 30
+part 1 7 12 6 0 6 0 -27 21 -21 21 -21 27 -27 27
+site 1 1 12 12 1 0 5600 - 0 119
+dungeon 1 1 7 2 61 1
+prize 61 1 2 7
+end
+grid goblin_warren_sealed
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 3500 - 0 4000 6000
+plan 1 1 2 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 7 11 0 0 1 14 10 26 10 26 22 14 22
+part 1 3 11 1 2 2 0 0 0 20 16
+part 1 4 11 3 2 0 0 -6 0 -40 0
+part 1 5 11 3 2 0 0 0 -6 0 -40
+part 1 6 12 7 0 4 0 -23 1 -17 1 -17 7 -23 7
+delved 800 1 1
+delved 820 1 2
+warren_sealed 830 1
+site 1 15 12 12 1 2 5000 - 0 120
+dungeon 1 3 9 4 830 1
+prize 62 1 3 0
+end
+grid necropolis_5
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 5500 - 0 2000 6000
+plan 1 1 5 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 7 16 0 1 0 19 19 29 19 29 29 19 29
+site 1 13 14 14 1 5 4050 - 0 201
+site 2 13 14 14 1 5 4100 - 0 202
+site 3 13 14 14 1 5 4150 - 0 203
+site 4 13 14 14 1 5 4200 - 0 204
+site 5 13 14 14 1 5 4250 - 0 205
+tomb 1 11 1
+tomb 2 12 1
+tomb 3 13 1
+tomb 4 14 1
+tomb 5 15 1
+dungeon 2 5 12 1 70 2
+prize 70 2 1 300
+dungeon 4 0 0 3 9 1
+book 9 4 2
+end
+grid catacomb_12
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 3000 - 0 2000 6000
+plan 1 1 5 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 7 16 0 1 0 19 19 29 19 29 29 19 29
+site 1 13 14 14 1 5 4050 - 0 201
+site 2 13 14 14 1 5 4100 - 0 202
+site 3 13 14 14 1 5 4150 - 0 203
+site 4 13 14 14 1 5 4200 - 0 204
+site 5 13 14 14 1 5 4250 - 0 205
+site 6 13 14 14 1 5 4300 - 0 206
+site 7 13 14 14 1 5 4350 - 0 207
+site 8 13 14 14 1 5 4400 - 0 208
+site 9 13 14 14 1 5 4450 - 0 209
+site 10 13 14 14 1 5 4500 - 0 210
+site 11 13 14 14 1 5 4550 - 0 211
+site 12 13 14 14 1 5 4600 - 0 212
+tomb 1 11 1
+tomb 2 12 1
+tomb 3 13 1
+tomb 4 14 1
+tomb 5 15 1
+tomb 6 16 1
+tomb 7 17 1
+tomb 8 18 1
+tomb 9 19 1
+tomb 10 20 1
+tomb 11 21 1
+tomb 12 22 1
+dungeon 7 5 17 0 0 1
+end
+grid goblin_tomb
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+site 1 13 10 10 0 2 4500 - 0 121
+tomb 1 31 1
+dungeon 1 5 31 0 0 1
+end
+grid barrow_plain
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+site 1 12 8 14 0 0 5000 - 0 122
+rest 21 1
+rest 22 1
+rest 23 1
+end
+grid barrow_ghouls
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+site 1 12 8 14 0 0 5000 - 0 122
+rest 21 1
+rest 22 1
+rest 23 1
+occupant 1 8 40
+digs 8 40
+end
+grid lair_horror_awake
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+slope 100 1 1
+site 1 1 6 6 0 0 5500 - 0 123
+dungeon 1 2 3 2 60 4
+prize 60 1 2 3
+end
+grid fallen_temple_relic
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 3000 5200 1 1200 5199
+plan 1 1 5 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 7 12 0 1 0 -27 -23 -13 -23 -13 -9 -27 -9
+site 1 6 11 11 1 5 3500 5200 5 124
+dungeon 1 4 2 1 80 2
+prize 80 1 1 12
+end
+grid undercroft_no_plot
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 2500 4000 2 900 3999
+plan 1 1 5 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 7 13 0 0 0 5 5 15 5 15 15 5 15
+site 1 15 12 12 1 5 4000 - 0 125
+dungeon 1 6 4 6 90 2
+prize 90 1 4 0
+end
+grid undercroft_dug_necropolis
+seed 7
+end_year 6000
+map 24
+decay_years 300 1000 2500
+race 1 elf 1000 0 0 0
+race 2 goblin 500 2 0 0
+race 3 dwarf 0 3 0 0
+race 4 faerie 1000 0 60 120
+race 5 human 1000 0 0 0
+race 6 orc 1000 0 0 0
+civ 1 1
+civ 2 2
+civ 3 3
+civ 4 4
+civ 5 5
+civ 6 6
+settlement 1 12 12 2500 4000 2 900 3999
+plan 1 1 5 0 0
+part 1 1 1 0 0 0 0 0 -60 23 -55 42 -42 55 -23 60 0 55 23 42 42 23 55 0 60 -23 55 -42 42 -55 23 -60 0 -55 -23 -42 -42 -23 -55
+part 1 2 7 11 0 0 0 -6 2 6 2 6 14 -6 14
+part 1 3 7 16 0 2 0 -5 -17 5 -17 5 -7 -5 -7
+site 1 15 12 12 1 5 4000 - 0 126
+dungeon 1 0 0 6 91 1
+prize 91 1 4 0
+occupant 1 8 41
+digs 8 41
+site 2 13 12 11 1 5 3000 - 0 127
+site 3 13 12 11 1 5 3100 - 0 128
+tomb 2 51 1
+tomb 3 52 1
+tuning burrow_reach 16
+end
