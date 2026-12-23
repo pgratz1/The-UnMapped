@@ -170,11 +170,12 @@ int Maker::add_room(Level& l, int idx, const Rect& r, int role, bool special, in
     if (l.rough) {
         const std::int64_t b = key(l, idx);
         const std::int64_t lf = 2 * r.wf(), lr = 2 * r.wr();
+        const std::int64_t bound = std::max<std::int64_t>(1, std::min(lf, lr) / 3);  // round 2, R2-3
         std::array<std::int64_t, 8> cuts{};
         for (int c = 0; c < 4; ++c) {
-            cuts[static_cast<std::size_t>(2 * c)] = 1 + pick_i(dr(0, b, 2 * c), std::max<std::int64_t>(1, lf / 3));
+            cuts[static_cast<std::size_t>(2 * c)] = 1 + pick_i(dr(0, b, 2 * c), bound);
             cuts[static_cast<std::size_t>(2 * c + 1)] =
-                1 + pick_i(dr(0, b, 2 * c + 1), std::max<std::int64_t>(1, lr / 3));
+                1 + pick_i(dr(0, b, 2 * c + 1), bound);
         }
         for (const PlanVec& q : structure_outline(2 * r.f0, 2 * r.r0, 2 * r.f1, 2 * r.r1, cuts)) {
             room.outline.push_back(plan_of(q.x, q.y));

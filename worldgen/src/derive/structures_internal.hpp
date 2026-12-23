@@ -119,6 +119,9 @@ public:
     std::vector<SiteFact> sites;         // both tables, ascending id
     std::vector<SiteClass> classes;      // one per site, ascending site
     std::vector<Pre> pre;                // ascending id
+    // 9.5 (round 2, R2-1): the candidates for the great dungeon, structure ids
+    // in the order (T, prizes, -owner id) largest first. choose_great picks one.
+    std::vector<std::int64_t> great_candidates;
     StructuresCounters counters;
 
     [[nodiscard]] const db::SettlementRow* settlement(std::int64_t id) const noexcept;
@@ -215,6 +218,12 @@ struct Spec {
 // The tree link of every room (index seq, [0] unused): the link of smallest
 // seq, no burrow, that joins the room to the outside or to a room of smaller
 // seq; 0 none. Rooms and links as stored (seq = index + 1).
+// 9.5 (R2-1): sets Pre::great and counters.great. The first candidate that,
+// built with great 1, stores at least great_min rooms that are not collapsed;
+// none: the one with the most such rooms, the earlier of equals. A trial build
+// leaves no trace (the counters are restored). great_min 0: the first.
+void choose_great(World& world);
+
 [[nodiscard]] std::vector<int> tree_links(std::size_t rooms, std::span<const db::StructureLinkTableRow> links);
 [[nodiscard]] int tree_parent(const db::StructureLinkTableRow& link, int room) noexcept;
 

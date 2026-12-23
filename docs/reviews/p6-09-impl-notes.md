@@ -204,3 +204,93 @@ Causes, by kind:
 
 The identity goldens of earlier stages that do not exclude new tables will
 also want the nine `structure*` tables excluded.
+
+## Round 2
+
+Lead rulings `docs/reviews/p6-09-round2-rulings.md` (R2-1 to R2-4). Generator
+0.59.0 and schema 35 unchanged (the stage is not merged).
+
+### What changed
+
+- **R2-1 great dungeon size.** New tuning field `great_min` (range 0 to 64,
+  shipped 12, the 40th field of `derive.structures`, last in the list; meta key
+  `structures.great_min`, so 51 `structures.*` keys). The pre-pass now only
+  lists the candidates in the order (T, prizes, owner id ascending)
+  (`World::great_candidates`); `structures_detail::choose_great`
+  (`structures.cpp`) builds each in turn with `great` 1 and takes the first
+  with at least `great_min` rooms that are not collapsed, else the one with
+  the most (the earlier of equals). `derive_structures` and `structure_for`
+  call it, so ST14 (`verify`) recomputes the same choice; ST0 to ST13 compare
+  the row flag with the meta counter as before and build nothing.
+- **R2-2 catacomb ordinals.** `1 + (k mod T_c)` in
+  `Maker::necropolis_specs` (`structures_crypt.cpp`).
+- **R2-3 rough outlines.** Both cuts of a corner are bounded by
+  `max(1, min(Lf, Lr) div 3)` in `Maker::add_room` (`structures_grow.cpp`);
+  keys unchanged.
+- **R2-4 drawing.** `render_structure` takes an optional `const PlanIndex*`
+  (fifth argument, default null); `structure_default_scale(index, id, level)`
+  is new; `MAX_STRUCTURE_SCALE` is 32 and `DEFAULT_STRUCTURE_SCALE` is gone;
+  item discs have radius `max(2, S)`. The CLI loads the plan index for a hold
+  and uses the default scale when `--scale` is absent.
+- Data: `game/data/derive/structures.toml` gains `great_min = 12`. The new
+  file was copied to the fourteen test data roots whose copy was byte-identical
+  to the old shipped file (`sky/sky-overlap`, `sky/sky-small`, `sky/sky-field`,
+  `sky/sky-tight`, `geo`, `creatures`, `routes`, `geo-small`, `marks`, `ferry`,
+  `rock/forced`, `rock`, `rock/plain`, `sites`). The four roots under
+  `worldgen/tests/data/structures/` differ from the shipped file and were left
+  to the test writer; they need the field (it is required) before they load.
+- `worldgen/tests/derive/p6_09_checks.hpp`: the mirror table of tuning fields
+  gained `great_min` (one line). No other test file was touched.
+
+### Readings of the rulings
+
+1. **Range of `great_min`**: 0 to 64 (the rulings give no range). The field is
+   required, like every other field of `derive.structures`.
+2. **"Rooms that are not collapsed"** counts every stored `structure_room` row
+   of the trial build with state other than 2, junctions and galleries
+   included, as `Maker::make` returns it (after wear and the structure's own
+   dug ways; the last pass 9.6 step 4 adds no room).
+3. **Trial builds leave no trace.** A trial build of a child mine builds its
+   parent hold first (once). The counters a trial touches (`rooms_dropped`,
+   `frontier`, `ground_relaxed`, `entry_unplaced`, `threshold_wet`,
+   `burrow_unplaced`) are restored after the choice, so the stored counters are
+   those of the final builds only.
+4. **`great_min` 0** takes the first candidate with no trial build (the rule
+   of r2). With `floor_great` 0 the field is not read.
+5. **Order of candidates**: sorted explicitly by (T descending, prizes
+   descending, owner id ascending) with a stable sort; before, the order of
+   structure ids stood in for the owner id.
+6. **R2-4, a hold's rooms.** A room with `part` > 0 on the drawn level takes
+   its plan part's stored points: a plot (a polygon of three or more points)
+   is filled and edged by the rules of 22 steps 2 to 4; a gallery (a
+   `PART_TUNNEL` part, a line) is drawn as filled squares of side
+   `max(1, width × S)` on every pixel of its line, the rule of a passage, in
+   the room's fill with the state rules and no edge line. Without a plan index
+   (the four-argument call, which the test adapter uses) the rooms are their
+   rectangles as in r2. The box B is unchanged (room rectangles and link
+   points).
+7. **R2-4, default scale.** With n panels and the box du by dv metres:
+   `min((1600 − 8(n − 1)) div (du × n), 1200 div dv)`, clamped to 1 to 32. It
+   is computed for the panels actually drawn, so `--level` gives a larger
+   default than all levels.
+8. **R2-4, item glyph.** Radius `max(2, S)` (5 px across at S 1 and 2, plus
+   the rim); the offset per item stays 2S px, so at S 1 and 2 two items in one
+   room overlap.
+
+### World bytes that move
+
+Against round 1 (head f2eb8159): `table meta` (the new key
+`structures.great_min`, the data content hash, and `structures.great` and the
+counters where the choice or a layout moves), `structure` (the `great` flag
+when another candidate is taken), `structure_level`, `structure_room`,
+`structure_link`, `structure_item` (the old and new great dungeon; every major
+catacomb, whose plain tombs spread over all levels; every room outline on a
+rough level whose sides differ). No other table was compared. In seeds 0 to 19 the
+first candidate is fit in every world; in seed 102 the fallen temple (4 rooms)
+is passed over for a lair of 32 rooms.
+
+### Checked
+
+`linux-gcc-release` builds with no warning; lint 0 findings; seeds 0 to 19 and
+102 at 1024 generate and `report` passes; pictures in
+`~/.cache/the-unmapped/out/p6-09/round2/images/`.

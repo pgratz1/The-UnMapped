@@ -1321,10 +1321,12 @@ void World::prepass() {
         q.door_sealed =
             q.state == STATE_SEALED || (q.kit.k.sealed_door == 1 && q.state == STATE_TAKEN && q.digger_site != 0);
     }
-    // 9.5
+    // 9.5: the candidates in their order; choose_great takes one (R2-1)
     if (t.floor_great == 1) {
-        const Pre* best = nullptr;
-        std::int64_t best_prizes = 0;
+        struct Candidate {
+            std::int64_t levels = 0, prizes = 0, owner = 0, id = 0;
+        };
+        std::vector<Candidate> found;
         for (const Pre& q : pre) {
             if (q.hold || dungeon(q.owner) == nullptr) {
                 continue;
@@ -1337,18 +1339,64 @@ void World::prepass() {
             for (const std::int64_t s : q.covered) {
                 prizes += prize_count(s);
             }
-            // (T, prizes, -owner id): ids ascend, so the first of equals wins
-            if (best == nullptr || std::make_pair(q.levels, prizes) > std::make_pair(best->levels, best_prizes)) {
-                best = &q;
-                best_prizes = prizes;
-            }
+            found.push_back(Candidate{q.levels, prizes, q.owner, q.id});
         }
-        if (best != nullptr) {
-            pre[static_cast<std::size_t>(best->id) - 1U].great = true;
-            counters.great = best->id;
+        // (T, prizes, -owner id), largest first; owners are distinct
+        std::stable_sort(found.begin(), found.end(), [](const Candidate& a, const Candidate& b) {
+            if (a.levels != b.levels) {
+                return a.levels > b.levels;
+            }
+            if (a.prizes != b.prizes) {
+                return a.prizes > b.prizes;
+            }
+            return a.owner < b.owner;
+        });
+        for (const Candidate& c : found) {
+            great_candidates.push_back(c.id);
         }
     }
     counters.count = static_cast<std::int64_t>(pre.size());
+}
+
+void choose_great(World& w) {
+    if (w.great_candidates.empty()) {
+        return;
+    }
+    std::int64_t chosen = w.great_candidates.front();
+    const std::int64_t need = w.in.tuning.great_min;
+    if (need > 0) {
+        const StructuresCounters keep = w.counters;
+        std::vector<StructureResult> made(w.pre.size());
+        std::vector<char> have(w.pre.size(), 0);
+        std::int64_t best = -1;
+        for (const std::int64_t id : w.great_candidates) {
+            Pre trial = *w.pre_of(id);
+            trial.great = true;
+            if (trial.parent != 0 && have[static_cast<std::size_t>(trial.parent) - 1U] == 0) {
+                const Pre* h = w.pre_of(trial.parent);
+                Maker hm(w, *h, made);
+                made[static_cast<std::size_t>(h->id) - 1U] = hm.make();
+                have[static_cast<std::size_t>(h->id) - 1U] = 1;
+            }
+            Maker m(w, trial, made);
+            const StructureResult built = m.make();
+            std::int64_t sound = 0;
+            for (const db::StructureRoomTableRow& r : built.rooms) {
+                sound += r.state != ROOM_COLLAPSED ? 1 : 0;
+            }
+            if (sound >= need) {
+                chosen = id;
+                break;
+            }
+            if (sound > best) {
+                best = sound;
+                chosen = id;
+            }
+        }
+        w.counters = keep;
+    }
+    w.pre[static_cast<std::size_t>(chosen) - 1U].great = true;
+    w.counters.great = chosen;
 }
 
 std::vector<int> tree_links(std::size_t rooms, std::span<const db::StructureLinkTableRow> links) {
@@ -1438,6 +1486,7 @@ std::vector<db::StructureSiteTableRow> structure_classes(const StructureInputs& 
 
 StructuresOutput derive_structures(const StructureInputs& in) {
     structures_detail::World w(in);
+    structures_detail::choose_great(w);
     StructuresOutput out;
     out.sites = site_rows(w);
     std::vector<int> burrow_levels(w.pre.size(), 0);
@@ -1459,6 +1508,7 @@ StructuresOutput derive_structures(const StructureInputs& in) {
 
 std::optional<StructureResult> structure_for(const StructureInputs& in, std::int64_t id) {
     structures_detail::World w(in);
+    structures_detail::choose_great(w);
     const structures_detail::Pre* q = w.pre_of(id);
     if (q == nullptr) {
         return std::nullopt;

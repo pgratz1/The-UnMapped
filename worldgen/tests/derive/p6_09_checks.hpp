@@ -85,7 +85,7 @@ inline const std::vector<Field>& style_fields() {   // 14: 6 fields; shipped = t
     };
     return f;
 }
-inline const std::vector<Field>& fields() {   // 15: the 39 fields of derive.structures
+inline const std::vector<Field>& fields() {   // 15: the 40 fields of derive.structures
     static const std::vector<Field> f = {
         {"entry_search", 0, 64, 64}, {"road_reach_cells", 0, 8, 3}, {"threshold_m", 2, 16, 4},
         {"attempts", 1, 8, 8}, {"split_permille", 0, 1000, 350}, {"split_depth", 1, 5, 4},
@@ -100,6 +100,7 @@ inline const std::vector<Field>& fields() {   // 15: the 39 fields of derive.str
         {"burrow_joins", 0, 4, 2}, {"burrow_vault_permille", 0, 1000, 500}, {"burrow_cross", 0, 1, 1},
         {"burrow_mouth_min", 1, 32, 4}, {"burrow_mouth_max", 1, 32, 16}, {"fallen_site_endings", 0, 65535, 816},
         {"veil", 0, 1, 1}, {"floor_great", 0, 1, 1}, {"great_add", 0, 8, 4},
+        {"great_min", 0, 64, 12},   // round 2 (R2-1); added by the engineer to keep the mirror in step
     };
     return f;
 }

@@ -10,7 +10,9 @@
 #include <vector>
 
 #include "worldgen/db/schema.hpp"
+#include "worldgen/derive/plans.hpp"
 #include "worldgen/derive/structures.hpp"
+#include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/structure_index.hpp"
 
 namespace worldgen::inspect {
@@ -173,7 +175,22 @@ void outline(const Panel& p, const Shape& s, Colour c) {
     }
 }
 
-void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& row, int level) {
+// Round 2 (R2-4): the plan part of a hold's hall or quarter room; nullptr for
+// any other room, and when no plan index is given.
+const PlanPart* part_of(const PlanIndex* plans, const StructureRow& row, const StructureRoom& r) {
+    if (plans == nullptr || row.plan == 0 || r.part <= 0) {
+        return nullptr;
+    }
+    for (const PlanPart& q : plans->parts(row.plan)) {
+        if (q.seq == r.part) {
+            return q.points.empty() ? nullptr : &q;
+        }
+    }
+    return nullptr;
+}
+
+void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& row, int level,
+                const PlanIndex* plans) {
     const std::span<const StructureRoom> rooms = ix.rooms(row.id);
     const std::int64_t s = p.s;
     for (std::int64_t y = 0; y < p.h; ++y) {
@@ -192,9 +209,8 @@ void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& ro
         if (r.level != level) {
             continue;
         }
-        const Shape shape = shape_of(p, r);
         const Colour fill = room_colour(r.role);
-        each_pixel(p, shape, [&](std::int64_t x, std::int64_t y) {
+        const auto paint = [&](std::int64_t x, std::int64_t y) {
             if (r.state == derive::ROOM_COLLAPSED) {
                 p.put(x, y, (x + y) % 4 == 0 ? HATCH : RUBBLE);
             } else if (r.state == derive::ROOM_DAMAGED) {
@@ -202,7 +218,40 @@ void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& ro
             } else {
                 p.put(x, y, fill);
             }
-        });
+        };
+        const PlanPart* part = part_of(plans, row, r);
+        if (part != nullptr && (part->kind == derive::PART_TUNNEL || part->points.size() < 3U)) {
+            // a gallery: its centre line at its width, like a passage; no edge
+            const std::int64_t side = std::max<std::int64_t>(1, std::int64_t{part->width} * s);
+            if (part->points.size() == 1U) {
+                const std::int64_t lo = side / 2, cx = p.px(part->points[0].u), cy = p.py(part->points[0].v);
+                for (std::int64_t y = cy - lo; y < cy - lo + side; ++y) {
+                    for (std::int64_t x = cx - lo; x < cx - lo + side; ++x) {
+                        paint(x, y);
+                    }
+                }
+            }
+            for (std::size_t i = 1; i < part->points.size(); ++i) {
+                Panel::line(p.px(part->points[i - 1U].u), p.py(part->points[i - 1U].v), p.px(part->points[i].u),
+                            p.py(part->points[i].v), [&](std::int64_t lx, std::int64_t ly) {
+                                const std::int64_t lo = side / 2;
+                                for (std::int64_t y = ly - lo; y < ly - lo + side; ++y) {
+                                    for (std::int64_t x = lx - lo; x < lx - lo + side; ++x) {
+                                        paint(x, y);
+                                    }
+                                }
+                            });
+            }
+            continue;
+        }
+        Shape shape = shape_of(p, r);
+        if (part != nullptr) {
+            shape.v.clear();
+            for (const PlanPoint& q : part->points) {
+                shape.v.push_back({p.px(q.u), p.py(q.v)});
+            }
+        }
+        each_pixel(p, shape, paint);
         outline(p, shape, r.state == derive::ROOM_OPEN ? SKY : EDGE);
     }
     const auto middle = [&](int seq, std::int64_t& x, std::int64_t& y) {
@@ -283,7 +332,7 @@ void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& ro
             continue;
         }
         cx += 2 * s * in_room[static_cast<std::size_t>(it.room)]++;
-        const std::int64_t rad = std::max<std::int64_t>(1, s);
+        const std::int64_t rad = std::max<std::int64_t>(2, s);  // R2-4: at least 5 px across
         for (std::int64_t y = -rad - 1; y <= rad + 1; ++y) {
             for (std::int64_t x = -rad - 1; x <= rad + 1; ++x) {
                 const std::int64_t d2 = x * x + y * y;
@@ -308,22 +357,19 @@ void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& ro
     }
 }
 
-}  // namespace
-
-StructurePicture render_structure(const StructureIndex& index, std::int64_t id, int level_or_all, int scale) {
-    StructurePicture pic;
-    const StructureRow* row = index.row(id);
-    if (row == nullptr || scale < MIN_STRUCTURE_SCALE || scale > MAX_STRUCTURE_SCALE || index.rooms(id).empty()) {
-        return pic;
+// The levels drawn, highest first, and the box B in metres (22). False: nothing to draw.
+bool frame_of(const StructureIndex& index, std::int64_t id, int level_or_all, std::vector<int>& levels,
+              std::array<std::int64_t, 4>& box) {
+    if (index.row(id) == nullptr || index.rooms(id).empty()) {
+        return false;
     }
-    std::vector<int> levels;
     for (const StructureLevel& l : index.levels(id)) {
         if (level_or_all == STRUCTURE_ALL_LEVELS || l.level == level_or_all) {
             levels.push_back(l.level);
         }
     }
     if (levels.empty()) {
-        return pic;
+        return false;
     }
     std::stable_sort(levels.begin(), levels.end(), [](int a, int b) { return a > b; });
     bool first = true;
@@ -348,10 +394,36 @@ StructurePicture render_structure(const StructureIndex& index, std::int64_t id, 
             grow(q.u, q.v);
         }
     }
-    u0 -= 6;
-    v0 -= 6;
-    u1 += 6;
-    v1 += 6;
+    box = {u0 - 6, v0 - 6, u1 + 6, v1 + 6};
+    return true;
+}
+
+}  // namespace
+
+int structure_default_scale(const StructureIndex& index, std::int64_t id, int level_or_all) {
+    std::vector<int> levels;
+    std::array<std::int64_t, 4> box{};
+    if (!frame_of(index, id, level_or_all, levels, box)) {
+        return MIN_STRUCTURE_SCALE;
+    }
+    const auto count = static_cast<std::int64_t>(levels.size());
+    const std::int64_t du = box[2] - box[0], dv = box[3] - box[1];  // both at least 12
+    const std::int64_t by_width = (STRUCTURE_PICTURE_MAX_WIDTH - 8 * (count - 1)) / (du * count);
+    const std::int64_t by_height = STRUCTURE_PICTURE_MAX_HEIGHT / dv;
+    return static_cast<int>(std::min<std::int64_t>(
+        MAX_STRUCTURE_SCALE, std::max<std::int64_t>(MIN_STRUCTURE_SCALE, std::min(by_width, by_height))));
+}
+
+StructurePicture render_structure(const StructureIndex& index, std::int64_t id, int level_or_all, int scale,
+                                  const PlanIndex* plans) {
+    StructurePicture pic;
+    const StructureRow* row = index.row(id);
+    std::vector<int> levels;
+    std::array<std::int64_t, 4> box{};
+    if (scale < MIN_STRUCTURE_SCALE || scale > MAX_STRUCTURE_SCALE || !frame_of(index, id, level_or_all, levels, box)) {
+        return pic;
+    }
+    const std::int64_t u0 = box[0], v0 = box[1], u1 = box[2], v1 = box[3];
     const std::int64_t w = (u1 - u0) * scale, h = (v1 - v0) * scale;
     const auto count = static_cast<std::int64_t>(levels.size());
     pic.width = static_cast<int>(w * count + 8 * (count - 1));
@@ -369,7 +441,7 @@ StructurePicture render_structure(const StructureIndex& index, std::int64_t id, 
         p.u0 = u0;
         p.v0 = v0;
         p.s = scale;
-        draw_panel(p, index, *row, levels[i]);
+        draw_panel(p, index, *row, levels[i], plans);
     }
     return pic;
 }

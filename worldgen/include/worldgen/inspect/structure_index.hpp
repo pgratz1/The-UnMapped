@@ -153,15 +153,21 @@ private:
 [[nodiscard]] db::Result<std::string> structures_section(const db::WorldReader& world);
 
 // 22: the picture of one structure. level_or_all: a level index, or
-// STRUCTURE_ALL_LEVELS. scale: pixels per metre, 1 to 8. An unknown id or
-// level gives an empty picture.
+// STRUCTURE_ALL_LEVELS. scale: pixels per metre, 1 to 32. An unknown id or
+// level gives an empty picture. Round 2 (R2-4): with a plan index, a hold's
+// hall and quarter rooms (part > 0) on the drawn level take the shape of their
+// plan part (a plot its polygon, a gallery its line at its width); without
+// one they are their rectangles. The default scale is the largest whole scale
+// at which the picture is at most 1600 px wide and 1200 px high, 1 to 32.
 inline constexpr int STRUCTURE_ALL_LEVELS = 1000;
-inline constexpr int MIN_STRUCTURE_SCALE = 1, MAX_STRUCTURE_SCALE = 8, DEFAULT_STRUCTURE_SCALE = 4;
+inline constexpr int MIN_STRUCTURE_SCALE = 1, MAX_STRUCTURE_SCALE = 32;
+inline constexpr std::int64_t STRUCTURE_PICTURE_MAX_WIDTH = 1600, STRUCTURE_PICTURE_MAX_HEIGHT = 1200;
 struct StructurePicture {
     int width = 0, height = 0;
     std::vector<std::uint8_t> rgba;
 };
+[[nodiscard]] int structure_default_scale(const StructureIndex& index, std::int64_t id, int level_or_all);
 [[nodiscard]] StructurePicture render_structure(const StructureIndex& index, std::int64_t id, int level_or_all,
-                                                int scale);
+                                                int scale, const PlanIndex* plans = nullptr);
 
 }  // namespace worldgen::inspect

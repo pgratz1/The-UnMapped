@@ -228,7 +228,7 @@ constexpr std::string_view RENDER_USAGE =
     "  --sky TIDE          the star chart of tide TIDE (1 to 15) at the midnight in its middle, 1024 x 1024;\n"
     "                      default output <db file stem>.sky-<TIDE>.png (needs the sky's tides)\n"
     "  --site-plan ID      the site plan of site ID (the structure that holds it), one panel per level,\n"
-    "                      S pixels per metre (1 to 8, default 4); default output\n"
+    "                      S pixels per metre (1 to 32; default: the largest that fits 1600 by 1200 px); default output\n"
     "                      <db file stem>.site-plan-<ID>.png\n"
     "  --hold-plan ID      the hold below settlement ID; default output <db file stem>.hold-plan-<ID>.png\n"
     "  --level N           with --site-plan or --hold-plan: only level N (0 the ground, negative below)\n"
@@ -1079,12 +1079,12 @@ Exit run_render_structure(const Options& options, const Progress& progress, cons
     }
     const std::string& id_text = *options.value(name);
     const std::uint64_t id = parse_integer_option(name, id_text);
-    int scale = inspect::DEFAULT_STRUCTURE_SCALE;
+    int scale = 0;  // 0: the default, chosen from the picture's size (round 2, R2-4)
     if (const std::string* text = options.value("scale")) {
         const std::uint64_t v = parse_integer_option("scale", *text);
         if (v < static_cast<std::uint64_t>(inspect::MIN_STRUCTURE_SCALE) ||
             v > static_cast<std::uint64_t>(inspect::MAX_STRUCTURE_SCALE)) {
-            usage_error("invalid --scale '" + *text + "'; expected 1 to 8 with --" + std::string(name));
+            usage_error("invalid --scale '" + *text + "'; expected 1 to 32 with --" + std::string(name));
         }
         scale = static_cast<int>(v);
     }
@@ -1161,7 +1161,21 @@ Exit run_render_structure(const Options& options, const Progress& progress, cons
     check_output_location(out, force);
     progress.note("rendering structure x" + db::format_i64(row->id) + " (" + inspect::structure_text(*row, index) +
                   ")");
-    const inspect::StructurePicture pic = inspect::render_structure(index, row->id, level, scale);
+    if (scale == 0) {
+        scale = inspect::structure_default_scale(index, row->id, level);
+    }
+    // A hold's rooms take the shapes of their plan parts.
+    std::optional<inspect::PlanIndex> plans;
+    if (row->plan != 0 && row->owner_type == worldgen::derive::STRUCTURE_OWNER_SETTLEMENT) {
+        progress.note("reading the settlement plans");
+        db::Result<inspect::PlanIndex> pi = inspect::PlanIndex::load(world, &h.value());
+        if (!pi.ok()) {
+            fail_with(pi.error());
+        }
+        plans = std::move(pi.value());
+    }
+    const inspect::StructurePicture pic =
+        inspect::render_structure(index, row->id, level, scale, plans ? &*plans : nullptr);
     if (pic.width <= 0 || pic.height <= 0) {
         throw Failure(Exit::input, "structure: site s" + id_text + " has no site plan");
     }

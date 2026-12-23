@@ -108,7 +108,7 @@ std::vector<std::vector<Spec>> Maker::necropolis_specs(std::vector<std::int64_t>
             const std::int64_t rows = std::min<std::int64_t>(p_.levels_rows, std::max<std::int64_t>(1, d->levels));
             o = p_.catacomb ? p_.levels - (p_.levels_rows - rows) : rows;
         } else if (p_.catacomb) {
-            o = 1 + (plain % std::max<std::int64_t>(1, p_.levels - 1));
+            o = 1 + (plain % std::max<std::int64_t>(1, p_.levels));  // round 2, R2-2: every level
             ++plain;
         }
         o = std::min<std::int64_t>(p_.levels, std::max<std::int64_t>(1, o));
