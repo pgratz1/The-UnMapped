@@ -500,7 +500,9 @@ page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 9.9571
-tris = [9463, 3440, 6, 6]
+tris = [9463, 3462, 6, 6]
+lod1_shade = 803
+card_shade = 1479
 prep_version = 2
 crown_rgb = [0.23216, 0.23603, 0.15633]
 bark_rgb = [0.55247, 0.51871, 0.41809]
@@ -543,8 +545,8 @@ sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
 [[asset.file]]
 role = "model"
 file = "lp_birch_1.glb"
-bytes = 592036
-sha256 = "6d97420cfa4fac7e1b12ab4feacfd0f74a28b33585b5cfed50a48f1d5df4960f"
+bytes = 593512
+sha256 = "81c30f43b02547d5315618f68abfa4570c5828a7f7296d876b50dc8ec25ea145"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_birch_1_bark_colour_1k.jpg"
@@ -583,15 +585,15 @@ height = 2048
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_birch_1_impostor_colour_512.jpg"
-bytes = 37729
-sha256 = "689be590ef8f6132fe5e2bf9ee19fa4fdbad65a141552eb7b17207cc234ab88a"
+bytes = 48961
+sha256 = "0cff43f1fcc0f2a452dd508e1b170ca80e018beb2657cd16965c4c97f52c2338"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_birch_1_impostor_opacity_512.png"
-bytes = 73643
-sha256 = "f25dbcb2c80183b813373177b3d0753ea89f5e7e92e69e83d0cb404f93f088e1"
+bytes = 65087
+sha256 = "feec51f0d7a5618964c064c02fa4618a47e5f5f32d72a2e0fd28a7c6cbb9e1bc"
 width = 512
 height = 512
 
@@ -607,7 +609,9 @@ page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 9.9286
-tris = [7641, 2819, 6, 6]
+tris = [7641, 2817, 6, 6]
+lod1_shade = 853
+card_shade = 1407
 prep_version = 2
 crown_rgb = [0.23216, 0.23603, 0.15633]
 bark_rgb = [0.55247, 0.51871, 0.41809]
@@ -650,20 +654,20 @@ sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
 [[asset.file]]
 role = "model"
 file = "lp_birch_2.glb"
-bytes = 476764
-sha256 = "3f439880eea4459e845266a6c9664767a8f4f2771f501e56dddea60b26aa96a3"
+bytes = 477876
+sha256 = "2b66d6af51b484084650813e3c4cad14b4097002d11f661feb9fdf675a24e5fd"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_birch_2_impostor_colour_512.jpg"
-bytes = 37232
-sha256 = "cce13928d97c85d3fa88c5e21f19cb495b9d2b09b8f87017e252074ddd466240"
+bytes = 39751
+sha256 = "2562b0fad136bb4ced56bc47a1454fbee15dab9220548e450a688a09651d8526"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_birch_2_impostor_opacity_512.png"
-bytes = 67024
-sha256 = "15016fd0ee87e7dbf6550cd18a7cd4bfdcce8b6a46942e0239de4afccad3377e"
+bytes = 33297
+sha256 = "76fbec27e43368f47ccd785c482b22a9378143b80f06ff407bf727713803e2f2"
 width = 512
 height = 512
 
@@ -679,7 +683,9 @@ page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 10.2932
-tris = [14591, 6000, 6, 6]
+tris = [14591, 5956, 6, 6]
+lod1_shade = 741
+card_shade = 1277
 prep_version = 2
 crown_rgb = [0.23216, 0.23603, 0.15633]
 bark_rgb = [0.55247, 0.51871, 0.41809]
@@ -722,20 +728,20 @@ sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
 [[asset.file]]
 role = "model"
 file = "lp_birch_3.glb"
-bytes = 925188
-sha256 = "c0ad8f16724e49f631a4ac49833032ae023a0bec48120ae511b551120c929fb7"
+bytes = 925036
+sha256 = "352679a2cdc50a1a1bf3f624783ba2496ac424f03651c208129cb41542d16e00"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_birch_3_impostor_colour_512.jpg"
-bytes = 39265
-sha256 = "29510244f07f465d1e8d352c28040aa05713fe1db3bb57e42c4711fd57013471"
+bytes = 45615
+sha256 = "4974045d5fb5f5bad0e103245bfa0da7bb7a0ff82300b409da38e11393d9271d"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_birch_3_impostor_opacity_512.png"
-bytes = 72168
-sha256 = "3772478faf1062a8a2f37e817e58dacb4ce5a3e6a54013dba4a3a4bec08167ff"
+bytes = 47777
+sha256 = "e7e4cc45a33a18932c3e7f4ed15408adca37c64328f263b8bb063c213d25c00c"
 width = 512
 height = 512
 
@@ -751,7 +757,9 @@ page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 11.9510
-tris = [20465, 5999, 6, 6]
+tris = [20465, 5955, 6, 6]
+lod1_shade = 642
+card_shade = 1281
 prep_version = 2
 crown_rgb = [0.23216, 0.23603, 0.15633]
 bark_rgb = [0.55247, 0.51871, 0.41809]
@@ -794,20 +802,20 @@ sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
 [[asset.file]]
 role = "model"
 file = "lp_birch_4.glb"
-bytes = 1201640
-sha256 = "85de598162f1623d04b411c89014d4f7644219b871b35cb302e988258f32da5d"
+bytes = 1187992
+sha256 = "158c7ae023a5d1d6f8d347546c9b523d6239b533664f90bae81d4ea6253ccd35"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_birch_4_impostor_colour_512.jpg"
-bytes = 30937
-sha256 = "805483e9d09dc53fa18b4e5625d3e7b2b2c6a71f91f2086abd6caf224db6a207"
+bytes = 33959
+sha256 = "9b9507fc130195a1b40d6817b72975d93d73e25ac7057c4d4c445b1de2e4a4a7"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_birch_4_impostor_opacity_512.png"
-bytes = 49870
-sha256 = "37860891c8473b2644dd57f20257d92018ebc20bb7c9a0fd1cf5a1060e43672e"
+bytes = 27003
+sha256 = "81f631f9dad3334c70bfcf07f5f43ee47c2cdb8be58d99147cb578690d43b059"
 width = 512
 height = 512
 
@@ -823,7 +831,9 @@ page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 10.2305
-tris = [14120, 5756, 6, 6]
+tris = [14120, 5997, 6, 6]
+lod1_shade = 854
+card_shade = 1492
 prep_version = 2
 crown_rgb = [0.23216, 0.23603, 0.15633]
 bark_rgb = [0.55247, 0.51871, 0.41809]
@@ -866,20 +876,20 @@ sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
 [[asset.file]]
 role = "model"
 file = "lp_birch_5.glb"
-bytes = 910596
-sha256 = "ada0f7cc171dbf7289e222b1ad4759820aa332c3d6c6c9951cb6f3b9c3d9c87a"
+bytes = 923636
+sha256 = "6b0923e3c56e36c4642e08d482b3de6af58d59b0c498b35176e1e940b63b4b6b"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_birch_5_impostor_colour_512.jpg"
-bytes = 30495
-sha256 = "55ae87c7a38a17cd0ef36036d7c1ff34f44e26d873023141cc138054a0203b00"
+bytes = 32492
+sha256 = "092be33e9b561f07da4b0c32febc36e9a494f08a10d4ac0d75c64c2e035cc302"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_birch_5_impostor_opacity_512.png"
-bytes = 42659
-sha256 = "919be8e4bb680f511f343fa30ec7d34c216a538c92258c4128a90096dcfbea6d"
+bytes = 30537
+sha256 = "7279e1c21e3764b8a2ad708ab4980a5220d379ba7b7e0c4c5c4ada78baa68a0d"
 width = 512
 height = 512
 
@@ -894,7 +904,9 @@ page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 1.6620
-tris = [1972, 796, 6]
+tris = [1972, 795, 6]
+lod1_shade = 844
+card_shade = 1450
 prep_version = 2
 crown_rgb = [0.06737, 0.10563, 0.02130]
 bark_rgb = [0.17891, 0.13195, 0.08440]
@@ -941,8 +953,8 @@ sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
 [[asset.file]]
 role = "model"
 file = "lp_bush_large_1.glb"
-bytes = 161544
-sha256 = "15834c680849c99ed4da5c36ce5b0147c0e1cab3b94739e1b90bb5ed8a9df5f6"
+bytes = 155496
+sha256 = "e97a09b88026d0bda832a4deae4495201ad8adefcc2d9c5e364a51d3a3417a5e"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_bush_large_1_bark_colour_1k.jpg"
@@ -988,15 +1000,15 @@ height = 1024
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_bush_large_1_impostor_colour_512.jpg"
-bytes = 22945
-sha256 = "41ff163007a1d89053a9605e5a3acf8fb046c1d824ac1f7e83b253e5c3437f77"
+bytes = 25391
+sha256 = "ea98873306b305e8a606c886b74204b3a0fc2812438ab1972fbf9ced60ef358b"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_bush_large_1_impostor_opacity_512.png"
-bytes = 44408
-sha256 = "d3042ff1aef97499c7437171555421822d2a282e30f50d0564849b37639107c8"
+bytes = 37600
+sha256 = "0bf2a7a1f7477cb5ace9259baa46174a3b2f02a605de95e2a9249c79247f5322"
 width = 512
 height = 512
 
@@ -1013,6 +1025,8 @@ licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 1.4169
 tris = [2070, 799, 6]
+lod1_shade = 830
+card_shade = 1433
 prep_version = 2
 crown_rgb = [0.06737, 0.10563, 0.02130]
 bark_rgb = [0.17891, 0.13195, 0.08440]
@@ -1059,20 +1073,20 @@ sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
 [[asset.file]]
 role = "model"
 file = "lp_bush_large_2.glb"
-bytes = 167492
-sha256 = "73002c93f9059a74c5bca46dc993ee3346d56adb0df804cebaf026e81c7803de"
+bytes = 160604
+sha256 = "fcdf4a3758c0d649dabedcdb9eb43f9593699c2cbadcbfe08d76989851dcf5af"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_bush_large_2_impostor_colour_512.jpg"
-bytes = 22842
-sha256 = "d9ae12299f0bdc616d54699bac7360a517f3436e4dd36cf1a83bdc3f56e7bffc"
+bytes = 27121
+sha256 = "087e4310bf04dcfd53bfc690bd94865b356b66303f1b8b63bfdbb692ff4fea3b"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_bush_large_2_impostor_opacity_512.png"
-bytes = 45781
-sha256 = "d0f2ee98d5d2434791eb242e57647d4b2fd9bb04fe86cca60fe787ee40ca8824"
+bytes = 40922
+sha256 = "5f65c60ff3fab5125634288dcf32ad9fd59dc6407105dac8854ff4799d9a3ace"
 width = 512
 height = 512
 
@@ -1088,7 +1102,9 @@ page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 1.0283
-tris = [512, 262, 6]
+tris = [512, 261, 6]
+lod1_shade = 798
+card_shade = 1320
 prep_version = 2
 crown_rgb = [0.06737, 0.10563, 0.02130]
 bark_rgb = [0.17891, 0.13195, 0.08440]
@@ -1135,20 +1151,20 @@ sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
 [[asset.file]]
 role = "model"
 file = "lp_bush_medium_1.glb"
-bytes = 51984
-sha256 = "d0382ea5ba08f8c0e615ff97350641440a76b47297de270bba5e3e9778eaa9b3"
+bytes = 49704
+sha256 = "d02859e9b0541e4cda51191c5668511c7ead2dc2d121bb6016c90ba176eb0994"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_bush_medium_1_impostor_colour_512.jpg"
-bytes = 30869
-sha256 = "aefccbcf5bb959a87b0aa9cafdb7c39cd70307d0c96280e1af699471853f95c0"
+bytes = 39066
+sha256 = "1f67e97e084d02b5d82bf63aaaf058f6d71bcbd136b354a95a09f3e55299996e"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_bush_medium_1_impostor_opacity_512.png"
-bytes = 70380
-sha256 = "ca5ca17e81b4f532f05c1c63b4f873c6f7248d1badbbe8e16a378e3f910c1e1e"
+bytes = 40956
+sha256 = "7c2898fe50e1b203e86221128f96533d4215629e17b898471ded38444e766171"
 width = 512
 height = 512
 
@@ -1164,7 +1180,9 @@ page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 0.9728
-tris = [836, 433, 6]
+tris = [836, 432, 6]
+lod1_shade = 847
+card_shade = 1365
 prep_version = 2
 crown_rgb = [0.06737, 0.10563, 0.02130]
 bark_rgb = [0.17891, 0.13195, 0.08440]
@@ -1211,20 +1229,20 @@ sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
 [[asset.file]]
 role = "model"
 file = "lp_bush_medium_2.glb"
-bytes = 79832
-sha256 = "5feb432a14b070f003994beea669db767f9706e0f5572f603e17dee372e2f515"
+bytes = 75644
+sha256 = "984bb7f6ada332da4209e20b08ee1196645d14870414b607bca1815694a8b1a3"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_bush_medium_2_impostor_colour_512.jpg"
-bytes = 23852
-sha256 = "c1d7a210ff2f34c1392d9a1f49eccf4180e6f9f3b95cb97b61c00b5ba9c0f515"
+bytes = 29730
+sha256 = "dbafed54a6a9a3705c0ea39d06470c32b6e81573efbc071947076fe907376f90"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_bush_medium_2_impostor_opacity_512.png"
-bytes = 48362
-sha256 = "3a6fb20d57b48faef80b18c4e7d7aa0a66dd2dcecbdbc328204459ab42e0e519"
+bytes = 35944
+sha256 = "e0aa555b2a0c25b7f25531fa7c80a76164780feadbc4a530801e973dabd22fc2"
 width = 512
 height = 512
 
@@ -1240,7 +1258,9 @@ page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 0.5809
-tris = [237, 132, 6]
+tris = [237, 131, 6]
+lod1_shade = 1020
+card_shade = 1133
 prep_version = 2
 crown_rgb = [0.06737, 0.10563, 0.02130]
 bark_rgb = [0.17891, 0.13195, 0.08440]
@@ -1287,20 +1307,20 @@ sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
 [[asset.file]]
 role = "model"
 file = "lp_bush_small_1.glb"
-bytes = 23780
-sha256 = "26f48832fdeb0a2a031e4a509984a462ca0b634018aac467e36d80b37146d516"
+bytes = 23172
+sha256 = "df97cc7aea3624ae01754d831bdd36df3409af78c538560f5c990085e7c3b1e9"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_bush_small_1_impostor_colour_512.jpg"
-bytes = 23051
-sha256 = "d83dbad56c085037a404ea8a0c32b9db7cb30ef1de272a7e30aa1360d124f60b"
+bytes = 26363
+sha256 = "84767e749e7a28d810406b60215fd591335055fedc8357b921daaeeb8afb6ae7"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_bush_small_1_impostor_opacity_512.png"
-bytes = 36719
-sha256 = "c31f35382405c968958d7dbe3245890edac43521c5e45e9c421c7f233cce9748"
+bytes = 30208
+sha256 = "9d9998841a4b5b9ce3d4a2f450a21930906f62125ec8c0516be33e73ad904f9d"
 width = 512
 height = 512
 
@@ -1317,6 +1337,8 @@ licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 0.5468
 tris = [264, 134, 6]
+lod1_shade = 800
+card_shade = 1366
 prep_version = 2
 crown_rgb = [0.06737, 0.10563, 0.02130]
 bark_rgb = [0.17891, 0.13195, 0.08440]
@@ -1363,20 +1385,20 @@ sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
 [[asset.file]]
 role = "model"
 file = "lp_bush_small_2.glb"
-bytes = 25776
-sha256 = "f118a39f9449da93bc4fee7895902200f647956582de52b93b3adb3f3c519b00"
+bytes = 24116
+sha256 = "8b5b326818c21129b9949b009a92a33780c40751e1d67ad8a1b4b72da64285af"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_bush_small_2_impostor_colour_512.jpg"
-bytes = 23352
-sha256 = "979b47c5b7e0c65be02a10507054d1562a352dd8337ca2cc4b0fd82a4e14af86"
+bytes = 27049
+sha256 = "dea3ad71d474f94c3f77ebfd36c9a6ab3f508c4742b80168e8c849df98d8a85f"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_bush_small_2_impostor_opacity_512.png"
-bytes = 39476
-sha256 = "54ec8c1e42fb5424551d0cf4836e37f4f5e92388efe52d7ddce1050b7f6bce79"
+bytes = 32012
+sha256 = "8c320a4efba328a1ed258c8533aec1a62ad239b239234289000fc1b559128d5d"
 width = 512
 height = 512
 
@@ -1392,7 +1414,8 @@ page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 9.0512
-tris = [2475, 1499, 6, 6]
+tris = [2475, 2475, 6, 6]
+card_shade = 1457
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.55247, 0.51871, 0.41809]
@@ -1427,8 +1450,8 @@ sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
 [[asset.file]]
 role = "model"
 file = "lp_dead_birch_1.glb"
-bytes = 170100
-sha256 = "9b5a7c203268d1581dad92f4d59109b2af3d61bf22156b3b25da394b5b17bf71"
+bytes = 197540
+sha256 = "8c4f588fc8c89b9dcf71a38715effde0c0aacc9b9381daa8f93c54874b40c5d0"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_dead_birch_1_bark_colour_1k.jpg"
@@ -1446,15 +1469,15 @@ height = 1024
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_birch_1_impostor_colour_512.jpg"
-bytes = 34888
-sha256 = "c6937ede874abdd5b9ad4964b996758b30308d34a12be20909d8ba1793530316"
+bytes = 25642
+sha256 = "2ef4da5dce11d005c37cf3b38b3a4a38bf28dbbd4ddf21451e4e19c1d9183fba"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_birch_1_impostor_opacity_512.png"
-bytes = 25712
-sha256 = "fcc8c7343ccde7ca51abab19197dfbf7ee5af1fdde2401d36d65988c812e365d"
+bytes = 10324
+sha256 = "922a3a254f61133d5989d936a9fde1f62619b0ca4f22ad749e7e0b15fa3c05c0"
 width = 512
 height = 512
 
@@ -1471,7 +1494,8 @@ page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 7.2579
-tris = [5319, 1500, 6, 6]
+tris = [5319, 5319, 6, 6]
+card_shade = 1644
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.55247, 0.51871, 0.41809]
@@ -1506,20 +1530,20 @@ sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
 [[asset.file]]
 role = "model"
 file = "lp_dead_birch_2.glb"
-bytes = 316016
-sha256 = "149bd897e2f7c9f6bb4c958800fe71d64350e33d64eba3345b2af978eabec075"
+bytes = 434932
+sha256 = "9b23a437fcbd8b829e79f6dd2b2c5da5ed8103cdd96e5b141a5dfe4ab552b799"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_birch_2_impostor_colour_512.jpg"
-bytes = 26670
-sha256 = "6d0ab51f867aa6bd427f16de4607494230d472b2d2328a65b69bc8155090e329"
+bytes = 26355
+sha256 = "3fc952f08851e3559e8ed19afbba69fbc15ab04204f969bf946fb7b39b556a78"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_birch_2_impostor_opacity_512.png"
-bytes = 23361
-sha256 = "07e4ec657708aadc6c68b12914bc297acce814d6fe4ea5c69f583eccc788f633"
+bytes = 13207
+sha256 = "339c228dce6a0e604d913af8cc3ada11c255d4ea311c3a27f6b45749a10a442b"
 width = 512
 height = 512
 
@@ -1535,7 +1559,8 @@ page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 6.6471
-tris = [3839, 1499, 6, 6]
+tris = [3839, 3839, 6, 6]
+card_shade = 1867
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.05015, 0.02857, 0.00900]
@@ -1574,8 +1599,8 @@ sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
 [[asset.file]]
 role = "model"
 file = "lp_dead_fir_1.glb"
-bytes = 244668
-sha256 = "80753fade2ad3a560e6d6dca8d990d39cea808128cf7611117ca04e532d37da8"
+bytes = 317984
+sha256 = "c105bd6b2a2f41bb6a2ec1505fc026e4a1a875514ed964aa411a7f50894cf5ff"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_dead_fir_1_bark_colour_1k.jpg"
@@ -1600,15 +1625,15 @@ height = 1024
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_fir_1_impostor_colour_512.jpg"
-bytes = 34025
-sha256 = "80c815ce40af750bf71544a4c5f3a5567a68a29adc221c4ee90730d936a7fe34"
+bytes = 31507
+sha256 = "fa2a666cb4ec7e3015dceb6a96d2dd5bc6c2adc61ae38bed37ed372c14a75016"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_fir_1_impostor_opacity_512.png"
-bytes = 53593
-sha256 = "0b958375dee024739b18b85a5f76877e0fa62ab8748a119085fc7191044c86d5"
+bytes = 22595
+sha256 = "8fe3622e701d0607c6b535478c107787b78ee7b75a96cdc3bc9460333a0f9353"
 width = 512
 height = 512
 
@@ -1625,7 +1650,8 @@ page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 5.0305
-tris = [3165, 782, 6, 6]
+tris = [3165, 3165, 6, 6]
+card_shade = 2217
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.05015, 0.02857, 0.00900]
@@ -1664,20 +1690,20 @@ sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
 [[asset.file]]
 role = "model"
 file = "lp_dead_fir_2.glb"
-bytes = 176552
-sha256 = "39ff1068f89e7cf3a122f761ffa13c2b6bb2cc3ebac760b6a0b561bb59e18c2f"
+bytes = 261060
+sha256 = "97cb01565e669c30212363b44784afb9bfdce19986b787bde44cca2227cc8f43"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_fir_2_impostor_colour_512.jpg"
-bytes = 28871
-sha256 = "04fa45525e6e4256476518fc8ad8d08fec5a0a90b1946e55dbddcd8b49892696"
+bytes = 24572
+sha256 = "bd5215069b165912d0f375a60e6a241c9aead23f5af48b2e87ad13a457b0b361"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_fir_2_impostor_opacity_512.png"
-bytes = 35253
-sha256 = "aef6051f45c2bc4301e2592a28c872270f8fb783af5fa0be651d84538f53749d"
+bytes = 16602
+sha256 = "f37e36dd4fea9bb5d21f90fb062d23d1b7aaba2e6032562c29d3d20d93efb377"
 width = 512
 height = 512
 
@@ -1693,7 +1719,8 @@ page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 16.5445
-tris = [2761, 1315, 6, 6]
+tris = [2761, 2761, 6, 6]
+card_shade = 1589
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.10582, 0.07813, 0.04564]
@@ -1732,8 +1759,8 @@ sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
 [[asset.file]]
 role = "model"
 file = "lp_dead_maple_1.glb"
-bytes = 227388
-sha256 = "3b4745a07a327beb66040d146fcbd902ebaf2d1a2582bfd7e6e7c685d9314644"
+bytes = 289648
+sha256 = "1cdbb8df105f407700f61215dc679274ba23b0e3c7bb3567710e867252eea0d9"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_dead_maple_1_bark_colour_1k.jpg"
@@ -1758,15 +1785,15 @@ height = 1024
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_maple_1_impostor_colour_512.jpg"
-bytes = 29966
-sha256 = "623dc7f0ccbc0d5e51e2bb6b0bd74ad1d040e1723a4806a5a69744e9e3f4aeee"
+bytes = 28294
+sha256 = "2bc05f528290eeb1544e2b5abbdaf5e38c03f76ef6ff809256a1b210d5a74fee"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_maple_1_impostor_opacity_512.png"
-bytes = 28819
-sha256 = "797a2b6b758c68fe66d38c2a44931765902b5798b349f22f215607d5c214a050"
+bytes = 14257
+sha256 = "adcf8220be92c50cce5303cde200f17fc1ed68ef38cf02b797fb686ff9d65b87"
 width = 512
 height = 512
 
@@ -1783,7 +1810,8 @@ page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 8.4449
-tris = [3466, 1352, 6, 6]
+tris = [3466, 3466, 6, 6]
+card_shade = 1444
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.10582, 0.07813, 0.04564]
@@ -1822,20 +1850,20 @@ sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
 [[asset.file]]
 role = "model"
 file = "lp_dead_maple_2.glb"
-bytes = 265772
-sha256 = "fd7a4b2c9d77d87af1d5e4036087fed729095c545e1b11a7b63bd3a82244ff88"
+bytes = 354164
+sha256 = "8c0834ac021064a185377fcdcdd257117f1d89ea26d70667ec3c472b2fd5561b"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_maple_2_impostor_colour_512.jpg"
-bytes = 27617
-sha256 = "3f010a81b01e5e5090bb0200a2f77bae5ddc18c611786d7d32acd3d3d7464248"
+bytes = 24894
+sha256 = "e41dbb2cf4fed30a5d451a59398c8a592eda852f395337843751e0a39bb52f8a"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_maple_2_impostor_opacity_512.png"
-bytes = 23047
-sha256 = "ee767ebc3d9dd450470924cedd922e1c7787b47a04a4445c4f33f87f0cee839a"
+bytes = 12311
+sha256 = "ae105bcdd2803aa208946eb03d784549622162ff34e2a593702bc4474508e320"
 width = 512
 height = 512
 
@@ -1851,7 +1879,8 @@ page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gamere
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 22.8492
-tris = [4863, 534, 6, 6]
+tris = [4863, 4863, 6, 6]
+card_shade = 1546
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.07595, 0.07435, 0.06033]
@@ -1890,8 +1919,8 @@ sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
 [[asset.file]]
 role = "model"
 file = "lp_dead_oak_1.glb"
-bytes = 211968
-sha256 = "db340d0619bd355809ac492d341423139a60b548e87d8623146dbccbe8377cc6"
+bytes = 343616
+sha256 = "321817c07025b9e02ef52330f3ff0cfd0c1a173686eb4b55f54c5e31a80d8d5a"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_dead_oak_1_bark_colour_1k.jpg"
@@ -1916,15 +1945,15 @@ height = 1024
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_oak_1_impostor_colour_512.jpg"
-bytes = 27218
-sha256 = "7f05b580f93a1df20efb06ab7ab511c0ff518c37fc01f6198d0d434b62155ec7"
+bytes = 24326
+sha256 = "d49e82acf74493e6d69c35d4ebb32809c6565d5d84bfbcf8065acfd588470a04"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_oak_1_impostor_opacity_512.png"
-bytes = 31748
-sha256 = "02bfc38c5cbad1de6f73aea5d496e35584320bb0300a1c834843b8ec34fe8f1a"
+bytes = 15156
+sha256 = "b97b3dc2d6cf522bf534a1bcdc8c86a4850a4d5f8552eb36ccb7ab21111472d1"
 width = 512
 height = 512
 
@@ -1941,7 +1970,8 @@ page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gamere
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 13.5057
-tris = [2159, 723, 6, 6]
+tris = [2159, 2159, 6, 6]
+card_shade = 1518
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.07595, 0.07435, 0.06033]
@@ -1980,20 +2010,20 @@ sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
 [[asset.file]]
 role = "model"
 file = "lp_dead_oak_2.glb"
-bytes = 119660
-sha256 = "48352c77581b08f8561d58ea93772c8ee19b7f89ac9bf6defa612d818f39e80d"
+bytes = 160652
+sha256 = "eea166d0a4b4df97f1641ed5e5c856bd0a7afe086f776d3392d64788c6988bf8"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_oak_2_impostor_colour_512.jpg"
-bytes = 23044
-sha256 = "d7e185a9d8a7c613bbe47197d568571e696521172a7d6cb3cbc8d10c3bbb1e18"
+bytes = 20314
+sha256 = "f71419d7a1631c5348bb1453dc19968df8b7776f1d238392989ef1c5aec8e033"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_oak_2_impostor_opacity_512.png"
-bytes = 20407
-sha256 = "9fd609fec546963977f2070e8bee2dc933107377256a3e76b209bf81651dcf83"
+bytes = 10213
+sha256 = "3fa6e0c076950f0b494c4db1e15a01a9c47130a1e081083436334cba6edca907"
 width = 512
 height = 512
 
@@ -2009,7 +2039,8 @@ page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 15.6221
-tris = [1065, 575, 6, 6]
+tris = [1065, 1065, 6, 6]
+card_shade = 1252
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.22548, 0.13644, 0.07152]
@@ -2048,8 +2079,8 @@ sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
 [[asset.file]]
 role = "model"
 file = "lp_dead_pine_1.glb"
-bytes = 83048
-sha256 = "cb098287517980fd48c429e836bb948497acd1d827512b128d1c48b93bfce0c9"
+bytes = 99012
+sha256 = "6bd62b3086c2d9972384b56d114c035efbbf9cbfe1bfa2ab1e48fdccdf8920cc"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_dead_pine_1_bark_colour_1k.jpg"
@@ -2074,15 +2105,15 @@ height = 1024
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_pine_1_impostor_colour_512.jpg"
-bytes = 25421
-sha256 = "668fb8459b332b58f46551fddbb6f69f34e5ca47a537e868285b226d9ffbc8f3"
+bytes = 21979
+sha256 = "57da76dde5b2f48232fa41cc0f67e9aca0939cc4c0b86c0c833a605cd9c5a8bb"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_pine_1_impostor_opacity_512.png"
-bytes = 15765
-sha256 = "d1f9babab2d556c14197107acea61d094aa77bf419684260844b7ab270ec5d51"
+bytes = 6862
+sha256 = "6a22da176559773fcaf94fadd7a90170d19ed3c65de3f549908cb25fd8a0fc2e"
 width = 512
 height = 512
 
@@ -2099,7 +2130,8 @@ page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 7.4910
-tris = [935, 575, 6, 6]
+tris = [935, 935, 6, 6]
+card_shade = 1114
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.22548, 0.13644, 0.07152]
@@ -2138,20 +2170,20 @@ sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
 [[asset.file]]
 role = "model"
 file = "lp_dead_pine_2.glb"
-bytes = 74520
-sha256 = "9e89b8102ebd7e86d8984eb9075a2ac72ae4b1f72bad8765bc2327404087b234"
+bytes = 82600
+sha256 = "22e1a7ed8a6108a53d4c295c245459930e76b860963575fdae4700b1aa8a54ed"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_pine_2_impostor_colour_512.jpg"
-bytes = 21333
-sha256 = "fb9999d6dc6360012bd902d84423e643d9506975f5dcb657f30f52b4c008e335"
+bytes = 18975
+sha256 = "c603ca9358725f7e278c697afd2d5af7a361c99a064be5aab18b9724e92c9e66"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_dead_pine_2_impostor_opacity_512.png"
-bytes = 11488
-sha256 = "d41491f7484bc1595fa7314bf9356a4a4e0a116fb77e449df3522ca1e3bfb616"
+bytes = 5682
+sha256 = "1bc751d63882308422df1f65d507f2eea1ac127ec2f58c4c485d1d856d345e94"
 width = 512
 height = 512
 
@@ -2166,7 +2198,9 @@ page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 9.2930
-tris = [12969, 3268, 6, 6]
+tris = [12969, 4222, 6, 6]
+lod1_shade = 741
+card_shade = 1971
 prep_version = 2
 crown_rgb = [0.04822, 0.08764, 0.02404]
 bark_rgb = [0.05027, 0.02860, 0.00904]
@@ -2213,8 +2247,8 @@ sha256 = "df56050034754ae979e0e37bd910e867d47c1266ef2c001488edd0630694843c"
 [[asset.file]]
 role = "model"
 file = "lp_fir_1.glb"
-bytes = 813768
-sha256 = "e98be02e4b6e3d8749c3c615c439e0131bcf184ca8ea7698d5bbbfdf29b27ef1"
+bytes = 851368
+sha256 = "3f9399093c5c53021a8ec6a67b147651c8f112132b003f43a437e0b922ec4eee"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_fir_1_bark_colour_2k.jpg"
@@ -2260,15 +2294,15 @@ height = 2048
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_fir_1_impostor_colour_512.jpg"
-bytes = 44338
-sha256 = "dd91f30e715aac664aff8a9b960dc27d0a4bda3eb05fd8bd351bd75771ca2519"
+bytes = 57181
+sha256 = "506a2d7c9e2fdff9fbe81811f6392a795cb3526da5a59135cb95438fe4a18883"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_fir_1_impostor_opacity_512.png"
-bytes = 73017
-sha256 = "be0cfe843b38f2f7e22c233567ad2a356142ac389d5c431dae556cb0ba276cb0"
+bytes = 33390
+sha256 = "8256f46dc9bc29e186d432901b5e2fa7f3e4d6a113e731c4f6b595a0c75f885f"
 width = 512
 height = 512
 
@@ -2284,7 +2318,9 @@ page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 8.0260
-tris = [11786, 3014, 6, 6]
+tris = [11786, 3802, 6, 6]
+lod1_shade = 797
+card_shade = 2200
 prep_version = 2
 crown_rgb = [0.04822, 0.08764, 0.02404]
 bark_rgb = [0.05027, 0.02860, 0.00904]
@@ -2331,20 +2367,20 @@ sha256 = "df56050034754ae979e0e37bd910e867d47c1266ef2c001488edd0630694843c"
 [[asset.file]]
 role = "model"
 file = "lp_fir_2.glb"
-bytes = 741844
-sha256 = "2199c75f62abd868f6c35f4cf21c31ee720acefcb3c742c6bd0f1a1f562446cf"
+bytes = 772452
+sha256 = "2f06595cbebd594ba5ec93c26b688970b52a473a199fdfbe29daae71037ed317"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_fir_2_impostor_colour_512.jpg"
-bytes = 41222
-sha256 = "fc7f2df335c0888d7eb11d82001133b9a64306c03ae5f2d27f7b547d26e28d70"
+bytes = 52436
+sha256 = "4253d542bae000c2819a9e2a6788515da0b1695bda19e8573893cb2852109e4b"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_fir_2_impostor_opacity_512.png"
-bytes = 69799
-sha256 = "d77fa9742104d3315f0d210022df34e4ee84ce8b709d8647f992984196ea2675"
+bytes = 23602
+sha256 = "a725e4f3f8b70ae9ebc633e0269e163d578787b15888ab306ee427c1c2bf81b3"
 width = 512
 height = 512
 
@@ -2360,7 +2396,9 @@ page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 6.5917
-tris = [11581, 5266, 6, 6]
+tris = [11581, 5244, 6, 6]
+lod1_shade = 836
+card_shade = 1936
 prep_version = 2
 crown_rgb = [0.04822, 0.08764, 0.02404]
 bark_rgb = [0.05027, 0.02860, 0.00904]
@@ -2407,20 +2445,20 @@ sha256 = "df56050034754ae979e0e37bd910e867d47c1266ef2c001488edd0630694843c"
 [[asset.file]]
 role = "model"
 file = "lp_fir_3.glb"
-bytes = 842892
-sha256 = "a601db05ffa517d4a74cae6ab3540f8d01c1548bf7f8180c8147d18fd7a55137"
+bytes = 834888
+sha256 = "903e0c7eac728baee0d9aed3c7ea8678ca7a9e467aa4bb32dd7f39bbc7d3d613"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_fir_3_impostor_colour_512.jpg"
-bytes = 34364
-sha256 = "27e548bddd5f7b11c4d011a9f936eeaba0527cda957f2c6c0c3c10f7822ae7f3"
+bytes = 40776
+sha256 = "5a3c99dc2851b268ddeb17d3d7db5d72876f8d81c9376aba59571d54f5210d17"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_fir_3_impostor_opacity_512.png"
-bytes = 50809
-sha256 = "e94546f10e54a6233c3aa09c9ef74b338dd037c02b85e6f0b77b514777b83a09"
+bytes = 25429
+sha256 = "e2b06091fedf4c731aaf37537e244ffbf27b9dec51d287bec0f384a4486e8a3c"
 width = 512
 height = 512
 
@@ -2436,7 +2474,9 @@ page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 4.4188
-tris = [7844, 3856, 6, 6]
+tris = [7844, 3836, 6, 6]
+lod1_shade = 818
+card_shade = 2085
 prep_version = 2
 crown_rgb = [0.04822, 0.08764, 0.02404]
 bark_rgb = [0.05027, 0.02860, 0.00904]
@@ -2483,20 +2523,20 @@ sha256 = "df56050034754ae979e0e37bd910e867d47c1266ef2c001488edd0630694843c"
 [[asset.file]]
 role = "model"
 file = "lp_fir_4.glb"
-bytes = 604020
-sha256 = "0eb5be27440b9eb1e54897610db0cf70e20c645fc6d070fabd73e96b34201a20"
+bytes = 598616
+sha256 = "137a14f1f38d7b585a9a3a88a204f3d6e0458eca47c155c7c9b4f5e9f3b50f58"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_fir_4_impostor_colour_512.jpg"
-bytes = 39281
-sha256 = "28c4d638773b71ea27dc61f1a898cf982eebe6212a5f67bb6cd31c1dee9007da"
+bytes = 48916
+sha256 = "8dcaf60a9f901bde2ba287fe87d509e8bada54c72e4e4936feea0e6e514d1856"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_fir_4_impostor_opacity_512.png"
-bytes = 61612
-sha256 = "8582cdf8b52c39036c2283dbdc0e526aaf8f587b5c10c52446b8a2514c1e0a97"
+bytes = 42459
+sha256 = "0be13fa00796ec2d33e7ad6b3a0aa2909a9f94fb6249ebcd07310689edb6f87d"
 width = 512
 height = 512
 
@@ -2512,6 +2552,8 @@ licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 5.0591
 tris = [3182, 800, 6]
+lod1_shade = 888
+card_shade = 1471
 prep_version = 2
 crown_rgb = [0.18155, 0.20976, 0.08031]
 bark_rgb = [0.06786, 0.04100, 0.01605]
@@ -2558,8 +2600,8 @@ sha256 = "830a3cf60ac9f9c271698ffd2b7fb3d7f8363009d0e60bb4eed0c36b84fd206f"
 [[asset.file]]
 role = "model"
 file = "lp_lilac_1.glb"
-bytes = 281160
-sha256 = "b760a9209c900b03c68f510855360a662409f11115d5296ac36d0123b31afe28"
+bytes = 270008
+sha256 = "f0e41231ef72f05fafc54284dd9f9d825cb03ffb6f80eb98ac9e41990c5dc738"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_lilac_1_bark_colour_2k.jpg"
@@ -2605,15 +2647,15 @@ height = 2048
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_lilac_1_impostor_colour_512.jpg"
-bytes = 44059
-sha256 = "d73832bff896e681035b28f75bfe296dd6599996e95b69f57c93039e16654b25"
+bytes = 45686
+sha256 = "506c59298f8b0dfc0caf77d1f6269dd0c22adf2a9da3e86991ebaedd6ee78bd6"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_lilac_1_impostor_opacity_512.png"
-bytes = 64079
-sha256 = "bf9c9032c2e80f3e77d38ade9a0c6f210f294981215ceb15924a33132bff4636"
+bytes = 57810
+sha256 = "f903ad0d953d1f83982deee070842b7598a92f974c5161add69a93c7fa85dc3f"
 width = 512
 height = 512
 
@@ -2629,7 +2671,9 @@ page = "https://sketchfab.com/3d-models/lilac-bush-pack-12-vars-lods-game-ready-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 3.8665
-tris = [2293, 800, 6]
+tris = [2293, 798, 6]
+lod1_shade = 922
+card_shade = 1412
 prep_version = 2
 crown_rgb = [0.18155, 0.20976, 0.08031]
 bark_rgb = [0.06786, 0.04100, 0.01605]
@@ -2676,20 +2720,20 @@ sha256 = "830a3cf60ac9f9c271698ffd2b7fb3d7f8363009d0e60bb4eed0c36b84fd206f"
 [[asset.file]]
 role = "model"
 file = "lp_lilac_2.glb"
-bytes = 229032
-sha256 = "7c59c70ad632c2724dde6484b9a9137fe2e9a5c354e80f98f6b4215b6ddb3e37"
+bytes = 217368
+sha256 = "e7d2467de80b6ab0d8b87b3fc50894e6be0dd259c22671bc5192d203fb6f8b19"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_lilac_2_impostor_colour_512.jpg"
-bytes = 39879
-sha256 = "6de7a5c605c5ae6a76dc6a8264c144be67584b0f811d006be9738f41d0e2e8e2"
+bytes = 44005
+sha256 = "7396caafd13ce1a5a98edc289084b731a8d366d35bdf70ada32739b46c4260f0"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_lilac_2_impostor_opacity_512.png"
-bytes = 57133
-sha256 = "6a61041eb87a5384f35f157c97626c6f872c71d506d4e66a35da1e34eb65522f"
+bytes = 56619
+sha256 = "09478de75286c6d68855784f045feaacb6a3d2450fc539f7fe7b6a1dc0efd420"
 width = 512
 height = 512
 
@@ -2706,6 +2750,8 @@ licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 4.2264
 tris = [3017, 701, 6]
+lod1_shade = 960
+card_shade = 1467
 prep_version = 2
 crown_rgb = [0.18155, 0.20976, 0.08031]
 bark_rgb = [0.06786, 0.04100, 0.01605]
@@ -2752,20 +2798,20 @@ sha256 = "830a3cf60ac9f9c271698ffd2b7fb3d7f8363009d0e60bb4eed0c36b84fd206f"
 [[asset.file]]
 role = "model"
 file = "lp_lilac_3.glb"
-bytes = 241712
-sha256 = "a864a825d7c4ebc10ef5ae12fb877feea21aef6dcd05cdf10c516b13b64ef697"
+bytes = 224312
+sha256 = "25470e77e046c6f5a6ce45afd909a97137882a340c779ed8cdb196bb8e2cb7f9"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_lilac_3_impostor_colour_512.jpg"
-bytes = 44769
-sha256 = "583fc535fabb9a5f1a4b9c77130997a4b09cdebf306f6e37f051694c58fbff11"
+bytes = 44959
+sha256 = "e314234e37efd0764c7655ee2e3031b9258e1cdb847836610d4c88e79faa9d7d"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_lilac_3_impostor_opacity_512.png"
-bytes = 63248
-sha256 = "527a3b391cc88dca07f92870f3b798fbd9e233e69b71611ffac4357ec29761fd"
+bytes = 55143
+sha256 = "25b7caba0d1a2b15f2ddffb606b7d2c78e49f9d9681ce9d6fd892f4c9c32a1b8"
 width = 512
 height = 512
 
@@ -2780,7 +2826,9 @@ page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 20.7841
-tris = [22490, 4580, 6, 6]
+tris = [22490, 6000, 6, 6]
+lod1_shade = 903
+card_shade = 1518
 prep_version = 2
 crown_rgb = [0.04922, 0.06419, 0.00293]
 bark_rgb = [0.10582, 0.07813, 0.04564]
@@ -2827,8 +2875,8 @@ sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
 [[asset.file]]
 role = "model"
 file = "lp_maple_large_1.glb"
-bytes = 1788004
-sha256 = "f08574cb26a52d5784bf36c6c8b18fa616d669614246ec1918832946a786f263"
+bytes = 1804796
+sha256 = "bc25000b09a09f7517c0c11428b6c5ccb33c075d332556218c84f1f1e9ed3f24"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_maple_large_1_bark_colour_1k.jpg"
@@ -2874,15 +2922,15 @@ height = 2048
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_maple_large_1_impostor_colour_512.jpg"
-bytes = 24859
-sha256 = "9c372e85112f5b4ec52ee23664f6603145873a0998fa51ea9bacf0eeea35daab"
+bytes = 30162
+sha256 = "5ef53621319f63e983c26a42d75e81bc6ddc16b7511fb4b60c5d6d70867dace4"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_maple_large_1_impostor_opacity_512.png"
-bytes = 61247
-sha256 = "3290d59fb91ddc57a2431e31769101747dbd78211b5541f7011e7e79241042d4"
+bytes = 49162
+sha256 = "23c3ac135f6b10fb9c3558fdbbd0fcf991d6634f37f488b995c325f5d2f5daa5"
 width = 512
 height = 512
 
@@ -2898,7 +2946,9 @@ page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 18.4375
-tris = [12987, 5541, 6, 6]
+tris = [12987, 5963, 6, 6]
+lod1_shade = 871
+card_shade = 1858
 prep_version = 2
 crown_rgb = [0.04922, 0.06419, 0.00293]
 bark_rgb = [0.10582, 0.07813, 0.04564]
@@ -2945,20 +2995,20 @@ sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
 [[asset.file]]
 role = "model"
 file = "lp_maple_large_2.glb"
-bytes = 1235256
-sha256 = "aab0dad0019883ee44f2ce4375f024a440576822244b23c9a7262d3558ed0cd9"
+bytes = 1204764
+sha256 = "331d61b998538d4ae6dfff23dd27a3119c15941cac458413384a09a2df019d86"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_maple_large_2_impostor_colour_512.jpg"
-bytes = 24439
-sha256 = "b5a6fc9ac882aa4bbdb4177d79c2108caaf6992082b1d88cb249416b95d1df25"
+bytes = 31033
+sha256 = "173d2e0c3d3e7e4f57dfd1ca18a37b3dd202f48ceeeed0b37372a021483bfccb"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_maple_large_2_impostor_opacity_512.png"
-bytes = 59772
-sha256 = "7f61204ea5375bd439c64f0373f231436932c608ae6a1478e2050cb6c06addaf"
+bytes = 53328
+sha256 = "b8d470329d0e5f1ecc82077e0698716f458626f0cdad196ba8411802343397f7"
 width = 512
 height = 512
 
@@ -2974,7 +3024,9 @@ page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 12.6150
-tris = [14577, 5469, 6, 6]
+tris = [14577, 5771, 6, 6]
+lod1_shade = 858
+card_shade = 1639
 prep_version = 2
 crown_rgb = [0.04922, 0.06419, 0.00293]
 bark_rgb = [0.10582, 0.07813, 0.04564]
@@ -3021,20 +3073,20 @@ sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
 [[asset.file]]
 role = "model"
 file = "lp_maple_medium_1.glb"
-bytes = 1265356
-sha256 = "b52f62a4c3839f7c6eb695b42c5b536dfb4bf6f6be5b83ff03baa985174555e1"
+bytes = 1226204
+sha256 = "be2c14d308357e216e2cd4c5e669909af2bc7b6157591fe136dde0925a56301c"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_maple_medium_1_impostor_colour_512.jpg"
-bytes = 24157
-sha256 = "439c5ebfc1b54a6773dc2ca5212143b697c7ff9a1890c9b97e90af13af03198c"
+bytes = 31571
+sha256 = "49664738e220246a763c3412450f2401b9eeb51ec31d0278f54f67642a8e6002"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_maple_medium_1_impostor_opacity_512.png"
-bytes = 55026
-sha256 = "7b9ee74cd3c1614cac1e424aaef73aa0edc71183ed259c6d7b6a1f549734c6d8"
+bytes = 47251
+sha256 = "13bf99f20e724b1b05254230512e00892f485180e7ac5d213f10ea7745090a97"
 width = 512
 height = 512
 
@@ -3050,7 +3102,9 @@ page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 13.5030
-tris = [7903, 3755, 6, 6]
+tris = [7903, 3746, 6, 6]
+lod1_shade = 845
+card_shade = 1766
 prep_version = 2
 crown_rgb = [0.04922, 0.06419, 0.00293]
 bark_rgb = [0.10582, 0.07813, 0.04564]
@@ -3097,20 +3151,20 @@ sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
 [[asset.file]]
 role = "model"
 file = "lp_maple_medium_2.glb"
-bytes = 892064
-sha256 = "a376f34e5483040e2f05fa0ecf2508828130ca8c8ad013ccc270eac4506d9735"
+bytes = 849640
+sha256 = "648058dd02e5af7c1f411cb613054cd26b5b062163afaeb270f8502c8e310930"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_maple_medium_2_impostor_colour_512.jpg"
-bytes = 22142
-sha256 = "ed0e4eed93df807860ef46bfe0ffdecc25a5888d416889839c7e6e327d48da8f"
+bytes = 26834
+sha256 = "f97bbf35518506b31500030ca0590ab333678eee284c720ca0102fbb2443aa24"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_maple_medium_2_impostor_opacity_512.png"
-bytes = 48356
-sha256 = "42891c639fe35e3db0a2f20df7c661404c34edbbb68f7efcc3634e5f5ec9b858"
+bytes = 40583
+sha256 = "31bc87c3ed224fb6f32545be5c182dfddae265349f8b0467a6ee85140f8b6e9a"
 width = 512
 height = 512
 
@@ -3126,7 +3180,9 @@ page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 6.3865
-tris = [3442, 1233, 6, 6]
+tris = [3442, 1991, 6, 6]
+lod1_shade = 882
+card_shade = 1751
 prep_version = 2
 crown_rgb = [0.04922, 0.06419, 0.00293]
 bark_rgb = [0.10582, 0.07813, 0.04564]
@@ -3173,20 +3229,20 @@ sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
 [[asset.file]]
 role = "model"
 file = "lp_maple_small.glb"
-bytes = 296412
-sha256 = "da5de378c66a2096fbfd9c24c353b68db58cf245b519806aba8719d8a5af3390"
+bytes = 338964
+sha256 = "2fb4fd0b90f72d593b1d43aee86fb342c91d3ed74c045fdd4dbafd82abecd350"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_maple_small_impostor_colour_512.jpg"
-bytes = 24752
-sha256 = "87b96633c9475e5de306b29122aaf00caef814c740c9a14244511c53c1d28474"
+bytes = 31695
+sha256 = "9394b067e7c9d42b13ea653eecc7afafc603ca10e089655566def6618c267c8f"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_maple_small_impostor_opacity_512.png"
-bytes = 53579
-sha256 = "a76889d01c9e1642e78bde117aa3e90c31b3b28d9c9c00b27105962f59259da7"
+bytes = 46955
+sha256 = "18c552720e4ce7f614b672b3dfbf37c8c58faf23445c7e58d41b15835c8a5ac6"
 width = 512
 height = 512
 
@@ -3292,7 +3348,9 @@ page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gamere
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 19.6245
-tris = [11016, 4859, 6, 6]
+tris = [11016, 6000, 6, 6]
+lod1_shade = 814
+card_shade = 1112
 prep_version = 2
 crown_rgb = [0.06038, 0.09509, 0.03115]
 bark_rgb = [0.07852, 0.07704, 0.06274]
@@ -3339,20 +3397,20 @@ sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
 [[asset.file]]
 role = "model"
 file = "lp_oak_big_1.glb"
-bytes = 848856
-sha256 = "a27af800db444174d37f6c1388a42e42145b3d6ac505b790463c3ed3cf823b2c"
+bytes = 849468
+sha256 = "94c4534f296577bc881fb59c6900b49b812ad52f3f42d468efb7908fc4e1a009"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_oak_big_1_impostor_colour_512.jpg"
-bytes = 22588
-sha256 = "8d66731a4bc853efcddd37c9c667cd2368131af51446e56e4f7c709f6d5e646a"
+bytes = 33636
+sha256 = "fac6e6ecefb579209e4194d599ea5036ef08f8d6c9bc6139c31e3fac2b10a868"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_oak_big_1_impostor_opacity_512.png"
-bytes = 53846
-sha256 = "862d7312c19d420de3fa38f2a1b074f532b25b07fca6cfd14f9b202de37494ef"
+bytes = 48707
+sha256 = "af0f148bf25ab66bae5e992f4e8e369852ee0fdd123d4784b50a67aed99921cb"
 width = 512
 height = 512
 
@@ -3368,7 +3426,9 @@ page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gamere
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 19.2414
-tris = [11352, 5147, 6, 6]
+tris = [11352, 6000, 6, 6]
+lod1_shade = 848
+card_shade = 1113
 prep_version = 2
 crown_rgb = [0.06038, 0.09509, 0.03115]
 bark_rgb = [0.07852, 0.07704, 0.06274]
@@ -3415,20 +3475,20 @@ sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
 [[asset.file]]
 role = "model"
 file = "lp_oak_big_2.glb"
-bytes = 883420
-sha256 = "8d14543e752e32a29ddb44a749e498db3055851e8b7e1ca1acbe10d3a7ddb14d"
+bytes = 865500
+sha256 = "63565923f5f98019e3c7d902b676426717fa25d3c5b89f956e643c12c8a7eee6"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_oak_big_2_impostor_colour_512.jpg"
-bytes = 20317
-sha256 = "34a234e7b69c399fc830d8fbac64614d8c799cbf6529d736ad10b4e172ab0781"
+bytes = 29311
+sha256 = "b4cb22a0f9f7c980c92a212b0a9cabd76ae52c8b1bab93a6de74b6caa87d31dd"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_oak_big_2_impostor_opacity_512.png"
-bytes = 44757
-sha256 = "44b851e0abba72193975b590109de3d99403d6216d1fc6997861e01677e5eb70"
+bytes = 40828
+sha256 = "e7623ba2ff14fca36c6d920f8375dca80edd84831689c4b9d92026ecf26876ad"
 width = 512
 height = 512
 
@@ -3443,7 +3503,9 @@ page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gamere
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 26.9902
-tris = [21945, 5999, 6, 6]
+tris = [21945, 7077, 6, 6]
+lod1_shade = 784
+card_shade = 1082
 prep_version = 2
 crown_rgb = [0.06038, 0.09509, 0.03115]
 bark_rgb = [0.07852, 0.07704, 0.06274]
@@ -3490,8 +3552,8 @@ sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
 [[asset.file]]
 role = "model"
 file = "lp_oak_large_1.glb"
-bytes = 1518280
-sha256 = "86bd19aa7841effb3cbfbca67a34804425c24dfd9dfeb3b21560a501aece0a82"
+bytes = 1433060
+sha256 = "a98204ef81952ac41da43f6491656ae173757deb6c9d4c8b98aa3d7cd61f0bd8"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_oak_large_1_bark_colour_2k.jpg"
@@ -3537,15 +3599,15 @@ height = 2048
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_oak_large_1_impostor_colour_512.jpg"
-bytes = 23335
-sha256 = "ba2039c024686a73e5b99fc963df7a7e45781d8929d6e46436abdad79f4b5e15"
+bytes = 38038
+sha256 = "228c592efb8f8b44e4f8c1fa53cff30ff3576eb95caf25ce2768f53e559eaffb"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_oak_large_1_impostor_opacity_512.png"
-bytes = 56997
-sha256 = "fe7af87e7c5e34b8e37aceab6ed3a59dd12b95488799bbe9eac9dabea33aebbb"
+bytes = 43903
+sha256 = "e35acda32afacd99928ebd27e4391b1823de00d7285c2fc465412388569c0d62"
 width = 512
 height = 512
 
@@ -3561,7 +3623,9 @@ page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gamere
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 24.8870
-tris = [18790, 4965, 6, 6]
+tris = [18790, 6573, 6, 6]
+lod1_shade = 771
+card_shade = 1130
 prep_version = 2
 crown_rgb = [0.06038, 0.09509, 0.03115]
 bark_rgb = [0.07852, 0.07704, 0.06274]
@@ -3608,20 +3672,20 @@ sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
 [[asset.file]]
 role = "model"
 file = "lp_oak_large_2.glb"
-bytes = 1286204
-sha256 = "2e05f10151ef4192b30bb9e468364b86c6a7f43dc8d90e04c1e87d14e2f7d16b"
+bytes = 1252592
+sha256 = "0f60c148aa93ed324547c64d0f873bc200d3e81f37e2c2d027b85b609b02d756"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_oak_large_2_impostor_colour_512.jpg"
-bytes = 17891
-sha256 = "904e2634574b37d615d8dd2493595816448c25030dadf912700e1b2ed9949e8a"
+bytes = 25299
+sha256 = "6bc40b1f468481df510d44d684f6941e0b324596f0bb4bdabfed5ac02060335c"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_oak_large_2_impostor_opacity_512.png"
-bytes = 36380
-sha256 = "24165fbce92eea953088d29d6ad4d1a5cde2d96f1f9a91550b9e11e6bf42f3e5"
+bytes = 31347
+sha256 = "c9ae3b71dacfe71d76ad89b041ee2660a07a7f7202f14fb13f4e95fbf14b6ec8"
 width = 512
 height = 512
 
@@ -3637,7 +3701,9 @@ page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gamere
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 12.6867
-tris = [6513, 2612, 6, 6]
+tris = [6513, 4204, 6, 6]
+lod1_shade = 782
+card_shade = 1116
 prep_version = 2
 crown_rgb = [0.06038, 0.09509, 0.03115]
 bark_rgb = [0.07852, 0.07704, 0.06274]
@@ -3684,20 +3750,20 @@ sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
 [[asset.file]]
 role = "model"
 file = "lp_oak_medium.glb"
-bytes = 489176
-sha256 = "a554cc0b2e052ba5d1d5b7ace5014f363f09716f160507720af9220013a491e5"
+bytes = 535656
+sha256 = "27df901f359679ff685e8bc09decbf9727108975011499b16c0313aefe2605ae"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_oak_medium_impostor_colour_512.jpg"
-bytes = 24672
-sha256 = "fb3a955002da3d94e0744606923b11cea0e2ab2fdcb56063566435f102dbb53f"
+bytes = 35337
+sha256 = "2ad6509f04f0981aa1a340e4497ec2dbf4db3fc103a197224f14279d03fa8984"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_oak_medium_impostor_opacity_512.png"
-bytes = 55338
-sha256 = "c6968cc7e7ad2c8d75c052653dbef013ab57127fdb5fa9d96b7e0d48d9422610"
+bytes = 38072
+sha256 = "bb47a3828268e5b1791bc020fc773add012101d8cd5538c26593fdeab9cf07ac"
 width = 512
 height = 512
 
@@ -3713,7 +3779,8 @@ page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gamere
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 5.6630
-tris = [1217, 763, 6, 6]
+tris = [1217, 835, 6, 6]
+card_shade = 1564
 prep_version = 2
 crown_rgb = [0.06038, 0.09509, 0.03115]
 bark_rgb = [0.07852, 0.07704, 0.06274]
@@ -3760,20 +3827,20 @@ sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
 [[asset.file]]
 role = "model"
 file = "lp_oak_small.glb"
-bytes = 117052
-sha256 = "a0711786df4f5b32dcfa5a3ac59d8fc30e2d1e4ac3ee3cb8d4f7c65654fafe9c"
+bytes = 114896
+sha256 = "d93b190254a181f76fe564fb2d5a257e782fbd9bbe526bba75a23dc53a56c467"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_oak_small_impostor_colour_512.jpg"
-bytes = 28303
-sha256 = "654f30de7d2d14632c0b5bc9eaacb1ce3e2b4a5427b5493d67be60f4ce6ff2bc"
+bytes = 31895
+sha256 = "153efde512b4f848729291845b9d8ae96a8d9913bf3001892f4729b2186197e9"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_oak_small_impostor_opacity_512.png"
-bytes = 60899
-sha256 = "2817de108a345f9f0fa4462978126ab84f1d45d8b36c622546ba5b86b1c64025"
+bytes = 50986
+sha256 = "479761ba56fb5830b3f5a4260d0447cc65b8b18a0b002e281c2cbc57f62795f6"
 width = 512
 height = 512
 
@@ -3789,7 +3856,9 @@ page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 16.8874
-tris = [4502, 2626, 6, 6]
+tris = [4502, 2833, 6, 6]
+lod1_shade = 905
+card_shade = 2602
 prep_version = 2
 crown_rgb = [0.14061, 0.17418, 0.04896]
 bark_rgb = [0.22584, 0.13693, 0.07189]
@@ -3836,20 +3905,20 @@ sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
 [[asset.file]]
 role = "model"
 file = "lp_pine_big_1.glb"
-bytes = 472272
-sha256 = "e07671ef81a6124ba602044ef993718661083a1126a5c82f0eb1feb1931b1b74"
+bytes = 471048
+sha256 = "5a4017adabfa7f91463910310014154581741959c81e9fdee93e16dd6002bdfd"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_pine_big_1_impostor_colour_512.jpg"
-bytes = 51908
-sha256 = "5440be36d812cfe7ae5ada8f9f5ac24eecac576fb46b4b000f906ef52b5e0b65"
+bytes = 57160
+sha256 = "b8764d2f6860ac7a96a35de7c4e6f875d0e9793b8a4f30adedf2903fce28e691"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_pine_big_1_impostor_opacity_512.png"
-bytes = 81857
-sha256 = "6d4950552c1e0f28fe346b231f929bcb76b96905db694fd238a224957e4f377b"
+bytes = 69440
+sha256 = "ce582fde4bb861e0ef1bc362fc8cdec00656f6a3a75d3b2c4e7e60434ea055ea"
 width = 512
 height = 512
 
@@ -3865,7 +3934,9 @@ page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 19.5679
-tris = [5485, 3148, 6, 6]
+tris = [5485, 3440, 6, 6]
+lod1_shade = 916
+card_shade = 1921
 prep_version = 2
 crown_rgb = [0.14061, 0.17418, 0.04896]
 bark_rgb = [0.22584, 0.13693, 0.07189]
@@ -3912,20 +3983,20 @@ sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
 [[asset.file]]
 role = "model"
 file = "lp_pine_big_2.glb"
-bytes = 566936
-sha256 = "ba39fcc5eeb451a71c5d625e78ddc308c4af10bea09defd015aba451eec117ea"
+bytes = 563704
+sha256 = "ed37b323ad9a1241cfd5d4b186af32e08c9d0ec5b34f66f27d5be2b37622220e"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_pine_big_2_impostor_colour_512.jpg"
-bytes = 43387
-sha256 = "beb535927066e6a8b35de20b716df00058b67946494dc2777fc84c07ca2a0598"
+bytes = 46630
+sha256 = "8f8129231659d4866bc329d52c3856087448e4de0cecab2245c9f3bea3f9a5be"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_pine_big_2_impostor_opacity_512.png"
-bytes = 68978
-sha256 = "e4a1ed813774c8e1b918fd3f4c5d9cd3d5a8e69e0816ead13179067e60acf978"
+bytes = 56991
+sha256 = "4ea11475585de0c0e3b90379df6c508e5c2667ed3236de13d7cbfce6882ed232"
 width = 512
 height = 512
 
@@ -3940,7 +4011,9 @@ page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 31.8138
-tris = [11844, 3176, 6, 6]
+tris = [11844, 5432, 6, 6]
+lod1_shade = 842
+card_shade = 2727
 prep_version = 2
 crown_rgb = [0.14061, 0.17418, 0.04896]
 bark_rgb = [0.22584, 0.13693, 0.07189]
@@ -3987,8 +4060,8 @@ sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
 [[asset.file]]
 role = "model"
 file = "lp_pine_large.glb"
-bytes = 1006940
-sha256 = "3d5fbd42d7a0b0b2cf19acd98ab558687ddea47542714f1cb0bfc48fe4f576af"
+bytes = 1074304
+sha256 = "363dd2d1857e53aa9453bc03f3a4db94cf49c00c25066b32b8d2defbbaa1b2ca"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_pine_large_bark_colour_2k.jpg"
@@ -4034,15 +4107,15 @@ height = 2048
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_pine_large_impostor_colour_512.jpg"
-bytes = 38932
-sha256 = "e66a511ee5be6a1e5914573f2e66466ae4fc2e3331ee742382f661f87dabea3f"
+bytes = 43765
+sha256 = "efcb5a1cd627d5bf8f4a947bceb1e2ba740bb25b00768ea55bbcfeb50ae10b3a"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_pine_large_impostor_opacity_512.png"
-bytes = 57874
-sha256 = "69ccb941cd6fccf5a06d9ad195f248e81b5dd0345952ebdf3d283b9b237b8db9"
+bytes = 49877
+sha256 = "a0bc7b7a7e947e63ada5c8e3f30c35cb62585d67d2ae418e53f24b9b78dae20d"
 width = 512
 height = 512
 
@@ -4058,7 +4131,9 @@ page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 13.9248
-tris = [4425, 2355, 6, 6]
+tris = [4425, 2591, 6, 6]
+lod1_shade = 937
+card_shade = 3000
 prep_version = 2
 crown_rgb = [0.14061, 0.17418, 0.04896]
 bark_rgb = [0.22584, 0.13693, 0.07189]
@@ -4105,20 +4180,20 @@ sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
 [[asset.file]]
 role = "model"
 file = "lp_pine_medium_1.glb"
-bytes = 445380
-sha256 = "18ebaafa36843576843446bc4824f81a95711f22b7bd8f0790ca01c846ad3ce7"
+bytes = 440244
+sha256 = "8c6a7ba893d3dcb5dbb4bf45b99470cb1e053e3649a2ffadcf6513fa50dc7cf1"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_pine_medium_1_impostor_colour_512.jpg"
-bytes = 40306
-sha256 = "8ec9713180ec6b99120ee2b50e947707b5197cf6c103d6d21530ac6c4bf51d11"
+bytes = 44398
+sha256 = "5233590b8099a93acd553f22383daf6403005c13cc91e1acec02b63098b5c547"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_pine_medium_1_impostor_opacity_512.png"
-bytes = 59624
-sha256 = "d9d99894c463c5634e5b6e91671f1165c38ae237519e60323369ac1f1f3e221a"
+bytes = 48547
+sha256 = "78514f4461bffeb2f42bcee39ad2da31143545f8258c43f4875700118d9112ea"
 width = 512
 height = 512
 
@@ -4134,7 +4209,9 @@ page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 12.8322
-tris = [3967, 2232, 6, 6]
+tris = [3967, 2383, 6, 6]
+lod1_shade = 952
+card_shade = 2263
 prep_version = 2
 crown_rgb = [0.14061, 0.17418, 0.04896]
 bark_rgb = [0.22584, 0.13693, 0.07189]
@@ -4181,20 +4258,20 @@ sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
 [[asset.file]]
 role = "model"
 file = "lp_pine_medium_2.glb"
-bytes = 398880
-sha256 = "fc2dbee8497090a25eaf9d86ae082d88b17f9b3f09c63c7e9980172431e4a524"
+bytes = 393800
+sha256 = "9efc202238d8ad41ed712e2aaaf537474ad85c588535fbed74ec33ed3ef29381"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_pine_medium_2_impostor_colour_512.jpg"
-bytes = 47394
-sha256 = "1c0e4f7d98b6f0022b79c956fa96cbadffa8172def46a7fbcd5e8e45d43e4f6c"
+bytes = 52172
+sha256 = "4092833d9cfef0868b684e64830963f8383522cff694e0de9f43468a9288c592"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_pine_medium_2_impostor_opacity_512.png"
-bytes = 75140
-sha256 = "46798b6f4c6b1f7a00737d55cae4af3b4ce55f2ee47e91fc3737070d5b8f7aa3"
+bytes = 63528
+sha256 = "61824bdc7228babc11642283bea717250754e8e706cb6e5cd14fe04850b97c0c"
 width = 512
 height = 512
 
@@ -4210,7 +4287,8 @@ page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 4.3528
-tris = [2136, 1485, 6, 6]
+tris = [2136, 1456, 6, 6]
+card_shade = 3000
 prep_version = 2
 crown_rgb = [0.14061, 0.17418, 0.04896]
 bark_rgb = [0.22584, 0.13693, 0.07189]
@@ -4257,20 +4335,20 @@ sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
 [[asset.file]]
 role = "model"
 file = "lp_pine_small.glb"
-bytes = 272184
-sha256 = "c9bebce45bed2c574516c4f01ee3f27b61d0df4a93b12e7b9694450fab6e5bd1"
+bytes = 258288
+sha256 = "b8415487392314b066882bb027ec026a917c9a967cb2a6009899df3e98087e56"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_pine_small_impostor_colour_512.jpg"
-bytes = 34821
-sha256 = "c2b2fba03d1633b1fc2089bbe37712cc8c7f703342a28db8db1e9c344b2778a9"
+bytes = 35470
+sha256 = "3b72af21c19cdfca8f0d0932259f4f3fae11fbd634b93397f523f7a8c7170b02"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "lp_pine_small_impostor_opacity_512.png"
-bytes = 45334
-sha256 = "7de76ef6d7fc1ad98fe165adf23cfd47f8374cc91562cfb4f523e586500fd469"
+bytes = 36376
+sha256 = "8a734ec5917d8e6654ab15d21557b42c1d0494c163c61ad87c6f47595aabfb53"
 width = 512
 height = 512
 
@@ -4418,7 +4496,8 @@ page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 1.2827
-tris = [8000, 1500, 6, 6]
+tris = [8000, 4000, 6, 6]
+card_shade = 2430
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.20365, 0.19688, 0.16998]
@@ -4457,8 +4536,8 @@ sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
 [[asset.file]]
 role = "model"
 file = "qd_dead_blighted_1.glb"
-bytes = 615608
-sha256 = "1277392ce1e84a06df679357156053a628b549795c1c69b90b2c336ac8c0d807"
+bytes = 804920
+sha256 = "fb41f0e817d94aa6a691905ef0e7f8fcb10d4aef940a05a51fb12f8846d2321d"
 [[asset.file]]
 role = "bark_colour"
 file = "qd_dead_blighted_1_bark_colour_2k.jpg"
@@ -4483,15 +4562,15 @@ height = 2048
 [[asset.file]]
 role = "impostor_colour"
 file = "qd_dead_blighted_1_impostor_colour_512.jpg"
-bytes = 31283
-sha256 = "8d5d33f34bf233c2c5e5c87b37a0d4698f41691490edd26a90b99658f8a463bd"
+bytes = 29741
+sha256 = "69b4174ea532b56d58190cecdb9a54b43591393c6e1f576e838d2fc870eeb6a4"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "qd_dead_blighted_1_impostor_opacity_512.png"
-bytes = 31305
-sha256 = "887a626fe771f82609dfedb94775fc1b9b9eac001287ce0060b53301409607fa"
+bytes = 17525
+sha256 = "96656beda75b70aafaf5ffcf8e502fbc7edb549e282aa7dca5132b840a872f75"
 width = 512
 height = 512
 
@@ -4510,6 +4589,7 @@ licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 1.6258
 tris = [8000, 1499, 6, 6]
+card_shade = 2430
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.20365, 0.19688, 0.16998]
@@ -4553,15 +4633,15 @@ sha256 = "21a9278e6091b0d1eff35c790d9e81dc5ccc24773d0245179325a7a1744f5b18"
 [[asset.file]]
 role = "impostor_colour"
 file = "qd_dead_blighted_2_impostor_colour_512.jpg"
-bytes = 23890
-sha256 = "c20f00f3d8e936e7a93d7733638236fbe5036bc37eb84ce039f4281c7cf05e1e"
+bytes = 19938
+sha256 = "61d00bd759e08ff0add97c9d1e4d0416f62e2afcf7e1d23dbdaf3e96df8ab42f"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "qd_dead_blighted_2_impostor_opacity_512.png"
-bytes = 25117
-sha256 = "5ec7f1ccbe98680d69ce68b891c1e09b66c29152d844a214bbc1b522411b0191"
+bytes = 14184
+sha256 = "7e7d99074657dd18229a98f0e3d9eb00a0fa47020b53fd6a39a12ac25d1168a4"
 width = 512
 height = 512
 
@@ -4578,7 +4658,8 @@ page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 2.5215
-tris = [8000, 1500, 6, 6]
+tris = [8000, 3999, 6, 6]
+card_shade = 2121
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.20365, 0.19688, 0.16998]
@@ -4617,8 +4698,8 @@ sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
 [[asset.file]]
 role = "model"
 file = "qd_dead_natural_1.glb"
-bytes = 583492
-sha256 = "640cc45d86966ed1b82499edbc5be2f7bf908899182d69e14e6faf646fe82b59"
+bytes = 758764
+sha256 = "10b46333cdfbdfc6d7ec3d23aa80b30905beb627124d58d8bbc2b2d4fdce1001"
 [[asset.file]]
 role = "bark_colour"
 file = "qd_dead_natural_1_bark_colour_2k.jpg"
@@ -4643,15 +4724,15 @@ height = 2048
 [[asset.file]]
 role = "impostor_colour"
 file = "qd_dead_natural_1_impostor_colour_512.jpg"
-bytes = 44843
-sha256 = "355011700631f895f4bf5e7e8ed9f5c103dc75a49b978bf26331f249bffd9ecb"
+bytes = 38543
+sha256 = "6eede7f875a93bbee82bb5c5eb663adf1682d21bed0d04c8d68e1852920fb33c"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "qd_dead_natural_1_impostor_opacity_512.png"
-bytes = 47578
-sha256 = "6e4fb0713ff2b0e5f60aa046139b67311568d9aff6a0d50244dbf54401d65a75"
+bytes = 23505
+sha256 = "7e6d15e211d603b4d7bbb10072cab5e6ac405b6e9460ff1d5e1b492b03e73173"
 width = 512
 height = 512
 
@@ -4669,7 +4750,8 @@ page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 1.7917
-tris = [8000, 1499, 6, 6]
+tris = [8000, 4000, 6, 6]
+card_shade = 3000
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.20365, 0.19688, 0.16998]
@@ -4708,20 +4790,20 @@ sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
 [[asset.file]]
 role = "model"
 file = "qd_dead_natural_2.glb"
-bytes = 573704
-sha256 = "e05748c4dac77a3f89704695dab95b42a05d79857d08274432815f1fc2fb2ca1"
+bytes = 731340
+sha256 = "5676267c6d80b5cbcd67d13a529b5db0f6f482dd0ba63a5a901364f98056778a"
 [[asset.file]]
 role = "impostor_colour"
 file = "qd_dead_natural_2_impostor_colour_512.jpg"
-bytes = 32930
-sha256 = "fe5b5accf4cbadb4f208ca01071beb5574da981f30eb3e3135be10407515b998"
+bytes = 29896
+sha256 = "5391a5337ab4674da9d59104c540835fb012a90c86ee15c84ca6bfe6b6c995ff"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "qd_dead_natural_2_impostor_opacity_512.png"
-bytes = 32472
-sha256 = "6e3875b6699eea2bef1eba26c81cc90d182d64d8207ef9348f25653adb7a4adf"
+bytes = 15038
+sha256 = "d192a93af985c7cfb038b46a861548eb7260af412f436eab1344d98af773bf2a"
 width = 512
 height = 512
 
@@ -5092,6 +5174,7 @@ licence = "CC0-1.0"
 fetched = "2026-11-28"
 height_m = 3.8513
 tris = [776, 776, 6]
+card_shade = 421
 prep_version = 1
 crown_rgb = [0.03750, 0.04075, 0.02305]
 bark_rgb = [0.13817, 0.08865, 0.05375]
@@ -5290,6 +5373,8 @@ licence = "CC0-1.0"
 fetched = "2026-11-28"
 height_m = 4.2787
 tris = [656, 656, 6]
+lod1_shade = 879
+card_shade = 1723
 prep_version = 1
 crown_rgb = [0.05684, 0.05423, 0.02770]
 bark_rgb = [0.13817, 0.08865, 0.05375]
@@ -5488,6 +5573,8 @@ licence = "CC0-1.0"
 fetched = "2026-11-28"
 height_m = 15.3717
 tris = [786, 786, 6, 6]
+lod1_shade = 905
+card_shade = 1713
 prep_version = 1
 crown_rgb = [0.05715, 0.05466, 0.02780]
 bark_rgb = [0.13859, 0.08912, 0.05414]
@@ -5687,6 +5774,7 @@ licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 16.1968
 tris = [7193, 1500, 6, 6]
+card_shade = 1196
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.06295, 0.05951, 0.03726]
@@ -5740,15 +5828,15 @@ height = 1024
 [[asset.file]]
 role = "impostor_colour"
 file = "yg_dead_oak_1_impostor_colour_512.jpg"
-bytes = 37389
-sha256 = "f9991ce641f53fc607f85188f68cee691a697ae2906f11636da319e5ec49a210"
+bytes = 32971
+sha256 = "fe6158a481963bfca058b557ceb7eff511416091e20a0072909c7322ab770370"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "yg_dead_oak_1_impostor_opacity_512.png"
-bytes = 30696
-sha256 = "23eb6c9aa40e80b3e8c0b2dd25a75a33b4644ded7ed32e3389571c3a690c516c"
+bytes = 13112
+sha256 = "851fbae549318d4547e364fd437bad0c370b5563a07853fe483fb2618c88e9eb"
 width = 512
 height = 512
 
@@ -5765,6 +5853,7 @@ licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 13.3981
 tris = [5285, 1499, 6, 6]
+card_shade = 1593
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.06295, 0.05951, 0.03726]
@@ -5804,15 +5893,15 @@ sha256 = "21c9221f82c39fee407fcc51da1db723f94cea0de7115f0ea4e7ab32554b51f8"
 [[asset.file]]
 role = "impostor_colour"
 file = "yg_dead_oak_2_impostor_colour_512.jpg"
-bytes = 23629
-sha256 = "47d0f52c16f5e546aa8cad791369c7be4e5ba844e0f1ffa50938c0f673bb1fdd"
+bytes = 18913
+sha256 = "ba6b37ac8df685e22540425606c9c31400580285f81f4eec798d30e93c08b8c9"
 width = 512
 height = 512
 [[asset.file]]
 role = "impostor_opacity"
 file = "yg_dead_oak_2_impostor_opacity_512.png"
-bytes = 16519
-sha256 = "1690643bfb6d68272901ba143141aae754be6b0dfbb845b8e12353402ea20e10"
+bytes = 6481
+sha256 = "8ef17e05e9d237e960043938d8fdb03b7988188a108b3a15c4bfbd8af2019ba0"
 width = 512
 height = 512
 

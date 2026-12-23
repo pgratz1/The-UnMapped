@@ -1388,6 +1388,10 @@ private:
     // it when a scale grows, before it otherwise).
     bool lean_ = false;
     bool lean_seen_ = false;
+    bool lean_given_ = false;          // r17: --vr-lean [on|off] was given
+    bool lean_auto_ = false;           // r17: on at start without the option (quality vr, headset or stereo proxy)
+    bool lean_parked_ = false;         // r17: the default set put aside while the quality is flat (F3)
+    bool small_shadows_given_ = false;
     terrain::LeanSet lean_on_set_;
     terrain::LeanSet lean_off_set_;
     std::uint32_t rerange_epoch_ = 0;

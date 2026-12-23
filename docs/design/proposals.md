@@ -3202,3 +3202,12 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - For the lead to publish: `~/.cache/the-unmapped/out/v3d16/part9b/models-r2/` replaces part 9's `models-r1` (151 changed files in `changed.tsv`); it needs this branch's code (raised budgets).
 - For the design: the rule that tells a trunk part from a leaf card is a guess about one pack; a pack's material names do not say what is wood. A prepared model should be looked at per level, one picture each, before it is published.
 - C++ only: nothing new.
+
+
+### V3D-16 part 10: lean is the headset's default; vegetation archive v2 (viewer engineer, 2026-12-23)
+
+- Decided by Paul (2026-12-23, after the headset runs with `--vr-lean`): the lean set is the default of the headset. Built: quality `vr` in a headset run and under the stereo proxy starts with plants by distance at 350 and 600 per mille, small plants' shadows within 20 m and shadows to 250 m; `--vr-lean off` starts with the former values; the right trigger still switches between the two. The flat screen is unchanged. Spec V3D-16 r17.
+- For the design: the `vr` quality level itself still holds the former values (500, 800, 400 m), and the default is laid over it at start. If the set stays, the level's own table should take these values and the option and the toggle become a measuring aid; that changes the pictures and frame-cost stops taken at `--quality vr` on the flat screen, so it is a step of its own.
+- Vegetation archive version 2: the models of parts 8 to 9b (150 changed files of 51 models) are in `unmapped-art-vegetation-v2.zip`, and the repository's manifest and the pin file describe it. Licences and sources are unchanged. For the lead to publish: the zip goes into the art folder under that name; version 1 stays there, since older commits pin it.
+- For the design: an archive's `NOTICES/CREDITS.txt` is the checkout's at the time it is made, so the published terrain and rock archives carry the credits text of their day (the WOODLAND line has changed since). Rebuilding them gives other bytes; they were left as published. Whether a credits change should force new versions of every archive is a question for the lead.
+- C++ only: nothing new.

@@ -598,16 +598,32 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             const godot::String text = has_one ? args[++i] : godot::String();
             if (const auto v = terrain::parse_small_plant_shadows(to_utf8(text))) {
                 small_shadows_m_ = *v;
+                small_shadows_given_ = true;
             } else {
                 refuse("--small-plant-shadows " + text + terrain::SMALL_PLANT_SHADOWS_REFUSAL);
             }
         } else if (arg == "--vr-lean") {
             // V3D-16 r13: four values at once; an option after it overrides its value.
-            if (!lean_seen_) {
-                lean_off_set_ = terrain::lean_of(qover_, small_shadows_m_);
+            // r17: an optional on or off. The set is the start of quality vr
+            // in the headset and under the stereo proxy (see below); off
+            // starts such a run with the level's own values.
+            bool on = true;
+            if (has_one && (args[i + 1] == "on" || args[i + 1] == "off")) {
+                on = args[++i] == "on";
             }
-            lean_seen_ = true;
-            terrain::lean_into(qover_, small_shadows_m_, terrain::lean_default(), true);
+            if (on) {
+                if (!lean_seen_) {
+                    lean_off_set_ = terrain::lean_of(qover_, small_shadows_m_);
+                }
+                lean_seen_ = true;
+                terrain::lean_into(qover_, small_shadows_m_, terrain::lean_default(), true);
+            } else {
+                if (lean_seen_) {
+                    terrain::lean_into(qover_, small_shadows_m_, lean_off_set_, false);  // the last one given holds
+                }
+                lean_seen_ = false;
+            }
+            lean_given_ = true;
         } else if (arg == "--vr-lean-at") {
             // A measuring aid: --vr-lean switched (on, or off after --vr-lean) at that drawn frame.
             const godot::String text = has_one ? args[++i] : godot::String();
@@ -1348,11 +1364,35 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     }
     // V3D-16 r13: the two sets the toggle switches between. With --vr-lean
     // the run starts on; without it the toggle's "on" is the default set.
-    lean_ = lean_seen_;
+    // r17 (Paul, 2026-12-23): without --vr-lean [on|off], quality vr in the
+    // headset or under the stereo proxy starts on, as if --vr-lean stood
+    // before every other option: the options given override its values, and
+    // "off" is the level's own set. Flat quality is as before.
+    lean_auto_ = !lean_given_ && !look_v3d09_ && quality_ == terrain::Quality::vr && (vr_.vr || stereo_size_.has_value());
     small_log_ = godot::OS::get_singleton()->get_environment("UNMAPPED_SMALL_SHADOWS_LOG") == "1";
-    if (lean_seen_) {
+    if (lean_auto_) {
+        terrain::LeanSet on = terrain::lean_default();
+        if (qover_.lod_scale) {
+            on.lod_scale = qover_.lod_scale;
+        }
+        if (qover_.impostor_scale) {
+            on.impostor_scale = qover_.impostor_scale;
+        }
+        if (qover_.shadow_distance) {
+            on.shadow_distance = qover_.shadow_distance;
+        }
+        if (small_shadows_given_) {
+            on.small_plant_shadows = small_shadows_m_;
+        }
+        lean_off_set_ = terrain::LeanSet{};
+        lean_on_set_ = on;
+        terrain::lean_into(qover_, small_shadows_m_, on, true);
+        lean_ = true;
+    } else if (lean_seen_) {
+        lean_ = true;
         lean_on_set_ = terrain::lean_of(qover_, small_shadows_m_);
     } else {
+        lean_ = false;
         lean_off_set_ = terrain::lean_of(qover_, small_shadows_m_);
         lean_on_set_ = terrain::lean_default();
     }

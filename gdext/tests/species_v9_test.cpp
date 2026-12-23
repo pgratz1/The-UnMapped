@@ -1379,13 +1379,23 @@ TEST_CASE("U451 r14 (7.10) no conifer shrub on open lowland grassland") {
 }
 
 TEST_CASE("U509 (V3D-16 part 9) the manifest's lod1_shade and card_shade: per mille, 1000 when absent, 300 to 3000") {
-    const std::string text = read_text(assets_root() / MODEL_MANIFEST_FILE);
+    std::string text = read_text(assets_root() / MODEL_MANIFEST_FILE);
     std::string error;
     const auto shipped = parse_model_manifest(text, &error);
     REQUIRE_MESSAGE(shipped.has_value(), error);
     const std::string row = "name = \"lp_birch_1\"\n";
     const std::size_t at = text.find(row);
     REQUIRE(at != std::string::npos);
+    // V3D-16 part 10: the shipped manifest holds both keys (vegetation v2);
+    // the birch's own lines are taken out, so that the cases below set them.
+    {
+        const std::size_t end = text.find("[[asset", at);
+        for (const char* key : {"lod1_shade = ", "card_shade = "}) {
+            const std::size_t k = text.find(key, at);
+            REQUIRE(k < end);
+            text.erase(k, text.find('\n', k) + 1 - k);
+        }
+    }
     const auto with = [&](const std::string& lines) {
         std::string t = text;
         t.insert(at + row.size(), lines);

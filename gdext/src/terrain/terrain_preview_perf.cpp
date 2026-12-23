@@ -184,6 +184,19 @@ bool TerrainPreview::cycle_quality() {
         return false;
     }
     quality_ = quality_ == terrain::Quality::flat ? terrain::Quality::vr : terrain::Quality::flat;
+    // r17: the set that is the default of quality vr does not follow the
+    // run to flat; it comes back with vr if it was on.
+    if (lean_auto_) {
+        if (quality_ == terrain::Quality::flat && lean_) {
+            lean_parked_ = true;
+            lean_ = false;
+            terrain::lean_into(qover_, small_shadows_m_, lean_off_set_, false);
+        } else if (quality_ == terrain::Quality::vr && lean_parked_) {
+            lean_parked_ = false;
+            lean_ = true;
+            terrain::lean_into(qover_, small_shadows_m_, lean_on_set_, true);
+        }
+    }
     const terrain::ResolvedQuality rq = terrain::resolve_quality(quality_, qover_);
     qover_names_ = rq.overrides;
     apply_quality_settings(rq.settings);

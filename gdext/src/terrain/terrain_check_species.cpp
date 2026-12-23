@@ -336,6 +336,8 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
     // its model's bark colour, the bark material's albedo colour (sRGB,
     // clamped at 1) in linear, with nothing of its own (the manifest tint
     // reaches both through the instance colour); its trunk tint is the same.
+    // V3D-16 part 10: the shipped manifest holds card_shade, so the colour is
+    // compared after that factor.
     {
         int dead = 0;
         int bad = 0;
@@ -353,9 +355,11 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                     continue;
                 }
                 const godot::Color lin = static_cast<godot::Color>(m->get_shader_parameter("albedo_colour")).srgb_to_linear();
+                // V3D-16 part 9 (r15): times the manifest's measured card_shade (1000 when absent).
+                const float shade = static_cast<float>(models.manifest.assets[vm.asset].card_shade_pm) / 1000.0f;
                 found = true;
                 for (std::size_t k = 0; k < 3; ++k) {
-                    err = std::max({err, std::fabs(lin[static_cast<int32_t>(k)] - vm.impostor_tint[k]), std::fabs(vm.impostor_bark[k] - vm.impostor_tint[k])});
+                    err = std::max({err, std::fabs(lin[static_cast<int32_t>(k)] * shade - vm.impostor_tint[k]), std::fabs(vm.impostor_bark[k] - vm.impostor_tint[k])});
                 }
             }
             if (!found || err > 0.01f) {
@@ -363,7 +367,7 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                 worst = models.manifest.assets[vm.asset].name;
             }
         }
-        c.check(dead > 0 && bad == 0, "T170 far dead trees: the card's tint is the near model's bark colour, " + num(static_cast<std::uint64_t>(dead)) +
+        c.check(dead > 0 && bad == 0, "T170 far dead trees: the card's tint is the near model's bark colour times its card_shade, " + num(static_cast<std::uint64_t>(dead)) +
                                           " dead variants (" + num(static_cast<std::uint64_t>(bad)) + " differ" + gs(worst.empty() ? std::string() : ", " + worst) + ")");
     }
     // T171 (V3D-13 13x, Paul's headset run of 2026-12-10: a branch into the
