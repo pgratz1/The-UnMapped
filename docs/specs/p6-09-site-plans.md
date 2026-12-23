@@ -1,8 +1,8 @@
 # P6-09 Site plans
 
-Status: **r2, 2026-12-22, for approval.** Paul answered Q-P6-09-1 to 8 on 2026-12-22 (30); r2 is written on his answers and the lead's rulings on them: layout families, the ruin of rooms, major catacombs and dug ways (revision notes at the end).
+Status: **r3, 2026-12-23, as built.** Generator 0.59.0, schema 35, world report v18. r3 records the stage as built, integrated and calibrated, with the lead's rulings L-1 to L-29, R2-1 to R2-4, R3-1 to R3-3 and R4-1 to R4-4 (table in 28) and Paul's answers of 2026-12-22 and 2026-12-23 (30); revision notes at the end.
 
-Baseline: generator 0.58.0 (P6-08d), schema 34, world report v17, history report v23, 180 streams, 18 stages ending `plans, moods, creatures, sky, hooks`, 67 tables, 17 data kinds, 23 `world-hashes.sh` cases, an empty world 86 pages. This stage is generator **0.59.0**, schema **35** (nine new tables, no change to any existing table), world report **v18**, history report v23 unchanged, streams **181 to 184** (184 streams), 19 stages, 76 tables, 19 data kinds. It changes no history byte and no row of any existing table except `meta`. Numbers are assigned at merge; if another stage merges first they move by its count.
+Baseline: generator 0.58.0 (P6-08d), schema 34, world report v17, history report v23, 180 streams, 18 stages ending `plans, moods, creatures, sky, hooks`, 67 tables, 17 data kinds, 23 `world-hashes.sh` cases, an empty world 86 pages. This stage is generator **0.59.0**, schema **35** (nine new tables, no change to any existing table), world report **v18**, history report v23 unchanged, streams **181 to 184** (184 streams), 19 stages, 76 tables, 19 data kinds, an empty world 98 pages. It changes no history byte and no row of any existing table except `meta`.
 
 Read: P6-00 (3.1 row P6-09, 3.2, 5, 6, 7.1; Q-P6-00-3); design 7 ("Style of built places", "Cities and villages", "Dungeons"), design 5 "The deep"; proposals "Mines at their holds, and underground realms in three dimensions", "References for town and dungeon layout"; P6-04 (5, 6.5, 7.1, 8, 12, 13), P6-04a (4 to 9, 12), P6-06 (`spellbook`), P6-07 (`chronicle`), P6-07a (rock type), P6-08 (2, 4, 6, 13, 16, 17, 23, 29 item 6), P6-08b/c (5.4, 10.2, 10.7, 10.10, 14 to 17, 21, 31 (f)), P6-08a (5, 8, 14.2), P6-08d (form); P5-07 (depths, warrens); P1-05 (layer `ore`). Layout generators named in the proposals (room-and-corridor, BSP, cellular caves, ward generators) are method references only; no source was read or linked, and every rule below is our own integer rule.
 
@@ -39,8 +39,9 @@ What kind of space a place is decides how it is laid out (Paul, 2026-12-22): a m
 ## 3. Place in the pipeline
 
 - Stage **`structures`**, **after `creatures` and before `sky`**: `… plans, moods, creatures, structures, sky, hooks`. It needs the occupants of `creatures`; `hooks` stays last so that a later hooks change may name a room without moving a stage. `hooks` and `sky` do not read it, so none of their bytes move. `--until creatures` writes no structure; `--until structures` writes everything but sky and hooks.
+- **Chronicles before hooks.** Table `chronicle` is written by `hooks`, which runs later. The stage therefore derives the chronicles itself, by the rule of P6-07 under the run's hooks tuning, and a kind-5 item (11) stores the id the chronicle will have. The reader takes the table when `hooks` ran, and otherwise recomputes the chronicles with the shipped hooks tuning (`HooksTuning{}`). So a world generated `--until structures` with a hand-made hooks tuning can fail ST14; such a world is not supported (31).
 - It runs only when `history`, `routes`, `sites`, `marks`, `spellbooks`, `rock`, `plans`, `moods` and `creatures` ran in the same run; a missing one is a fatal precondition (as P6-08d R-5).
-- Code: `worldgen/src/derive/structures.cpp` (field tables, kits, pre-pass, stage), `structures_ground.cpp` (6), `structures_grow.cpp` (7.1 to 7.4, 7.8, 7.9, 8, 9), `structures_built.cpp` (7.5), `structures_mine.cpp` (7.6), `structures_crypt.cpp` (7.7, 9.3), `structures_hold.cpp` (10), `structures_items.cpp` (11), `structures_wear.cpp` (12), `structures_dug.cpp` (9.6), `structures_internal.hpp`, `structure_checks.cpp`, `src/inspect/structures_draw.cpp`, `src/inspect/structures_report.cpp`; data kinds in `worldgen/src/data/kinds_structures.cpp` (and the optional field `digs` in the loaders of `creature`, `beast` and `monster`); public `worldgen/derive/structures.hpp`, `worldgen/stages/structures.hpp`; reader `worldgen/inspect/structure_index.hpp`. The lint's `DERIVE_DIRS` gains the stage header.
+- Code: `worldgen/src/derive/structures.cpp` (field tables, kits, pre-pass, the choice of the great dungeons), `structures_stage.cpp` (the stage entry), `structures_ground.cpp` (6), `structures_grow.cpp` (7.1 to 7.4, 7.8, 7.9, 8, 9), `structures_built.cpp` (7.5), `structures_mine.cpp` (7.6), `structures_crypt.cpp` (7.7, 9.3), `structures_hold.cpp` (10), `structures_items.cpp` (11), `structures_wear.cpp` (12), `structures_dug.cpp` (9.6), `structures_internal.hpp`, `structure_checks.cpp`, `src/inspect/structures_draw.cpp`, `src/inspect/structures_report.cpp`; data kinds in `worldgen/src/data/kinds_structures.cpp` (and the optional field `digs` in the loaders of `creature`, `beast` and `monster`); public `worldgen/derive/structures.hpp`, `worldgen/stages/structures.hpp`; reader `worldgen/inspect/structure_index.hpp`. The lint's `DERIVE_DIRS` gains the stage header.
 - Structures are independent given the pre-pass (4.4), except that a child mine reads its hold's rooms (holds are built first) and that the burrows between structures (9.6 step 4) are laid in a last pass over finished structures, in id order. An implementation may build in blocks on the run's threads as `plans` does; rows are written in id order and no byte depends on the thread count.
 
 ## 4. Which sites get a structure
@@ -107,7 +108,7 @@ The family is the kit's field `family`, stored on `structure_kit` and on `struct
 2. **Key** κ and **way** w of a structure, used in every draw: hold: κ = settlement id, w = 101; site-owned: κ = the owner site id, w = 1 (two id spaces, so two ways).
 3. **Builder race**: hold and undercroft: the plan's `kit`; tomb and necropolis: the race of the (first) tomb's `founder_civ`; lair and outpost: 0; others: the race of the site's `founder_civ`. A civilization id that names no row reads as 0. Race 0 uses the style row of race 0 (14).
 4. **Resolved kit** of a structure: the kit of its type (13) with the style of its builder race (14): every size field x of the kit becomes `sc(x) = max(1, rnd(x × scale, 1000))` when used; `shape` = the style's `built` when the kit's `shape` is 1, else the kit's; `descent` = the style's when the kit's is 0, else the kit's; `storey_dm` and `hall_m` the style's.
-5. Decided in the pre-pass, from earlier tables only: the class of every site (4.2); the great dungeon (9.5); the catacomb flag (9.3); each structure's `state`, `decay` and lost storeys (12.1, 12.2); its digger (9.6).
+5. Decided in the pre-pass, from earlier tables only: the class of every site (4.2); the candidates for the great dungeons, their order and which are worthy (9.5); the catacomb flag (9.3); each structure's `state`, `decay` and lost storeys (12.1, 12.2); its digger (9.6). The great dungeons themselves are chosen after the pre-pass by trial builds (9.5), before any structure is built for output; ids, keys and the build order are those of step 1 and never depend on the choice.
 6. Order within a structure: 6 (entrance), 5 (levels), 7 to 9.5 or 10 (rooms and links), 11 (items), 12.3 (wear), 9.6 steps 1 to 3 (dug ways). After every structure: 9.6 step 4.
 
 ## 5. Levels
@@ -147,6 +148,10 @@ Otherwise the anchor is the site's own cell, `plan` and `part` 0, and:
 
 A child mine: `entry` 6 (from its parent room, 10.6). A hold: `entry` 7 (its gate, 10.1).
 
+### 6.3 The entrance link (L-2)
+
+The entrance link (kind 1, link 1) runs from the entrance ground to main level 1: `level` = b and `to_level` = b + t (5). So a site-owned structure at ground has (0, 0), one under a plot or with a stair down (0, −1), a child mine (the parent room's level, one below it), a hold (0, −1). Every site-owned structure, a child mine included, stores its two points (7.2) with `a` 0; a hold's has one point, the plan centre (10.1).
+
 ## 7. Laying out a level
 
 ### 7.0 The families (Q-P6-09-1 and 2, decided)
@@ -158,7 +163,7 @@ Every level but a hold's plan levels (10.1 to 10.3) is laid by the rule of its f
 | 1 built (7.5) | a room of a floor: the footprint is divided | 2 to 16 rooms a floor; a tower floor 2 to 4, a seat or undercroft floor 6 to 12 | footprint 8 to 28 m a side; rooms 4 to 10 m | doors between neighbours; one stair that lines up through the storeys | up to 4 main floors, 6 storeys, a cellar |
 | 2 mine (7.6) | a **working** (a stope); junctions on the haulage way are stored as rooms but not counted | 2 to 5 drifts of 1 or 2 workings: 2 to 10 workings and 1 to 4 junctions | workings 4 to 12 m | haulage segments 12 to 32 m; drift segments 20 to 80 m, a drift of two workings up to 160 m; shafts between levels | the adit level and one per depth, up to 4 |
 | 3 cavern (7.4) | a rough chamber with an irregular outline | 3 to 6 chambers and the special rooms | chambers 4 to 10 m, the main ones up to 16 m | winding, up to 8 m | 1 to 4 |
-| 4 crypt (7.7) | a gallery, a burial chamber, a cell or a niche | 1 to 3 galleries (a catacomb up to 5), 2 to 6 cells and niches, one chamber per tomb | galleries 2 m wide and 12 to 28 m long; chambers 4 to 8 m; niches 2 m | doors off the galleries | a plain tomb or barrow one chamber; a necropolis by its tombs; a major catacomb 2 to 4 |
+| 4 crypt (7.7) | a gallery, a burial chamber, a cell or a niche | 1 to 3 galleries (a catacomb up to 5), 2 to 6 cells and niches, one chamber per tomb | galleries 2 m wide; a necropolis's 32 to 56 m long, the others 4 to 20 m; chambers 4 to 8 m; niches 2 m | doors off the galleries | a plain tomb or barrow one chamber; a necropolis by its tombs; a major catacomb 2 to 4 |
 | 5 hold (10) | the plan's halls and quarters; delving levels as a mine | 10 | 10 | 10 | 10 |
 
 So a typical dungeon still stores 5 to 30 rooms; what a room is, how large and how far apart depends on the family. The caps on levels are those of section 5.
@@ -169,7 +174,7 @@ A level has an entry room, its **parts** (rooms of the family's rule) and a list
 
 Sizes: an ordinary room (a cavern chamber, a working, a cell): wf = sc(`room_min` + pick(draw(K_S, w, κ, b_i, 0), `room_max` − `room_min` + 1)), wr likewise with k = 1. Main rooms (entry rooms of main levels outside family 1, inhabitant rooms, burial chambers, gate chambers): the same with `main_min`, `main_max`. Vaults: v = sc(`vault`), square. A junction and a niche are 1 × 1.
 
-The level's **count** n = `count_min` + pick(draw(K_S, w, κ, 4096 λ + 4095, 0), `count_max` − `count_min` + 1): chambers in a cavern, drifts in a mine, galleries in a crypt. For the great dungeon (9.5), n = `count_max` + `great_add` with no draw.
+The level's **count** n = `count_min` + pick(draw(K_S, w, κ, 4096 λ + 4095, 0), `count_max` − `count_min` + 1): chambers in a cavern, drifts in a mine, galleries in a crypt. For a great dungeon (9.5), n = `count_max` + `great_add` with no draw.
 
 ### 7.2 Entry rooms (families 2, 3, 4)
 
@@ -204,9 +209,9 @@ The level is rough: every room gets an outline and every passage winds (7.8). Th
 
 ### 7.5 Family 1, built: floors of rooms
 
-**Footprint.** W_f = sc(`span_min` + pick(draw(K_S, w, κ, 1, 0), `span_max` − `span_min` + 1)), W_r likewise with k = 1; for the great dungeon both are sc(`span_max` + `great_add`), cut to sc(`yard`) when the kit has a yard. The footprint is f ∈ [0, W_f), r ∈ [−(W_r div 2), −(W_r div 2) + W_r). It is at least 2 × 2 steps (13's ranges).
+**Footprint.** W_f = sc(`span_min` + pick(draw(K_S, w, κ, 1, 0), `span_max` − `span_min` + 1)), W_r likewise with k = 1; for a great dungeon both are sc(`span_max` + `great_add`), cut to sc(`yard`) when the kit has a yard. The footprint is f ∈ [0, W_f), r ∈ [−(W_r div 2), −(W_r div 2) + W_r). It is at least 2 × 2 steps (13's ranges).
 
-**Ground.** A footprint that stands at ground (a level of kind 1) must be **grounded**: its four corners and its middle, as map metres, are inside the map and not wet, and: when the anchor cell's centre is inside some settlement footprint (the site stands on a cell that plan reserves, P6-08 5.4), inside the anchor cell's own 16 m square; otherwise inside no settlement footprint. For j = 0, 1, …: the footprint (max(2, W_f − j), max(2, W_r − j)); the first grounded one is used. None down to 2 × 2: 2 × 2 is used and `structures.ground_relaxed` += 1. Data keeps `span_max` ≤ `yard`, the ground a building may take.
+**Ground.** A footprint that stands at ground (a level of kind 1) must be **grounded**: its four corners and its middle, as map metres, are inside the map and not wet, and: when the anchor cell's centre is inside some settlement footprint (the site stands on a cell that plan reserves, P6-08 5.4), inside the anchor cell's own 16 m square, which is the map metres 16a to 16a + 15 on each axis for the cell index a (half-open at the far edge; L-17); otherwise inside no settlement footprint. For j = 0, 1, …: the footprint (max(2, W_f − j), max(2, W_r − j)); the first grounded one is used. None down to 2 × 2: 2 × 2 is used and `structures.ground_relaxed` += 1. Data keeps `span_max` ≤ `yard`, the ground a building may take.
 
 **Core.** Kit `core` 1: the footprint. `core` 2: its back half, f ∈ [W_f − (W_f + 1) div 2, W_f), all r (the keep or sanctuary block). Storeys and the cellar have the core as their floor rectangle; every main level has the footprint, one under another.
 
@@ -256,7 +261,7 @@ So every chamber, cell and niche opens off a gallery by a door. Loops: 7.9.
 
 On a rough level (4.3):
 
-- **Outline** of a room with `part` 0, in local metres, from its rectangle [F0, F1] × [R0, R1] (F0 = 2 f0 and so on; Lf = F1 − F0, Lr = R1 − R0). Corners c = 0 … 3 at (F0, R0), (F1, R0), (F1, R1), (F0, R1). Cuts cf_c = 1 + pick(draw(K_O, w, κ, b_i, 2c), max(1, Lf div 3)) and cr_c = 1 + pick(draw(K_O, w, κ, b_i, 2c + 1), max(1, Lr div 3)). The outline is the eight points, in this order: (F0 + cf_0, R0), (F1 − cf_1, R0), (F1, R0 + cr_1), (F1, R1 − cr_2), (F1 − cf_2, R1), (F0 + cf_3, R1), (F0, R1 − cr_3), (F0, R0 + cr_0); a point equal to the one before it (or the last to the first) is stored once. Two cuts on one side sum to at most the side (2 × (L div 3) ≤ L; 1 + 1 = 2 on a 2 m side), so the outline is a convex polygon inside the rectangle with at least four points. It is stored mapped to plan units in the same order.
+- **Outline** of a room with `part` 0, in local metres, from its rectangle [F0, F1] × [R0, R1] (F0 = 2 f0 and so on; Lf = F1 − F0, Lr = R1 − R0). Corners c = 0 … 3 at (F0, R0), (F1, R0), (F1, R1), (F0, R1). Both cuts of a corner are bounded by the room's shorter side (R2-3): with S = max(1, min(Lf, Lr) div 3), cf_c = 1 + pick(draw(K_O, w, κ, b_i, 2c), S) and cr_c = 1 + pick(draw(K_O, w, κ, b_i, 2c + 1), S). So a gallery 2 m wide and 40 m long loses at most 1 m at each corner and does not taper to a point; a square room has the cuts of its own third. The outline is the eight points, in this order: (F0 + cf_0, R0), (F1 − cf_1, R0), (F1, R0 + cr_1), (F1, R1 − cr_2), (F1 − cf_2, R1), (F0 + cf_3, R1), (F0, R1 − cr_3), (F0, R0 + cr_0); a point equal to the one before it (or the last to the first) is stored once. Two cuts on one side sum to at most the side (2 × S ≤ 2 × (L div 3) ≤ L; 1 + 1 = 2 on a 2 m side), so the outline is a convex polygon inside the rectangle with at least four points. It is stored mapped to plan units in the same order.
 - The rectangle stays the room's extent for every overlap test, fit test and check. Link points stay on the rectangle's wall; the runtime carries a way from there to the outline (at most one cut away).
 - **Winding** of a passage of gap γ that placed room i: spacing q = max(1, (γ + 15) div 16) steps; inner points j = 1 … (γ − 1) div q at 2qj metres along the corridor from p's wall, each at the lateral metre (2m + 1) + pick(draw(K_O, w, κ, b_i, 8 + j), 3) − 1. The stored points are the wall point on p, the inner points, the wall point on c (at most 18). The centre line stays within the corridor's 2 m band; the drawn way may stray up to 1 m beyond it.
 
@@ -322,9 +327,9 @@ The ordinal o_x of tomb x:
 | | a tomb with a row (`levels` ℓ) | a tomb with no row, the k-th such (k = 0, 1, …) |
 | --- | --- | --- |
 | necropolis | ℓ | 1 |
-| major catacomb | T_c − (T − ℓ), T as before the catacomb rule | 1 + (k mod (T_c − 1)) |
+| major catacomb | T_c − (T − ℓ), T as before the catacomb rule | 1 + (k mod T_c) |
 
-So in a catacomb the notable dead (those who walk, or lie with a relic) lie deepest, and the plain line of rulers fills the levels above.
+So in a catacomb the notable dead (those who walk, or lie with a relic) lie deepest, and the plain line of rulers fills every level, the deepest included (R2-2: every level of a major catacomb holds burials). A tomb with a row does not use up a k.
 
 Each main level has, beyond its count, `(tombs on it) div necropolis_spine` galleries, and in a catacomb `catacomb_galleries` more (7.7 step 2). Then, per level, tombs in id order: a burial chamber (role 9, main size, `site` = x), parent rule any; when x needs a vault (9.1), chamber and vault are one unit, locked when x has an occupant. A catacomb level with no tomb still has its galleries, cells and niches.
 
@@ -332,9 +337,24 @@ Each main level has, beyond its count, `(tombs on it) div necropolis_spine` gall
 
 The **heart room** of a structure, where anything with no room of its own sits: its inhabitant room or (first) burial chamber when it has one; else the book-room leaf of its top stored storey (9.2), when it has a storey; else its keep, sanctuary or altar; else the placed room of largest f1 on its last main level (ties: smaller index).
 
-### 9.5 The great dungeon (floor F1, "no boring worlds")
+### 9.5 The great dungeons (floor F1, "no boring worlds")
 
-When `floor_great` is 1: among the site-owned structures whose owner has a dungeon row and is of type 7, 8, 9, 3, 4 or 11, the one of largest (T, number of `dungeon_prize` rows of its covered sites, −owner id) is the world's **great dungeon**: `great` = 1, every main level takes the count `count_max` + `great_add` (chambers, drifts or galleries; a built floor the footprint of 7.5), and `structures.great` = its id. None qualifies: 0. No draw is used to choose it, and the draws of its rooms keep their keys.
+Every world with a candidate has one **great dungeon**, a large place worth delving, and up to `great_count` − 1 further ones (Paul, 2026-12-23: prizes matter more than size, and several great dungeons are welcome; the great matter of P6-09b and smaller quest lines use them). When `floor_great` is 0 there is none: no candidate is listed, `structures.great` is 0, and `great_min`, `great_rank` and `great_count` are not read.
+
+1. **Candidates.** The site-owned structures of type 7, 8, 9, 3, 4 or 11 whose owner site has a dungeon row. For each: T, its number of main levels (5), and **prizes**, the number of `dungeon_prize` rows of its covered sites.
+2. **Order.** By `great_rank`: 1 (shipped): largest (prizes, T, −owner id) first; 0: largest (T, prizes, −owner id) first. The field swaps the first two keys only; the smaller owner id always breaks the tie.
+3. **Worthy.** A candidate is worthy when its owner site's `dungeon` row has an inhabitant (`inhabitant_type` not 0) or a goal (`goal_type` not 0), or when the structure is not in use (its `state` of 12.1, as the pre-pass sets it, is not 1). Only the owner site's row counts: a necropolis is not worthy by a goal of another of its tombs. A working mine of a living hold with nobody and nothing in it is not worthy; a lair with a living inhabitant is worthy through it, an empty lair through its state 2.
+4. **Fit.** A candidate is fit when, built with `great` = 1 (a **trial**), it stores at least `great_min` rooms that are not collapsed: all its `structure_room` rows with `state` other than 2, whatever their role (junctions and galleries count). With `great_min` 0 every candidate is fit and no trial is made.
+5. **The first great dungeon**, in two passes over the candidates in their order:
+   - Over the worthy candidates only: the first fit one. When none is fit (the **fallback**): the worthy candidate with the most rooms that are not collapsed, ties to the earlier in the order.
+   - Only when no candidate is worthy: the same rule over all candidates.
+
+   So a worthy candidate always beats an unworthy one, also a small worthy one against a large empty mine, and when some candidate is worthy no unworthy one is ever tried. With `great_min` 0 it is the first worthy candidate, else the first candidate.
+6. **Further great dungeons**, until `great_count` are chosen in all (the count includes the first; shipped 3: one and up to two further). Only when the first is a fit worthy candidate: the walk over the worthy candidates continues after it in their order, and each that is fit is chosen; the trials stop at the fit candidate that fills the count. An unworthy or unfit candidate is never a further great dungeon and there is no fallback, so a world may have fewer than `great_count`. A first great dungeon that came from the fallback or from the second pass has no further ones (no other candidate can be worthy and fit). With `great_min` 0: the first `great_count` worthy candidates, untried; with no worthy candidate, the first candidate alone. `great_count` 1 gives exactly one.
+7. **What it changes.** Every chosen structure has `great` = 1 and is built as a great dungeon: every main level takes the count `count_max` + `great_add` (chambers, drifts or galleries; 7.1) and a built floor the footprint of 7.5, which the ground may still cut. `structures.great` is the id of the first one; 0 when there is no candidate. The further ones are known by their `great` flag.
+8. **Trials leave no trace.** A trial is the whole build of that one structure on a copy of its pre-pass record with `great` set: levels, rooms, links, items and wear (wear needs the items). Dug ways (9.6) add no room and change no room's state, so they do not bear on the count. The trial of a child mine builds its parent hold first, into scratch storage (a hold is never a candidate). A trial writes no row; the counters it touches (`rooms_dropped`, `frontier`, `ground_relaxed`, `entry_unplaced`, `threshold_wet`, `burrow_unplaced`) are restored after the choice, so the stored counters are those of the final builds only. A candidate that is not chosen is built as an ordinary structure, exactly as if it had never been tried. A trial's result depends on that candidate alone, so the chosen set is a function of the candidate list; then every structure is built once, in ascending id, with its final `great` value. A fatal condition met in a trial is fatal.
+
+No draw is used to choose, no key depends on a trial or on the number of great dungeons, and the draws of a great dungeon's rooms keep their keys. The reader's ST14 recomputes the whole set the same way (19).
 
 ### 9.6 Dug ways
 
@@ -342,7 +362,7 @@ A structure whose kit has `burrows` 1 (shipped: mine, undercroft, tomb, necropol
 
 A room is **closed to burrows** when it is collapsed, has `part` > 0, is a vault, or is the far room of a sealed link.
 
-1. **The way in.** When the structure's built entrance is sealed (12.1: a `sealed_door` kit that a digger holds): one burrow from outside, `a` 0, `b` R0, `level` the level of the entrance, `to_level` L0, two points: the mouth and R0's middle. The mouth: the candidates P = O + En + (2i, 2j) ordered by (max(|i|, |j|), j, i) for `burrow_mouth_min` ≤ max(|i|, |j|) ≤ `burrow_mouth_max`; the first that is inside the map, not wet and inside no settlement footprint other than that of the owner's own settlement. None: the outside point of the threshold (6.2 step 3) and `structures.burrow_unplaced` += 1. Its course under ground is the runtime's. The built door stays sealed; the place is entered by the burrow.
+1. **The way in.** When the structure's built entrance is sealed (12.1: a `sealed_door` kit that a digger holds): one burrow from outside, `a` 0, `b` R0, `level` the entrance link's `level` (b of 6.3, not b + t; L-8), `to_level` L0, two points: the mouth and R0's middle. The mouth: the candidates P = O + En + (2i, 2j) ordered by (max(|i|, |j|), j, i) for `burrow_mouth_min` ≤ max(|i|, |j|) ≤ `burrow_mouth_max`; the first that is inside the map, not wet and inside no settlement footprint other than that of the owner's own settlement. None: the outside point of the threshold (6.2 step 3) and `structures.burrow_unplaced` += 1. Its course under ground is the runtime's. The built door stays sealed; the place is entered by the burrow.
 2. **The vault.** When R0 is the guard of a locked unit (9.1) and chance(draw(K_O, w + 2, κ, 0, 1), `burrow_vault_permille`): a burrow from R0 into its vault, one point, the door's. The lock is passed, the guard is not.
 3. **Joins.** Candidates: the unordered pairs (p, c), p before c in placement order, of rooms of level L0 that are not closed to burrows and have no link between them, for which some side σ gives a shared lateral interval of at least one step and a gap 0 ≤ γ ≤ `burrow_reach` steps between them, and whose corridor (7.3, with the m of the shared interval) overlaps no room and no corridor or burrow band of the level. In the order (γ, p's seq, c's seq), re-testing each against the bands already laid, the first `burrow_joins` are laid: `a` = p, `b` = c; for γ = 0 one point on the shared wall; else the wall point on p, inner points as 7.8 with the draws draw(K_O, w + 2, κ, 64 n + j, 0), and the wall point on c. So neighbouring burial chambers, workings or cellar rooms that were built separate are joined.
 4. **Into a neighbour** (after every structure is built; `burrow_cross` 1). For a dug structure A whose entrance is at a plot (`plan` > 0), in id order: the site-owned structures B ≠ A with the same `plan` and a kit with `burrows` 1, in id order; the first B that has a candidate gets one burrow, and A lays at most one. Candidates: a room ra of A on L0 and a room rb of B on a level with the same `floor_dm`, neither closed to burrows, whose stored rectangles (plan units, one frame since they share the plan) have a shared interval of at least 2 m on one axis and a gap of 2 to 2 × `burrow_reach` metres on the other, and for which the 2 m band between them at the lower middle of the shared interval overlaps no room with `part` 0 of either level. Order (gap, ra's seq, rb's seq). The link is stored in A: `a` = ra, `b` 0, `to_structure` = B, `to_room` = rb's seq, `level` L0, `to_level` rb's level, two points (the ends of the band's centre line on the two walls). Structures on different plans, or in the wild, are never joined (31).
@@ -359,11 +379,11 @@ Room 1, on level −1: the square [cx − a, cx + a) × [cy − a, cy + a) with 
 
 ### 10.2 Halls of the plan
 
-For each below plot of the plan, in seq order: a room on level −1 with `part` = the plot's seq, its rectangle the bounding box of the plot's points, role: use 10 gives 3 great hall; uses 11, 27, 30, 31 give 4 seat hall; others 5 civic hall. For each hall tunnel and loop of the plan (kind 11, uses 1 and 2), in seq order: a link of kind 7 (plan tunnel), `part` = its seq, `a` = room 1, `b` = the room of the plot it serves (`a` = `b` for a loop), width the part's, no points (the geometry is the part's). So the governing and civic halls open off the hall under the gate; in a mountain hold the great hall is one of them.
+For each below plot of the plan that some hall tunnel (kind 11, use 1) serves, in seq order: a room on level −1 with `part` = the plot's seq, its rectangle the bounding box of the plot's points (a box with no width on an axis is widened by 1 m on the high side, L-6), role: use 10 gives 3 great hall; uses 11, 27, 30, 31 give 4 seat hall; others 5 civic hall. For each hall tunnel and loop of the plan (kind 11, uses 1 and 2), in seq order: a link of kind 7 (plan tunnel), `part` = its seq, `a` = room 1, `b` = the room of the plot it serves (`a` = `b` for a loop), width the part's, no points (the geometry is the part's). A below plot that no hall tunnel serves gets no room, and a loop tunnel does not make a plot served (L-4); a tunnel whose plot has no room gives no link (L-3). So the governing and civic halls open off the hall under the gate; in a mountain hold the great hall is one of them.
 
 ### 10.3 Quarters on levels
 
-Galleries (kind 11, use 3) in seq order, g = 0, 1, …, G − 1. q = min(`quarter_levels_max`, 1 + [P ≥ `quarter_pop_2`] + [P ≥ `quarter_pop_3`], G) (0 when G = 0). Gallery g is a room of role **6 quarter** on level −1 − (g mod q), `part` = its seq, rectangle the bounding box of its two points, `lots` = the sum of the uses of the lot rows whose `ref` is the gallery (its dwellings). Its link from room 1: on level −1 a plan tunnel (kind 7, `part` the gallery's seq); on a lower level a link of the structure's descent kind (shaft when not adjacent), one point, the gallery's first point, `to_level` its level. So a large hold's quarters lie on up to three levels one below another (Q-P6-09-3).
+Galleries (kind 11, use 3) in seq order, g = 0, 1, …, G − 1. q = min(`quarter_levels_max`, 1 + [P ≥ `quarter_pop_2`] + [P ≥ `quarter_pop_3`], G) (0 when G = 0). Gallery g is a room of role **6 quarter** on level −1 − (g mod q), `part` = its seq, rectangle the bounding box of its two points (widened by 1 m on the high side on an axis where it has no width, L-6), `lots` = the sum of the uses of the lot rows whose `ref` is the gallery (its dwellings). Its link from room 1: on level −1 a plan tunnel (kind 7, `part` the gallery's seq); on a lower level a link of the structure's descent kind (shaft when not adjacent), one point, the gallery's first point, `to_level` its level. So a large hold's quarters lie on up to three levels one below another (Q-P6-09-3). With the shipped thresholds a hold or warren of 1,000 people has two quarter levels and one of 3,000 three (R4-3; Paul, 2026-12-23: bigger underground areas, for dwarven holds and goblin warrens alike).
 
 ### 10.4 Level rows
 
@@ -371,7 +391,7 @@ Galleries (kind 11, use 3) in seq order, g = 0, 1, …, G − 1. q = min(`quarte
 
 ### 10.5 The deep warren
 
-D = the settlement's warren depth (2). For k = 1 … D: a delving level at index −max(q, 1) − k, laid as a mine level (7.6) with the hold kit; the first is reached from room 1 by a link at C (7.2, 8), each next from the shaft station of the one above. It is rough when the hold's resolved shape is 2 or 4 (a goblin warren: 4). When the settlement is warren-sealed, the deepest delving level holds a gate unit (9.1) whether or not the horror has a dungeon row.
+D = the settlement's warren depth (2). For k = 1 … D: a delving level at index −max(q, 1) − k, laid as a mine level (7.6) with the hold kit; the first is reached from room 1 by a link at C (7.2, 8), each next from the shaft station of the one above. It is rough when the hold's resolved shape is 2 or 4 (a goblin warren: 4). Of a hold only the delving levels can be rough: hall and quarter levels hold plan boxes with empty outlines (L-12). When the settlement is warren-sealed, the deepest delving level holds a gate unit (9.1) whether or not the horror has a dungeon row.
 
 ### 10.6 Mines
 
@@ -434,7 +454,7 @@ The **tree link** of a room is the link of smallest seq whose `b` is the room; i
 
 ### 12.4 Other row values
 
-`family`, `shape`, `descent`, `storey_dm`, `scale`: resolved (4.3, 4.4). `stone` = `RockIndex::at_cell` of En's cell, its `rock_type`. `veil`, `veil_welcome`: the builder race's `plan_kit.veil_m` and `veil_welcome_m` when `veil` (tuning) is 1, `state` is 1 and the type is 1, 2, 3 or 5; else 0 (a faerie tower in the wild is hidden as a faerie town is). `layout_seed`: the owner site's (`site_layout`); a hold: as_i64(draw(K_S, w, κ, 0, 1)).
+`family`, `shape`, `descent`, `storey_dm`, `scale`: resolved (4.3, 4.4). `stone` = `RockIndex::at_cell` of En's cell, its `rock_type`. `veil`, `veil_welcome`: the builder race's `plan_kit.veil_m` and `veil_welcome_m` when `veil` (tuning) is 1, `state` is 1 and the type is 1, 2, 3 or 5; else 0 (a faerie tower in the wild is hidden as a faerie town is). `layout_seed`: the owner site's, computed as P6-04's `layout_seed(seed, owner site)`, which is the value `site_layout` stores (L-5; a hand-made `StructureInputs` may give each site its own seed in `layout_seeds`); a hold: as_i64(draw(K_S, w, κ, 0, 1)).
 
 ### 12.5 Order of rows
 
@@ -457,8 +477,8 @@ Required kind, one file per type, file id the word of 4.3; all thirteen must be 
 | `yard` (0: not built at ground) | 0, 4–32 | 8 | 6 | 16 | 0 | 20 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `count_min` (chambers, drifts, galleries a level) | 0–12 | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 2 | 0 | 1 | 1 | 1 | 2 |
 | `count_max` | 0–12 | 0 | 0 | 0 | 2 | 0 | 0 | 5 | 5 | 0 | 1 | 3 | 1 | 4 |
-| `span_min` (footprint side, drift segment, gallery length) | 0–60 | 4 | 4 | 8 | 5 | 10 | 5 | 0 | 10 | 8 | 3 | 6 | 2 | 8 |
-| `span_max` | 0–60 | 6 | 5 | 12 | 10 | 14 | 8 | 0 | 40 | 14 | 6 | 14 | 4 | 24 |
+| `span_min` (footprint side, drift segment, gallery length) | 0–60 | 4 | 4 | 8 | 5 | 10 | 5 | 0 | 10 | 8 | 3 | 16 | 2 | 8 |
+| `span_max` | 0–60 | 6 | 5 | 12 | 10 | 14 | 8 | 0 | 40 | 14 | 6 | 28 | 4 | 24 |
 | `sub_min` (workings a drift, cells a level) | 0–8 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 1 |
 | `sub_max` | 0–8 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 2 | 0 | 2 | 6 | 1 | 2 |
 | `gap_min` (passage, haulage segment) | 0–30 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 5 |
@@ -466,10 +486,10 @@ Required kind, one file per type, file id the word of 4.3; all thirteen must be 
 | `room_min` | 1–8 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
 | `room_max` | 1–12 | 3 | 3 | 4 | 4 | 5 | 3 | 5 | 6 | 5 | 3 | 4 | 3 | 5 |
 | `main_min` | 1–12 | 3 | 2 | 5 | 4 | 5 | 4 | 4 | 3 | 4 | 3 | 3 | 3 | 5 |
-| `main_max` | 1–16 | 5 | 3 | 8 | 6 | 8 | 6 | 8 | 5 | 7 | 4 | 5 | 5 | 9 |
+| `main_max` | 1–16 | 5 | 3 | 8 | 6 | 8 | 6 | 8 | 5 | 7 | 4 | 4 | 5 | 9 |
 | `vault` | 1–4 | 2 | 1 | 2 | 2 | 2 | 1 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
 | `branch` (per mille) | 0–1000 | 0 | 0 | 0 | 0 | 0 | 0 | 500 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `extent` (0: no limit) | 0, 4–64 | 0 | 0 | 0 | 20 | 0 | 0 | 28 | 0 | 0 | 10 | 24 | 10 | 0 |
+| `extent` (0: no limit) | 0, 4–64 | 0 | 0 | 0 | 20 | 0 | 0 | 28 | 0 | 0 | 10 | 40 | 10 | 0 |
 | `loops_max` | 0–4 | 0 | 0 | 1 | 1 | 2 | 0 | 1 | 2 | 2 | 0 | 1 | 0 | 1 |
 | `loop_permille` | 0–1000 | 0 | 0 | 500 | 300 | 600 | 0 | 300 | 400 | 500 | 0 | 300 | 0 | 300 |
 | `shape` | 1, 2, 5 | 1 | 1 | 1 | 2 | 1 | 1 | 2 | 1 | 1 | 1 | 1 | 5 | 1 |
@@ -480,6 +500,8 @@ Required kind, one file per type, file id the word of 4.3; all thirteen must be 
 | `burrows` | 0–1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 1 | 0 |
 
 **30 fields.** Data check `structure_kit_values` (messages joined by `; ` after `structure_kit <word>: `, in this order): `<a> above <b>` for the pairs `up_min`/`up_max`, `count_min`/`count_max`, `span_min`/`span_max`, `sub_min`/`sub_max`, `gap_min`/`gap_max`, `room_min`/`room_max`, `main_min`/`main_max`; `family 5 is the hold's` (family 5 exactly on the hold kit); `core without storeys` (`core` > 0 needs `up_max` > 0 or `cellar` 1); `storeys without core`; `storeys outside a building` (`up_max` > 0, `cellar` 1 or `yard` > 0 needs family 1); `yard below the top` (`yard` > 0 needs `top` 0); `footprint too small` (family 1 needs `span_min` ≥ 4); `footprint above the yard` (`yard` > 0 needs `span_max` ≤ `yard`); `built with counts` (family 1 needs `count_*`, `sub_*`, `gap_*`, `branch`, `extent` 0); `mine without drifts` (families 2 and 5 need `count_min`, `span_min`, `sub_min`, `gap_min` ≥ 1); `cavern without extent` (family 3 needs `count_min` ≥ 1 and `extent` ≥ 4, and `span_*`, `sub_*` 0); `crypt without galleries` (family 4 needs `count_min` ≥ 1, `span_min` ≥ 2 and `extent` ≥ 4); `sealed door outside a crypt` (`sealed_door` 1 needs family 4); `shape` outside {1, 2, 5}; `yard` outside {0, 4..32}; `extent` outside {0, 4..64}. With `scale` ≥ 400 (14), sc(4) ≥ 2, so a footprint is at least 2 × 2 steps.
+
+As built: the necropolis values `span_min` 16, `span_max` 28, `extent` 40 and `main_max` 4 are the calibrated ones (start values 6, 14, 24 and 5: with the shorter galleries a fifth of the specials, nearly all burial chambers, found no wall). A pair message reads `<p>_min above <p>_max`; the set messages read `shape outside {1, 2, 5}`, `yard outside {0, 4..32}`, `extent outside {0, 4..64}`. The library function `structure_kit_values_problem` and the reader give the messages with the prefix `structure_kit <word>: `; in the data loader the record check has no id, so the loader names the definition and the message follows bare: `check 'structure_kit_values' failed for 'structure_kit.mine': mine without drifts` (L-18). For the same reason the message `family 5 is the hold's` is raised in the loader by the cross check `structure_kits_types` (same text, path `structure_kits`).
 
 ### 13.1 The optional field `digs`
 
@@ -506,7 +528,7 @@ Flat integer fields in this order, all required; `StructuresTuning{}` equals the
 
 | Field | Range | Shipped | Use |
 |---|---|---|---|
-| `entry_search` (steps) | 0–64 | 32 | 6.2 |
+| `entry_search` (steps) | 0–64 | 64 | 6.2 |
 | `road_reach_cells` | 0–8 | 3 | 6.2 |
 | `threshold_m` | 2–16 | 4 | 6.2, 7.2 |
 | `attempts` | 1–8 | 8 | 7.4, 7.6, 7.7 |
@@ -514,12 +536,12 @@ Flat integer fields in this order, all required; `StructuresTuning{}` equals the
 | `split_depth` | 1–5 | 4 | 7.5 |
 | `niche_permille` | 0–1000 | 400 | 7.7 |
 | `ore_sample_m` | 16–256 | 64 | 7.6 |
-| `quarter_pop_2`, `quarter_pop_3` | 0–1000000 | 3000, 8000 | 10.3 |
+| `quarter_pop_2`, `quarter_pop_3` | 0–1000000 | 1000, 3000 | 10.3 |
 | `quarter_levels_max` | 1–3 | 3 | 10.3 |
 | `necropolis_spine` | 1–16 | 4 | 9.3 |
-| `catacomb_tombs` | 2–64 | 6 | 9.3 |
-| `catacomb_pop` | 0–1000000 | 5000 | 9.3 |
-| `catacomb_years` | 0–12000 | 2500 | 9.3 |
+| `catacomb_tombs` | 2–64 | 12 | 9.3 |
+| `catacomb_pop` | 0–1000000 | 15000 | 9.3 |
+| `catacomb_years` | 0–12000 | 12000 | 9.3 |
 | `catacomb_levels` | 2–4 | 2 | 9.3 |
 | `catacomb_galleries` | 0–4 | 2 | 9.3 |
 | `collapse_2`, `collapse_3`, `collapse_4` (per mille) | 0–1000 | 150, 350, 600 | 12.3 |
@@ -534,9 +556,12 @@ Flat integer fields in this order, all required; `StructuresTuning{}` equals the
 | `fallen_site_endings` (bit per `site.ending` code) | 0–65535 | 816 (codes 4, 5, 8, 9) | 12.1 |
 | `veil` | 0–1 | 1 | 12.4 |
 | `floor_great` | 0–1 | 1 | 9.5 |
-| `great_add` | 0–8 | 4 | 9.5 |
+| `great_add` | 0–8 | 4 | 9.5, 7.1, 7.5 |
+| `great_min` (rooms not collapsed; 0: no trial) | 0–64 | 12 | 9.5 |
+| `great_rank` (0: levels first; 1: prizes first) | 0–1 | 1 | 9.5 |
+| `great_count` (great dungeons at most, the first included) | 1–8 | 3 | 9.5 |
 
-**39 fields.** Data check `structures_order` (prefix `structures: `): `quarter_pop_2 is above quarter_pop_3`; `collapse chances descend`; `damage chances descend`; `cavein chances descend`; `lost storeys descend`; `burrow_mouth_min is above burrow_mouth_max`. Loader messages as P6-05 8. Not tuning (constants in `structures.hpp`): the step of 2 m, the level caps of section 5, the offset 64 of λ, the 6-storey cap, the 9-gallery cap, the 16 inner points of a winding passage. `burrow_joins` 0, `burrow_cross` 0 and `burrow_vault_permille` 0 with no `digs` in the data give a world with no burrow.
+**42 fields**; the order ends `great_add`, `great_min`, `great_rank`, `great_count`. Calibrated against the start values of r2 (26): `entry_search` 64 (was 32), `catacomb_tombs` 12 (6), `catacomb_pop` 15000 (5000), `catacomb_years` 12000 (2500; at the default span of 6,000 years the age arm is in effect off). Ruled: `quarter_pop_2` 1000 and `quarter_pop_3` 3000 (R4-3; were 3000 and 8000), `great_min` 12 (R2-1), `great_rank` 1 (R3-2, R4-1), `great_count` 3 (R4-2). Data check `structures_order` (prefix `structures: `): `quarter_pop_2 is above quarter_pop_3`; `collapse chances descend`; `damage chances descend`; `cavein chances descend`; `lost storeys descend`; `burrow_mouth_min is above burrow_mouth_max`. The three last fields have no order message: a value out of range is the loader's range message and a file without the line its missing-field refusal. Loader messages as P6-05 8. Not tuning (constants in `structures.hpp`): the step of 2 m, the level caps of section 5, the offset 64 of λ, the 6-storey cap, the 9-gallery cap, the 16 inner points of a winding passage. `burrow_joins` 0, `burrow_cross` 0 and `burrow_vault_permille` 0 with no `digs` in the data give a world with no burrow.
 
 # Part 3. Schema, readers and checks
 
@@ -549,7 +574,7 @@ Flat integer fields in this order, all required; `StructuresTuning{}` equals the
 | 183 | `derive.structures.wear` (K_W) | (w, κ, 4096 λ + a, b) loops; (w + 1, κ, link seq, 0) a loop's collapse; (w + 1, κ, link seq, 3) cave-in; (w + 1, κ, room seq, 1) collapse; (w + 1, κ, room seq, 2) damage | 7.9, 12.3 |
 | 184 | `derive.structures.rough` (K_O) | (w, κ, b_i, 0..7) outline cuts; (w, κ, b_i, 8 + j) winding; (w + 2, κ, 0, 1) the vault burrow; (w + 2, κ, 64 n + j, 0) a burrow's winding | 7.8, 9.6 |
 
-Appended to the registry (184 streams). Keyed only; no earlier draw moves. A level index lies in −32 … 31 and a level has fewer than 4093 rooms (fatal otherwise); split nodes are below 64 and room indices of a built floor are not used as keys, so keys never collide.
+Appended to the registry (184 streams). Keyed only; no earlier draw moves. A level index lies in −32 … 31. A level has fewer than 4093 room indices: the field ranges of 13 and 15 bound a level to about 200 indices, so the bound is unreachable and, as built, no fatal check tests it (audit A4; the keys 4093 to 4095 of a level are the cell count, the rich side and the count). A unit (9.1) takes two consecutive room indices. Split nodes are below 64 and room indices of a built floor are not used as keys, so keys never collide.
 
 ## 17. Schema 35
 
@@ -569,7 +594,7 @@ CREATE TABLE structure_link (structure INTEGER NOT NULL, seq INTEGER NOT NULL, k
 CREATE TABLE structure_item (structure INTEGER NOT NULL, seq INTEGER NOT NULL, room INTEGER NOT NULL, kind INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (structure, seq)) STRICT, WITHOUT ROWID
 ```
 
-Rows: `structure_kit` types 1 to 13; `structure_style` race 0 (key empty, the constants of 14), then one row per `race` row, ascending id; `structure_digger`: one row per row of `monster_kind` (class 1), `beast` (class 2) and `creature_kind` (class 3) whose definition has `digs` 1, ascending (class, ref); `structure` ascending id (4.4); `structure_site` ascending site; the four child tables ascending by their keys. `structure_level` is written in ascending `level`. `points` and `outline` in P6-08 4's codec (a varint count, the first point, then deltas, all zigzag; plan units): `points` empty for a plan tunnel; `outline` empty (zero bytes) for a rectangular room, else the polygon of 7.8. `structure_room.site`: the member tomb of a burial chamber, else 0. `structure_link.to_structure` and `to_room` are 0 except on a burrow into a neighbour (9.6 step 4). `structure_site.structure` 0 for roles 3 to 5; its `plan` and `part` name the plot for role 3 and for an owner whose entrance is at a plot, the plan alone for role 4. `unit` 1000. Empty in a world without the stage. The empty world is expected at **97 pages** (to be measured at integration), 76 tables. `SCHEMA_VERSION`, `PRAGMA user_version`, `meta.schema_version` 35; readers refuse 34. `schema.md` gains the DDL, the codes and a changelog row; the lead files the proposals entry "Schema 35: site plans (P6-09)" (28.1).
+Rows: `structure_kit` types 1 to 13; `structure_style` race 0 (key empty, the constants of 14), then one row per `race` row, ascending id; `structure_digger`: one row per row of `monster_kind` (class 1), `beast` (class 2) and `creature_kind` (class 3) whose definition has `digs` 1, ascending (class, ref); `structure` ascending id (4.4); `structure_site` ascending site; the four child tables ascending by their keys. `structure_level` is written in ascending `level`. `points` and `outline` in P6-08 4's codec (a varint count, the first point, then deltas, all zigzag; plan units): `points` empty for a plan tunnel; `outline` empty (zero bytes) for a rectangular room, else the polygon of 7.8. `structure_room.site`: the member tomb of a burial chamber, else 0. `structure_link.to_structure` and `to_room` are 0 except on a burrow into a neighbour (9.6 step 4). `structure_site.structure` 0 for roles 3 to 5; its `plan` and `part` name the plot for role 3 and for an owner whose entrance is at a plot, the plan alone for role 4. `unit` 1000. Empty in a world without the stage. The empty world is **98 pages** (`EMPTY_WORLD_PAGES`, measured at integration), 76 tables. `SCHEMA_VERSION`, `PRAGMA user_version`, `meta.schema_version` 35; readers refuse 34. `schema.md` gains the DDL, the codes and a changelog row; the lead files the proposals entry "Schema 35: site plans (P6-09)" (28.1).
 
 ### 17.2 Codes
 
@@ -582,7 +607,7 @@ Rows: `structure_kit` types 1 to 13; `structure_style` race 0 (key empty, the co
 
 ### 17.3 Meta keys
 
-`structures.<field>` for the 39 fields of 15, and the counters `structures.count`, `structures.unplanned`, `structures.entry_unplaced`, `structures.threshold_wet`, `structures.ground_relaxed`, `structures.rooms_dropped`, `structures.frontier`, `structures.great`, `structures.catacombs`, `structures.burrows`, `structures.burrow_unplaced`: **50 keys**, canonical decimal, in key order, in every world that ran `structures`. Missing or not canonical is `meta_value_invalid`. The kits, styles and diggers are echoed as tables, so the reader recomputes without the data root.
+`structures.<field>` for the 42 fields of 15, and the 11 counters `structures.count`, `structures.unplanned`, `structures.entry_unplaced`, `structures.threshold_wet`, `structures.ground_relaxed`, `structures.rooms_dropped`, `structures.frontier`, `structures.great`, `structures.catacombs`, `structures.burrows`, `structures.burrow_unplaced`: **53 keys**, canonical decimal, in key order, in every world that ran `structures`. `structures.great` is the id of the first great dungeon (9.5), 0 when there is none. A missing or non-canonical key is the general reader error (code `meta_value_invalid`), as for every other stage; a key that is present and canonical but outside its range, or a tuning that fails `structures_order`, is ST0's `structure: meta differs` (L-19). The kits, styles and diggers are echoed as tables, so the reader recomputes without the data root.
 
 ### 17.4 `hash --detail` lines that move
 
@@ -590,7 +615,7 @@ Against 0.58.0 on the same seed: `file`, `schema`, `table meta` and the nine new
 
 ## 18. Library and reader
 
-`worldgen/derive/structures.hpp` (pure): the constants and codes of 17.2; `StructureKit`, `StructureStyle`, `StructuresTuning` with their field tables and `*_from`, `*_from_meta`, `*_from_rows`; `structure_card`, `structure_local_to_plan`, `structure_room_rect`; `structure_class_of(site, …)` (4.2); `structure_entrance(…)` (6); the test seams, each taking injected draws: `structure_grow_level` (7.4), `structure_split_floor` (7.5), `structure_mine_level` (7.6), `structure_crypt_level` (7.7), `structure_outline`, `structure_winding` (7.8), `structure_wear` (12.3), `structure_burrows` (9.6 steps 1 to 3); `structure_catacomb(…)` (9.3); `structure_for(const StructureInputs&, id)` (one structure from the pre-pass, without the burrows into neighbours); `derive_structure_on_grid(const StructureGrid&)` (a hand grid: map, ground, ore, plan parts, the site and its dungeon facts, kit, style, tuning); `structure_tables_problem`.
+`worldgen/derive/structures.hpp` (pure): the constants and codes of 17.2; `StructureKit`, `StructureStyle`, `StructuresTuning` (the field list `WORLDGEN_STRUCTURES_FIELDS`, `STRUCTURES_FIELD_COUNT` 42, indexed field getters and setters, `structures_tuning_from_meta` with `StructuresMeta::out_of_range`); `structure_card`, `structure_local_to_plan`, `structure_room_rect`; `structure_kit_values_problem`, `structures_order_problem` (the first message only); `structure_tables_problem`. The seams as built (L-7; the r2 names `structure_class_of`, `structure_entrance`, `structure_grow_level`, `structure_split_floor`, `structure_mine_level`, `structure_crypt_level`, `structure_winding`, `structure_wear`, `structure_burrows` and `derive_structure_on_grid` do not exist): `StructureInputs`, filled by the stage, by the reader or by hand (a hand grid; its optional `layout_seeds`, (site, seed) ascending, is empty in the stage and the reader), with `derive_structures(const StructureInputs&)` (every structure, the great dungeons and the burrows into neighbours); `structure_for(const StructureInputs&, id)` (one structure from the pre-pass with the choice of 9.5, without the burrows into neighbours); `structure_classes` (4.2); `structure_split_into`, `structure_split_sorted` (7.5); `structure_outline` (7.8, from the eight cuts); `structure_winding_spacing`, `structure_winding_points` (7.8); `structure_catacomb` (9.3; nullopt = no catacomb). The cavern, mine and crypt rules, wear and burrows have no seam of their own and are tested through hand grids and worlds.
 
 `worldgen/inspect/structure_index.hpp` (namespace `worldgen::inspect`):
 
@@ -609,7 +634,7 @@ struct StructureItem { std::int64_t structure; int seq, room, kind; std::int64_t
 class StructureIndex {
 public:
     static db::Result<StructureIndex> load(const db::WorldReader&, const history::LoadedHistory*, const SiteIndex*, const PlanIndex*);
-                                                       // runs ST0 to ST13, first error
+                                                       // runs ST0 to ST13, first error; as built it reads the tables itself and ignores the two index arguments
     db::Status verify(const db::WorldReader&, const history::LoadedHistory*);   // ST14: the recomputation
     bool has_structures() const;
     const std::vector<StructureRow>& rows() const;               // ascending id
@@ -626,8 +651,8 @@ public:
     const StructureRoom* room_of_item(std::int64_t id, int kind, std::int64_t ref) const;
     const StructureRoom* goal_room(std::int64_t site) const;         // 11; nullptr none
     const StructureRoom* occupant_room(std::int64_t site) const;
-    int tree_link(std::int64_t id, int room) const;                  // 12.3; 0 for the first room of a hold
-    bool level_rough(std::int64_t id, int level) const;              // 4.3
+    int tree_link(std::int64_t id, int room) const;                  // 12.3; 0 for the first room of a hold (L-11)
+    bool level_rough(std::int64_t id, int level) const;              // 4.3; of a hold only a delving level (L-12)
     std::vector<int> burrows(std::int64_t id) const;                 // link seqs of kind 8
     std::vector<std::pair<std::int64_t, int>> burrows_into(std::int64_t id) const;   // (structure, link seq) of burrows from neighbours
     bool digs(int occupant_type, std::int64_t occupant_id) const;    // 2, from structure_digger and the earlier tables
@@ -642,10 +667,17 @@ std::string_view structure_room_word(int); std::string_view structure_room_state
 std::string_view structure_link_word(int kind); std::string_view structure_link_state_word(int); std::string_view structure_item_word(int);
 std::string structure_text(const StructureRow&, const StructureIndex&);
     // "dwarf mine, hewn rock, 4 levels, 9 workings, sealed gate, abandoned, old"; "human necropolis, a major catacomb, 3 levels, 31 rooms, dug into, taken"
+    // the shape is named only when it is not masonry (L-10)
 db::Result<std::string> structures_section(const db::WorldReader&);
 struct StructurePicture { int width, height; std::vector<std::uint8_t> rgba; };
-StructurePicture render_structure(const StructureIndex&, std::int64_t id, int level_or_all, int scale);
+inline constexpr int STRUCTURE_ALL_LEVELS = 1000;   // level_or_all: every level
+inline constexpr int MAX_STRUCTURE_SCALE = 32;
+int structure_default_scale(const StructureIndex&, std::int64_t id, int level_or_all);   // 22
+StructurePicture render_structure(const StructureIndex&, std::int64_t id, int level_or_all, int scale, const PlanIndex* plans = nullptr);
+    // plans null: a hold's plan rooms are drawn as their rectangles (22)
 ```
+
+Words as built (L-9): `structure_room_word(11)` is `altar or sanctuary`; `structure_item_word` 2 is `creature place` and 4 `book copy`. The **tree link** of a room, as the index computes it: the link of smallest seq, burrows excepted, that joins the room to a room of smaller seq or to the outside. `at_cell` is a linear scan.
 
 Every consumer (report, `render`, the viewer, the 3D track, later hooks) reads through `StructureIndex`. `load` reads no layer; `verify` reads the layers and every earlier index, as `PlanIndex::verify` does, and is run by `report`, the reader tests, the property tests and the reference.
 
@@ -653,23 +685,23 @@ Every consumer (report, `render`, the viewer, the 3D track, later hooks) reads t
 
 | # | Check | Message |
 | --- | --- | --- |
-| ST0 | rows only when `structures` is in `meta.stages`; then 13 kit rows and a style row for race 0 and for every race, each field in the range of 13 and 14 and passing `structure_kit_values`; every `structure_digger` row names a row of its class's table, in order; the 50 meta keys present and in range and passing `structures_order` | `rows in a world without structures`; `kit <type> differs`; `style <race> differs`; `digger <class>/<ref> names no kind`; `meta differs` |
+| ST0 | rows only when `structures` is in `meta.stages`; then 13 kit rows and a style row for race 0 and for every race, each field in the range of 13 and 14 and passing `structure_kit_values`; every `structure_digger` row names a row of its class's table, in order; the 53 meta keys in range and passing `structures_order` (a missing or non-canonical key is the general reader error `meta_value_invalid`, raised before ST0; L-19) | `rows in a world without structures`; `kit <type> differs`; `style <race> differs` (a missing style row names the race whose row is missing); `digger <class>/<ref> names no kind`; `meta differs` |
 | ST1 | `structure` ids 1 … gapless; holds first by ascending settlement, then sites by ascending owner; `owner_type` 4 or 9 and the owner exists; type fits the owner (4.2); `family` = the kit's | `x<id> is out of place` |
-| ST2 | `structure_site`: exactly one row for every site of kinds 1 to 10, 12, 13, 15, 16 and no other; role, structure, plan and part as 4.2 and 6.1 (a role-3 part is a kind-7 part of the settlement's plan with `ref` the site and the use of 4.2) | `s<site> has a bad plan link` |
-| ST3 | `structure` values in the ranges of 17.2; `unit` 1000; `parent` 0 or a hold with a smaller id, `parent_room` one of its rooms; `plan`, `part` and `road` resolve; `great` 1 on at most one row and equal to `structures.great`; `catacomb` 1 only on type 11, their number `structures.catacombs`; `storeys_lost` 0 unless the kit has storeys and `decay` ≥ 2; `veil_welcome` ≥ `veil` | `x<id> has a bad value` |
+| ST2 | `structure_site`: exactly one row for every site of kinds 1 to 10, 12, 13, 15, 16 and no other; role, structure, plan and part as 4.2 and 6.1 (a role-3 part is a kind-7 part of the settlement's plan with `ref` the site and the use of 4.2); the first site in id order whose row is missing, extra or wrong is named | `s<site> has a bad plan link` |
+| ST3 | `structure` values in the ranges of 17.2; `unit` 1000; `parent` 0 or a hold with a smaller id, `parent_room` one of its rooms; `plan`, `part` and `road` resolve; `great` 1 on at most `great_count` rows (tested first, over all rows, before the per-structure checks; the row named is the one that passes the count in id order, the `great_count` + 1-th such row; L-27); the row `structures.great` names has `great` 1 (else that row is named); a wrong flag within the count, or a further one unset, is ST14's; `catacomb` 1 only on type 11, their number `structures.catacombs`; `storeys_lost` 0 unless the kit has storeys and `decay` ≥ 2; `veil_welcome` ≥ `veil` | `x<id> has a bad value` |
 | ST4 | levels: at least one per structure; `ordinal`s of a site-owned structure are 1 … T with T = the owner's `dungeon.levels` (a necropolis: the largest of its tombs'; 1 with no row; with `catacomb` 1 at least that, at least `catacomb_levels` and at most 4); `floor_dm` = level × `storey_dm`; `event` 0 or an event of kind 93 or 98; storey levels are 1 … gapless | `x<id> has bad levels` |
 | ST5 | rooms: seq 1 … gapless; `level` a level of the structure; role and state in range; u0 < u1, v0 < v1, each within ±4096; `part` 0 or a part of the structure's plan of kind 7 or 11; `site` 0 or a member tomb; `lots` 0 unless role 6; roles 13 and 15 only in families 2 and 5, 16 and 17 only in family 4; state 3 only on a level of index ≥ 0 of family 1; state 0 where `decay` < 2 or `part` > 0 | `x<id> room <seq> is malformed` |
 | ST6 | no two rooms with `part` 0 on one level overlap (by their rectangles) | `x<id> rooms <a> and <b> overlap` |
 | ST7 | links: seq 1 … gapless; kind and state in range; `a`, `b` rooms of the structure (`a` 0 only for kind 1 and for a way-in burrow; `b` 0 only with `to_structure`); for kinds 2 and 3 both on `level` = `to_level`; for kinds 4 to 6 `a` on `level`, `b` on `to_level` ≠ `level`; blob canonical; point counts 2 (kind 1; 1 for a hold's), 1 (2, 4, 5, 6), 2 to 18 (3; exactly 2 on a level that is not rough), 0 (7), 1 to 18 (8); exactly one link of kind 1, with seq 1; every room is reached from link 1 through links other than burrows (collapsed ones included) | `x<id> link <seq> is malformed`; `x<id> room <seq> cannot be reached` |
-| ST8 | items: seq 1 … gapless; `room` a room; `ref` resolves to the kind's table (11); exactly the items of 11's table exist for the covered sites, by count per kind | `x<id> item <seq> names a bad ref`; `x<id> lacks an item of kind <k>` |
+| ST8 | items: seq 1 … gapless; `room` a room; every `ref` resolves to the kind's table (11; L-21: kind 1 a covered site, 2 `creature_place`, 3 `dungeon_prize`, 4 `spellbook`, 5 `chronicle`, 6 `event`, 7 `figure`, 8 a locked link of the structure); exactly the items of 11's table exist for the covered sites, by count per kind. A locked link with no key item fails here, so a burrow given state 1 is `lacks an item of kind 8`, before ST12 (L-20) | `x<id> item <seq> names a bad ref`; `x<id> lacks an item of kind <k>` |
 | ST9 | guards: removing the guard room (the `a` of a locked or sealed link other than link 1) disconnects the link's `b` from link 1 and from every way-in burrow, over all links of the structure and the burrows into it | `x<id> room <seq> is not guarded` |
 | ST10 | outlines: empty on a level that is not rough and on a room with `part` > 0; otherwise canonical, 4 to 8 points, no two consecutive equal, every point within the room's rectangle, convex (every turn the same way, by integer cross products) | `x<id> room <seq> has a bad outline` |
 | ST11 | ways: no room that holds an item is collapsed; no room and no tree link on the tree path of such a room is collapsed; every link at a collapsed room has state 3 | `x<id> item <seq> is cut off` |
 | ST12 | burrows: only in a structure whose kit has `burrows` 1 and that has a digger (2), after every other link; width 1, state 0; no end is a vault other than the vault of the digger's own unit, the far room of a sealed link, a collapsed room or a room with `part` > 0; at most one with `a` 0, only when link 1 is sealed; `to_structure` 0, or another site-owned structure with the same `plan` > 0 and a room `to_room` on a level of the same `floor_dm`; their number is `structures.burrows` | `x<id> link <seq> is a bad burrow` |
-| ST13 | entrances: link 1 has state 2 exactly when 12.1 says so; a structure of a plain form (7.7) has one level, one room and one item of kind 7 per burial | `x<id> has a bad entrance` |
-| ST14 | (`verify`) every row of the nine tables equals 4 to 12 recomputed under the meta tuning and the kit, style and digger rows; the counters match | `x<id> differs from the rules` (the first differing structure); `site rows differ at s<site>`; `meta differs` |
+| ST13 | entrances: link 1 has state 2 exactly when 12.1 says so; a structure of a plain form (7.7) has one level and one room (its item counts are ST8's: a plain tomb or barrow that a creature of place took holds the creature item beside the burials) | `x<id> has a bad entrance` |
+| ST14 | (`verify`) every row of the nine tables equals 4 to 12 recomputed under the meta tuning and the kit, style and digger rows, the whole set of great dungeons included (9.5, by the same trial builds); the counters match | `x<id> differs from the rules` (the first differing structure); `site rows differ at s<site>`; `meta differs` |
 
-A world without the stage needs all nine tables empty and runs no other check.
+A world without the stage needs all nine tables empty and runs no other check. Order as built: the meta keys' presence and form, ST0, ST1, ST2, the count of `great` rows (ST3), then ST3 to ST13 per structure in id order, the totals, and in `verify` ST14. One implementation serves `load` and `verify`.
 
 ## 20. Determinism notes (for the auditor)
 
@@ -678,8 +710,9 @@ A world without the stage needs all nine tables empty and runs no other check.
 - No `std::clamp` whose bounds may cross: every min/max pair is refused by the data checks at load and again on the echo rows in ST0; clamps are written min(max(v, lo), hi). 7.5's M = max(m, sc(`room_max`)) covers a scale at which the two cross.
 - Draws: streams 181 to 184, keyed by stored ids (site or settlement id), level, room index or split node, attempt, room seq or link seq, burrow number; no `Rng` (lint `history-sequential-rng` covers `worldgen/src/derive/`). A dropped room keeps its index, so no later draw moves. Wear draws use seqs, which are final before wear starts; burrows are laid after wear and add no room.
 - The `ore` layer is read as stored integers at two cells per mine level; a point outside the map reads 0.
-- Every choice is a total order ending in an index or id: the ground scan and the mouth scan (ring, j, i), the approach (distance, road id, chain index), cardinals (ties to the smaller), parents (tree depth, f1, index), leaves ((f0, r0)), the breadth-first order (index), frontier (f1, index), loops (a, b), the sanctuary (area, f1, index), the great dungeon (T, prizes, owner id), burrow joins (gap, seq, seq), neighbours (structure id), plots (seq), tombs and members (site id). Sorts are `std::stable_sort` on full keys; containers are ordered vectors; no unordered container, pointer value, clock or thread count.
+- Every choice is a total order ending in an index or id: the ground scan and the mouth scan (ring, j, i), the approach (distance, road id, chain index), cardinals (ties to the smaller), parents (tree depth, f1, index), leaves ((f0, r0)), the breadth-first order (index), frontier (f1, index), loops (a, b), the sanctuary (area, f1, index), the great dungeons (prizes, T, owner id with `great_rank` 1; T, prizes, owner id with 0; the fallback by rooms then order), burrow joins (gap, seq, seq), neighbours (structure id), plots (seq), tombs and members (site id). Sorts are `std::stable_sort` on full keys; containers are ordered vectors; no unordered container, pointer value, clock or thread count.
 - Holds are built before site-owned structures; a child mine reads only its hold's finished rooms. Burrows into neighbours (9.6 step 4) are laid in one sequential pass in id order after every structure is finished, and append links to A only; B's rows do not change. With threads, each structure writes into its own buffer and rows are written in id order.
+- The trial builds of 9.5 run before the output builds, each on a copy of one candidate's record into scratch storage; they write no row, and the counters they touch are restored after the choice. A trial's result depends on its candidate alone, so the chosen set does not depend on the order of trials. The protection is by convention (audit A1, 31): nothing else in the shared state may be written by a build.
 - The frontier argument (7.4) is exact for half-open integer rectangles: every room and corridor of the level has f < the largest f1. The haulage argument (7.6) likewise: workings lie at least one step off row r_c.
 - Outline points and winding points are integer metres; mapping to plan units is a quarter turn, so no rounding occurs anywhere in 7.8.
 
@@ -716,7 +749,7 @@ burrows = <way in>/<into a vault>/<joins>/<into a neighbour>/<structures with a 
 items = <counts for kinds 1..8, '/'-joined>
 at_plots = <structures with part > 0>
 on_roads = <structures with road > 0>
-great = <structures.great>
+great = <first>/<further ids ascending>
 rooms_dropped = <meta>
 frontier = <meta>
 ground = <entry_unplaced>/<threshold_wet>/<ground_relaxed>/<burrow_unplaced>
@@ -724,21 +757,23 @@ unplanned = <meta>
 point_bytes = <Σ lengths of points blobs>/<Σ lengths of outline blobs>
 ```
 
+The `great` line: `<first>` is `structures.great`, followed by `/<id>` for every other row with `great` 1, in ascending id (not in candidate order, which the tables do not hold); with one great dungeon the line is its id alone, with none `great = 0`. Example: `great = 149/37/212`. `rooms_p50` is over the site-owned structures whose owner site has a dungeon row.
+
 A passage's metres: the sum of |Δu| + |Δv| over its consecutive points. Lower median and zero counts as P6-07a 13.
 
 ## 22. Drawing: `render --site-plan <site id> [--level N] [--scale S]`
 
-`worldgen-cli render --db <world> --site-plan <site id> [--level N] [--scale S] [--out PATH]`, S pixels per metre 1 to 8, default 4; `--hold-plan <settlement id>` draws a hold by its settlement. Default file `<stem>.site-plan-<site id>.png` (`.hold-plan-<id>.png`), with `-L<N>` before `.png` when `--level` is given. Exit 3 with `structure: site s<id> has no site plan` when the site has no `structure_site` row or role 5; with `structure: site s<id> is plot <seq> of plan p<id>` for role 3 and `… is plan p<id>` for role 4 (use `render --plan`); with `structure: no level <N>` for a level the structure lacks. A member draws its structure.
+`worldgen-cli render --db <world> --site-plan <site id> [--level N] [--scale S] [--out PATH]`, S pixels per metre 1 to 32 (`MAX_STRUCTURE_SCALE`); `--hold-plan <settlement id>` draws a hold by its settlement. Without `--scale` the **default scale** is the largest whole scale at which the picture is at most 1600 px wide and 1200 px high, at least 1 and at most 32 (R2-4): with n panels drawn and the box B of du by dv metres, min(max(min((1600 − 8(n − 1)) div (du × n), 1200 div dv), 1), 32) (`structure_default_scale`). It is computed for the panels actually drawn, so `--level` gives a larger default than all levels. Default file `<stem>.site-plan-<site id>.png` (`.hold-plan-<id>.png`), with `-L<N>` before `.png` when `--level` is given. Exit 3 with `structure: site s<id> has no site plan` when the site has no `structure_site` row or role 5; with `structure: site s<id> is plot <seq> of plan p<id>` for role 3 and `… is plan p<id>` for role 4 (use `render --plan`); with `structure: no level <N>` for a level the structure lacks, however far N lies beyond its levels (L-13; a text that is not a canonical integer, and `-0`, are usage errors, exit 2); with `structure: settlement <id> has no hold plan` for `--hold-plan` on a settlement without a hold. A member draws its structure.
 
 Picture (`render_structure`; RGBA, alpha 255; the CLI test and the golden hash the buffer): the box B = the bounding box of every room rectangle and link point of the structure, grown by 6 m. Without `--level`, one panel per level from the highest to the lowest, left to right, each B at scale S, 8 px apart; with it, one panel. Per panel, in order:
 
 1. Background (24, 22, 20); rooms of other levels as 1 px outlines of their rectangles in (60, 56, 52).
-2. This level's rooms, each filled over its **shape**: its outline polygon when it has one, else its rectangle. A polygon is filled by the even-odd rule at pixel centres, with coordinates doubled so that every test is an integer cross product; a centre on an edge is inside. Fill by role: entry (150, 140, 120), chamber, working and niche (120, 112, 100), junction (150, 140, 120), gallery (135, 128, 118), great hall (200, 170, 90), seat hall (140, 40, 40), civic hall (110, 60, 40), quarter (150, 110, 80), inhabitant room (170, 60, 50), vault (230, 200, 60), burial chamber (90, 90, 100), gate chamber (60, 110, 160), altar (120, 70, 160), book room (200, 90, 140), keep (30, 110, 110).
+2. This level's rooms, each filled over its **shape**: its outline polygon when it has one, else its rectangle. A hold's hall and quarter rooms (`part` > 0) on the drawn level take the stored points of their plan part, not its bounding box, when a `PlanIndex` is given (R2-4; the CLI loads it for a hold): a plot (a polygon of three or more points) is filled and edged by the rules of steps 2 to 4; a gallery (a kind-11 part, a line) is drawn as filled squares of side max(1, width × S) px on every pixel of its line, the rule of a passage, in the room's fill with the state rules and no edge line. Without a `PlanIndex` they are their rectangles. A room on another level stays the faint outline of step 1. The box B is unchanged. A polygon is filled by the even-odd rule at pixel centres, with coordinates doubled so that every test is an integer cross product; a centre on an edge is inside. Fill by role: entry (150, 140, 120), chamber, working and niche (120, 112, 100), junction (150, 140, 120), gallery (135, 128, 118), great hall (200, 170, 90), seat hall (140, 40, 40), civic hall (110, 60, 40), quarter (150, 110, 80), inhabitant room (170, 60, 50), vault (230, 200, 60), burial chamber (90, 90, 100), gate chamber (60, 110, 160), altar (120, 70, 160), book room (200, 90, 140), keep (30, 110, 110).
 3. By state: a **collapsed** room is filled (58, 54, 50) instead, with every pixel of its shape where (x + y) mod 4 = 0 in (110, 104, 96) (a hatch); a **damaged** room keeps its fill, with every pixel where (x + y) mod 6 = 0 in (58, 54, 50); an **open** room keeps its fill and takes a 1 px outline in (150, 190, 230).
 4. A 1 px outline (20, 18, 16) along each shape's edge (polygon edges by an integer line rule: the Bresenham line between vertex pixels, first vertex to last and back), unless step 3 gave another.
 5. Passages as the union of filled squares of their width centred on every pixel of the polyline through their points, in (150, 140, 120); burrows the same with width max(1, S) px in (170, 120, 70); doors as squares of side max(2, S) px in (240, 230, 200); links by state: locked (230, 200, 60), sealed (200, 40, 40), collapsed (90, 90, 90), hidden (120, 70, 160). A way-in burrow is drawn on the panel of `to_level` from the mouth to the room; a burrow into a neighbour ends at its second point with a square of side 2S px in (170, 120, 70).
 6. Stairs, shafts and ramps as squares of side 2S px in (255, 255, 255), (120, 200, 255), (200, 255, 200) on both of their levels; the entrance as a triangle of height 3S px pointing in, in (255, 255, 255), or (200, 40, 40) when sealed.
-7. Items as discs of radius max(1, S) px at their room's middle, offset 2S px per item in seq order, in (255, 255, 255) with a 1 px dark rim; the level index in `plan_font_5x7` digits (and `-`) at the panel's top left in (200, 200, 200). Plan-tunnel links are straight runs between their rooms' middles in (110, 100, 90).
+7. Items as discs of radius max(2, S) px (at least 5 px across at any scale, R2-4) at their room's middle, offset 2S px per item in seq order (so at S 1 and 2 two items in one room overlap), in (255, 255, 255) with a 1 px dark rim; the level index in `plan_font_5x7` digits (and `-`) at the panel's top left in (200, 200, 200). Plan-tunnel links are straight runs between their rooms' middles in (110, 100, 90).
 
 All by integer rules. `render --plan <settlement id>` is unchanged. `render --markers` is unchanged (structures add no glyph: their sites already have glyphs).
 
@@ -754,7 +789,8 @@ Hover on a site's marker gains `; plan: <structure_text>`, or `; plot of <town>`
 - Room `state`: collapsed rooms are rubble and cannot be entered; damaged ones are passable. Collapsed links are blocked. The way to every item is never blocked.
 - Burrows are narrow dug tunnels of 1 m. A way-in burrow gives only its mouth on the ground and the room it reaches; its course is yours. A burrow with `to_structure` leads into the neighbouring structure's room `to_room`; `burrows_into` lists them from the other side.
 - The entrance: `entry` and the point; `road` is the way that leads there; level a short approach as a path. A `hidden` entrance is not signposted. A sealed entrance (link 1, state 2) is shut; when the place has a way-in burrow, that is how it is entered. A structure at a plot stands under that plot's building.
-- Holds: room 1 lies under the gate court; rooms with `part` > 0 are the plan's parts (true outline from `PlanIndex`), now with a level; quarters hold `lots` dwellings; child mines hang below their parent room. Nothing of a hold shows on the surface but the court.
+- Holds: room 1 lies under the gate court; rooms with `part` > 0 are the plan's parts (true outline from `PlanIndex`), now with a level; quarters hold `lots` dwellings; child mines hang below their parent room. Nothing of a hold shows on the surface but the court. **Do not build hold interiors yet**: in dwarven holds halls and gallery bands overlap on one level (critic F3, 31), so the rooms cannot be built as stored; P6-10 fixes it first. The aim (Paul, 2026-12-23) is multi-level, interesting dwarven holds, which may need a 3D map for the player, as in Daggerfall Unity.
+- Great dungeons: every row with `great` 1 (up to three as shipped); `structures.great` names the first. P6-09b's great matter and smaller quest lines may use them.
 - Items say in which room the inhabitant, each prize, each book, the seal and the dead are; the locked door's key is where its item says. Clutter, traps and everything else: `layout_seed`.
 - `veil` as a settlement's (P6-08c 21).
 - Nothing is replayed: every room, link and item is stored.
@@ -777,29 +813,29 @@ Hover on a site's marker gains `; plan: <structure_text>`, or `; plot of <town>`
 
 ## 26. Targets (1024 defaults; A seeds 0 to 99, B 100 to 199; X 2048 seeds 0 to 9, reported)
 
-Bounds are first estimates from the counts of earlier stages; validation measures them on A and B, and a miss goes to the lead.
+Bounds as restated by the lead after calibration (R2 "not changed", R3 "not changed"). The column "Measured" gives A and B from the calibration census (`docs/reviews/p6-09-calibration.md`, final data, taken before the rulings of rounds 2 to 4) where those rulings do not touch the measure; `validation` marks a figure measured after round 4 and given in the validation review (`docs/reviews/p6-09-site-plans-validation.md`).
 
-| # | Target | Bound |
-| --- | --- | --- |
-| SS1 | invariants 1 to 11 | hard, every world of A, B, seed 3 at 2048, and the variant sets of FA-05 |
-| SS2 | identity | hard; `hash --detail` against 0.58.0 differs only in the lines of 17.4 |
-| SS3 | structures per world | median 80 to 220; reported by type and family |
-| SS4 | rooms per dungeon structure (`room_count`) | median 8 to 20 overall; by family the lower medians are reported against 7.0's table (built 6 to 30, mine 6 to 24 workings and chambers, cavern 4 to 16, crypt 3 to 20); at most 120 in one site-owned structure, at most 200 in a hold |
-| SS5 | rooms dropped | at most 5% of rooms, drifts' workings, cells and galleries tried, pooled |
-| SS6 | frontier placements | at most 3% of specials, pooled |
-| SS7 | ground | `entry_unplaced` 0 in at least 99% of worlds; `ground_relaxed` at most 3% of ground structures; `threshold_wet` at most 1% of wild entrances; `burrow_unplaced` at most 2% of way-in burrows |
-| SS8 | on a way | at least 30% of wild structures have `road` > 0 (reported; trails reach settlements, not sites) |
-| SS9 | holds | at least one hold in every default world; holds with quarters on two or more levels in at least 60% of worlds; a child mine in at least 50% of worlds (P5-04: mines in 98%); a sealed gate in at least 10% of worlds (P5-07: sealed wakings) |
-| SS10 | variety | at least 8 of the 13 types in at least 90% of worlds; each type in at least 5% of worlds; all four families 1 to 4 in at least 95% of worlds |
-| SS11 | **floor (the poorest world)** | every world: at least 10 structures with rooms, of at least 5 types and at least 3 of the families 1 to 4; a great dungeon (9.5) of at least 12 rooms; at least one structure of 3 or more levels; at least one item of kinds 3 or 4 in a vault. Validation names the poorest world and prints its structure list |
-| SS12 | size | the nine tables at most 256 KB at the median and 512 KB at most; the world file at most 320 KB larger at the median (4.4% of 7.2 MB); outline blobs at most 15% of the nine tables |
-| SS13 | time | `generate` at most +0.5 s of processor time at 1024 (28 s) and +2 s at 2048; `StructureIndex::load` at most 120 ms, `verify` at most 600 ms |
-| SS14 | major catacombs (Q-P6-09-10) | a major catacomb in 40 to 85% of default worlds; at most 6 in one world; at least one of 3 or 4 levels in at least 10% of worlds. Measured first: the rule's three thresholds are set from this census |
-| SS15 | dug ways | a burrow in at least 30% of default worlds; a sealed tomb, barrow or necropolis entered by a burrow in at least 15%; a burrow into a neighbour in at least 2% (reported, may be rare); no world with more than 40 burrows |
-| SS16 | ruin | among structures of decay ≥ 2: collapsed rooms 10 to 40% of their rooms, damaged 15 to 50%; a tower or seat with a lost storey in at least 50% of worlds that have a ruined one (reported) |
-| SS17 | mines | drift segments median 30 to 60 m; at least 60% of drifts on the rich side where the two ore samples differ (the rule gives two in three); passage per mine level median 150 to 500 m |
+| # | Target | Bound | Measured |
+| --- | --- | --- | --- |
+| SS1 | invariants 1 to 11 | hard, every world of A, B, seed 3 at 2048, and the variant sets of FA-05 | `validation` |
+| SS2 | identity | hard; `hash --detail` against 0.58.0 differs only in the lines of 17.4 | `validation` |
+| SS3 | structures per world | median 80 to 220; reported by type and family | 160, 175; fewest 38 (seed 25), most 447 (seed 73) |
+| SS4 | rooms per dungeon structure (`room_count`) | median 8 to 20 overall; by family the lower medians are reported against 7.0's table (built 6 to 30, mine 6 to 24 workings and chambers, cavern 4 to 16; **crypt 3 to 20 over the crypts of more than one room**, restated: a plain tomb or barrow is one chamber by rule and barrows are most crypts); at most 120 in one site-owned structure, at most 200 in a hold | `validation` (calibration: overall 8, 8; built 9, mine 17 and 18, cavern 6 and 5; crypts of more than one room 10) |
+| SS5 | rooms dropped | at most 5% of rooms, drifts' workings, cells and galleries tried, pooled | `validation` (calibration 0.03%) |
+| SS6 | frontier placements | at most 3% of specials, pooled | `validation` (calibration 2.7%, 2.3%) |
+| SS7 | ground | `entry_unplaced` 0 in at least 99% of worlds; `ground_relaxed` at most **5%** of ground structures (restated from 3%: it follows where P6-04 put the site, as P6-04's own bound); `threshold_wet` at most 1% of wild entrances; `burrow_unplaced` at most 2% of way-in burrows | 100%, 100%; 4.4%, 4.2%; 0; 0 |
+| SS8 | on a way | at least 30% of wild structures have `road` > 0 (reported; trails reach settlements, not sites) | 35.8%, 35.2% |
+| SS9 | holds | at least one hold in every default world; holds with quarters on two or more levels in at least 60% of worlds; a child mine in at least 50% of worlds (P5-04: mines in 98%); a sealed gate in at least 10% of worlds (P5-07: sealed wakings) | a hold 100%, 100%; quarters `validation` (R4-3 moved the thresholds); a child mine 99%, 99%; a sealed gate 29%, 20% |
+| SS10 | variety | at least 8 of the 13 types in at least 90% of worlds; each type in at least 5% of worlds; all four families 1 to 4 in at least 95% of worlds | 100%, 100%; rarest temple 6% and seat 7% (A), 9% and 13% (B); 99%, 99% |
+| SS11 | **floor (the poorest world)** | every world: at least 10 structures with rooms, of at least 5 types and at least 3 of the families 1 to 4; a first great dungeon (9.5) of at least 12 rooms, junctions not counted, that is worthy whenever the world has a worthy candidate; at least one structure of 3 or more levels; at least one item of kinds 3 or 4 in a vault. The number of great dungeons per world is reported (at most `great_count`). Validation names the poorest world and prints its structure list | `validation` (calibration, before R2-1: 38 structures and 8 types in the poorest worlds; the great dungeon of seed 102 had 4 rooms, which R2-1 fixed) |
+| SS12 | size | the nine tables at most 256 KB at the median and 512 KB at most; the world file at most 320 KB larger at the median (4.4% of 7.2 MB); outline blobs at most 15% of the nine tables | `validation` (calibration 108 and 112 KB, 204 KB at most; outlines 2.4%) |
+| SS13 | time | `generate` at most +0.5 s of processor time at 1024 (28 s) and +2 s at 2048; `StructureIndex::load` at most 120 ms, `verify` at most 600 ms | `validation` (calibration +0.02 s; the trial builds cost nothing measurable) |
+| SS14 | major catacombs (Q-P6-09-10) | a major catacomb in 40 to 85% of default worlds; at most 6 in one world; at least one of 3 or 4 levels in at least 10% of worlds. The rule's three thresholds were set from this census (15) | 77%, 82%; 5, 4 (median 1); 14%, 21% |
+| SS15 | dug ways | a burrow in at least 30% of default worlds; a sealed tomb, barrow or necropolis entered by a burrow in at least 15%; no world with more than 40 burrows. **Dropped** (R3, critic F11): "a burrow into a neighbour in at least 2%"; none occurs in 200 default worlds, the rule stays and rests on fixtures | `validation` (calibration 97%, 97%; 86%, 88%; at most 14) |
+| SS16 | ruin | among structures of decay ≥ 2: collapsed rooms 10 to 40% of their rooms, damaged 15 to 50%; a tower or seat with a lost storey in at least 50% of worlds that have a ruined one (reported) | `validation` (calibration 12.0% and 12.5%; 29.2%; 98 of 98, 99 of 99) |
+| SS17 | mines | drift segments median 30 to 60 m; at least 60% of drifts on the rich side where the two ore samples differ (the rule gives two in three); passage per mine level median 150 to 500 m | 50 m, 50 m; rich side `validation` (not readable from the tables); 419 m, 418 m |
 
-The great dungeon is the guaranteed part of the floor; the rest follows from P6-04's dungeons and P6-07b's findables, and is measured. Catacombs and burrows have no floor: a world without a long line of rulers or a digging tenant has none, and SS11 does not ask for one.
+The first great dungeon is the guaranteed part of the floor; the rest follows from P6-04's dungeons and P6-07b's findables, and is measured. Further great dungeons, catacombs and burrows have no floor: a world with one fit worthy candidate, without a long line of rulers or without a digging tenant has none, and SS11 does not ask for one. The fit test of 9.5 counts every room that is not collapsed, junctions included, while SS11's count leaves junctions out (`room_count`), so the two may differ by a mine's junctions.
 
 ## 27. Tests
 
@@ -807,14 +843,14 @@ The great dungeon is the guaranteed part of the floor; the rest follows from P6-
 
 | Entry | Content |
 | --- | --- |
-| `worldgen-tests-structures` | `derive_structures_p609_test.cpp`: the two data kinds and their checks (exact messages), the optional `digs` field (absent = 0; a value outside 0, 1 refused) and its echo rows, `structures_order`, schema 35 refusal of 34, the 50 meta keys, `--until`, ST0 to ST13 on corrupt copies (first error, both readers), ST14 through `verify` (a moved room, a changed role in range, a changed room state, a moved outline point inside the rectangle), `StructureIndex` queries, `structure_text`, report v18, `render_structure` buffers |
+| `worldgen-tests-structures` | `derive_structures_p609_test.cpp`: the two data kinds and their checks (exact messages), the optional `digs` field (absent = 0; a value outside 0, 1 refused) and its echo rows, `structures_order`, schema 35 refusal of 34, the 53 meta keys, `--until`, ST0 to ST13 on corrupt copies (first error, both readers), ST14 through `verify` (a moved room, a changed role in range, a changed room state, a moved outline point inside the rectangle), `StructureIndex` queries, `structure_text`, report v18, `render_structure` buffers |
 | `worldgen-tests-structures-unit` | `derive_structures_p609_unit_test.cpp`: `card` (ties, zero); the local map for the four facings; 7.2's centring at negative and odd values; attach on each side with gap 0 and gap > 0 (door and passage points) and the centred slide; fit (a) to (d) each failing alone; the frontier placement on a crowded level; **built**: the split (a leaf by size, by depth, by chance; the forced cut), leaf order, the breadth-first doors, the far leaf and its ties, the stair cell (the (0, 0) move, core 1 and 2), storeys and cellar on the core, the unit on leaves, the sanctuary pick, the footprint shrinking on wet ground; **mine**: the rich side (greater, smaller, equal, outside the map), n_j for n_d = 1 … 9, junctions on the haulage row, a drift of one and of two workings, a dropped drift, the unit at the end, the shaft station; **cavern**: a chamber by attempts, the outline (a 2 m side, a 4 m side, a 16 m side, duplicate points dropped, convexity), winding for γ = 1, 2, 8, 40; **crypt**: the plain form, the spine and cross galleries for n_g = 1 … 5, cells and niches on a gallery's long sides, specials on a gallery; the catacomb rule at each threshold and T_c, the ordinals of tombs with and without rows; the necropolis with 1, 4 and 9 tombs; the class table of 4.2 row by row; the entrance (plot, wild, a wet cell, a road through the cell, downhill ties, a wet threshold on three sides); levels for each type; a child mine under a below plot and under room 1; quarters for q = 1, 2, 3 and G < q; delving and the warren seal; items of every kind and the heart; state for every row of 12.1 and the sealed entrance; decay bands; lost storeys for d = 2, 3, 4; wear: the kept set, collapse only above collapsed children, a cave-in that cuts off workings but no item, open rooms, damage, never on a way to an item; the digger of each occupant type; the way-in mouth scan; the vault burrow; joins in (γ, seq, seq) order with a band blocking the second; rooms closed to burrows; a burrow into a neighbour and its refusals (other plan, other floor height, a room between); the great dungeon's choice and ties per family; scale at 600 and 1100 |
 | `worldgen-tests-structures-golden` | `derive_structures_p609_golden_test.cpp` |
 | `worldgen-tests-structures-property-a`, `-b` | shipped seeds 0 to 4 and 5 to 9 at 512 and the fixtures: invariants 1 to 11 by an independent scan (overlap, the tiling of built floors, reachability, cut vertices with burrows, item coverage from the earlier tables, tree paths free of collapse, outlines inside rectangles and convex, burrow ends), threads 1 and 4 |
 | `worldgen-tests-slow-structures` | suite `structures-slow`: identity against 0.58.0's golden at 1024 (seeds 0 and 1); shipped 0 and 1 at 1024 are the golden's; seed 3 at 2048 meets the invariants |
 | `worldgen-cli-tests-structures` | `cli_structures_p609_test.cpp`: `--until creatures`, `--until structures`, the full run; report v18 with and without the block; `render --site-plan` for an owner of each family, a member, a plot-only site (exit 3), `--level`, `--hold-plan`, a bad level |
 
-Adapter `worldgen/tests/derive/p6_09_api.hpp` with `p6_09_api_impl.hpp`; checks `p6_09_checks.hpp`. New entries only; nothing is added to the long entries (the debug presets' longest run 600 to 1,150 s). Should the unit entry pass 300 s on a debug preset, its family cases split into `-unit-b`. Identity goldens of older slow entries that do not yet exclude tables added since 0.57.0 (P6-08d 26) are the phase close's.
+Adapter `worldgen/tests/derive/p6_09_api.hpp` with `p6_09_api_impl.hpp` (it binds to the seams of 18 as built; `engine_grid` maps a hand grid's lines to a `StructureInputs`); checks `p6_09_checks.hpp`. As built the reader cases are 38 corrupt copies from the golden's `reader_sql` lines, among them `st3_great_count`, `st3_great_first`, `st14_great_extra`, `st14_great_unset`, `st8_ref`, `st12_burrow_state` (which fails ST8, L-20) and `st12_burrow_width`. The older entry `worldgen-tests-slow-sky` drops the nine `structure*` tables by name from its identity comparison (R4-4). New entries only; nothing is added to the long entries (the debug presets' longest run 600 to 1,150 s). Should the unit entry pass 300 s on a debug preset, its family cases split into `-unit-b`. Identity goldens of older slow entries that do not yet exclude tables added since 0.57.0 (P6-08d 26) are the phase close's.
 
 ### 27.2 Reference
 
@@ -828,7 +864,7 @@ Adapter `worldgen/tests/derive/p6_09_api.hpp` with `p6_09_api_impl.hpp`; checks 
 
 ### 27.4 Fixtures
 
-`worldgen/tests/data/structures/`: `structures-small` (shipped); `structures-deep` (every kit of families 2 to 4 `count_min` = `count_max` = 6 and `extent` 4 where it has one, built kits `span_min` = `span_max` and `split_permille` 1000, so rooms drop and the frontier placement runs; `quarter_pop_2` 0 and `quarter_pop_3` 0; `collapse_*`, `damage_*` and `cavein_*` 1000, `storeys_lost_*` 6; `catacomb_tombs` 2; `floor_great` 0); `structures-dug` (every creature, beast and monster with `digs` 1; `burrow_joins` 4, `burrow_vault_permille` 1000); `structures-flat` (`quarter_levels_max` 1, `attempts` 1, `veil` 0, no `digs`, `burrow_cross` 0, `catacomb_tombs` 64, `catacomb_pop` 1000000, `catacomb_years` 12000). Hand grids `grids.txt` for `derive_structure_on_grid`: a wild tower on a slope; a ruined tower of decay 4 with books; a tower whose cell is wet; a site on a reserved cell inside a town; a seat with its keep; a mine at a mine-head plot above ground with richer ore to the left; a child mine at depth 3 with a seal; a mountain hold with a below square; a hill hold without one; a goblin hold with warren depth 2, sealed (rough delving levels); a necropolis of five tombs, two with rows; a major catacomb of twelve tombs; a goblin ruler's tomb (rough crypt); a plain barrow with three fallen figures; the same barrow held by ghouls (sealed door, way-in burrow); a lair with a horror awake (T = 4); a fallen temple with a relic; an undercroft with no plot; an undercroft with a digger beside a necropolis on the same plan. Every full test data root that carries `derive/` gains the shipped tuning, kits and styles.
+`worldgen/tests/data/structures/`: `structures-small` (shipped); `structures-deep` (every kit of families 2 to 4 `count_min` = `count_max` = 6 and `extent` 4 where it has one, built kits `span_min` = `span_max` and `split_permille` 1000, so rooms drop and the frontier placement runs; `quarter_pop_2` 0 and `quarter_pop_3` 0; `collapse_*`, `damage_*` and `cavein_*` 1000, `storeys_lost_*` 6; `catacomb_tombs` 2; `floor_great` 0); `structures-dug` (every creature, beast and monster with `digs` 1; `burrow_joins` 4, `burrow_vault_permille` 1000); `structures-flat` (`quarter_levels_max` 1, `attempts` 1, `veil` 0, no `digs`, `burrow_cross` 0, `catacomb_tombs` 64, `catacomb_pop` 1000000, `catacomb_years` 12000). Hand grids `grids.txt`, each run through `derive_structures` on a `StructureInputs` filled by hand (L-7); besides the nineteen below, the rounds added grids for 9.5: two of round 2 (`great_second_fit`, `great_none_fit`), eight of round 3 (among them `great_worthy_beats_large`, `great_worthy_disused`, `great_worthy_min_0` and `great_worthy_none_fit`; both values of `great_rank` are covered) and twelve of round 4 (R4-2). The branches with no worthy candidate, an unfit first worthy candidate and a first great dungeon from the fallback rest on these grids; no golden world case holds them. The nineteen: a wild tower on a slope; a ruined tower of decay 4 with books; a tower whose cell is wet; a site on a reserved cell inside a town; a seat with its keep; a mine at a mine-head plot above ground with richer ore to the left; a child mine at depth 3 with a seal; a mountain hold with a below square; a hill hold without one; a goblin hold with warren depth 2, sealed (rough delving levels); a necropolis of five tombs, two with rows; a major catacomb of twelve tombs; a goblin ruler's tomb (rough crypt); a plain barrow with three fallen figures; the same barrow held by ghouls (sealed door, way-in burrow); a lair with a horror awake (T = 4); a fallen temple with a relic; an undercroft with no plot; an undercroft with a digger beside a necropolis on the same plan. Every full test data root that carries `derive/` gains the shipped tuning, kits and styles.
 
 ### 27.5 Hash cases
 
@@ -853,6 +889,60 @@ No case is added when the 23 cases together hold: a hold with quarters on two le
 - **R-13 Diggers are data on the creature, not on the place.** Whether an occupant digs is the field `digs` of its kind (13.1), echoed in `structure_digger`; which places can be dug through is the kit's `burrows`. The restless dead, cults and sealed horrors never dig: the dead and the sealed are where they were put, and a cult uses the door.
 - **R-14 Burrows between structures only on one plan.** Two structures under one town share a frame, so a burrow between them is exact; structures on different anchors (a caster's tomb at the burial ground's cell and the necropolis at its plot, two wild places) are not joined (31).
 
+- **R-15 Edges of the class table** (as built): a den (kind 16) with a settlement is treated as a lair (a member of the hold, or an undercroft); a ruler's tomb with settlement 0 is its own burial ground and necropolis; a tomb of a figure who is no ruler is a caster's tomb (type 10); an owner whose settlement has no non-empty plan, an undercroft included, is entered in the wild (6.2) and takes its founder realm's race.
+- **R-16 Units and specials** (as built): a unit's far room is cut to its guard's lateral size; on a built floor with a unit whose single leaf cannot be cut, the guard room holds the far room's contents, and only the first special of a built floor is applied; altar, keep and sanctuary yield to the roles of 9.1; a sealed horror in a tomb gets its own gate unit; a key item belongs to the covered site whose unit its link locks. In a hold the warren seal is the first item; members' books and chronicles sit in the great hall; a seal with no gate chamber sits in the heart. A hold's levels have ordinal 0, and its decay age counts from `ruined_year`, else `founded_year`.
+- **R-17 Mines** (as built): junctions are placed without a fit test (7.6's argument); the rest of a dropped drift keeps its indices and is counted in `rooms_dropped`.
+- **R-18 Link widths** (as built): 2 × sc(1) metres for the entrance, doors, passages, stairs, shafts and ramps; 1 for a burrow; the part's for a plan tunnel. A burrow into a neighbour is the 2 m band [c − 1, c + 1) around the middle c of the shared interval.
+
+**Rulings recorded in r3** ((a) to (d) and L-1 to L-29: `docs/reviews/p6-09-integration-notes.md`; R2 to R4: the round rulings; the text of this spec already includes each):
+
+| Id | Ruling (one line) | Section |
+| --- | --- | --- |
+| (a) | A below plot of a hold that no hall tunnel serves gets no room (= L-4) | 10.2 |
+| (b) | A zero-width hold gallery or plot box is widened by 1 m on the high side (= L-6) | 10.2, 10.3 |
+| (c) | ST13 on a plain form checks one level and one room; item counts are ST8's | 19 |
+| (d) | `family 5 is the hold's` is raised in the loader by the cross check `structure_kits_types` | 13 |
+| L-1 | The occupant of a site with no dungeon row is its creature place of smallest id (a haunt), as section 2 says | 2 |
+| L-2 | The entrance link runs from the entrance ground to main level 1: `level` b, `to_level` b + t | 6.3 |
+| L-3 | A plan tunnel whose plot has no room gives no link | 10.2 |
+| L-4 | A below plot that no hall tunnel serves gets no room; a loop tunnel does not serve | 10.2 |
+| L-5 | A site-owned `layout_seed` is `layout_seed(seed, owner)`; a hand-made input may supply seeds | 12.4, 18 |
+| L-6 | Zero-width hold boxes are widened by 1 m on the high side | 10.2, 10.3 |
+| L-7 | The seams of 18 are the names as built | 18, 27 |
+| L-8 | A way-in burrow's `level` is the entrance link's `level` | 9.6 |
+| L-9 | Room word 11 `altar or sanctuary`; item words 2 `creature place`, 4 `book copy` | 18 |
+| L-10 | `structure_text` names the shape only when it is not masonry | 18 |
+| L-11 | `tree_link(id, 1)` is 0 for a hold | 18 |
+| L-12 | Of a hold only the delving levels can be rough | 10.5, 18 |
+| L-13 | `render --level N` beyond any level is exit 3 `structure: no level <N>` | 22 |
+| L-14 | The test-side occupant follows L-1 | tests |
+| L-15 | The CLI data-check cases use values the checks refuse (`gap_min` 0 on the mine; `burrow_mouth_min` 20) | tests |
+| L-16 | `hash --detail` prints `table <name> <hash>`; tests count rows from the file | tests |
+| L-17 | The anchor cell's own 16 m square is the metres 16a to 16a + 15 | 7.5 |
+| L-18 | In the data loader kit and style messages come without the `structure_kit <word>: ` prefix | 13 |
+| L-19 | A missing or non-canonical meta key is `meta_value_invalid`; out of range or out of order is ST0 `meta differs` | 17.3, 19 |
+| L-20 | A locked burrow fails ST8 first (`lacks an item of kind 8`) | 19 |
+| L-21 | ST8 resolves the `ref` of every item kind | 19 |
+| L-22 | Seed 102 at 1024: the fit great dungeon is the lair x198 of site 282, 32 rooms (one structure under two names in the notes) | 9.5 |
+| L-23 | Readings of R2-1: `great_min` 0 to 64; all rooms not collapsed count; a trial is the full build and leaves no counter; holds are built before the choice | 9.5 |
+| L-24 | The CLI test of the default scale follows R2-4; item radius max(2, S) and rectangles without a `PlanIndex` stand | 22 |
+| L-25 | 52 meta keys after round 3 (53 after round 4) | 17.3 |
+| L-26 | Readings of R3-1 and R3-2: only the owner's row makes worthy; the pre-pass state is read; no unworthy candidate is tried while one is worthy; `great_rank` swaps the first two keys only | 9.5 |
+| L-27 | ST3 names the row that passes `great_count` in id order | 19 |
+| L-28 | Three hand grids skip an unworthy first candidate under `great_rank` 1 | tests |
+| L-29 | Readings of R4-2: one walk over the worthy candidates; a fallback first has no further ones; `great_count` counts the first; the report line; trials stop when the count is full | 9.5, 21 |
+| R2-1 | The great dungeon must be large: `great_min`, fit, trial builds | 9.5 |
+| R2-2 | Every level of a major catacomb holds burials: 1 + (k mod T_c) | 9.3 |
+| R2-3 | Rough outlines: both cuts of a corner bounded by the shorter side | 7.8 |
+| R2-4 | Drawing: plan outlines for a hold's rooms, the default scale, `--scale` 1 to 32, item glyphs at least 5 px | 22 |
+| R3-1 | The great dungeon must be worth delving: worthy candidates first | 9.5 |
+| R3-2 | The order of candidates is the tuning field `great_rank` | 9.5, 15 |
+| R3-3 | Audit A8: `<iterator>` included, two dead stores removed (no world byte) | code |
+| R4-1 | Prizes before size: `great_rank` ships as 1 | 9.5, 15 |
+| R4-2 | Up to three great dungeons: `great_count` ships as 3 | 9.5, 15, 19, 21 |
+| R4-3 | Quarters on more levels: `quarter_pop_2` 1000, `quarter_pop_3` 3000 | 10.3, 15 |
+| R4-4 | The sky identity test excludes this stage's tables | 27.1 |
+
 ### 28.1 Proposals material (for the lead to file; the design doc is not edited)
 
 "Schema 35: site plans (P6-09)": nine tables (`structure_kit`, `structure_style`, `structure_digger`, `structure`, `structure_site`, `structure_level`, `structure_room`, `structure_link`, `structure_item`), written by the derivation stage `structures` after `creatures`; data kinds `structure_kit` (13 types) and `structure_style` (one per race), the optional field `digs` on creature, beast and monster definitions, tuning `derive.structures`, streams 181 to 184. For the design conversation: (1) design 6 lists `site_plan` and `plan_part` as the plans of settlements; site plans are the `structure*` tables (R-1); (2) design 7 "Dungeons" should say that the room graph, levels and the places of inhabitant, prize and goal are stored at world creation, and the runtime fits pieces (R-2); (3) design 7's "may come later" for underground realms in three dimensions is built here as levels over the P6-08c parts (10); (4) battlefields and graves have no plan; (5) a building on a town plot has no stored interior; (6) design 7 "Dungeons" should name the layout families (a building, a mine, a cavern, a crypt), the ruin of single rooms, major catacombs under large or old burial grounds, and ways dug by an occupant (Paul, 2026-12-22).
@@ -872,7 +962,7 @@ New in r2, each with the reading the spec is written on:
 
 7. **The shipped `digs` list** (13.1) is chosen from the kinds' names: `deep_crawler`, `ghoul`, `giant_spider`, `troll` and the three deep horrors. It is Q-P6-09-9; the loaders of three older data kinds gain one optional field.
 8. **Burrows into a neighbour** (9.6 step 4) are limited to structures on one settlement plan, at most one per digger. Recommend as written; `burrow_cross` 0 switches them off without touching anything else.
-9. **Catacomb thresholds** (`catacomb_tombs` 6, `catacomb_pop` 5000, `catacomb_years` 2500) are estimates; SS14's census sets them before the goldens are recorded.
+9. **Catacomb thresholds**: the r2 estimates (`catacomb_tombs` 6, `catacomb_pop` 5000, `catacomb_years` 2500) gave a major catacomb in every world, 7 at the median and up to 14. Calibrated from SS14's census to 12, 15000 and 12000 (15).
 10. **Built places have no yard buildings**: a seat or temple is one block with its keep or sanctuary rising behind; `yard` only bounds the ground it may take. Wings and outbuildings would be a later change to family 1.
 
 ## 30. Questions for Paul
@@ -888,10 +978,11 @@ Q-P6-09-1 to 8 were **decided by Paul on 2026-12-22**; the rows move to the deci
 7. **Q-P6-09-7 Living holds too.** **Decided:** "Agreed".
 8. **Q-P6-09-8 How different are the peoples' places?** One set of rules; the peoples differ by scale, shape, way down and height. **Decided:** "Agreed".
 
-New, each with the recommendation this spec is written on (rows Q-P6-09-9 and 10 go into the questions file):
+Q-P6-09-9 to 11, decided by Paul (rows in the decided section of the questions file):
 
-9. **Q-P6-09-9 Which creatures dig?** A digging tenant opens its own way into a sealed tomb or barrow and joins chambers that were built apart. As specified: ghouls, deep crawlers, giant spiders, trolls and the three horrors of the deep dig; dragons, giants, ogres, wyverns, bears, wolves, the restless dead and cults do not. **Recommend:** this list; it is one data field per kind and can change after you walk one.
-10. **Q-P6-09-10 How common is a major catacomb?** As specified a burial ground becomes one with six or more rulers' tombs, or with two or more under a city-sized or very old settlement; the target is at least one in roughly half of all worlds, never more than six in one. **Recommend:** this share, with the thresholds set from the first census.
+9. **Q-P6-09-9 Which creatures dig?** A digging tenant opens its own way into a sealed tomb or barrow and joins chambers that were built apart. As specified: ghouls, deep crawlers, giant spiders, trolls and the three horrors of the deep dig; dragons, giants, ogres, wyverns, bears, wolves, the restless dead and cults do not. Recommended: this list. **Decided:** "Agreed on both" (questions 9 and 10).
+10. **Q-P6-09-10 How common is a major catacomb?** At least one in roughly half of all worlds, never more than six in one, with the thresholds set from the first census. **Decided:** "Agreed on both". Built with the calibrated thresholds of 15: twelve or more rulers' tombs, or two or more under a settlement of 15,000 people; measured in 77% and 82% of worlds, at most 5 in one (SS14).
+11. **Q-P6-09-11 What makes a dungeon great: levels or prizes?** Put after calibration, where the great dungeon was a mine in 155 of 200 worlds. **Decided (2026-12-23):** "prizes are more important than size". Built as `great_rank` 1 (R4-1). With the same answers Paul said that several great dungeons are welcome, since the great matter (P6-09b) and smaller quest lines will use them (`great_count` 3, R4-2); that quarters should lie on more levels in dwarven holds and goblin warrens, since bigger underground areas add interest without the space problem of surface cities (R4-3); and that the overlapping dwarven halls (critic F3) are fixed at the phase close by the lighter fix, the aim being multi-level, interesting dwarven holds, which may need a 3D map for the player, as in Daggerfall Unity (31).
 
 ## 31. Open items
 
@@ -907,11 +998,52 @@ New, each with the recommendation this spec is written on (rows Q-P6-09-9 and 10
 - Members of a hold do not use their `dungeon.levels` (R-3).
 - A sealed major catacomb with no dungeon row is levels of galleries behind a sealed door with nothing but its dead; whether the floor of P6-07b should favour it is P6-10's.
 - `verify` reruns the generator's path, so only the reference's `check-world` is independent (as P6-08c audit A1); a slow entry running `check-world` on one world is suggested for the phase close.
-- The targets of 26 are estimates until validation's census, SS14 to SS17 most of all; SS11's floor beyond the great dungeon is measured, not guaranteed.
+- The targets of 26 are calibrated; the figures marked `validation` there are the validation review's. SS11's floor beyond the first great dungeon is measured, not guaranteed.
 - The viewer part (23) and the 3D track's stage (24) are theirs.
 - MSVC is proven only by CI.
+
+**For P6-10, from the world critic** (`docs/reviews/p6-09-site-plans-world-critic.md`; F1 is closed by R3-1, F11 by dropping the target):
+
+- **F3, the first:** in dwarven holds halls and gallery bands overlap on one level (every dwarven hold with galleries, 11 to 17 a world; the geometry is P6-08c's), so the rooms cannot be built as stored. Fixed at the phase close by the lighter fix (Paul, 2026-12-23): a gallery whose band crosses a hall drops a level, whatever the population. The aim is multi-level, interesting dwarven holds, which may need a 3D map for the player, as in Daggerfall Unity. Also: the great hall is the smallest hall of a large hold. **For the 3D track: do not build hold interiors until F3 is fixed.**
+- F2: most goblin holds are a hall and four galleries on one level (80 to 90% store exactly five rooms). R4-3 lowered the quarter thresholds; still open: below-ground civic plots for the goblin kit.
+- F4: a fallen hold shows no wear (12.3 never touches plan rooms): damage on halls and galleries, collapse on galleries off every item path.
+- F5: every floor of a tower is the same four rooms, and only the book room has a role: a role per storey, fewer rooms above the ground floor.
+- F6: mine levels repeat one herringbone and the workings are small: one larger stope per level, a drift that bends.
+- F7: a temple confined to one cell (7.5's grounding) stays a two-room hut (seed 102 site 49).
+- F8: undercrofts and outposts are grids: a corridor or yard in the undercroft; fewer, unequal rooms for the outpost.
+- F9 (drawing): item discs are all alike and run out of their room: colour by kind, wrap the row.
+- F10 (drawing): panels of a large structure use the whole structure's box: crop each to its level.
+- F12 (accepted): barrows are one chamber and a third to a half of all structures; the structure count is not a count of dungeons.
+
+**For P6-10, from the determinism audit** (`docs/reviews/p6-09-site-plans-audit.md`; A3 and A4 are corrected in this revision, A8 was fixed by R3-3, A10 is accepted):
+
+- A1: a discarded trial build is undone by restoring the counters only; give the builder a constant world and a scratch counter object.
+- A2: the chronicles are derived ahead of `hooks` in three places with separate field lists; one shared function, and store or refuse a non-shipped hooks tuning for `--until structures` (3). No sampled world has a kind-5 item.
+- A5: key order of the inputs is a precondition that only the plan parts check.
+- A6: the burrows between structures have no generated witness (hand grid `undercroft_dug_necropolis` only).
+- A7: the end year comes from two places (as P6-05's A1).
+- A9: reader cost (a second pre-pass in ST2, linear lookups in ST8, `structure_for` rerunning the pre-pass and the trials, `report` loading twice); not measured.
+
+**Other, as built:**
+
+- No golden world case has an unfit first candidate, a pass with no worthy candidate or a first great dungeon from the fallback (seed 102 at 1024 shows an unfit first candidate under `check-world` only); no reader case starts from a world with three great dungeons.
+- No pixel test of R2-4's hold outlines or glyph size; the reference does not draw.
+- L-17 has no witness in a generated world (hand grid `reserved_cell` only).
+- The reference's `check-world` should skip SS11 when `floor_great` is 0 (one false line on `structures-deep`).
+- The hooks golden's `stage_index 17` and the P6-07 hook world tests switched off since 0.54.0; the identity goldens of `-slow-rock`, `-slow-floor` and `worldgen-cli-tests-slow-other` that do not exclude later tables.
+- The viewer's `--expect-great` check and the scan witness `great_dungeon` were not revisited for several great dungeons.
 
 ## Revision notes
 
 - r1 (2026-12-22): first text.
 - r2 (2026-12-22): Paul's answers to Q-P6-09-1 to 8 (30) and the lead's rulings on section 29. **Layout families** in place of one growth procedure: kit field `family`; built floors divided into rooms with one aligned stair (7.5), mines with a haulage way, drifts toward the richer ore and workings (7.6), caverns with irregular outlines and winding passages (7.4, 7.8), crypts with galleries, chambers and niches and a one-chamber plain form (7.7); the count and size table 7.0. **Ruin of rooms**: `structure_room.state`, lost storeys, collapse, cave-ins and damage, with the passable way to every item as an invariant and check ST11 (12.2, 12.3). **Major catacombs** (9.3, `structure.catacomb`). **Dug ways**: link kind 8 burrow, the optional data field `digs` and the table `structure_digger`, the kit fields `burrows` and `sealed_door`, burrows into a neighbour on one plan (9.6). Schema 35 now has nine tables; new columns `structure.family`, `storeys_lost`, `catacomb`, `structure_room.state`, `outline`, `structure_link.to_structure`, `to_room`; the kit has 30 fields (the r1 fields `rooms_min`, `rooms_max` are `count_*`; `span_*`, `sub_*`, `gap_min` are new), the tuning 39, the meta keys 50; stream 184 `derive.structures.rough`; level kind 11, room roles 15 to 17; checks ST10 to ST13 new and `verify` is ST14; report lines by family; drawing of outlines, room states and burrows; invariants 9 and 10; targets SS14 to SS17. R-9 states the confirmed `site.ending` codes. New questions Q-P6-09-9 and 10. Removed from r1: yard buildings and one-room storeys (7.5), fit rule (e).
+- r3 (2026-12-23): as built, generator 0.59.0, schema 35, world report v18.
+  - 9.5 rewritten as one rule: candidates, worthy, the order by `great_rank`, fit and `great_min`, the first great dungeon with its two passes and fallback, up to `great_count` great dungeons, trials undone (R2-1, R3-1, R3-2, R4-1, R4-2).
+  - 9.3: burials on every level of a major catacomb (R2-2). 7.8: outline cuts bounded by the shorter side (R2-3). 10.3 and 15: `quarter_pop_2` 1000, `quarter_pop_3` 3000 (R4-3).
+  - 13 and 15: calibrated values (necropolis kit; `catacomb_*`, `entry_search`); the tuning has 42 fields ending `great_add`, `great_min`, `great_rank`, `great_count`; 53 meta keys (17.3; audit A3); the empty world is 98 pages.
+  - New 6.3 (the entrance link's levels, L-2); 10.2 (unserved plots, L-3, L-4, L-6); 7.5 (L-17); 12.4 (L-5); 3 (chronicles before hooks).
+  - 16: the 4093-rooms check is unreachable and not built (audit A4).
+  - 18: the seams and drawing API as built (L-7, L-9 to L-12). 19: ST0, ST2, ST3, ST8, ST13 as built (L-19, L-20, L-21, L-27).
+  - 21: the `great` line. 22: plan outlines, the default scale, `--scale` 1 to 32, item glyphs, exit 3 for any missing level (R2-4, L-13).
+  - 26: targets restated (`ground_relaxed` 5%, the crypt median, the neighbour-burrow target dropped) with a "Measured" column.
+  - 28: readings R-15 to R-18 and the table of rulings. 30: Q-P6-09-9 to 11 decided. 31: open items for P6-10 (critic F2 to F10 and F12, F3 first; audit advisories) and the 3D track.
