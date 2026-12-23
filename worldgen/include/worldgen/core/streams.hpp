@@ -279,8 +279,13 @@ inline constexpr std::string_view derive_sky_tides = "derive.sky.tides";
 inline constexpr std::string_view derive_sky_stars = "derive.sky.stars";
 inline constexpr std::string_view derive_sky_moon = "derive.sky.moon";
 inline constexpr std::string_view derive_sky_field = "derive.sky.field";
+// P6-09 16: the structures stage (streams 181 to 184; keyed draws only).
+inline constexpr std::string_view derive_structures_shape = "derive.structures.shape";
+inline constexpr std::string_view derive_structures_grow = "derive.structures.grow";
+inline constexpr std::string_view derive_structures_wear = "derive.structures.wear";
+inline constexpr std::string_view derive_structures_rough = "derive.structures.rough";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 180> all_stream_names = {
+inline constexpr std::array<std::string_view, 184> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -461,6 +466,10 @@ inline constexpr std::array<std::string_view, 180> all_stream_names = {
     derive_sky_stars,
     derive_sky_moon,
     derive_sky_field,
+    derive_structures_shape,
+    derive_structures_grow,
+    derive_structures_wear,
+    derive_structures_rough,
 };
 
 }  // namespace worldgen::streams

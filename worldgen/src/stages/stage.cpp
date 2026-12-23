@@ -24,6 +24,7 @@
 #include "worldgen/stages/moods.hpp"
 #include "worldgen/stages/creatures.hpp"
 #include "worldgen/stages/sky.hpp"
+#include "worldgen/stages/structures.hpp"
 
 namespace worldgen::stages {
 
@@ -497,6 +498,7 @@ std::span<const db::RockDistrictTableRow> StageContext::rock_districts() const n
 
 void StageContext::write_plan_kit(const db::PlanKitRow& row) {
     state_->stage.write_plan_kit(row);
+    state_->written_rows.plan_kits.push_back(row);
 }
 
 void StageContext::write_site_plan(const db::SitePlanRow& row) {
@@ -506,6 +508,14 @@ void StageContext::write_site_plan(const db::SitePlanRow& row) {
 
 std::span<const db::SitePlanRow> StageContext::site_plans() const noexcept {
     return state_->pipeline.rows().site_plans;
+}
+
+std::span<const db::PlanPartRow> StageContext::plan_parts() const noexcept {
+    return state_->pipeline.rows().plan_parts;
+}
+
+std::span<const db::PlanKitRow> StageContext::plan_kits() const noexcept {
+    return state_->pipeline.rows().plan_kits;
 }
 
 void StageContext::write_land_mood(const db::LandMoodTableRow& row) {
@@ -539,6 +549,42 @@ void StageContext::write_creature_place(const db::CreaturePlaceTableRow& row) {
     state_->written_rows.creature_places.push_back(row);
 }
 
+void StageContext::write_structure_kit(const db::StructureKitRow& row) {
+    state_->stage.write_structure_kit(row);
+}
+
+void StageContext::write_structure_style(const db::StructureStyleRow& row) {
+    state_->stage.write_structure_style(row);
+}
+
+void StageContext::write_structure_digger(const db::StructureDiggerRow& row) {
+    state_->stage.write_structure_digger(row);
+}
+
+void StageContext::write_structure(const db::StructureTableRow& row) {
+    state_->stage.write_structure(row);
+}
+
+void StageContext::write_structure_site(const db::StructureSiteTableRow& row) {
+    state_->stage.write_structure_site(row);
+}
+
+void StageContext::write_structure_level(const db::StructureLevelTableRow& row) {
+    state_->stage.write_structure_level(row);
+}
+
+void StageContext::write_structure_room(const db::StructureRoomTableRow& row) {
+    state_->stage.write_structure_room(row);
+}
+
+void StageContext::write_structure_link(const db::StructureLinkTableRow& row) {
+    state_->stage.write_structure_link(row);
+}
+
+void StageContext::write_structure_item(const db::StructureItemTableRow& row) {
+    state_->stage.write_structure_item(row);
+}
+
 void StageContext::write_sky_day(const db::SkyDayRow& row) {
     state_->stage.write_sky_day(row);
 }
@@ -566,6 +612,7 @@ bool StageContext::stage_ran(std::string_view name) const noexcept {
 
 void StageContext::write_plan_part(const db::PlanPartRow& row) {
     state_->stage.write_plan_part(row);
+    state_->written_rows.plan_parts.push_back(row);
 }
 
 void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
@@ -653,6 +700,8 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(rock_districts, more.rock_districts);
     move_all(land_marks, more.land_marks);
     move_all(site_plans, more.site_plans);
+    move_all(plan_parts, more.plan_parts);
+    move_all(plan_kits, more.plan_kits);
     move_all(land_moods, more.land_moods);
     move_all(creature_kinds, more.creature_kinds);
     move_all(creature_places, more.creature_places);
@@ -665,7 +714,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 18> STAGES = {
+    static constexpr std::array<StageInfo, 19> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -682,6 +731,7 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{PLANS_STAGE, &run_plans},            // P6-08
         StageInfo{MOODS_STAGE, &run_moods},            // P6-08a
         StageInfo{CREATURES_STAGE, &run_creatures},    // P6-08a
+        StageInfo{STRUCTURES_STAGE, &run_structures},  // P6-09: after creatures, before sky
         StageInfo{SKY_STAGE, &run_sky},                // P6-08d: after creatures, before hooks
         StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07; [r2] P6-08a 12a.1: last
     };

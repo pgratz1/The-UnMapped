@@ -100,6 +100,8 @@ public:
         // stages committed in this run (P6-08a 3).
         std::vector<db::LandMarkTableRow> land_marks;
         std::vector<db::SitePlanRow> site_plans;
+        std::vector<db::PlanPartRow> plan_parts;  // P6-09 2
+        std::vector<db::PlanKitRow> plan_kits;
         std::vector<db::LandMoodTableRow> land_moods;
         // [r2] 12a.1: the creature kinds and places hooks (now last) reads.
         std::vector<db::CreatureKindTableRow> creature_kinds;

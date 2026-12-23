@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 34;  // P6-08d 11.1: tables sky_day, sky_tide, sky_constellation, sky_star, sky_line (P6-08a at 33: tables land_mood, creature_kind, creature_rule, creature_place (P6-08c at 32: plan_kit gains 19 kit character columns, site_plan gains veil and veil_welcome (P6-08b at 31: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road))))))))
+inline constexpr std::int64_t SCHEMA_VERSION = 35;  // P6-09 17.1: tables structure_kit, structure_style, structure_digger, structure, structure_site, structure_level, structure_room, structure_link, structure_item (P6-08d at 34: P6-08d 11.1: tables sky_day, sky_tide, sky_constellation, sky_star, sky_line (P6-08a at 33: tables land_mood, creature_kind, creature_rule, creature_place (P6-08c at 32: plan_kit gains 19 kit character columns, site_plan gains veil and veil_welcome (P6-08b at 31: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)))))))))
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -498,6 +498,63 @@ inline constexpr std::string_view SKY_TIDE_TABLE = "sky_tide";
 inline constexpr std::string_view SKY_CONSTELLATION_TABLE = "sky_constellation";
 inline constexpr std::string_view SKY_STAR_TABLE = "sky_star";
 inline constexpr std::string_view SKY_LINE_TABLE = "sky_line";
+// Schema 35 (P6-09 17.1): the nine structure tables, created last.
+inline constexpr std::string_view DDL_STRUCTURE_KIT =
+    "CREATE TABLE structure_kit (type INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, family INTEGER NOT N"
+    "ULL, top INTEGER NOT NULL, up_min INTEGER NOT NULL, up_max INTEGER NOT NULL, core INTEGER NOT NULL, "
+    "cellar INTEGER NOT NULL, yard INTEGER NOT NULL, count_min INTEGER NOT NULL, count_max INTEGER NOT NU"
+    "LL, span_min INTEGER NOT NULL, span_max INTEGER NOT NULL, sub_min INTEGER NOT NULL, sub_max INTEGER "
+    "NOT NULL, gap_min INTEGER NOT NULL, gap_max INTEGER NOT NULL, room_min INTEGER NOT NULL, room_max IN"
+    "TEGER NOT NULL, main_min INTEGER NOT NULL, main_max INTEGER NOT NULL, vault INTEGER NOT NULL, branch"
+    " INTEGER NOT NULL, extent INTEGER NOT NULL, loops_max INTEGER NOT NULL, loop_permille INTEGER NOT NU"
+    "LL, shape INTEGER NOT NULL, descent INTEGER NOT NULL, inhabitant_last INTEGER NOT NULL, hidden INTEG"
+    "ER NOT NULL, sealed_door INTEGER NOT NULL, burrows INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_STRUCTURE_STYLE =
+    "CREATE TABLE structure_style (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, scale INTEGER NOT "
+    "NULL, built INTEGER NOT NULL, descent INTEGER NOT NULL, storeys_add INTEGER NOT NULL, storey_dm INTE"
+    "GER NOT NULL, hall_m INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_STRUCTURE_DIGGER =
+    "CREATE TABLE structure_digger (class INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (class, ref"
+    ")) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_STRUCTURE =
+    "CREATE TABLE structure (id INTEGER PRIMARY KEY, type INTEGER NOT NULL, family INTEGER NOT NULL, owne"
+    "r_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, parent INTEGER NOT NULL, parent_room INTEGER NOT"
+    " NULL, plan INTEGER NOT NULL, part INTEGER NOT NULL, race INTEGER NOT NULL, anchor_x INTEGER NOT NUL"
+    "L, anchor_y INTEGER NOT NULL, unit INTEGER NOT NULL, eu INTEGER NOT NULL, ev INTEGER NOT NULL, facin"
+    "g INTEGER NOT NULL, entry INTEGER NOT NULL, hidden INTEGER NOT NULL, road INTEGER NOT NULL, state IN"
+    "TEGER NOT NULL, decay INTEGER NOT NULL, storeys_lost INTEGER NOT NULL, shape INTEGER NOT NULL, desce"
+    "nt INTEGER NOT NULL, storey_dm INTEGER NOT NULL, scale INTEGER NOT NULL, stone INTEGER NOT NULL, vei"
+    "l INTEGER NOT NULL, veil_welcome INTEGER NOT NULL, great INTEGER NOT NULL, catacomb INTEGER NOT NULL"
+    ", layout_seed INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_STRUCTURE_SITE =
+    "CREATE TABLE structure_site (site INTEGER PRIMARY KEY, structure INTEGER NOT NULL, role INTEGER NOT "
+    "NULL, plan INTEGER NOT NULL, part INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_STRUCTURE_LEVEL =
+    "CREATE TABLE structure_level (structure INTEGER NOT NULL, level INTEGER NOT NULL, kind INTEGER NOT N"
+    "ULL, ordinal INTEGER NOT NULL, floor_dm INTEGER NOT NULL, event INTEGER NOT NULL, PRIMARY KEY (struc"
+    "ture, level)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_STRUCTURE_ROOM =
+    "CREATE TABLE structure_room (structure INTEGER NOT NULL, seq INTEGER NOT NULL, level INTEGER NOT NUL"
+    "L, role INTEGER NOT NULL, state INTEGER NOT NULL, u0 INTEGER NOT NULL, v0 INTEGER NOT NULL, u1 INTEG"
+    "ER NOT NULL, v1 INTEGER NOT NULL, site INTEGER NOT NULL, part INTEGER NOT NULL, lots INTEGER NOT NUL"
+    "L, outline BLOB NOT NULL, PRIMARY KEY (structure, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_STRUCTURE_LINK =
+    "CREATE TABLE structure_link (structure INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL"
+    ", state INTEGER NOT NULL, level INTEGER NOT NULL, to_level INTEGER NOT NULL, a INTEGER NOT NULL, b I"
+    "NTEGER NOT NULL, to_structure INTEGER NOT NULL, to_room INTEGER NOT NULL, width INTEGER NOT NULL, pa"
+    "rt INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY (structure, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_STRUCTURE_ITEM =
+    "CREATE TABLE structure_item (structure INTEGER NOT NULL, seq INTEGER NOT NULL, room INTEGER NOT NULL"
+    ", kind INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (structure, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view STRUCTURE_KIT_TABLE = "structure_kit";
+inline constexpr std::string_view STRUCTURE_STYLE_TABLE = "structure_style";
+inline constexpr std::string_view STRUCTURE_DIGGER_TABLE = "structure_digger";
+inline constexpr std::string_view STRUCTURE_TABLE = "structure";
+inline constexpr std::string_view STRUCTURE_SITE_TABLE = "structure_site";
+inline constexpr std::string_view STRUCTURE_LEVEL_TABLE = "structure_level";
+inline constexpr std::string_view STRUCTURE_ROOM_TABLE = "structure_room";
+inline constexpr std::string_view STRUCTURE_LINK_TABLE = "structure_link";
+inline constexpr std::string_view STRUCTURE_ITEM_TABLE = "structure_item";
 
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
@@ -511,7 +568,7 @@ inline constexpr std::string_view SKY_LINE_TABLE = "sky_line";
 // schema 25: then dungeon_prize; schema 26: then spellbook; schema 28: then
 // quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param;
 // schema 29: then rock_district; schema 30: then plan_kit, site_plan, plan_part; schema 33: then land_mood, creature_kind, creature_rule, creature_place; schema 34: then sky_day, sky_tide, sky_constellation, sky_star, sky_line).
-inline constexpr std::array<std::string_view, 67> DDL_STATEMENTS = {
+inline constexpr std::array<std::string_view, 76> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -534,7 +591,9 @@ inline constexpr std::array<std::string_view, 67> DDL_STATEMENTS = {
     DDL_PLAN_PART,      DDL_LAND_MOOD,       DDL_CREATURE_KIND,
     DDL_CREATURE_RULE,  DDL_CREATURE_PLACE,  DDL_SKY_DAY,
     DDL_SKY_TIDE,       DDL_SKY_CONSTELLATION, DDL_SKY_STAR,
-    DDL_SKY_LINE};
+    DDL_SKY_LINE,       DDL_STRUCTURE_KIT, DDL_STRUCTURE_STYLE,
+    DDL_STRUCTURE_DIGGER, DDL_STRUCTURE, DDL_STRUCTURE_SITE,
+    DDL_STRUCTURE_LEVEL, DDL_STRUCTURE_ROOM, DDL_STRUCTURE_LINK, DDL_STRUCTURE_ITEM};  // schema 35: the structure tables (P6-09)
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

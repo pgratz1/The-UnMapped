@@ -1668,6 +1668,131 @@ void StageWriter::write_sky_line(const SkyLineRow& row) {
     state_->history_keys.sky_line = key;
 }
 
+// Schema 35 (P6-09 17.1).
+void StageWriter::write_structure_kit(const StructureKitRow& row) {
+    require_open(state_, "write_structure_kit");
+    require_next_id("write_structure_kit", "structure_kit", row.type, state_->history_keys.structure_kit);
+    insert_row(state_->db.get(),
+               "INSERT INTO structure_kit (type, key, family, top, up_min, up_max, core, cellar, yard, count_min"
+               ", count_max, span_min, span_max, sub_min, sub_max, gap_min, gap_max, room_min, room_max, main_mi"
+               "n, main_max, vault, branch, extent, loops_max, loop_permille, shape, descent, inhabitant_last, h"
+               "idden, sealed_door, burrows) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14"
+               ", ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32)",
+               3, row.fields,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.type);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
+                   return rc;
+               },
+               "structure_kit row " + format_i64(row.type));
+    state_->history_keys.structure_kit = row.type;
+}
+
+void StageWriter::write_structure_style(const StructureStyleRow& row) {
+    require_open(state_, "write_structure_style");
+    if (row.race < 0 || row.race <= state_->history_keys.structure_style) {
+        fatal_text("StageWriter::write_structure_style: row " + format_i64(row.race) + " is not above " +
+                   format_i64(state_->history_keys.structure_style) + " (ascending races from 0)");
+    }
+    const std::int64_t ints[6] = {row.scale, row.built, row.descent, row.storeys_add, row.storey_dm, row.hall_m};
+    insert_row(state_->db.get(),
+               "INSERT INTO structure_style (race, key, scale, built, descent, storeys_add, storey_dm, hall_m) VALUES "
+               "(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+               3, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.race);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
+                   return rc;
+               },
+               "structure_style row " + format_i64(row.race));
+    state_->history_keys.structure_style = row.race;
+}
+
+void StageWriter::write_structure_digger(const StructureDiggerRow& row) {
+    require_open(state_, "write_structure_digger");
+    const std::pair<std::int64_t, std::int64_t> key{row.cls, row.ref};
+    require_next_pair("write_structure_digger", key, state_->history_keys.structure_digger);
+    const std::int64_t ints[2] = {row.cls, row.ref};
+    insert_row(state_->db.get(), "INSERT INTO structure_digger (class, ref) VALUES (?1, ?2)", 1, ints, NO_TEXT,
+               "structure_digger row " + key_text(key));
+    state_->history_keys.structure_digger = key;
+}
+
+void StageWriter::write_structure(const StructureTableRow& row) {
+    require_open(state_, "write_structure");
+    require_next_id("write_structure", "structure", row.id, state_->history_keys.structure);
+    const std::int64_t ints[32] = {row.id, row.type, row.family, row.owner_type, row.owner_id, row.parent, row.parent_room, row.plan, row.part, row.race, row.anchor_x, row.anchor_y, row.unit, row.eu, row.ev, row.facing, row.entry, row.hidden, row.road, row.state, row.decay, row.storeys_lost, row.shape, row.descent, row.storey_dm, row.scale, row.stone, row.veil, row.veil_welcome, row.great, row.catacomb, row.layout_seed};
+    insert_row(state_->db.get(),
+               "INSERT INTO structure (id, type, family, owner_type, owner_id, parent, parent_room, plan, part, "
+               "race, anchor_x, anchor_y, unit, eu, ev, facing, entry, hidden, road, state, decay, storeys_lost,"
+               " shape, descent, storey_dm, scale, stone, veil, veil_welcome, great, catacomb, layout_seed) VALU"
+               "ES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?"
+               "21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32)",
+               1, ints, NO_TEXT, "structure row " + format_i64(row.id));
+    state_->history_keys.structure = row.id;
+}
+
+void StageWriter::write_structure_site(const StructureSiteTableRow& row) {
+    require_open(state_, "write_structure_site");
+    require_next_id("write_structure_site", "structure_site", row.site, state_->history_keys.structure_site);
+    const std::int64_t ints[5] = {row.site, row.structure, row.role, row.plan, row.part};
+    insert_row(state_->db.get(),
+               "INSERT INTO structure_site (site, structure, role, plan, part) VALUES (?1, ?2, ?3, ?4, ?5)", 1, ints,
+               NO_TEXT, "structure_site row " + format_i64(row.site));
+    state_->history_keys.structure_site = row.site;
+}
+
+void StageWriter::write_structure_level(const StructureLevelTableRow& row) {
+    require_open(state_, "write_structure_level");
+    const std::pair<std::int64_t, std::int64_t> key{row.structure, row.level};
+    require_next_pair("write_structure_level", key, state_->history_keys.structure_level);
+    const std::int64_t ints[6] = {row.structure, row.level, row.kind, row.ordinal, row.floor_dm, row.event};
+    insert_row(state_->db.get(),
+               "INSERT INTO structure_level (structure, level, kind, ordinal, floor_dm, event) VALUES (?1, ?2, ?3, "
+               "?4, ?5, ?6)",
+               1, ints, NO_TEXT, "structure_level row " + key_text(key));
+    state_->history_keys.structure_level = key;
+}
+
+void StageWriter::write_structure_room(const StructureRoomTableRow& row) {
+    require_open(state_, "write_structure_room");
+    const std::pair<std::int64_t, std::int64_t> key{row.structure, row.seq};
+    require_next_pair("write_structure_room", key, state_->history_keys.structure_room);
+    const std::int64_t ints[12] = {row.structure, row.seq, row.level, row.role, row.state, row.u0,
+                                   row.v0,        row.u1,  row.v1,    row.site, row.part,  row.lots};
+    insert_row(state_->db.get(),
+               "INSERT INTO structure_room (structure, seq, level, role, state, u0, v0, u1, v1, site, part, lots, "
+               "outline) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+               1, ints, [&row](detail::Statement& stmt) { return stmt.bind_blob(13, row.outline); },
+               "structure_room row " + key_text(key));
+    state_->history_keys.structure_room = key;
+}
+
+void StageWriter::write_structure_link(const StructureLinkTableRow& row) {
+    require_open(state_, "write_structure_link");
+    const std::pair<std::int64_t, std::int64_t> key{row.structure, row.seq};
+    require_next_pair("write_structure_link", key, state_->history_keys.structure_link);
+    const std::int64_t ints[12] = {row.structure, row.seq, row.kind,         row.state,   row.level, row.to_level,
+                                   row.a,         row.b,   row.to_structure, row.to_room, row.width, row.part};
+    insert_row(state_->db.get(),
+               "INSERT INTO structure_link (structure, seq, kind, state, level, to_level, a, b, to_structure, "
+               "to_room, width, part, points) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+               1, ints, [&row](detail::Statement& stmt) { return stmt.bind_blob(13, row.points); },
+               "structure_link row " + key_text(key));
+    state_->history_keys.structure_link = key;
+}
+
+void StageWriter::write_structure_item(const StructureItemTableRow& row) {
+    require_open(state_, "write_structure_item");
+    const std::pair<std::int64_t, std::int64_t> key{row.structure, row.seq};
+    require_next_pair("write_structure_item", key, state_->history_keys.structure_item);
+    const std::int64_t ints[5] = {row.structure, row.seq, row.room, row.kind, row.ref};
+    insert_row(state_->db.get(),
+               "INSERT INTO structure_item (structure, seq, room, kind, ref) VALUES (?1, ?2, ?3, ?4, ?5)", 1, ints,
+               NO_TEXT, "structure_item row " + key_text(key));
+    state_->history_keys.structure_item = key;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

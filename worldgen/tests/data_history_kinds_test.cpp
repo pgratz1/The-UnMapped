@@ -230,7 +230,7 @@ void check_shipped_values(const wd::ContentSet& c) {
 TEST_CASE("P3-01 3-5: the production registry holds race, culture and history beside biome and worldgen") {
     const wd::KindRegistry r = wd::builtin_kinds();
     const auto& kinds = r.kinds();
-    REQUIRE(kinds.size() == 17U);   // P6-08d 9: asterism; P6-08 14: plan_kit; P6-03 11: derive; FA-03 10.2: guild
+    REQUIRE(kinds.size() == 19U);   // P6-09 13, 14: structure_kit, structure_style; P6-08d 9: asterism; P6-08 14: plan_kit; P6-03 11: derive; FA-03 10.2: guild
     // Ascending name (P0-03 7.1): the encoding order of P3-01 7; from
     // generator 0.17.0 name_filter (P3-02 r5 11.2) and placename (P1-06 r3
     // 4.1) between history and race (P3-01 r8 (4)); from 0.23.0 beast (first)
@@ -251,7 +251,9 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(kinds[13].name == "plan_kit");   // P6-08 14
     CHECK(kinds[14].name == "quest_hook");   // P6-07 8
     CHECK(kinds[15].name == "race");
-    CHECK(kinds[16].name == "worldgen");
+    CHECK(kinds[16].name == "structure_kit");   // P6-09 13
+    CHECK(kinds[17].name == "structure_style");   // P6-09 14
+    CHECK(kinds[18].name == "worldgen");
     CHECK(kinds[0].directory == "artifacts");
     CHECK(kinds[0].required);
     CHECK_FALSE(kinds[0].has_fixed_ids());

@@ -51,6 +51,7 @@
 #include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/rock_index.hpp"
 #include "worldgen/inspect/sky_index.hpp"
+#include "worldgen/inspect/structure_index.hpp"
 #include "worldgen/inspect/geography.hpp"
 #include "worldgen/inspect/hashes.hpp"
 #include "worldgen/inspect/render.hpp"
@@ -199,6 +200,8 @@ constexpr std::string_view RENDER_USAGE =
     "                           [--no-land-marks] [--no-moods] [--no-creatures]] [--out PATH] [--scale N] [--force] [--verbose]\n"
     "       worldgen-cli render --db PATH --plan ID [--scale S] [--no-legend] [--no-veil] [--out PATH] [--force] [--verbose]\n"
     "       worldgen-cli render --db PATH --sky TIDE [--out PATH] [--force] [--verbose]\n"
+    "       worldgen-cli render --db PATH (--site-plan ID | --hold-plan ID) [--level N] [--scale S] [--out PATH] [--force]\n"
+    "                           [--verbose]\n"
     "\n"
     "  --db PATH           world file\n"
     "  --layer NAME        layer to render\n"
@@ -224,6 +227,11 @@ constexpr std::string_view RENDER_USAGE =
     "  --no-veil           with --plan: leave out the two veil rings of a veiled faerie plan\n"
     "  --sky TIDE          the star chart of tide TIDE (1 to 15) at the midnight in its middle, 1024 x 1024;\n"
     "                      default output <db file stem>.sky-<TIDE>.png (needs the sky's tides)\n"
+    "  --site-plan ID      the site plan of site ID (the structure that holds it), one panel per level,\n"
+    "                      S pixels per metre (1 to 8, default 4); default output\n"
+    "                      <db file stem>.site-plan-<ID>.png\n"
+    "  --hold-plan ID      the hold below settlement ID; default output <db file stem>.hold-plan-<ID>.png\n"
+    "  --level N           with --site-plan or --hold-plan: only level N (0 the ground, negative below)\n"
     "  --out PATH          output PNG (default <build root>/out/<db file stem>.<layer>.png,\n"
     "                      <db file stem>.<composite>.png for --composite, or\n"
     "                      <db file stem>.territory-<year>.png for territory, with -<year>.markers.png for --markers)\n"
@@ -792,6 +800,9 @@ const CommandSpec RENDER{
         {"no-legend", false},
         {"no-veil", false},
         {"sky", true},
+        {"site-plan", true},
+        {"hold-plan", true},
+        {"level", true},
     },
 };
 
@@ -1052,9 +1063,128 @@ Exit run_render_sky(const Options& options, const Progress& progress, const std:
     return Exit::success;
 }
 
+// P6-09 22: render --site-plan <site id> | --hold-plan <settlement id> [--level N] [--scale S].
+Exit run_render_structure(const Options& options, const Progress& progress, const std::string& db_path) {
+    const bool hold = options.value("hold-plan") != nullptr;
+    const std::string_view name = hold ? "hold-plan" : "site-plan";
+    for (const std::string_view other :
+         {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks", "no-moods", "no-creatures",
+          "plans", "sky", "plan", "no-legend", "no-veil"}) {
+        if (options.has(other)) {
+            usage_error("--" + std::string(other) + " does not apply to --" + std::string(name));
+        }
+    }
+    if (hold && options.value("site-plan") != nullptr) {
+        usage_error("render needs one of --site-plan and --hold-plan, not both");
+    }
+    const std::string& id_text = *options.value(name);
+    const std::uint64_t id = parse_integer_option(name, id_text);
+    int scale = inspect::DEFAULT_STRUCTURE_SCALE;
+    if (const std::string* text = options.value("scale")) {
+        const std::uint64_t v = parse_integer_option("scale", *text);
+        if (v < static_cast<std::uint64_t>(inspect::MIN_STRUCTURE_SCALE) ||
+            v > static_cast<std::uint64_t>(inspect::MAX_STRUCTURE_SCALE)) {
+            usage_error("invalid --scale '" + *text + "'; expected 1 to 8 with --" + std::string(name));
+        }
+        scale = static_cast<int>(v);
+    }
+    int level = inspect::STRUCTURE_ALL_LEVELS;
+    std::string level_text;
+    if (const std::string* text = options.value("level")) {
+        level_text = *text;
+        const bool negative = !text->empty() && text->front() == '-';
+        const std::optional<std::uint64_t> v = db::parse_canonical_u64(negative ? text->substr(1) : *text);
+        if (!v || *v > 32U || (negative && *v == 0U)) {
+            usage_error("invalid --level '" + *text + "'; expected a level index -32 to 31");
+        }
+        level = negative ? -static_cast<int>(*v) : static_cast<int>(*v);
+    }
+    const db::WorldReader world = open_world(db_path, progress);
+    progress.note("reading the history");
+    db::Result<worldgen::history::LoadedHistory> h = worldgen::history::load_history(world);
+    if (!h.ok()) {
+        fail_with(h.error());
+    }
+    progress.note("reading the structures");
+    db::Result<inspect::StructureIndex> si = inspect::StructureIndex::load(world, &h.value());
+    if (!si.ok()) {
+        fail_with(si.error());
+    }
+    const inspect::StructureIndex& index = si.value();
+    const bool in_range = id <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
+    const std::int64_t key = in_range ? static_cast<std::int64_t>(id) : 0;
+    const inspect::StructureRow* row = nullptr;
+    if (hold) {
+        row = index.hold_of(key);
+        if (row == nullptr) {
+            throw Failure(Exit::input, "structure: settlement " + id_text + " has no hold plan");
+        }
+    } else {
+        const inspect::StructureSiteRow* site = index.of_site(key);
+        if (site == nullptr || site->role == worldgen::derive::SITE_ROLE_NONE) {
+            throw Failure(Exit::input, "structure: site s" + id_text + " has no site plan");
+        }
+        if (site->role == worldgen::derive::SITE_ROLE_PLOT) {
+            throw Failure(Exit::input, "structure: site s" + id_text + " is plot " + db::format_i64(site->part) +
+                                           " of plan p" + db::format_i64(site->plan));
+        }
+        if (site->role == worldgen::derive::SITE_ROLE_PLAN) {
+            throw Failure(Exit::input, "structure: site s" + id_text + " is plan p" + db::format_i64(site->plan));
+        }
+        row = index.row(site->structure);
+        if (row == nullptr) {
+            throw Failure(Exit::input, "structure: site s" + id_text + " has no site plan");
+        }
+    }
+    if (level != inspect::STRUCTURE_ALL_LEVELS) {
+        bool found = false;
+        for (const inspect::StructureLevel& l : index.levels(row->id)) {
+            found = found || l.level == level;
+        }
+        if (!found) {
+            throw Failure(Exit::input, "structure: no level " + level_text);
+        }
+    }
+    std::string out;
+    if (const std::string* path = options.value("out")) {
+        out = *path;
+    } else {
+        const std::string stem = db::path_to_utf8(db::path_from_utf8(db_path).stem());
+        out = db::path_to_utf8(db::path_from_utf8(default_output_dir()) /
+                               db::path_from_utf8(stem + "." + std::string(name) + "-" + id_text +
+                                                  (level_text.empty() ? std::string() : "-L" + level_text) + ".png"));
+    }
+    const bool force = options.flag("force");
+    check_output_location(out, force);
+    progress.note("rendering structure x" + db::format_i64(row->id) + " (" + inspect::structure_text(*row, index) +
+                  ")");
+    const inspect::StructurePicture pic = inspect::render_structure(index, row->id, level, scale);
+    if (pic.width <= 0 || pic.height <= 0) {
+        throw Failure(Exit::input, "structure: site s" + id_text + " has no site plan");
+    }
+    if (static_cast<std::uint64_t>(pic.width) * static_cast<std::uint64_t>(pic.height) * 4U > MAX_PNG_RAW_BYTES) {
+        usage_error("the site plan image is too large to write; use a smaller --scale or one --level");
+    }
+    std::vector<std::uint8_t> png;
+    if (stbi_write_png_to_func(append_png_bytes, &png, pic.width, pic.height, 4, pic.rgba.data(), pic.width * 4) ==
+        0) {
+        throw Failure(Exit::output, "encoding the PNG image failed");
+    }
+    progress.note("writing '" + out + "' (" + format_u64(png.size()) + " bytes)");
+    write_file_atomically(out, png, force);
+    print_out(absolute_utf8(out) + "\n");
+    return Exit::success;
+}
+
 Exit run_render(const Options& options) {
     const Progress progress(options.flag("verbose"));
     const std::string& db_path = required(options, "render", "db");
+    if (options.value("site-plan") != nullptr || options.value("hold-plan") != nullptr) {
+        return run_render_structure(options, progress, db_path);
+    }
+    if (options.has("level")) {
+        usage_error("--level applies to --site-plan and --hold-plan only");
+    }
     if (options.value("plan") != nullptr) {
         return run_render_plan(options, progress, db_path);
     }

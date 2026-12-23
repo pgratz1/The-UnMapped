@@ -39,6 +39,7 @@ add_library(worldgen STATIC
     src/data/kinds_hooks.cpp
     src/data/kinds_rock.cpp
     src/data/kinds_sky.cpp
+    src/data/kinds_structures.cpp
     src/data/kinds_plans.cpp
     src/data/kinds_names.cpp
     src/data/load_error.cpp
@@ -202,6 +203,21 @@ add_library(worldgen STATIC
     src/inspect/creature_index.cpp
     src/inspect/creatures_report.cpp
     src/inspect/creatures_draw.cpp
+    src/derive/structures.cpp
+    src/derive/structures_ground.cpp
+    src/derive/structures_grow.cpp
+    src/derive/structures_built.cpp
+    src/derive/structures_mine.cpp
+    src/derive/structures_crypt.cpp
+    src/derive/structures_hold.cpp
+    src/derive/structures_items.cpp
+    src/derive/structures_wear.cpp
+    src/derive/structures_dug.cpp
+    src/derive/structures_stage.cpp
+    src/derive/structure_checks.cpp
+    src/inspect/structure_index.cpp
+    src/inspect/structures_report.cpp
+    src/inspect/structures_draw.cpp
 )
 add_library(worldgen::worldgen ALIAS worldgen)
 target_include_directories(worldgen

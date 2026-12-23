@@ -79,6 +79,15 @@ struct HistoryKeys {
     std::int64_t sky_constellation = 0;
     std::int64_t sky_star = 0;
     Pair sky_line{0, 0};
+    std::int64_t structure_kit = 0;  // schema 35 (P6-09)
+    std::int64_t structure_style = -1;  // race 0 is the first row
+    Pair structure_digger{0, 0};
+    std::int64_t structure = 0;
+    std::int64_t structure_site = 0;
+    Pair structure_level{0, -1000000};
+    Pair structure_room{0, 0};
+    Pair structure_link{0, 0};
+    Pair structure_item{0, 0};
 };
 
 struct WriterState {

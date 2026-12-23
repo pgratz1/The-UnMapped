@@ -1,0 +1,42 @@
+# Site plans (spec P6-09 15). Generator 0.59.0. Lengths in metres or cells as
+# named, chances per mille. Read by the derivation stage `structures` only.
+[derive.structures]
+entry_search = 32
+road_reach_cells = 3
+threshold_m = 4
+attempts = 8
+split_permille = 350
+split_depth = 4
+niche_permille = 400
+ore_sample_m = 64
+quarter_pop_2 = 3000
+quarter_pop_3 = 8000
+quarter_levels_max = 3
+necropolis_spine = 4
+catacomb_tombs = 6
+catacomb_pop = 5000
+catacomb_years = 2500
+catacomb_levels = 2
+catacomb_galleries = 2
+collapse_2 = 150
+collapse_3 = 350
+collapse_4 = 600
+damage_2 = 200
+damage_3 = 400
+damage_4 = 600
+cavein_2 = 100
+cavein_3 = 250
+cavein_4 = 450
+storeys_lost_2 = 1
+storeys_lost_3 = 2
+storeys_lost_4 = 6
+burrow_reach = 8
+burrow_joins = 2
+burrow_vault_permille = 500
+burrow_cross = 1
+burrow_mouth_min = 4
+burrow_mouth_max = 16
+fallen_site_endings = 816
+veil = 1
+floor_great = 1
+great_add = 4

@@ -1,0 +1,643 @@
+// P6-09 19: the reader checks ST0 to ST14 of the nine structure tables. The
+// first failure, prefixed "structure: "; both readers give the same.
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "structures_internal.hpp"
+#include "worldgen/core/error.hpp"
+#include "worldgen/db/schema.hpp"
+#include "worldgen/derive/sites.hpp"
+
+namespace worldgen::derive {
+
+namespace {
+
+using structures_detail::Pre;
+using structures_detail::World;
+
+std::string num(std::int64_t v) {
+    return db::format_i64(v);
+}
+std::string bad(const std::string& what) {
+    return "structure: " + what;
+}
+
+template <class Row>
+std::span<const Row> of_structure(std::span<const Row> rows, std::int64_t id) {
+    const auto lo =
+        std::lower_bound(rows.begin(), rows.end(), id, [](const Row& r, std::int64_t v) { return r.structure < v; });
+    auto hi = lo;
+    while (hi != rows.end() && hi->structure == id) {
+        ++hi;
+    }
+    return rows.subspan(static_cast<std::size_t>(lo - rows.begin()), static_cast<std::size_t>(hi - lo));
+}
+
+bool level_is_rough(const db::StructureTableRow& s, std::int64_t kind) noexcept {
+    if (kind == LEVEL_HALL || kind == LEVEL_QUARTER || kind == LEVEL_GROUND || kind == LEVEL_STOREY) {
+        return false;
+    }
+    if (s.family == FAMILY_CAVERN) {
+        return true;
+    }
+    return (s.family == FAMILY_MINE || s.family == FAMILY_CRYPT || s.family == FAMILY_HOLD) &&
+           (s.shape == SHAPE_CAVE || s.shape == SHAPE_BURROW);
+}
+
+struct One {
+    const db::StructureTableRow* row = nullptr;
+    const Pre* pre = nullptr;
+    std::span<const db::StructureLevelTableRow> levels;
+    std::span<const db::StructureRoomTableRow> rooms;
+    std::span<const db::StructureLinkTableRow> links;
+    std::span<const db::StructureItemTableRow> items;
+    [[nodiscard]] const db::StructureLevelTableRow* level(std::int64_t index) const noexcept {
+        for (const db::StructureLevelTableRow& l : levels) {
+            if (l.level == index) {
+                return &l;
+            }
+        }
+        return nullptr;
+    }
+    [[nodiscard]] const db::StructureRoomTableRow* room(std::int64_t seq) const noexcept {
+        return seq >= 1 && static_cast<std::size_t>(seq) <= rooms.size() ? &rooms[static_cast<std::size_t>(seq) - 1U]
+                                                                         : nullptr;
+    }
+};
+
+// Rooms reached from `starts` over the links (burrows when asked), never
+// entering `removed`.
+std::vector<char> reach(const One& s, std::vector<std::int64_t> starts, bool burrows, std::int64_t removed) {
+    std::vector<char> seen(s.rooms.size() + 1U, 0);
+    std::vector<std::int64_t> queue;
+    for (const std::int64_t r : starts) {
+        if (r >= 1 && static_cast<std::size_t>(r) <= s.rooms.size() && r != removed &&
+            seen[static_cast<std::size_t>(r)] == 0) {
+            seen[static_cast<std::size_t>(r)] = 1;
+            queue.push_back(r);
+        }
+    }
+    for (std::size_t head = 0; head < queue.size(); ++head) {
+        const std::int64_t at = queue[head];
+        for (const db::StructureLinkTableRow& l : s.links) {
+            if ((l.kind == LINK_BURROW && !burrows) || l.a == 0 || l.b == 0) {
+                continue;
+            }
+            const std::int64_t other = l.a == at ? l.b : (l.b == at ? l.a : 0);
+            if (other >= 1 && static_cast<std::size_t>(other) <= s.rooms.size() && other != removed &&
+                seen[static_cast<std::size_t>(other)] == 0) {
+                seen[static_cast<std::size_t>(other)] = 1;
+                queue.push_back(other);
+            }
+        }
+    }
+    return seen;
+}
+
+bool convex_inside(const std::vector<PlanVec>& p, const db::StructureRoomTableRow& r) noexcept {
+    if (p.size() < 4U || p.size() > 8U) {
+        return false;
+    }
+    int turn = 0;
+    for (std::size_t i = 0; i < p.size(); ++i) {
+        const PlanVec a = p[i], b = p[(i + 1U) % p.size()], c = p[(i + 2U) % p.size()];
+        if (a == b || a.x < r.u0 || a.x > r.u1 || a.y < r.v0 || a.y > r.v1) {
+            return false;
+        }
+        const std::int64_t x = plan_cross(b - a, c - b);
+        const int s = x > 0 ? 1 : (x < 0 ? -1 : 0);
+        if (s != 0) {
+            if (turn != 0 && s != turn) {
+                return false;
+            }
+            turn = s;
+        }
+    }
+    return turn != 0;
+}
+
+std::optional<std::string> check_one(const One& s, const StructureTables& tables, const World& w) {
+    const db::StructureTableRow& x = *s.row;
+    const Pre& pre = *s.pre;
+    const StructureInputs& in = w.in;
+    const std::string name = "x" + num(x.id);
+    const StructureKit& kit = in.kits[static_cast<std::size_t>(x.type) - 1U];
+    // ST3
+    {
+        const auto in_range = [](std::int64_t v, std::int64_t lo, std::int64_t hi) { return v >= lo && v <= hi; };
+        bool ok = in_range(x.facing, 0, 3) && in_range(x.entry, 1, 7) && in_range(x.state, 1, 5) &&
+                  in_range(x.decay, 0, 4) && in_range(x.storeys_lost, 0, 6) && in_range(x.shape, 1, 6) &&
+                  in_range(x.descent, 1, 3) && in_range(x.stone, 0, 3) && in_range(x.hidden, 0, 1) &&
+                  in_range(x.great, 0, 1) && in_range(x.catacomb, 0, 1) && x.unit == STRUCTURE_UNIT &&
+                  x.veil >= 0 && x.veil_welcome >= x.veil && x.race == pre.race;
+        if (x.parent != 0) {
+            const Pre* h = w.pre_of(x.parent);
+            ok = ok && h != nullptr && h->hold && x.parent < x.id && x.parent == pre.parent &&
+                 x.parent_room >= 1 &&
+                 static_cast<std::size_t>(x.parent_room) <= of_structure(tables.rooms, x.parent).size();
+        } else {
+            ok = ok && x.parent_room == 0 && pre.parent == 0;
+        }
+        if (x.plan != 0) {
+            const structures_detail::PlanInfo* p = w.plan(x.plan);
+            ok = ok && p != nullptr && (x.part == 0 || (p->part(static_cast<int>(x.part)) != nullptr &&
+                                                        p->part(static_cast<int>(x.part))->kind == PART_PLOT));
+        } else {
+            ok = ok && x.part == 0;
+        }
+        if (x.road != 0) {
+            bool found = false;
+            for (const PlanRoad& r : in.roads) {
+                found = found || r.id == x.road;
+            }
+            ok = ok && found;
+        }
+        ok = ok && (x.catacomb == 0 || x.type == ST_NECROPOLIS);
+        ok = ok && (x.storeys_lost == 0 || (kit.up_max > 0 && x.decay >= 2));
+        if (!ok) {
+            return bad(name + " has a bad value");
+        }
+    }
+    // ST4
+    {
+        bool ok = !s.levels.empty();
+        std::int64_t main = 0, storeys = 0, top_storey = 0;
+        for (const db::StructureLevelTableRow& l : s.levels) {
+            ok = ok && l.kind >= 1 && l.kind <= 11 && l.floor_dm == l.level * x.storey_dm && l.level >= -32 &&
+                 l.level <= 31;
+            if (l.ordinal > 0) {
+                ++main;
+            }
+            if (l.kind == LEVEL_STOREY) {
+                ++storeys;
+                top_storey = std::max(top_storey, l.level);
+            }
+            if (l.event != 0) {
+                const auto it = std::lower_bound(in.events.begin(), in.events.end(), l.event,
+                                                 [](const db::EventRow& e, std::int64_t v) { return e.id < v; });
+                ok = ok && it != in.events.end() && it->id == l.event && (it->kind == 93 || it->kind == 98);
+            }
+        }
+        ok = ok && storeys == top_storey;
+        if (!pre.hold) {
+            std::vector<std::int64_t> ordinals;
+            for (const db::StructureLevelTableRow& l : s.levels) {
+                if (l.ordinal > 0) {
+                    ordinals.push_back(l.ordinal);
+                }
+            }
+            std::stable_sort(ordinals.begin(), ordinals.end());
+            for (std::size_t i = 0; i < ordinals.size(); ++i) {
+                ok = ok && ordinals[i] == static_cast<std::int64_t>(i) + 1;
+            }
+            if (x.catacomb == 1) {
+                ok = ok && main >= pre.levels_rows && main >= in.tuning.catacomb_levels && main <= 4;
+            } else {
+                ok = ok && main == pre.levels_rows;
+            }
+        } else {
+            ok = ok && main == 0;
+        }
+        if (!ok) {
+            return bad(name + " has bad levels");
+        }
+    }
+    // ST5
+    for (std::size_t i = 0; i < s.rooms.size(); ++i) {
+        const db::StructureRoomTableRow& r = s.rooms[i];
+        const db::StructureLevelTableRow* l = s.level(r.level);
+        bool ok = r.seq == static_cast<std::int64_t>(i) + 1 && l != nullptr && r.role >= 1 && r.role <= 17 &&
+                  r.state >= 0 && r.state <= 3 && r.u0 < r.u1 && r.v0 < r.v1 && r.u0 >= -STRUCTURE_RANGE_M &&
+                  r.v0 >= -STRUCTURE_RANGE_M && r.u1 <= STRUCTURE_RANGE_M && r.v1 <= STRUCTURE_RANGE_M;
+        if (ok && r.part != 0) {
+            const structures_detail::PlanInfo* p = w.plan(x.plan);
+            const structures_detail::Part* q = p != nullptr ? p->part(static_cast<int>(r.part)) : nullptr;
+            ok = q != nullptr && (q->kind == PART_PLOT || q->kind == PART_TUNNEL);
+        }
+        if (ok && r.site != 0) {
+            ok = r.role == ROOM_BURIAL && std::binary_search(pre.covered.begin(), pre.covered.end(), r.site);
+        }
+        ok = ok && (r.lots == 0 || r.role == ROOM_QUARTER);
+        ok = ok && ((r.role != ROOM_WORKING && r.role != ROOM_JUNCTION) || x.family == FAMILY_MINE ||
+                    x.family == FAMILY_HOLD);
+        ok = ok && ((r.role != ROOM_GALLERY && r.role != ROOM_NICHE) || x.family == FAMILY_CRYPT);
+        ok = ok && (r.state != ROOM_OPEN || (x.family == FAMILY_BUILT && r.level >= 0));
+        ok = ok && (r.state == ROOM_INTACT || (x.decay >= 2 && r.part == 0));
+        if (!ok) {
+            return bad(name + " room " + num(r.seq) + " is malformed");
+        }
+    }
+    // ST6
+    for (std::size_t i = 0; i < s.rooms.size(); ++i) {
+        for (std::size_t j = i + 1; j < s.rooms.size(); ++j) {
+            const db::StructureRoomTableRow& a = s.rooms[i];
+            const db::StructureRoomTableRow& b = s.rooms[j];
+            if (a.level == b.level && a.part == 0 && b.part == 0 && a.u0 < b.u1 && b.u0 < a.u1 && a.v0 < b.v1 &&
+                b.v0 < a.v1) {
+                return bad(name + " rooms " + num(a.seq) + " and " + num(b.seq) + " overlap");
+            }
+        }
+    }
+    // ST7
+    std::int64_t entrances = 0;
+    for (std::size_t i = 0; i < s.links.size(); ++i) {
+        const db::StructureLinkTableRow& l = s.links[i];
+        const db::StructureRoomTableRow* a = s.room(l.a);
+        const db::StructureRoomTableRow* b = s.room(l.b);
+        bool ok = l.seq == static_cast<std::int64_t>(i) + 1 && l.kind >= 1 && l.kind <= 8 && l.state >= 0 &&
+                  l.state <= 4;
+        ok = ok && (l.a != 0 ? a != nullptr : (l.kind == LINK_ENTRANCE || l.kind == LINK_BURROW));
+        ok = ok && (l.b != 0 ? b != nullptr : l.to_structure != 0);
+        ok = ok && (l.to_structure == 0 ? l.to_room == 0 : l.kind == LINK_BURROW);
+        entrances += l.kind == LINK_ENTRANCE ? 1 : 0;
+        ok = ok && (l.kind != LINK_ENTRANCE || l.seq == 1);
+        const std::optional<std::vector<PlanVec>> pts = decode_plan_points(l.points);
+        const std::size_t count = pts ? pts->size() : 0U;
+        ok = ok && (l.points.empty() || pts.has_value());
+        if (ok) {
+            switch (l.kind) {
+                case LINK_ENTRANCE: ok = count == (pre.hold ? 1U : 2U); break;
+                case LINK_DOOR:
+                    ok = count == 1U && a != nullptr && b != nullptr && a->level == l.level &&
+                         b->level == l.level && l.to_level == l.level;
+                    break;
+                case LINK_PASSAGE: {
+                    const db::StructureLevelTableRow* lv = s.level(l.level);
+                    ok = a != nullptr && b != nullptr && a->level == l.level && b->level == l.level &&
+                         l.to_level == l.level && count >= 2U && count <= 18U &&
+                         (count == 2U || (lv != nullptr && level_is_rough(x, lv->kind)));
+                    break;
+                }
+                case LINK_STAIR:
+                case LINK_SHAFT:
+                case LINK_RAMP:
+                    ok = count == 1U && a != nullptr && b != nullptr && a->level == l.level &&
+                         b->level == l.to_level && l.to_level != l.level;
+                    break;
+                case LINK_TUNNEL: ok = count == 0U; break;
+                default: ok = count >= 1U && count <= 18U; break;
+            }
+        }
+        if (!ok) {
+            return bad(name + " link " + num(l.seq) + " is malformed");
+        }
+    }
+    if (entrances != 1 || s.links.empty() || s.links.front().kind != LINK_ENTRANCE) {
+        return bad(name + " link 1 is malformed");
+    }
+    {
+        const std::vector<char> seen = reach(s, {s.links.front().b}, false, 0);
+        for (std::size_t r = 1; r <= s.rooms.size(); ++r) {
+            if (seen[r] == 0) {
+                return bad(name + " room " + num(static_cast<std::int64_t>(r)) + " cannot be reached");
+            }
+        }
+    }
+    // ST8
+    {
+        std::array<std::int64_t, 9> want{}, have{};
+        for (const std::int64_t site : pre.covered) {
+            const structures_detail::Occupant q = w.occupant(site);
+            if (q.type >= 1 && q.type <= 7) {
+                ++want[ITEM_INHABITANT];
+            } else if (q.type == 8) {
+                ++want[ITEM_CREATURE];
+            }
+            want[ITEM_PRIZE] += w.prize_count(site);
+            for (const db::SpellbookTableRow& b : in.spellbooks) {
+                want[ITEM_BOOK] += b.site == site ? 1 : 0;
+            }
+            for (const db::ChronicleRow& c : in.chronicles) {
+                want[ITEM_CHRONICLE] += c.site == site ? 1 : 0;
+            }
+            const db::DungeonTableRow* d = w.dungeon(site);
+            want[ITEM_SEAL] += d != nullptr && d->goal_type == GOAL_SEAL ? 1 : 0;
+            const structures_detail::SiteFact* f = w.site(site);
+            if (f != nullptr && f->kind == SITE_KIND_TOMB && f->key != 0) {
+                ++want[ITEM_BURIAL];
+            } else if (f != nullptr && f->kind == SITE_KIND_BARROW) {
+                for (const auto& [figure, rest] : in.resting) {
+                    want[ITEM_BURIAL] += rest == site ? 1 : 0;
+                }
+            }
+        }
+        if (pre.hold && w.warren_depth(pre.owner) > 0 && w.warren_seal(pre.owner) != 0) {
+            ++want[ITEM_SEAL];
+        }
+        for (const db::StructureLinkTableRow& l : s.links) {
+            want[ITEM_KEY] += l.state == LINK_LOCKED ? 1 : 0;
+        }
+        for (std::size_t i = 0; i < s.items.size(); ++i) {
+            const db::StructureItemTableRow& it = s.items[i];
+            bool ok = it.seq == static_cast<std::int64_t>(i) + 1 && s.room(it.room) != nullptr && it.kind >= 1 &&
+                      it.kind <= 8 && it.ref > 0;
+            if (ok && it.kind == ITEM_KEY) {
+                ok = static_cast<std::size_t>(it.ref) <= s.links.size() &&
+                     s.links[static_cast<std::size_t>(it.ref) - 1U].state == LINK_LOCKED;
+            }
+            if (ok && it.kind == ITEM_INHABITANT) {
+                ok = std::binary_search(pre.covered.begin(), pre.covered.end(), it.ref);
+            }
+            if (!ok) {
+                return bad(name + " item " + num(it.seq) + " names a bad ref");
+            }
+            ++have[static_cast<std::size_t>(it.kind)];
+        }
+        for (std::size_t k = 1; k <= 8U; ++k) {
+            if (have[k] != want[k]) {
+                return bad(name + " lacks an item of kind " + num(static_cast<std::int64_t>(k)));
+            }
+        }
+    }
+    // ST9
+    {
+        std::vector<std::int64_t> starts{s.links.front().b};
+        for (const db::StructureLinkTableRow& l : s.links) {
+            if (l.kind == LINK_BURROW && l.a == 0) {
+                starts.push_back(l.b);
+            }
+        }
+        for (const db::StructureLinkTableRow& l : tables.links) {
+            if (l.kind == LINK_BURROW && l.to_structure == x.id) {
+                starts.push_back(l.to_room);
+            }
+        }
+        for (const db::StructureLinkTableRow& l : s.links) {
+            if ((l.state != LINK_LOCKED && l.state != LINK_SEALED) || l.seq == 1 || l.a == 0 || l.b == 0) {
+                continue;
+            }
+            const std::vector<char> seen = reach(s, starts, true, l.a);
+            if (seen[static_cast<std::size_t>(l.b)] != 0) {
+                return bad(name + " room " + num(l.b) + " is not guarded");
+            }
+        }
+    }
+    // ST10
+    for (const db::StructureRoomTableRow& r : s.rooms) {
+        const db::StructureLevelTableRow* l = s.level(r.level);
+        const bool rough = l != nullptr && level_is_rough(x, l->kind) && r.part == 0;
+        bool ok = true;
+        if (!rough) {
+            ok = r.outline.empty();
+        } else {
+            const std::optional<std::vector<PlanVec>> p = decode_plan_points(r.outline);
+            ok = p.has_value() && convex_inside(*p, r);
+        }
+        if (!ok) {
+            return bad(name + " room " + num(r.seq) + " has a bad outline");
+        }
+    }
+    // ST11
+    {
+        const std::vector<int> tree = structures_detail::tree_links(s.rooms.size(), s.links);
+        for (const db::StructureLinkTableRow& l : s.links) {
+            const db::StructureRoomTableRow* a = s.room(l.a);
+            const db::StructureRoomTableRow* b = s.room(l.b);
+            if (((a != nullptr && a->state == ROOM_COLLAPSED) || (b != nullptr && b->state == ROOM_COLLAPSED)) &&
+                l.state != LINK_COLLAPSED && l.kind != LINK_BURROW) {
+                return bad(name + " item " + num(s.items.empty() ? 0 : s.items.front().seq) + " is cut off");
+            }
+        }
+        for (const db::StructureItemTableRow& it : s.items) {
+            std::int64_t at = it.room;
+            for (std::size_t guard = 0; at != 0 && guard <= s.rooms.size(); ++guard) {
+                const db::StructureRoomTableRow* r = s.room(at);
+                const int link = tree[static_cast<std::size_t>(at)];
+                if (r == nullptr || r->state == ROOM_COLLAPSED) {
+                    return bad(name + " item " + num(it.seq) + " is cut off");
+                }
+                if (link == 0) {
+                    break;
+                }
+                const db::StructureLinkTableRow& l = s.links[static_cast<std::size_t>(link) - 1U];
+                if (l.state == LINK_COLLAPSED) {
+                    return bad(name + " item " + num(it.seq) + " is cut off");
+                }
+                at = structures_detail::tree_parent(l, static_cast<int>(at));
+            }
+        }
+    }
+    // ST12
+    {
+        bool seen_burrow = false;
+        std::int64_t way_in = 0;
+        for (const db::StructureLinkTableRow& l : s.links) {
+            if (l.kind != LINK_BURROW) {
+                if (seen_burrow) {
+                    return bad(name + " link " + num(l.seq) + " is a bad burrow");
+                }
+                continue;
+            }
+            seen_burrow = true;
+            bool ok = pre.dug && l.width == 1 && l.state == LINK_OPEN;
+            if (l.a == 0) {
+                ++way_in;
+                ok = ok && way_in == 1 && s.links.front().state == LINK_SEALED;
+            }
+            const auto end_ok = [&s, &l](std::int64_t seq, bool vault_ok) {
+                const db::StructureRoomTableRow* r = s.room(seq);
+                if (r == nullptr || r->state == ROOM_COLLAPSED || r->part > 0) {
+                    return false;
+                }
+                if (r->role == ROOM_VAULT && !vault_ok) {
+                    return false;
+                }
+                for (const db::StructureLinkTableRow& k : s.links) {
+                    if (k.state == LINK_SEALED && k.kind != LINK_ENTRANCE && k.b == seq && &k != &l) {
+                        return false;
+                    }
+                }
+                return true;
+            };
+            if (ok && l.a != 0) {
+                ok = end_ok(l.a, false);
+            }
+            if (ok && l.b != 0) {
+                // the vault of the digger's own unit: its guard is the other end
+                bool own_vault = false;
+                for (const db::StructureLinkTableRow& k : s.links) {
+                    own_vault = own_vault || (k.state == LINK_LOCKED && k.a == l.a && k.b == l.b);
+                }
+                ok = end_ok(l.b, own_vault);
+            }
+            if (ok && l.to_structure != 0) {
+                const Pre* other = w.pre_of(l.to_structure);
+                const std::span<const db::StructureTableRow> all = tables.structures;
+                ok = other != nullptr && !other->hold && l.to_structure != x.id && x.plan > 0 &&
+                     all[static_cast<std::size_t>(l.to_structure) - 1U].plan == x.plan;
+                if (ok) {
+                    const std::span<const db::StructureRoomTableRow> rooms = of_structure(tables.rooms, l.to_structure);
+                    ok = l.to_room >= 1 && static_cast<std::size_t>(l.to_room) <= rooms.size() &&
+                         rooms[static_cast<std::size_t>(l.to_room) - 1U].level == l.to_level;
+                }
+            }
+            if (!ok) {
+                return bad(name + " link " + num(l.seq) + " is a bad burrow");
+            }
+        }
+    }
+    // ST13
+    {
+        const bool sealed = s.links.front().state == LINK_SEALED;
+        bool ok = sealed == pre.door_sealed;
+        if (pre.plain) {  // the burial items are counted by ST8
+            ok = ok && s.levels.size() == 1U && s.rooms.size() == 1U;
+        }
+        if (!ok) {
+            return bad(name + " has a bad entrance");
+        }
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
+std::optional<std::string> structure_tables_problem(const StructureTables& t, const StructureCheckWorld& world) {
+    // ST0
+    if (!world.ran) {
+        if (!t.kits.empty() || !t.styles.empty() || !t.diggers.empty() || !t.structures.empty() || !t.sites.empty() ||
+            !t.levels.empty() || !t.rooms.empty() || !t.links.empty() || !t.items.empty()) {
+            return bad("rows in a world without structures");
+        }
+        return std::nullopt;
+    }
+    if (world.inputs == nullptr) {
+        return bad("meta differs");
+    }
+    const StructureInputs& in = *world.inputs;
+    {
+        std::int64_t which = 0;
+        if (!structure_kits_from_rows(t.kits, &which)) {
+            return bad("kit " + num(which) + " differs");
+        }
+        if (!structure_styles_from_rows(t.styles, in.races, &which)) {
+            return bad("style " + num(which) + " differs");
+        }
+        std::pair<std::int64_t, std::int64_t> last{0, 0};
+        for (const db::StructureDiggerRow& d : t.diggers) {
+            bool found = false;
+            if (d.cls == 1) {
+                for (const db::MonsterKindRow& r : world.monster_kinds) {
+                    found = found || r.id == d.ref;
+                }
+            } else if (d.cls == 2) {
+                for (const db::BeastRow& r : world.beasts) {
+                    found = found || r.id == d.ref;
+                }
+            } else if (d.cls == 3) {
+                for (const db::CreatureKindTableRow& r : world.creature_kinds) {
+                    found = found || r.id == d.ref;
+                }
+            }
+            if (!found || !(last < std::make_pair(d.cls, d.ref))) {
+                return bad("digger " + num(d.cls) + "/" + num(d.ref) + " names no kind");
+            }
+            last = {d.cls, d.ref};
+        }
+        if (!world.meta_ok || structures_order_problem(in.tuning)) {
+            return bad("meta differs");
+        }
+    }
+    try {
+        const World w(in);
+        // ST1
+        for (std::size_t i = 0; i < t.structures.size(); ++i) {
+            const db::StructureTableRow& x = t.structures[i];
+            const Pre* p = i < w.pre.size() ? &w.pre[i] : nullptr;
+            if (p == nullptr || x.id != p->id || x.type != p->type || x.owner_id != p->owner ||
+                x.owner_type != (p->hold ? STRUCTURE_OWNER_SETTLEMENT : STRUCTURE_OWNER_SITE) ||
+                x.family != p->kit.k.family) {
+                return bad("x" + num(x.id) + " is out of place");
+            }
+        }
+        if (t.structures.size() != w.pre.size()) {
+            return bad("x" + num(static_cast<std::int64_t>(t.structures.size()) + 1) + " is out of place");
+        }
+        // ST2
+        {
+            const std::vector<db::StructureSiteTableRow> want = structure_classes(in);
+            for (std::size_t i = 0; i < std::max(want.size(), t.sites.size()); ++i) {
+                if (i >= want.size() || i >= t.sites.size() || !(want[i] == t.sites[i])) {
+                    const std::int64_t site = i < t.sites.size() ? t.sites[i].site : want[i].site;
+                    return bad("s" + num(site) + " has a bad plan link");
+                }
+            }
+        }
+        std::int64_t great = 0, catacombs = 0, burrows = 0;
+        for (const db::StructureTableRow& x : t.structures) {
+            great += x.great;
+            catacombs += x.catacomb;
+            if (x.great == 1 && world.counters.great != x.id) {
+                return bad("x" + num(x.id) + " has a bad value");
+            }
+        }
+        for (const db::StructureLinkTableRow& l : t.links) {
+            burrows += l.kind == LINK_BURROW ? 1 : 0;
+        }
+        for (const db::StructureTableRow& x : t.structures) {
+            One s;
+            s.row = &x;
+            s.pre = w.pre_of(x.id);
+            s.levels = of_structure(t.levels, x.id);
+            s.rooms = of_structure(t.rooms, x.id);
+            s.links = of_structure(t.links, x.id);
+            s.items = of_structure(t.items, x.id);
+            if (const std::optional<std::string> problem = check_one(s, t, w)) {
+                return problem;
+            }
+        }
+        if (great > 1 || (great == 0 && world.counters.great != 0) || catacombs != world.counters.catacombs) {
+            return bad("x" + num(world.counters.great) + " has a bad value");
+        }
+        if (burrows != world.counters.burrows) {
+            return bad("meta differs");
+        }
+        const auto total = [](std::size_t rows, std::span<const db::StructureTableRow> all, const auto& part) {
+            std::size_t n = 0;
+            for (const db::StructureTableRow& x : all) {
+                n += of_structure(part, x.id).size();
+            }
+            return n == rows;
+        };
+        if (!total(t.levels.size(), t.structures, t.levels) || !total(t.rooms.size(), t.structures, t.rooms) ||
+            !total(t.links.size(), t.structures, t.links) || !total(t.items.size(), t.structures, t.items)) {
+            return bad("x" + num(static_cast<std::int64_t>(t.structures.size()) + 1) + " is out of place");
+        }
+        // ST14
+        if (world.recompute) {
+            const StructuresOutput out = derive_structures(in);
+            for (std::size_t i = 0; i < out.structures.size(); ++i) {
+                const StructureResult& s = out.structures[i];
+                const std::int64_t id = s.row.id;
+                const auto same = [](const auto& a, const auto& b) {
+                    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin());
+                };
+                if (!(s.row == t.structures[i]) || !same(s.levels, of_structure(t.levels, id)) ||
+                    !same(s.rooms, of_structure(t.rooms, id)) || !same(s.links, of_structure(t.links, id)) ||
+                    !same(s.items, of_structure(t.items, id))) {
+                    return bad("x" + num(id) + " differs from the rules");
+                }
+            }
+            for (std::size_t i = 0; i < out.sites.size(); ++i) {
+                if (i >= t.sites.size() || !(out.sites[i] == t.sites[i])) {
+                    return bad("site rows differ at s" + num(out.sites[i].site));
+                }
+            }
+            if (!(out.counters == world.counters)) {
+                return bad("meta differs");
+            }
+        }
+    } catch (const FatalError& f) {
+        return bad(std::string("the rules cannot read the world: ") + f.what());
+    }
+    return std::nullopt;
+}
+
+}  // namespace worldgen::derive

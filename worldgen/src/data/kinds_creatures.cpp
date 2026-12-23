@@ -80,6 +80,7 @@ Schema creature_schema() {
     f.push_back(Field::optional("quest", Type::enumeration(words(derive::creature_quest_words())),
                                 Value::string("none")));  // [r2] 9
     f.push_back(Field::required("places", Type::array(Type::record(rule_schema()), 1, 8)));
+    f.push_back(Field::optional("digs", Type::integer(0, 1), Value::integer(0)));  // P6-09 13
     std::vector<Check> checks;
     checks.push_back(Check{"creature_values", [](const Record& r) { return derive::creature_values_problem(r); }});
     return Schema(std::move(f), std::move(checks));

@@ -1002,6 +1002,159 @@ Result<std::vector<SkyLineRow>> read_sky_line_rows(const WorldReader& world) {
     });
 }
 
+// Schema 35 (P6-09 17.1).
+Result<std::vector<StructureKitRow>> read_structure_kit_rows(const WorldReader& world) {
+    return read_rows<StructureKitRow>(world, STRUCTURE_KIT_TABLE, [](Columns& c) {
+        StructureKitRow r;
+        r.type = c.integer();
+        r.key = c.text();
+        for (std::int64_t& f : r.fields) {
+            f = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<StructureStyleRow>> read_structure_style_rows(const WorldReader& world) {
+    return read_rows<StructureStyleRow>(world, STRUCTURE_STYLE_TABLE, [](Columns& c) {
+        StructureStyleRow r;
+        r.race = c.integer();
+        r.key = c.text();
+        r.scale = c.integer();
+        r.built = c.integer();
+        r.descent = c.integer();
+        r.storeys_add = c.integer();
+        r.storey_dm = c.integer();
+        r.hall_m = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<StructureDiggerRow>> read_structure_digger_rows(const WorldReader& world) {
+    return read_rows<StructureDiggerRow>(world, STRUCTURE_DIGGER_TABLE, [](Columns& c) {
+        StructureDiggerRow r;
+        r.cls = c.integer();
+        r.ref = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<StructureTableRow>> read_structure_rows(const WorldReader& world) {
+    return read_rows<StructureTableRow>(world, STRUCTURE_TABLE, [](Columns& c) {
+        StructureTableRow r;
+        r.id = c.integer();
+        r.type = c.integer();
+        r.family = c.integer();
+        r.owner_type = c.integer();
+        r.owner_id = c.integer();
+        r.parent = c.integer();
+        r.parent_room = c.integer();
+        r.plan = c.integer();
+        r.part = c.integer();
+        r.race = c.integer();
+        r.anchor_x = c.integer();
+        r.anchor_y = c.integer();
+        r.unit = c.integer();
+        r.eu = c.integer();
+        r.ev = c.integer();
+        r.facing = c.integer();
+        r.entry = c.integer();
+        r.hidden = c.integer();
+        r.road = c.integer();
+        r.state = c.integer();
+        r.decay = c.integer();
+        r.storeys_lost = c.integer();
+        r.shape = c.integer();
+        r.descent = c.integer();
+        r.storey_dm = c.integer();
+        r.scale = c.integer();
+        r.stone = c.integer();
+        r.veil = c.integer();
+        r.veil_welcome = c.integer();
+        r.great = c.integer();
+        r.catacomb = c.integer();
+        r.layout_seed = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<StructureSiteTableRow>> read_structure_site_rows(const WorldReader& world) {
+    return read_rows<StructureSiteTableRow>(world, STRUCTURE_SITE_TABLE, [](Columns& c) {
+        StructureSiteTableRow r;
+        r.site = c.integer();
+        r.structure = c.integer();
+        r.role = c.integer();
+        r.plan = c.integer();
+        r.part = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<StructureLevelTableRow>> read_structure_level_rows(const WorldReader& world) {
+    return read_rows<StructureLevelTableRow>(world, STRUCTURE_LEVEL_TABLE, [](Columns& c) {
+        StructureLevelTableRow r;
+        r.structure = c.integer();
+        r.level = c.integer();
+        r.kind = c.integer();
+        r.ordinal = c.integer();
+        r.floor_dm = c.integer();
+        r.event = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<StructureRoomTableRow>> read_structure_room_rows(const WorldReader& world) {
+    return read_rows<StructureRoomTableRow>(world, STRUCTURE_ROOM_TABLE, [](Columns& c) {
+        StructureRoomTableRow r;
+        r.structure = c.integer();
+        r.seq = c.integer();
+        r.level = c.integer();
+        r.role = c.integer();
+        r.state = c.integer();
+        r.u0 = c.integer();
+        r.v0 = c.integer();
+        r.u1 = c.integer();
+        r.v1 = c.integer();
+        r.site = c.integer();
+        r.part = c.integer();
+        r.lots = c.integer();
+        r.outline = c.blob();
+        return r;
+    });
+}
+
+Result<std::vector<StructureLinkTableRow>> read_structure_link_rows(const WorldReader& world) {
+    return read_rows<StructureLinkTableRow>(world, STRUCTURE_LINK_TABLE, [](Columns& c) {
+        StructureLinkTableRow r;
+        r.structure = c.integer();
+        r.seq = c.integer();
+        r.kind = c.integer();
+        r.state = c.integer();
+        r.level = c.integer();
+        r.to_level = c.integer();
+        r.a = c.integer();
+        r.b = c.integer();
+        r.to_structure = c.integer();
+        r.to_room = c.integer();
+        r.width = c.integer();
+        r.part = c.integer();
+        r.points = c.blob();
+        return r;
+    });
+}
+
+Result<std::vector<StructureItemTableRow>> read_structure_item_rows(const WorldReader& world) {
+    return read_rows<StructureItemTableRow>(world, STRUCTURE_ITEM_TABLE, [](Columns& c) {
+        StructureItemTableRow r;
+        r.structure = c.integer();
+        r.seq = c.integer();
+        r.room = c.integer();
+        r.kind = c.integer();
+        r.ref = c.integer();
+        return r;
+    });
+}
+
 // Schema 26 (P6-06 8.1).
 Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world) {
     return read_rows<SpellbookTableRow>(world, SPELLBOOK_TABLE, [](Columns& c) {

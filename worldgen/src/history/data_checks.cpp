@@ -8,6 +8,7 @@
 #include "worldgen/data/settings.hpp"
 #include "worldgen/db/schema.hpp"
 #include "worldgen/derive/creatures.hpp"
+#include "worldgen/derive/structures.hpp"
 #include "worldgen/derive/plans.hpp"
 
 namespace worldgen::history {
@@ -295,6 +296,19 @@ std::vector<data::LoadError> check_history_data(const data::ContentSet& content)
     for (std::string& message : derive::plan_kits_races_problems(content)) {
         data::LoadError e;
         e.path = std::string(derive::PLAN_KIT_DIRECTORY);
+        e.message = std::move(message);
+        out.push_back(std::move(e));
+    }
+    // P6-09 13, 14: structure_kits_types and structure_styles_races.
+    for (std::string& message : derive::structure_kits_types_problems(content)) {
+        data::LoadError e;
+        e.path = std::string(derive::STRUCTURE_KIT_DIRECTORY);
+        e.message = std::move(message);
+        out.push_back(std::move(e));
+    }
+    for (std::string& message : derive::structure_styles_races_problems(content)) {
+        data::LoadError e;
+        e.path = std::string(derive::STRUCTURE_STYLE_DIRECTORY);
         e.message = std::move(message);
         out.push_back(std::move(e));
     }

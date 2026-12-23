@@ -194,6 +194,16 @@ public:
     void write_sky_constellation(const db::SkyConstellationRow& row);
     void write_sky_star(const db::SkyStarRow& row);
     void write_sky_line(const db::SkyLineRow& row);
+    // Schema 35 (P6-09 17.1).
+    void write_structure_kit(const db::StructureKitRow& row);
+    void write_structure_style(const db::StructureStyleRow& row);
+    void write_structure_digger(const db::StructureDiggerRow& row);
+    void write_structure(const db::StructureTableRow& row);
+    void write_structure_site(const db::StructureSiteTableRow& row);
+    void write_structure_level(const db::StructureLevelTableRow& row);
+    void write_structure_room(const db::StructureRoomTableRow& row);
+    void write_structure_link(const db::StructureLinkTableRow& row);
+    void write_structure_item(const db::StructureItemTableRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -250,6 +260,9 @@ public:
     // this run, and whether a stage of that name was committed in this run.
     [[nodiscard]] std::span<const db::LandMarkTableRow> land_marks() const noexcept;
     [[nodiscard]] std::span<const db::SitePlanRow> site_plans() const noexcept;
+    // P6-09 2: the plan parts and plan kits the structures stage reads.
+    [[nodiscard]] std::span<const db::PlanPartRow> plan_parts() const noexcept;
+    [[nodiscard]] std::span<const db::PlanKitRow> plan_kits() const noexcept;
     [[nodiscard]] std::span<const db::LandMoodTableRow> land_moods() const noexcept;
     // [r2] P6-08a 12a.1: the creature kinds and places committed in this run.
     [[nodiscard]] std::span<const db::CreatureKindTableRow> creature_kinds() const noexcept;
@@ -277,9 +290,9 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 18> STAGE_NAMES = {
+inline constexpr std::array<std::string_view, 19> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
-    "marks",     "spellbooks", "rock",    "plans",  "moods",   "creatures", "sky",     "hooks",
+    "marks",     "spellbooks", "rock",    "plans",  "moods",   "creatures", "structures", "sky", "hooks",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04
