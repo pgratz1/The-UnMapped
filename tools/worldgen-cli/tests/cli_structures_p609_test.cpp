@@ -274,6 +274,18 @@ TEST_CASE("cli P6-09 13, 15: a kit or tuning that fails its data check stops gen
         CHECK(r.exit_code != EXIT_OK);
         CHECK_MESSAGE(r.err.find("structures: ") != std::string::npos, r.err);
     }
+    {
+        // ruling R2-1: great_min is in 0 to 64 (T-31; shipped 12, 0 switches the rule off). The loader's range message
+        // is P6-05 8's, whose words this test does not fix: it must name the field
+        const fs::path root = sb.file("root-great-min");
+        fs::copy(game_data(), root, fs::copy_options::recursive);
+        append(root / "derive" / "structures.toml", "great_min = 65");
+        auto args = gen_args(sb, "great-min", root, 0, 512, "");
+        args.insert(args.begin(), "generate");
+        const ProcessResult r = sb.cli(args);
+        CHECK(r.exit_code != EXIT_OK);
+        CHECK_MESSAGE(r.err.find("great_min") != std::string::npos, r.err);
+    }
 }
 
 }  // TEST_SUITE

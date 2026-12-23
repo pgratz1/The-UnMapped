@@ -20,6 +20,10 @@ A world is read from its tables of 0.58.0 (the stage reads earlier tables only, 
 `check-world` on a 0.59.0 world also compares every stored row). Hand grids are written by `grids` into
 worldgen/tests/data/structures/grids.txt and read back by the C++ tests.
 
+Round 2: the lead rulings R2-1 (the field great_min and the choice of the great dungeon by trial builds), R2-2 (the
+plain line of a major catacomb fills every level) and R2-3 (both cuts of an outline corner are bounded by the room's
+shorter side) of docs/reviews/p6-09-round2-rulings.md amend spec r2 and are marked `R2-n` below.
+
 Readings where the spec is open are T-1 to T-n in docs/reviews/p6-09-tests-notes.md (marked `T-n` below).
 Integer arithmetic only; Python's // and % are the spec's div and mod. Never regenerate the golden file to make a C++
 test pass.
@@ -220,7 +224,7 @@ FIELDS = [   # (name, lo, hi, shipped), in the file's order
     ("storeys_lost_3", 0, 6, 2), ("storeys_lost_4", 0, 6, 6), ("burrow_reach", 0, 16, 8), ("burrow_joins", 0, 4, 2),
     ("burrow_vault_permille", 0, 1000, 500), ("burrow_cross", 0, 1, 1), ("burrow_mouth_min", 1, 32, 4),
     ("burrow_mouth_max", 1, 32, 16), ("fallen_site_endings", 0, 65535, 816), ("veil", 0, 1, 1), ("floor_great", 0, 1, 1),
-    ("great_add", 0, 8, 4)]
+    ("great_add", 0, 8, 4), ("great_min", 0, 64, 12)]   # R2-1 (T-31: last in the file, range 0 to 64)
 FIELD_NAMES = [f[0] for f in FIELDS]
 COUNTERS = ("count", "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped", "frontier",
             "great", "catacombs", "burrows", "burrow_unplaced")
@@ -461,8 +465,9 @@ def outline(rc, cuts):
     """7.8: the outline of the step rectangle rc in local metres; cuts(c, axis) = pick(draw(.., 2c + axis), n) given n."""
     F0, R0, F1, R1 = 2 * rc[0], 2 * rc[1], 2 * rc[2], 2 * rc[3]
     Lf, Lr = F1 - F0, R1 - R0
-    cf = [1 + cuts(c, 0, max(1, Lf // 3)) for c in range(4)]
-    crr = [1 + cuts(c, 1, max(1, Lr // 3)) for c in range(4)]
+    S = max(1, min(Lf, Lr) // 3)     # R2-3: both cuts are bounded by the shorter side
+    cf = [1 + cuts(c, 0, S) for c in range(4)]
+    crr = [1 + cuts(c, 1, S) for c in range(4)]
     pts = [(F0 + cf[0], R0), (F1 - cf[1], R0), (F1, R0 + crr[1]), (F1, R1 - crr[2]), (F1 - cf[2], R1), (F0 + cf[3], R1),
            (F0, R1 - crr[3]), (F0, R0 + crr[0])]
     out = []
@@ -1217,7 +1222,7 @@ def tomb_ordinals(tombs, levels_of, cat, T, Tc):
         if lv is not None:
             out[x] = Tc - (T - lv) if cat else lv
         else:
-            out[x] = 1 + (k % (Tc - 1)) if cat else 1
+            out[x] = 1 + (k % Tc) if cat else 1     # R2-2: the plain line fills every level
             k += 1
     return out
 
@@ -1388,22 +1393,58 @@ def prepass(inp):
                 if inp.is_digger(inp.occupant(y)):
                     st.digger_site = y
                     break
-    # the great dungeon (9.5)
-    great = 0
+    # the candidates of the great dungeon (9.5), largest (T, prizes, -owner id) first; R2-1 chooses among them in derive
+    cands = []
     if inp.t["floor_great"] == 1:
-        best = None
         for st in S:
             if st.owner_type == 9 and st.owner_id in inp.dung and st.type in (7, 8, 9, 3, 4, 11):
-                key = (st.T, sum(len(inp.prizes.get(y, [])) for y in st.covered), -st.owner_id)
-                if best is None or key > best[0]:
-                    best = (key, st)
-        if best:
-            best[1].great = 1
-            great = best[1].id
-    cnt["great"] = great
+                cands.append(((st.T, sum(len(inp.prizes.get(y, [])) for y in st.covered), -st.owner_id), st))
+        cands = [st for _, st in sorted(cands, key=lambda c: c[0], reverse=True)]
+    cnt["great"] = 0
     cnt["count"] = len(S)
     cnt["unplanned"] = sum(1 for x in cls if cls[x][0] == 5)
-    return S, cls, cnt, holds
+    return S, cls, cnt, holds, cands
+
+
+def set_parent(inp, st):
+    """A child mine hangs on its hold's room (10.6)."""
+    if st.hold is not None:
+        st.parent = st.hold.id
+        plot = plot_of(inp, st.owner_id)
+        pr = [r for r in st.hold.rooms if plot is not None and plot["below"] and r.part == plot["seq"]]
+        st.parent_room = pr[0].seq if pr else 1
+
+
+def great_trial(inp, st):
+    """R2-1: the rooms that are not collapsed which `st` stores when it is built with great = 1 (T-32: every stored room
+    counts, junctions too; T-33: built, given its items and worn, on a copy with counters of its own)."""
+    n = St()
+    n.__dict__.update(st.__dict__)
+    n.levels, n.rooms, n.links, n.items, n.site_rooms = [], [], [], [], {}
+    n.great = 1
+    set_parent(inp, n)
+    build_site(inp, n, {c: 0 for c in COUNTERS})
+    lay_items(inp, n)
+    wear(inp, n)
+    return sum(1 for r in n.rooms if r.state != 2)
+
+
+def choose_great(inp, cands):
+    """R2-1: (the great dungeon or None, [(candidate, rooms tried)]). The first fit candidate in the order of 9.5; none
+    fit: the one of most rooms, the earlier on a tie. great_min 0 switches the rule off (the first candidate, untried)."""
+    if not cands:
+        return None, []
+    need = inp.t["great_min"]
+    if need == 0:
+        return cands[0], []
+    tried = []
+    for st in cands:
+        n = great_trial(inp, st)
+        tried.append((st, n))
+        if n >= need:
+            return st, tried
+    best = max(n for _, n in tried)
+    return [st for st, n in tried if n == best][0], tried
 
 
 # --- one site-owned structure ----------------------------------------------------------------------------------------------------
@@ -2243,24 +2284,29 @@ def derive(inp):
             raise Fatal(kit_problem(TYPE_WORDS[ty], k) or "structure_kit %s: a field out of range" % TYPE_WORDS[ty])
     if structures_order(inp.t) or not tuning_in_range(inp.t):
         raise Fatal((structures_order(inp.t) or ["structures: a field out of range"])[0])
-    S, cls, cnt, holds = prepass(inp)
-    for st in S:
+    S, cls, cnt, holds, cands = prepass(inp)
+    for st in S:           # the holds first (they have the lowest ids): a child mine's trial needs its hold
         if st.owner_type == 4:
             build_hold(inp, st, cnt)
-        else:
-            if st.hold is not None:
-                st.parent = st.hold.id
-                plot = plot_of(inp, st.owner_id)
-                pr = [r for r in st.hold.rooms if plot is not None and plot["below"] and r.part == plot["seq"]]
-                st.parent_room = pr[0].seq if pr else 1
-            build_site(inp, st, cnt)
-        lay_items(inp, st)
-        wear(inp, st)
+            lay_items(inp, st)
+            wear(inp, st)
+    great, tried = choose_great(inp, cands)
+    if great is not None:
+        great.great = 1
+        cnt["great"] = great.id
+    for st in S:
         if st.owner_type == 9:
+            set_parent(inp, st)
+            build_site(inp, st, cnt)
+            lay_items(inp, st)
+            wear(inp, st)
             lay_burrows(inp, st, cnt)
     cross_burrows(inp, S)
     cnt["burrows"] = sum(1 for st in S for ln in st.links if ln.kind == 8)
-    return tables(inp, S, cls, cnt)
+    res = tables(inp, S, cls, cnt)
+    res["great_tried"] = [(st.id, n) for st, n in tried]
+    res["great_candidates"] = [st.id for st in cands]
+    return res
 
 
 def tables(inp, S, cls, cnt):
@@ -2535,6 +2581,15 @@ def grid_defs():
         "site 1 15 12 12 1 5 4000 - 0 126", "dungeon 1 0 0 6 91 1", "prize 91 1 4 0", "occupant 1 8 41", "digs 8 41",
         "site 2 13 12 11 1 5 3000 - 0 127", "site 3 13 12 11 1 5 3100 - 0 128", "tomb 2 51 1", "tomb 3 52 1",
         "tuning burrow_reach 16"])
+    # round 2 (rulings R2-1 to R2-3)
+    two = _town(1, 5, 3000, 5200, 1, 1200, []) + [
+        "slope 100 1 1", "site 1 6 13 12 1 5 3500 5200 5 131", "dungeon 1 4 2 1 81 3", "prize 81 1 1 12",
+        "site 2 1 5 5 0 0 5500 - 0 132", "dungeon 2 1 3 0 0 3"]
+    G["great_second_fit"] = base(extra=two)
+    G["great_none_fit"] = base(extra=two + ["tuning great_min 64"])
+    G["catacomb_plain_two_levels"] = base(extra=_town(1, 5, 3000, None, 0, 2000, burial) + tombs(12))
+    G["gallery_long_rough"] = base(extra=["site 1 13 10 10 0 2 4500 - 0 133", "tomb 1 32 1", "dungeon 1 5 32 0 0 1",
+                                          "kit necropolis span_min 60", "kit necropolis span_max 60"])
     return G
 
 
@@ -2920,6 +2975,16 @@ def grid_lines(name, res):
     return L
 
 
+def great_line(kind, name, res):
+    """R2-1 in the golden: the choice, the candidates in the order of 9.5 and the rooms (not collapsed) of each one
+    tried with great = 1, in the order tried. `stored` is that count on the chosen structure's stored rows."""
+    g = res["meta"]["structures.great"]
+    stored = sum(1 for r in res["structure_room"] if r[0] == g and r[4] != 2) if g else 0
+    return "greatrule %s %s chosen %d stored %d candidates %s tried %s" % (
+        kind, name, g, stored, " ".join(map(str, res["great_candidates"])) or "-",
+        " ".join("%d:%d" % x for x in res["great_tried"]) or "-")
+
+
 # --- 25: the invariants by an independent scan of the rows --------------------------------------------------------------------------
 def rect_overlap(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
@@ -2970,6 +3035,13 @@ def invariants(inp, res):
             if s[30] == 1:
                 if len(main) < max(T, inp.t["catacomb_levels"]) or len(main) > max(4, T):
                     P.append("3: x%d catacomb levels %s" % (sid, main))
+                # R2-2: with at least T_c tombs that have no row, every main level holds a burial chamber
+                plain = sum(1 for y in covered.get(sid, []) if y not in inp.dung)
+                if plain >= len(main):
+                    with_burial = {r[2] for r in rm if r[3] == 9}
+                    for x in lv:
+                        if x[3] > 0 and x[1] not in with_burial:
+                            P.append("R2-2: x%d catacomb level %d has no burial chamber" % (sid, x[1]))
             elif main != list(range(1, T + 1)):
                 P.append("3: x%d main levels %s against %d" % (sid, main, T))
             if s[1] == 3:
@@ -3163,9 +3235,13 @@ def floor_ss11(res):   # noqa: F811  (the definition of 26 SS11; the one above i
                 vault_items=sum(1 for x in res["structure_item"] if x[3] in (3, 4) and (x[0], x[2]) in vault))
 
 
-def floor_problems(res):
+def floor_problems(res, meta=None):
+    """SS11 as problems. `meta` (structures.* keys, integers or their decimal text): with floor_great 0 the world has no
+    great dungeon by its data, so that part of the floor is not asked (the fixture structures-deep)."""
     f = floor_ss11(res)
     need = dict(structures=10, types=5, families=3, great_rooms=12, levels=3, vault_items=1)
+    if meta is not None and int(meta.get("structures.floor_great", 1)) == 0:
+        del need["great_rooms"]
     return ["SS11: %s %d below %d" % (k, f[k], need[k]) for k in need if f[k] < need[k]]
 
 
@@ -3351,7 +3427,12 @@ def vectors():
                     nm, seed, w, kap, b, k, u, pick(u, 3), 1 if chance(u, 500) else 0))
     for pts in ([], [(0, 0)], [(1, 2), (-3, 4), (-3, -200)], [(4096, -4096), (0, 0), (63, 64), (-64, -65)]):
         L.append("blob %s : %s" % (" ".join("%d %d" % p for p in pts) or "-", encode_points(pts).hex() or "-"))
-    for rc in ((0, 0, 1, 1), (0, 0, 2, 2), (-4, 2, 4, 6), (0, 0, 8, 3)):
+    for cat, T, Tc, rows in ((0, 1, 1, {}), (0, 2, 2, {2: 2}), (1, 1, 2, {}), (1, 1, 2, {3: 1}), (1, 1, 3, {}),
+                             (1, 2, 3, {1: 2, 4: 1}), (1, 3, 4, {2: 3, 5: 1}), (1, 4, 4, {7: 4})):
+        o = tomb_ordinals(range(1, 9), rows.get, cat, T, Tc)     # R2-2: eight tombs, `rows` gives dungeon.levels
+        L.append("tomb_ordinals catacomb %d levels %d main %d rows %s : %s" % (
+            cat, T, Tc, " ".join("%d=%d" % kv for kv in sorted(rows.items())) or "-", " ".join(str(o[x]) for x in range(1, 9))))
+    for rc in ((0, 0, 1, 1), (0, 0, 2, 2), (-4, 2, 4, 6), (0, 0, 8, 3), (0, 0, 20, 1), (0, 0, 1, 20), (0, 0, 9, 4)):   # R2-3
         for cuts in ((0, 0, 0, 0), (1, 0, 1, 0), (1, 1, 1, 1), (2, 1, 0, 2)):
             o = outline(rc, lambda c, axis, n, cuts=cuts: (cuts[c] + axis) % n)
             L.append("outline %s picks (cut_c+axis)%%n with cut %s : %s" % (" ".join(map(str, rc)), " ".join(map(str, cuts)),
@@ -3433,6 +3514,7 @@ def golden_lines(worlds=True):
         if bad:
             raise Fatal("grid %s: %s" % (name, bad[0]))
         L += grid_lines(name, res)
+        L.append(great_line("grid", name, res))
     if worlds:
         wl, keep = world_case_lines()
         for name, world, sql, msg in reader_cases(keep["structures-small-0-512"], keep["structures-dug-0-512"]):
@@ -3461,6 +3543,7 @@ def world_case_lines():
             raise Fatal("%s: %s" % (name, bad[0]))
         keep[name] = res
         L += case_lines(name, res, set(inp.dung))
+        L.append(great_line("case", name, res))
         f = floor_ss11(res)
         L.append("case %s floor %s" % (name, " ".join("%s %d" % kv for kv in sorted(f.items()))))
     return L, keep
@@ -3524,7 +3607,7 @@ def check_world(path, fix=None, cli=None):
         if got["meta"].get(k) != str(v):
             diffs += 1
             print("meta %s: %s against stored %s" % (k, v, got["meta"].get(k)))
-    for p in invariants(inp, dict(got, meta=res["meta"])) + floor_problems(got):
+    for p in invariants(inp, dict(got, meta=res["meta"])) + floor_problems(got, res["meta"]):
         diffs += 1
         print("invariant " + p)
     if cli:
@@ -3552,23 +3635,31 @@ def census(directory):
                      res["meta"]["structures.rooms_dropped"], res["meta"]["structures.frontier"], f, len(bad)))
         print("%s structures %d rooms %d links %d items %d catacombs %d burrows %d dropped %d frontier %d floor %s "
               "invariant_problems %d%s" % (rows[-1] + ((" first: " + bad[0]) if bad else "",)))
-        for p in floor_problems(res):
+        for p in floor_problems(res, res["meta"]):
             print("  " + p)
     return rows
 
 
 def selfcheck():
-    assert len(KIT_FIELDS) == 30 and len(FIELDS) == 39 and len(meta_keys()) == 50
+    assert len(KIT_FIELDS) == 30 and len(FIELDS) == 40 and len(meta_keys()) == 51
     for ty, k in shipped_kits().items():
         assert kit_in_range(k) and not kit_messages(TYPE_WORDS[ty], k), ty
     assert not structures_order(shipped_tuning()) and tuning_in_range(shipped_tuning())
     assert entry_rect((3, 3), (-7, 0)) == (-5, -1, -2, 2)
     for pts in ([], [(0, 0)], [(1, 2), (-3, 4), (-3, -200)]):
         assert decode_points(encode_points(pts)) == pts
+    assert tomb_ordinals(range(4), lambda x: None, 1, 1, 2) == {0: 1, 1: 2, 2: 1, 3: 2}                  # R2-2
+    assert outline((0, 0, 1, 20), lambda c, ax, n: n - 1) == [(1, 0), (2, 1), (2, 39), (1, 40), (0, 39), (0, 1)]  # R2-3
     for name, inp in parse_grids(grids_text()).items():
         res = derive(inp)
         bad = invariants(inp, res)
         assert not bad, (name, bad[:3])
+        g = res["meta"]["structures.great"]
+        tried = dict(res["great_tried"])
+        if g and tried:      # R2-1: the chosen one stores what its trial stored, and is fit or the largest tried
+            stored = sum(1 for r in res["structure_room"] if r[0] == g and r[4] != 2)
+            assert stored == tried[g], (name, stored, tried)
+            assert stored >= inp.t["great_min"] or stored == max(tried.values()), (name, tried)
         res2 = derive(grid_inp_again(name))
         assert all(res[t] == res2[t] for t in NEW_TABLES), name
     print("selfcheck ok")

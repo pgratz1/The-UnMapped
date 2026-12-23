@@ -8,7 +8,9 @@
 // generator 0.59.0 but the last, which checks the golden's floor lines.
 
 #include <cstdint>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <doctest/doctest.h>
@@ -76,7 +78,7 @@ TEST_CASE("P6-09 26 SS11: the golden's floor lines; the reference's poorest worl
         std::map<std::string, I64> f;
         for (std::size_t i = 3; i + 1 < w.size(); i += 2) f[w[i]] = std::stoll(w[i + 1]);
         const bool deep = w[1].find("structures-deep") == 0;   // floor_great 0: no great dungeon
-        CHECK(f.at("great_rooms") >= (deep ? 0 : 12));
+        CHECK(f.at("great_rooms") >= (deep ? 0 : 12));   // every golden world has a fit candidate (the greatrule case below)
         CHECK(f.at("structures") >= 10);
         CHECK(f.at("types") >= 5);
         CHECK(f.at("families") >= 3);
@@ -84,6 +86,84 @@ TEST_CASE("P6-09 26 SS11: the golden's floor lines; the reference's poorest worl
         CHECK(f.at("vault_items") >= 1);
     }
     CHECK(n == 9U);
+}
+
+TEST_CASE("P6-09 9.5, ruling R2-1: the great dungeon is the first fit candidate, or the largest when none is fit (the golden's greatrule lines)") {
+    // runs now: the reference's choice on its nine world cases and the hand grids. `tried` holds the candidates in the
+    // order of 9.5 up to the first that stores at least great_min rooms that are not collapsed when built with great = 1.
+    std::map<std::string, I64> need;   // great_min by line name: the shipped 12 but where a fixture or grid says otherwise
+    need["great_none_fit"] = 64;
+    I64 cases = 0, second_fit = 0, none_fit = 0;
+    for (const GreatRule& g : great_rules()) {
+        CAPTURE(g.kind);
+        CAPTURE(g.name);
+        const I64 great_min = need.count(g.name) ? need.at(g.name) : shipped_tuning().at("great_min");
+        cases += g.kind == "case" ? 1 : 0;
+        if (g.candidates.empty()) {   // no candidate, or floor_great 0 (structures-deep): no great dungeon
+            CHECK(g.chosen == 0);
+            CHECK(g.tried.empty());
+            continue;
+        }
+        REQUIRE(!g.tried.empty());
+        REQUIRE(g.tried.size() <= g.candidates.size());
+        for (std::size_t k = 0; k < g.tried.size(); ++k) CHECK(g.tried[k].first == g.candidates[k]);   // tried in the order of 9.5
+        for (std::size_t k = 0; k + 1 < g.tried.size(); ++k) CHECK(g.tried[k].second < great_min);    // every one before the last is unfit
+        const std::pair<I64, I64>& last = g.tried.back();
+        if (last.second >= great_min) {   // the first fit candidate
+            CHECK(g.chosen == last.first);
+            CHECK(g.stored == last.second);   // built again for the world, it stores what its trial stored
+            second_fit += g.tried.size() > 1 ? 1 : 0;
+        } else {   // none fit: all were tried; the most rooms, the earlier on a tie
+            CHECK(g.tried.size() == g.candidates.size());
+            I64 best_id = 0, best = -1;
+            for (const std::pair<I64, I64>& tr : g.tried) {
+                if (tr.second > best) {
+                    best = tr.second;
+                    best_id = tr.first;
+                }
+            }
+            CHECK(g.chosen == best_id);
+            CHECK(g.stored == best);
+            ++none_fit;
+        }
+    }
+    CHECK(cases == 9);
+    CHECK(second_fit >= 1);   // the hand grid great_second_fit
+    CHECK(none_fit >= 1);     // the hand grid great_none_fit
+}
+
+TEST_CASE("P6-09 9.3, ruling R2-2: every main level of a major catacomb with at least T_c plain tombs has a burial chamber") {
+    P609_REQUIRE_INTEGRATED();
+    using namespace col;
+    I64 catacombs = 0;
+    for (std::uint64_t seed = 0; seed < 5; ++seed) {
+        const std::string name = "structures-small-" + std::to_string(seed) + "-512";
+        const World w = load_world(p609api::generated(seed, 512, p609api::structures_content("structures-small"), name));
+        for (const std::string& p : invariants(w, shipped_tuning())) CHECK_MESSAGE(p.rfind("R2-2: ", 0) != 0, name << ": " << p);
+        for (const IRow& s : w.st) catacombs += s[S_CATACOMB];
+    }
+    // structures-deep has catacomb_tombs 2, so its world holds major catacombs whatever the shipped thresholds give above
+    const World deep = load_world(p609api::generated(0, 512, p609api::structures_content("structures-deep"), "structures-deep-0-512"));
+    for (const std::string& p : invariants(deep, fixture_tuning("structures-deep"))) CHECK_MESSAGE(p.rfind("R2-2: ", 0) != 0, p);
+    for (const IRow& s : deep.st) catacombs += s[S_CATACOMB];
+    CHECK(catacombs > 0);   // the rule was exercised
+}
+
+TEST_CASE("P6-09 9.5, ruling R2-1: the great dungeon has at least great_min rooms that are not collapsed, or no candidate has") {
+    P609_REQUIRE_INTEGRATED();
+    for (std::uint64_t seed = 0; seed < 5; ++seed) {
+        const std::string name = "structures-small-" + std::to_string(seed) + "-512";
+        const std::string path = p609api::generated(seed, 512, p609api::structures_content("structures-small"), name);
+        const World w = load_world(path);
+        CAPTURE(name);
+        CHECK(w.meta_int("structures.great_min") == shipped_tuning().at("great_min"));
+        check_great_rule(w, shipped_tuning(), name);   // the reference's choice and its count of rooms
+        if (w.meta_int("structures.great") != 0 && great_uncollapsed(w) < shipped_tuning().at("great_min")) {
+            // below the floor: allowed only when no candidate is fit, which the reader's recomputation of the choice proves
+            CHECK(p609api::verify_problem(path).empty());
+            MESSAGE(name << ": no candidate of the great dungeon is fit; the largest stores " << great_uncollapsed(w) << " rooms");
+        }
+    }
 }
 
 }  // TEST_SUITE

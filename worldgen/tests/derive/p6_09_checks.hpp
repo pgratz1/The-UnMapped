@@ -85,7 +85,7 @@ inline const std::vector<Field>& style_fields() {   // 14: 6 fields; shipped = t
     };
     return f;
 }
-inline const std::vector<Field>& fields() {   // 15: the 40 fields of derive.structures
+inline const std::vector<Field>& fields() {   // 15: the 40 fields of derive.structures (39 of r2 and great_min of ruling R2-1, last)
     static const std::vector<Field> f = {
         {"entry_search", 0, 64, 64}, {"road_reach_cells", 0, 8, 3}, {"threshold_m", 2, 16, 4},
         {"attempts", 1, 8, 8}, {"split_permille", 0, 1000, 350}, {"split_depth", 1, 5, 4},
@@ -100,7 +100,7 @@ inline const std::vector<Field>& fields() {   // 15: the 40 fields of derive.str
         {"burrow_joins", 0, 4, 2}, {"burrow_vault_permille", 0, 1000, 500}, {"burrow_cross", 0, 1, 1},
         {"burrow_mouth_min", 1, 32, 4}, {"burrow_mouth_max", 1, 32, 16}, {"fallen_site_endings", 0, 65535, 816},
         {"veil", 0, 1, 1}, {"floor_great", 0, 1, 1}, {"great_add", 0, 8, 4},
-        {"great_min", 0, 64, 12},   // round 2 (R2-1); added by the engineer to keep the mirror in step
+        {"great_min", 0, 64, 12},   // R2-1 (T-31: 0 switches the rule off)
     };
     return f;
 }
@@ -108,7 +108,7 @@ inline const std::vector<std::string>& counters() {   // 17.3
     static const std::vector<std::string> c = {"count", "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped", "frontier", "great", "catacombs", "burrows", "burrow_unplaced"};
     return c;
 }
-inline std::vector<std::string> meta_keys() {   // 17.3: 50 keys in key order
+inline std::vector<std::string> meta_keys() {   // 17.3 with R2-1: 51 keys in key order
     std::vector<std::string> k;
     for (const Field& f : fields()) k.push_back("structures." + f.name);
     for (const std::string& c : counters()) k.push_back("structures." + c);
@@ -290,9 +290,10 @@ inline std::vector<Pt> winding(const Rect& p, int sigma, I64 m, I64 gamma, const
 inline std::vector<Pt> outline(const Rect& rc, const std::function<I64(int, int, I64)>& cut) {
     const I64 F0 = 2 * rc[0], R0 = 2 * rc[1], F1 = 2 * rc[2], R1 = 2 * rc[3];
     std::array<I64, 4> cf{}, cr{};
+    const I64 S = std::max<I64>(1, std::min(F1 - F0, R1 - R0) / 3);   // R2-3: both cuts are bounded by the shorter side
     for (int c = 0; c < 4; ++c) {
-        cf[static_cast<std::size_t>(c)] = 1 + cut(c, 0, std::max<I64>(1, (F1 - F0) / 3));
-        cr[static_cast<std::size_t>(c)] = 1 + cut(c, 1, std::max<I64>(1, (R1 - R0) / 3));
+        cf[static_cast<std::size_t>(c)] = 1 + cut(c, 0, S);
+        cr[static_cast<std::size_t>(c)] = 1 + cut(c, 1, S);
     }
     const std::array<Pt, 8> pts = {Pt{F0 + cf[0], R0}, Pt{F1 - cf[1], R0}, Pt{F1, R0 + cr[1]}, Pt{F1, R1 - cr[2]},
                                    Pt{F1 - cf[2], R1}, Pt{F0 + cf[3], R1}, Pt{F0, R1 - cr[3]}, Pt{F0, R0 + cr[0]}};
@@ -318,6 +319,21 @@ inline std::pair<I64, I64> catacomb_rule(const Map& t, I64 tombs, I64 pop, I64 a
     const bool cat = tombs >= t.at("catacomb_tombs") || (tombs >= 2 && (pop >= t.at("catacomb_pop") || age >= t.at("catacomb_years")));
     if (!cat) return {0, T};
     return {1, std::min<I64>(4, std::max(T, t.at("catacomb_levels") + (tombs >= 2 * t.at("catacomb_tombs") ? 1 : 0)))};
+}
+// 9.3 with R2-2: the ordinal of each tomb, in the order given; `rows` gives dungeon.levels of the tombs that have a row.
+inline std::vector<I64> tomb_ordinals(const std::vector<I64>& tombs, const std::map<I64, I64>& rows, bool catacomb, I64 T, I64 Tc) {
+    std::vector<I64> out;
+    I64 k = 0;
+    for (const I64 tomb : tombs) {
+        const auto row = rows.find(tomb);
+        if (row != rows.end()) {
+            out.push_back(catacomb ? Tc - (T - row->second) : row->second);
+        } else {
+            out.push_back(catacomb ? 1 + (k % Tc) : 1);   // R2-2: the plain line fills every level, the deepest included
+            ++k;
+        }
+    }
+    return out;
 }
 inline bool level_rough(I64 family, I64 shape) { return family == 3 || ((family == 2 || family == 4 || family == 5) && (shape == 2 || shape == 4)); }
 
@@ -470,7 +486,24 @@ inline std::vector<std::string> vectors() {
         const std::string h = hex(encode_points(pts));
         L.push_back("blob " + pts_text(pts) + " : " + (h.empty() ? std::string("-") : h));
     }
-    for (const Rect& rc : std::vector<Rect>{{0, 0, 1, 1}, {0, 0, 2, 2}, {-4, 2, 4, 6}, {0, 0, 8, 3}}) {
+    {   // R2-2: eight tombs; `rows` gives dungeon.levels
+        struct OrdinalCase {
+            bool catacomb;
+            I64 T, Tc;
+            std::map<I64, I64> rows;
+        };
+        const std::vector<OrdinalCase> cases = {{false, 1, 1, {}},      {false, 2, 2, {{2, 2}}},        {true, 1, 2, {}},
+                                                {true, 1, 2, {{3, 1}}}, {true, 1, 3, {}},               {true, 2, 3, {{1, 2}, {4, 1}}},
+                                                {true, 3, 4, {{2, 3}, {5, 1}}}, {true, 4, 4, {{7, 4}}}};
+        for (const OrdinalCase& oc : cases) {
+            std::string rows_text, ords;
+            for (const auto& [tomb, lv] : oc.rows) rows_text += (rows_text.empty() ? "" : " ") + d(tomb) + "=" + d(lv);
+            for (const I64 o : tomb_ordinals({1, 2, 3, 4, 5, 6, 7, 8}, oc.rows, oc.catacomb, oc.T, oc.Tc)) ords += (ords.empty() ? "" : " ") + d(o);
+            L.push_back("tomb_ordinals catacomb " + d(static_cast<I64>(oc.catacomb ? 1 : 0)) + " levels " + d(oc.T) + " main " + d(oc.Tc) + " rows " +
+                        (rows_text.empty() ? std::string("-") : rows_text) + " : " + ords);
+        }
+    }
+    for (const Rect& rc : std::vector<Rect>{{0, 0, 1, 1}, {0, 0, 2, 2}, {-4, 2, 4, 6}, {0, 0, 8, 3}, {0, 0, 20, 1}, {0, 0, 1, 20}, {0, 0, 9, 4}}) {   // the last three: R2-3
         for (const Rect& cuts : std::vector<Rect>{{0, 0, 0, 0}, {1, 0, 1, 0}, {1, 1, 1, 1}, {2, 1, 0, 2}}) {
             const auto o = outline(rc, [&cuts](int c, int axis, I64 n) { return (cuts[static_cast<std::size_t>(c)] + axis) % n; });
             L.push_back("outline " + rect_text(rc) + " picks (cut_c+axis)%n with cut " + rect_text(cuts) + " : " + pts_text(o));
@@ -740,6 +773,18 @@ inline std::vector<std::string> invariants(const World& w, const Map& t) {
             for (I64 k = 0; k < n; ++k) gapless = gapless && main[static_cast<std::size_t>(k)] == k + 1;
             if (s[S_CATACOMB] == 1) {
                 if (!gapless || n < std::max(T, t.at("catacomb_levels")) || n > std::max<I64>(4, T)) P.push_back("3: " + x + " catacomb levels");
+                // R2-2: with at least T_c tombs that have no dungeon row, every main level holds a burial chamber
+                I64 plain = 0;
+                for (const I64 tomb : covered[sid]) plain += w.dungeon.count(tomb) ? 0 : 1;
+                if (plain >= n) {
+                    std::set<I64> with_burial;
+                    for (const std::size_t ri : rm) {
+                        if (w.rooms[ri][R_ROLE] == 9) with_burial.insert(w.rooms[ri][R_LEVEL]);
+                    }
+                    for (const std::size_t li : levels[sid]) {
+                        if (w.levels[li][3] > 0 && !with_burial.count(w.levels[li][1])) P.push_back("R2-2: " + x + " catacomb level " + d(w.levels[li][1]) + " has no burial chamber");
+                    }
+                }
             } else if (!gapless || n != T) {
                 P.push_back("3: " + x + " has " + d(n) + " main levels against " + d(T));
             }
@@ -935,6 +980,52 @@ inline Floor floor_of(const World& w) {
     f.families = static_cast<I64>(fams.size());
     for (const IRow& it : w.items) f.vault_items += (it[3] == 3 || it[3] == 4) && vault.count({it[0], it[2]}) ? 1 : 0;
     return f;
+}
+
+// R2-1: the rooms of the great dungeon that are not collapsed (every stored room counts, junctions too: T-32); 0 with none.
+inline I64 great_uncollapsed(const World& w) {
+    using namespace col;
+    I64 great = 0, n = 0;
+    for (const IRow& s : w.st) great = s[S_GREAT] == 1 ? s[S_ID] : great;
+    for (const IRow& r : w.rooms) n += (great != 0 && r[0] == great && r[R_STATE] != 2) ? 1 : 0;
+    return n;
+}
+// A `greatrule <grid|case> <name> chosen C stored N candidates <ids|-> tried <id:rooms ...|->` line of the golden (R2-1):
+// the reference's choice, the candidates in the order of 9.5 and the rooms of each one it tried with great = 1.
+struct GreatRule {
+    std::string kind, name;
+    I64 chosen = 0, stored = 0;
+    std::vector<I64> candidates;
+    std::vector<std::pair<I64, I64>> tried;
+};
+inline std::vector<GreatRule> great_rules() {
+    std::vector<GreatRule> out;
+    for (const std::string& l : golden_after("greatrule ")) {
+        const auto w = words(l);
+        REQUIRE(w.size() >= 10U);
+        REQUIRE(w[2] == "chosen");
+        REQUIRE(w[4] == "stored");
+        REQUIRE(w[6] == "candidates");
+        GreatRule g;
+        g.kind = w[0];
+        g.name = w[1];
+        g.chosen = std::stoll(w[3]);
+        g.stored = std::stoll(w[5]);
+        std::size_t k = 7;
+        for (; k < w.size() && w[k] != "tried"; ++k) {
+            if (w[k] != "-") g.candidates.push_back(std::stoll(w[k]));
+        }
+        REQUIRE(k < w.size());
+        for (++k; k < w.size(); ++k) {
+            if (w[k] == "-") continue;
+            const auto colon = w[k].find(':');
+            REQUIRE(colon != std::string::npos);
+            const I64 id = std::stoll(w[k].substr(0, colon)), kept = std::stoll(w[k].substr(colon + 1));
+            g.tried.emplace_back(id, kept);
+        }
+        out.push_back(std::move(g));
+    }
+    return out;
 }
 
 // The [structures] block of a world report (21): its lines from the header to the line before the next block.

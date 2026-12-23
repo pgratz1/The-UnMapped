@@ -17,8 +17,13 @@ namespace p609prop {
 using namespace p609_f;
 
 // The floor for the poorest world (26 SS11). The great dungeon is its guaranteed part (9.5: with `floor_great` 1 a world
-// that has a dungeon row of type 7, 8, 9, 3, 4 or 11 has one, of at least 12 rooms); the other parts are measured, so a
-// miss of them is a WARN that names the world, not a failure (spec 26, closing section).
+// that has a dungeon row of type 7, 8, 9, 3, 4 or 11 has one); the other parts are measured, so a miss of them is a WARN
+// that names the world, not a failure (spec 26, closing section).
+// Ruling R2-1: the great dungeon stores at least `great_min` rooms that are not collapsed, or no candidate does when it
+// is built with great = 1. The second half cannot be read from the stored rows (a candidate that was not chosen is
+// stored as an ordinary structure), so a great dungeon below `great_min` is a WARN that names the world here; what
+// proves it is the reader's recomputation of the choice (ST14, `verify_problem`, which check_world requires empty) and,
+// for the golden's cases, the reference's `greatrule` line (check_great_rule below).
 inline void check_floor(const World& w, const Map& t, const std::string& name) {
     using namespace col;
     const Floor f = floor_of(w);
@@ -34,7 +39,11 @@ inline void check_floor(const World& w, const Map& t, const std::string& name) {
     CHECK(great <= 1);
     if (t.at("floor_great") == 1) {
         CHECK(great == (candidate ? 1 : 0));
-        if (great == 1) CHECK(f.great_rooms >= 12);
+        if (great == 1 && t.at("great_min") > 0) {
+            const I64 kept = great_uncollapsed(w);
+            WARN_MESSAGE(kept >= t.at("great_min"), name << ": the great dungeon stores " << kept << " rooms that are not collapsed, below great_min "
+                                                         << t.at("great_min") << " (allowed only when no candidate is fit: R2-1)");
+        }
         CHECK(candidate);   // P6-04 and P6-07b leave every default world a dungeon that qualifies
     } else {
         CHECK(great == 0);
@@ -45,6 +54,24 @@ inline void check_floor(const World& w, const Map& t, const std::string& name) {
     WARN_MESSAGE(f.families >= 3, name << ": fewer than 3 of the families 1 to 4");
     WARN_MESSAGE(f.levels >= 3, name << ": no structure of 3 or more levels");
     WARN_MESSAGE(f.vault_items >= 1, name << ": no prize or book in a vault");
+}
+
+// R2-1 on a world the golden holds: the stored great dungeon is the reference's choice and stores the rooms the
+// reference counted; it is fit, or every candidate was tried and none stores more (the earlier on a tie).
+inline void check_great_rule(const World& w, const Map& t, const std::string& name) {
+    CAPTURE(name);
+    bool found = false;
+    for (const GreatRule& g : great_rules()) {
+        if (g.kind != "case" || g.name != name) continue;
+        found = true;
+        CHECK(w.meta_int("structures.great") == g.chosen);
+        CHECK(great_uncollapsed(w) == g.stored);
+        if (g.chosen == 0 || t.at("great_min") == 0) continue;
+        if (g.stored >= t.at("great_min")) continue;
+        CHECK(g.tried.size() == g.candidates.size());
+        for (const std::pair<I64, I64>& tr : g.tried) CHECK_MESSAGE(tr.second <= g.stored, "candidate x" << tr.first << " stores more rooms than the great dungeon");
+    }
+    CHECK(found);
 }
 
 // Invariants 1 and 3 to 11 on one world; `name` the golden case when the golden holds its floor line.
@@ -73,6 +100,7 @@ inline void check_world(const std::string& path, const Map& t, const std::string
         const auto g = case_lines(name, "floor");
         REQUIRE(g.size() == 1U);
         CHECK(floor_of(w).text() == g[0]);
+        check_great_rule(w, t, name);
     }
 }
 inline void same_bytes(const std::string& a, const std::string& b) { CHECK(dbtest::file_sha256(a) == dbtest::file_sha256(b)); }

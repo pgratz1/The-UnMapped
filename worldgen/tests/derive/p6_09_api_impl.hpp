@@ -145,13 +145,14 @@ inline std::string engine_stream_name(int stream) {
     }
 }
 // structure_outline takes the rectangle in local metres and the eight cuts (cf_0, cr_0, cf_1, cr_1, ...); the cuts are
-// 1 + pick(n) with n = max(1, side div 3) (7.8), drawn here with the test's injected pick.
+// 1 + pick(S) with S = max(1, min(Lf, Lr) div 3) (7.8 as amended by ruling R2-3), drawn here with the test's injected pick.
 inline std::vector<Pt> engine_outline(const Rect& steps, const std::array<I64, 4>& cuts) {
     const I64 f0 = 2 * steps[0], r0 = 2 * steps[1], f1 = 2 * steps[2], r1 = 2 * steps[3];
     std::array<std::int64_t, 8> c{};
     for (std::size_t k = 0; k < 4; ++k) {
-        c[2 * k] = 1 + (cuts[k] + 0) % std::max<I64>(1, (f1 - f0) / 3);
-        c[2 * k + 1] = 1 + (cuts[k] + 1) % std::max<I64>(1, (r1 - r0) / 3);
+        const I64 S = std::max<I64>(1, std::min(f1 - f0, r1 - r0) / 3);
+        c[2 * k] = 1 + (cuts[k] + 0) % S;
+        c[2 * k + 1] = 1 + (cuts[k] + 1) % S;
     }
     std::vector<Pt> out;
     for (const wr::PlanVec& p : wr::structure_outline(f0, r0, f1, r1, c)) out.emplace_back(p.x, p.y);

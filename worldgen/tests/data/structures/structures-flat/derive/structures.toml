@@ -37,3 +37,4 @@ fallen_site_endings = 816
 veil = 0
 floor_great = 1
 great_add = 4
+great_min = 12

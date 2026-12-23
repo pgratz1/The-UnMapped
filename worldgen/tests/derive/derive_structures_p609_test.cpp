@@ -1,6 +1,6 @@
 // P6-09 site plans (docs/specs/p6-09-site-plans.md r2), 27.1 `worldgen-tests-structures`: the two data kinds and their
 // checks with exact messages (13, 14), `structures_order` (15), the echo rows of `digs` (13.1, 17.1), the schema-35 refusal
-// of 34, the 50 meta keys (17.3), `--until` (3), the reader checks ST0 to ST13 on corrupt copies through
+// of 34, the 51 meta keys (17.3 with ruling R2-1), `--until` (3), the reader checks ST0 to ST13 on corrupt copies through
 // StructureIndex::load and through the report (first error, both readers) and ST14 through verify (19), the queries of
 // StructureIndex (18), the word tables and structure_text, report v18 (21) and the buffers of render_structure (22).
 // The corrupting SQL and each expected first error are the golden's `reader_sql` and `reader` lines, chosen by the
@@ -75,12 +75,13 @@ TEST_SUITE("derive") {
 
 // --- 13 to 15, 27.4: data -------------------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-09 13 to 15, 17.3: 30 kit fields, 6 style fields, 39 tuning fields and 50 meta keys, as the golden has them") {
+TEST_CASE("P6-09 13 to 15, 17.3, R2-1: 30 kit fields, 6 style fields, 40 tuning fields and 51 meta keys, as the golden has them") {
     CHECK(kit_fields().size() == 30U);
     CHECK(style_fields().size() == 6U);
-    CHECK(fields().size() == 39U);
+    CHECK(fields().size() == 40U);
+    CHECK(fields().back().name == "great_min");   // R2-1: the new field is the last of the file (T-31)
     CHECK(counters().size() == 11U);
-    CHECK(meta_keys().size() == 50U);
+    CHECK(meta_keys().size() == 51U);
     CHECK(type_words().size() == 14U);
     std::vector<std::string> kf, sf, ff;
     for (const Field& f : kit_fields()) kf.push_back("kit_field " + f.name + " " + d(f.lo) + " " + d(f.hi));
@@ -92,7 +93,7 @@ TEST_CASE("P6-09 13 to 15, 17.3: 30 kit fields, 6 style fields, 39 tuning fields
     const auto mk = golden_with("meta_keys ");
     REQUIRE(mk.size() == 1U);
     const auto w = words(mk[0]);
-    CHECK(std::stoll(w.at(1)) == 50);
+    CHECK(std::stoll(w.at(1)) == 51);
     CHECK(std::vector<std::string>(w.begin() + 2, w.end()) == meta_keys());
     CHECK(golden_with("constant generator_version ") == std::vector<std::string>{std::string("constant generator_version ") + VERSION});
     CHECK(golden_with("constant schema ") == std::vector<std::string>{"constant schema " + d(SCHEMA)});
@@ -189,6 +190,26 @@ TEST_CASE("P6-09 13: structure_kit_values gives the golden's messages, joined by
     CHECK(kit_problem("tomb", with(shipped_kit("tomb"), "extent=0")).find("crypt without galleries") != std::string::npos);
 }
 
+TEST_CASE("P6-09 15, ruling R2-1: great_min is the last field, shipped 12, in range 0 to 64, and 0 is a valid value (the port)") {
+    const Map t = shipped_tuning();
+    CHECK(t.at("great_min") == 12);
+    CHECK(golden_with("field great_min ") == std::vector<std::string>{"field great_min 0 64 12"});
+    for (const std::string name : {"structures-small", "structures-deep", "structures-dug", "structures-flat"}) {
+        CAPTURE(name);
+        const auto file = read_fields(tuning_path(name));
+        REQUIRE(!file.empty());
+        CHECK(file.back().first == "great_min");
+        CHECK(fixture_tuning(name).at("great_min") == 12);   // no fixture changes it
+    }
+    CHECK(in_range(fields(), with(t, "great_min=0")));    // 0 switches the rule off
+    CHECK(in_range(fields(), with(t, "great_min=64")));
+    CHECK_FALSE(in_range(fields(), with(t, "great_min=65")));
+    CHECK_FALSE(in_range(fields(), with(t, "great_min=-1")));
+    CHECK(structures_order(with(t, "great_min=64")).empty());   // no order message names it
+    const auto keys = meta_keys();
+    CHECK(std::find(keys.begin(), keys.end(), "structures.great_min") != keys.end());
+}
+
 TEST_CASE("P6-09 15: structures_order gives the golden's messages (the port)") {
     const auto lines = check_lines("order ", false);
     REQUIRE(lines.size() == 9U);
@@ -268,7 +289,7 @@ TEST_CASE("P6-09 13.1, 17.1: the echo rows are the kits, the styles of race 0 an
 
 // --- 17: schema and meta ------------------------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures holds the 50 meta keys, canonical") {
+TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures holds the 51 meta keys, canonical") {
     P609_REQUIRE_INTEGRATED();
     const std::string old = copy_of("small", "schema34", "UPDATE meta SET value = '34' WHERE key = 'schema_version'; PRAGMA user_version = 34");
     auto r = worldgen::db::WorldReader::open(old);
@@ -288,7 +309,7 @@ TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures
         const auto f = t.find(k.substr(11));
         if (f != t.end()) CHECK(std::stoll(v) == f->second);
     }
-    CHECK(n == 50U);
+    CHECK(n == 51U);
     for (const std::string& k : meta_keys()) CHECK_MESSAGE(w.meta.count(k) == 1U, k);
     CHECK(w.meta_int("structures.count") == static_cast<I64>(w.st.size()));
     I64 burrows = 0, great = 0, catacombs = 0;

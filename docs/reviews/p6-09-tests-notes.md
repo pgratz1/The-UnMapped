@@ -97,3 +97,60 @@ Not covered, and why: the `render --site-plan` pixel hashes of 27.3 (the referen
 ## 8. Older tests expected to break at 0.59.0
 
 Not touched here. By kind: every test or adapter that names generator `0.58.0`, schema 34, report header `v17`, 180 streams, the stage list or count, the table list (64 tables at 0.58.0) or the page count of an empty world: the `engine_is_*`/`INTEGRATED` gates of `p6_08d_api.hpp` and `cli_sky_p608d_test.cpp` (their cases stop running, as P6-07's did at 0.54.0), `derive_sky_p608d_test.cpp` (schema 34 refusal), `db_writer_reader_test.cpp`, `inspect_report_test.cpp`, `cli_report_test.cpp`, `cli_conventions_test.cpp`, `history_engine_schema_test.cpp`, `history_chronology_schema_test.cpp`, `data_history_golden_test.cpp` with `p3-01-data.txt` (content hash of the data root with two new kinds), `data_fixed_id_test.cpp` and `data_history_kinds_test.cpp` (kind lists), the stream-count checks, and the goldens that carry the version or schema (`p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt`, whole-report hashes in `p3-07-report.txt`, `p4-04-markers.txt` and the like, by lead ruling L-M1). The older identity goldens (`p6-08d-identity.txt` and earlier) should hold, since their readers skip unknown tables only if each lists its own exclusions: any that compares every `table` line will see nine new ones.
+
+## 9. Round 2 (lead rulings R2-1 to R2-3, `p6-09-round2-rulings.md`)
+
+Written from the rulings and spec r2 alone; the engineer's round-2 branch was not read and nothing was built. Python ran; **no C++ edit of this round has been compiled.**
+
+### 9.1 What changed
+
+- **Reference** (`p6_09_structures_reference.py`): the field `great_min` (40 fields, 51 meta keys); `choose_great` and `great_trial` (R2-1) with `derive` building the holds first, then choosing, then the site-owned structures; `tomb_ordinals` with `1 + (k mod T_c)` (R2-2); `outline` with `S = max(1, min(Lf, Lr) div 3)` for both cuts (R2-3); the invariant scan gains the R2-2 check (a major catacomb with at least T_c tombs without a row has a burial chamber on every main level); new vectors (`tomb_ordinals`, eight lines; `outline` for the rectangles 20 x 1, 1 x 20 and 9 x 4 steps, twelve lines); a `greatrule <grid|case> <name> chosen C stored N candidates ... tried id:rooms ...` line per hand grid and world case; `selfcheck` asserts the three rulings by hand and that the chosen structure stores what its trial stored.
+- **The false SS11 line** on `structures-deep` was a reference defect: `floor_problems` asked for a great dungeon of 12 rooms although the fixture sets `floor_great` 0. It now takes the meta values and skips that part when `structures.floor_great` is 0 (`check-world` and `census`).
+- **Data**: the line `great_min = 12` appended as the last line (after `great_add = 4`) of `game/data/derive/structures.toml` and of the fourteen `structures.toml` under `worldgen/tests/data/` that were byte-identical to it (`rock`, `rock/forced`, `rock/plain`, `sites`, `routes`, `marks`, `creatures`, `geo`, `geo-small`, `ferry`, `sky/sky-overlap`, `sky-small`, `sky-field`, `sky-tight`); still byte-identical. The four fixture files under `structures/` are rewritten by `grids` and end with the same line.
+- **Hand grids** (23, four new): `great_second_fit` (a fallen temple with a relic on a town's reserved cell, three levels and a prize, first in the order of 9.5, stores 4 rooms as the great dungeon; a lair of three levels is second and stores 31, so it is chosen); `great_none_fit` (the same with `tuning great_min 64`: no candidate is fit, the lair is chosen as the largest); `catacomb_plain_two_levels` (twelve tombs with no row: six burial chambers on each of the two levels); `gallery_long_rough` (a goblin ruler's tomb, necropolis kit with `span_min` = `span_max` = 60: rough galleries 2 m wide and up to 96 m long, each outline six points).
+
+### 9.2 Re-records
+
+| File | Command | Moved |
+| --- | --- | --- |
+| `worldgen/tests/data/structures/grids.txt` and the 60 fixture files | `p6_09_structures_reference.py grids` | grids.txt gains four blocks; the four `derive/structures.toml` gain the last line; the kit files and `digs.txt` are unchanged |
+| `worldgen/tests/golden/p6-09-structures.txt` | `p6_09_structures_reference.py golden` (inputs: the 0.58.0 worlds of `~/.cache/the-unmapped/out/p6-09/tests/worlds/`) | 2,875 to 3,299 lines: 158 old lines changed or gone, 582 new or changed. By kind: `field great_min`, `meta_keys`, four fixture hashes, `grids_sha256`; 2 `outline` vectors changed (8 x 3 steps) and 20 added; the grids `catacomb_12` (57 rows), `lair_horror_awake` (30), `goblin_tomb` (9), `goblin_warren_sealed` (9); the four new grids (368 lines); 32 `greatrule` lines; in the world cases one new meta line each, 17 table hashes and 22 report lines. No world case changes its great dungeon (each first candidate is fit) |
+| `worldgen/tests/golden/p6-09-identity.txt` | `identity --check --cli <0.58.0 worldgen-cli of the p6-08d tree>` | reproduced, not moved |
+| `worldgen/tests/golden/p3-01-data.txt` | `python3 -B worldgen/tests/reference/p3_data_reference.py golden` | all three lines: game/data 5b7c86f0... to 8c06112d..., geo e87d9149... to a7053ec2..., geo-small 3b9afe4c... to 927d8788... |
+| pin in `worldgen/tests/history/history_alliances_data_test.cpp` | by hand | the game/data value |
+
+After them: `selfcheck` ok, `grids --check` 61 files reproduced, `golden --check` reproduced. On the calibration world of seed 102 (1024) the reference now tries the temple (4 rooms) and chooses the mine x198 (32 rooms); seeds 32 and 174 keep their first candidate at exactly 12.
+
+### 9.3 Readings of the rulings (continuing section 6)
+
+29. `great_min` is the last field of the file, after `great_add` (15 says "in this order"; a new field goes last, as P6-08c's did). Range **0 to 64**: the pattern of the count fields of 15 (`catacomb_tombs` 2 to 64, `entry_search` 0 to 64), with 0 allowed because the ruling makes it the off switch. It has no `structures_order` message; out of range is the loader's range message. (`T-31` in the code.)
+30. "Rooms that are not collapsed" are all the structure's `structure_room` rows with `state` other than 2: junctions of a mine (role 15) count, damaged rooms and rooms open to the sky count. SS11's `great_rooms` in the `floor` lines still leaves junctions out, as before. (`T-32`.)
+31. A trial is the whole of what decides those rows: the structure built with `great` = 1, its items laid and its wear applied (12.3 keeps the rooms on the way to an item, so wear needs the items). Burrows are not laid in a trial (they change no room). A trial's counters are thrown away. (`T-33`.)
+32. Trials run in the order of 9.5 and stop at the first fit candidate; later candidates are never built with `great` = 1. With `great_min` 0 no trial is made and the first candidate is chosen, which is r2's rule.
+33. Holds are built before the choice, since the trial of a child mine hangs on its hold's rooms. Ids, row order and keys do not change.
+34. A fatal condition met in a trial (7.4's frontier placement not fitting, a room beyond 4,096 m) is fatal, also for a candidate that would not have been chosen. Not reachable with the shipped data.
+35. With `floor_great` 0 there is no great dungeon and `great_min` is not used.
+36. R2-2 changes major catacombs only; a tomb with a row keeps `T_c - (T - l)` and does not use up a k.
+37. R2-3 applies to every rough room with `part` 0, with S taken from the room's rectangle in local metres; a square room keeps r2's cuts.
+
+For the lead to reconcile with the engineer: the placement and range of `great_min` (29), what counts as a room (30), and whether a trial includes wear (31).
+
+### 9.4 C++ tests (uncompiled)
+
+- `p6_09_checks.hpp`: `great_min` in `fields()`; `outline` by R2-3; `tomb_ordinals`; the new vectors in `vectors()`; the R2-2 check in `invariants`; `great_uncollapsed`, `GreatRule`, `great_rules()`.
+- `p6_09_api_impl.hpp`: `engine_outline` draws its injected cuts with the new S. No new seam: the engine's `structure_catacomb` gives T_c only, so the ordinals are tested through the grids and world cases.
+- `p6_09_property_common.hpp`: `check_floor` no longer demands 12 rooms outright (a great dungeon below `great_min` is a WARN naming the world, since "no candidate has" cannot be read from stored rows); `check_great_rule` compares a golden world with its `greatrule` line; `check_world` calls it.
+- `derive_structures_p609_test.cpp`: 40 fields, 51 keys; the case "great_min is the last field, shipped 12, in range 0 to 64".
+- `..._unit_test.cpp`: 23 grids; R2-3 by hand; the case on `tomb_ordinals`; the case on the four new grids' golden rows; the engine outline seam on the three new rectangles.
+- `..._golden_test.cpp`: 51 meta lines; the great dungeon against the `greatrule` line.
+- `..._property_test.cpp`: three cases: the golden's `greatrule` lines obey R2-1 (runs without the engine); every main level of a major catacomb with at least T_c plain tombs has a burial chamber (seeds 0 to 4 and `structures-deep`); the great dungeon has at least `great_min` uncollapsed rooms or no candidate has (the reference's line, and `verify_problem` when below).
+- `cli_structures_p609_test.cpp`: `great_min = 65` stops `generate` with a message naming the field.
+
+No pixel test was added (R2-4 is drawing only). No CMake change: every new case is in a file that already has its entry, so the partition checks need nothing.
+
+### 9.5 Open
+
+- Nothing here is compiled or run against the round-2 engine; `check-world --cli` waits for it.
+- The property "or no candidate has" rests on the reader's recomputation and, for the nine golden cases, on the reference; a shipped world outside the golden whose great dungeon is below `great_min` only warns.
+- No default world of the golden has an unfit first candidate; the rule's second branch is covered by the two hand grids and, by the reference alone, by seed 102 at 1024. A slow case on seed 102 would cover it in a world.
+- Other tests that count the structures meta keys or fields outside the P6-09 files were not searched beyond a grep for `great_add` (none found).
