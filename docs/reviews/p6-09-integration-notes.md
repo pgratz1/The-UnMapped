@@ -2,7 +2,7 @@
 
 Spec `docs/specs/p6-09-site-plans.md` r2. Branch `p6/09-site-plans`, on top of the merge 8533ba72 (engineer 46db67db, test writer ee5a3077).
 
-## Status: not finished
+## Status: see "Second pass" at the end (the table below is the first pass, kept for the record)
 
 The run was stopped during the first full test build: the session's background build of `linux-gcc-release` was killed by the host when the machine ran low on memory (at object 231 of 474), and the agent is told not to restart it unasked. What is and is not verified:
 
@@ -56,3 +56,97 @@ Rulings (c) (engineer reading 18, ST13 on a plain form) and (d) (engineer readin
 ## How it was run
 
 Worlds and logs: `~/.cache/the-unmapped/out/p6-09/integration/` (`worlds/s<seed>-1024.db`, `cw-<seed>.txt`). One script built `worldgen-cli`, generated the 20 worlds and ran `check-world <db> --cli <cli>` on each; a second builds a preset and runs `ctest --test-dir <build> -R 'structures|partition' -j 5`.
+
+## Second pass (2026-12-23): built, hand grids and reader cases against the engine
+
+Everything below was built and run on `linux-gcc-release` with one job at a time (`-j 4` builds, `ctest -j 3`).
+
+### Further rulings
+
+**L-8. A way-in burrow's `level` is the entrance link's `level` (reference fixed).** 9.6 step 1 says "`level` the level of the entrance"; with L-2 that is b, not b + t. Seen on `structures-dug` seed 0 at 512 (x33, a stair down): one `structure_link` hash of the golden moved.
+
+**L-9. Room and item words follow the spec (engine fixed, no world byte).** `structure_room_word(11)` is `altar or sanctuary` (17.2); `structure_item_word` 2 and 4 are `creature place` and `book copy` (11's table). The words are used by no report or picture.
+
+**L-10. `structure_text` names the shape only when it is not masonry (test fixed).** 18's second example ("human necropolis, a major catacomb, 3 levels, ...") has none.
+
+**L-11. `tree_link(id, 1)` is 0 for a hold (engine fixed, query only).** 18's comment says so; the hold's stored entrance link (L-2) would otherwise be returned.
+
+**L-12. Of a hold only the delving levels can be rough (test fixed).** 10.5 states it for delving levels; hall and quarter levels hold plan boxes with empty outlines (ST10). The engine's `level_rough` and its ST checks already read it so; the test compared with 4.3's general sentence.
+
+**L-13. `render --level N` with N beyond any level is exit 3 `structure: no level <N>` (engine CLI fixed).** The CLI refused |N| > 32 as a usage error (exit 2); 22 gives one message for every level the structure lacks. A text that is not a canonical integer, and `-0`, stay usage errors.
+
+**L-14. The test-side occupant follows L-1 (test fixed).** `p6_09_checks.hpp` took only places of role 1 or 2; it now takes the place of smallest id at the site when the role is 1 or 2 or the site has no dungeon row.
+
+**L-15. The CLI data-check cases use values the checks refuse (test fixed).** `extent = 0` on the mine is the shipped value and passes 13 (families 2 and 5 need `count_min`, `span_min`, `sub_min`, `gap_min` at least 1): the case sets `gap_min = 0`. `decay_1_years` is no field of `derive.structures`: the case sets `burrow_mouth_min = 20` above `burrow_mouth_max`.
+
+**L-16. `hash --detail` prints `table <name> <hash>` (test fixed).** The CLI test read a row count from the line; it now counts rows from the file. A second slip in the same file: `by_id.at(0)` for site rows of roles 3 to 5.
+
+**L-17. "Inside the anchor cell's own 16 m square" is the metres 16a to 16a + 15 (engine fixed; world bytes can move).** 7.5's grounding test: the engine took the closed square (17 values a side), the reference the cell. Seen on the hand grid `reserved_cell` (an outpost on a reserved cell: 3 steps, not 4). No row moved on seeds 0 to 19 at 1024 or on the four fixture worlds, but a built place on a reserved cell with a corner exactly on the far edge now takes one step less.
+
+**L-18. In the data loader the kit and style checks give their messages without the `structure_kit <word>: ` prefix (engine fixed).** The record check has no id there, and the loader names the definition: `check 'structure_kit_values' failed for 'structure_kit.mine': mine without drifts` (before: `... structure_kit : mine without drifts`). With a key (the library function, the reader) the text is unchanged. The CLI test looks for `'structure_kit.mine': mine without drifts`.
+
+**L-19. ST0 and the meta keys (engine fixed).** A missing or non-canonical `structures.*` key is the general reader error (code `meta_value_invalid`), as for every other stage; a key that is present and canonical but outside its range, or a tuning that fails `structures_order`, is `structure: meta differs` in its place among the ST0 checks. `StructuresMeta` gains `out_of_range`.
+
+**L-20. A locked burrow fails ST8 first (reference fixed).** State 1 on a burrow is a locked link with no key item, so the first failure in ST order is `x<id> lacks an item of kind 8`, not ST12's. The golden's `st12_burrow_state` line says so now; `st12_burrow_width` still covers ST12.
+
+**L-21. ST8 resolves every `ref` (engine fixed).** The engine checked only kinds 1 and 8; kinds 2 to 7 now must name a row of `creature_place`, `dungeon_prize`, `spellbook`, `chronicle`, `event` and `figure` (the case `st8_ref` passed `load` and failed only in `verify`).
+
+Smaller, same kind: ST0 `style <race> differs` names the race whose row is missing (engine); ST2 names the first site in id order whose row is missing, extra or wrong (engine); the corruption `st7_blob` is `unhex(hex(points) || '00')`, since `points || x'00'` is TEXT and a STRICT table refuses it (reference).
+
+The known risks of the first pass: the grids' `below` flags agree with the engine's geometric rule on all 19 hand grids (no grid changed); `in_map` at the map edge showed no difference; of the 76 reader lines eight differed and are settled above.
+
+### Results on `linux-gcc-release`
+
+- Build: 0 errors, 0 warnings.
+- The seven P6-09 entries and the two partition checks pass (`-structures` 14 cases, 8,105 assertions in the first run; none returns with "not integrated": the switch is on and the version is 0.59.0).
+- Reference: `selfcheck` ok, `golden --check`, `identity --check`, `grids --check` reproduce; `check-world --cli` 0 differences on seeds 0 to 19 at 1024 and on `structures-dug` and `-flat` seed 0 at 512. On `structures-deep` the reference's `check-world` prints one line, `invariant SS11: great_rooms 0 below 12`: the fixture sets `floor_great` 0, so the floor is not owed there (the C++ property test agrees); the reference should skip SS11 when `floor_great` is 0. Rows: no difference.
+- World bytes since 5c9f157f: `hash --detail` without `file` and `table meta` is identical on seeds 0 to 19 at 1024 (L-17 is the only change that can move a row).
+- Lint: 0 findings.
+
+### The pins notes' "not done" list
+
+| Item | Outcome |
+| --- | --- |
+| `p4-01-timeline.txt` | re-recorded by `p4_timeline_reference.py golden --inputs <stamped inputs>`: 35 `table meta` lines replaced, 315 empty `table structure*` lines added, nothing else |
+| `p6-08d-sky.txt` | re-recorded by `p6_08d_sky_reference.py golden`: the three constant lines (version, schema, report header). The sky tests failed for another reason: the pins script had added the nine structure tables to `new_tables()` of `p6_08d_checks.hpp`; reverted to the five sky tables |
+| `p4-04-markers.txt` | the fixture lines recomputed by the reference's `case_lines` at 0.59.0 (as at P6-08d; its full `golden` still stops in the marks reference): the header, `t2-markers table meta` and nine `t2-markers table structure*` lines |
+| `p6_05_engineer_test.cpp` digest | no pin to move: the case compares digests of two runs and passes |
+| `stage_index` in the hooks golden | left at 17 on purpose: the golden line and `p6_07_checks.hpp` `STAGE_INDEX` agree, both are the P6-08a value, and the case that uses it against a world is switched off by `engine_is_051()` since 0.54.0 (it was already stale at 0.58.0, 18 stages). For P6-10 with the other P6-07 hook tests |
+
+Also fixed from the pins pass: `digs = 1` in the five test listings of `p3_01_history_data.hpp` (copies of `game/data`; the engine's content hash of `game/data` equals the reference's 94ccb22f...), the two automatic indexes in `stages_biomes_golden_test.cpp` and `db_writer_reader_test.cpp`, `streams 184` in `derive_plans_p608c_test.cpp`, schema 35 in `p1_07_mountain_height_test.cpp`, the layer line indexes 96 to 99 in `cli_report_test.cpp`.
+
+### The five goldens stamped by `sed`
+
+`git diff 8533ba72` of each shows only `constant` lines; every one's C++ golden entry passes.
+
+| Golden | Lines changed | Kind | C++ entry |
+| --- | --- | --- | --- |
+| `p6-02-roads.txt` | 3 | `constant version`, `schema`, `EMPTY_WORLD_PAGES` (86 to 98) | `worldgen-tests-roads-golden` passes |
+| `p6-04a-prizes.txt` | 3 | `constant version`, `schema`, `report_header` | `-prizes-golden` passes |
+| `p6-06a-ferries.txt` | 4 | `constant version`, `schema`, `report_header`, `schema_refusal` | `-ferries-golden` passes |
+| `p6-07-hooks.txt` | 4 | `constant version`, `schema`, `report_header`, `schema_refusal` | `-hooks-golden` passes (its world cases are switched off since 0.54.0, so it proves the constants only) |
+| `p6-07b-floor.txt` | 3 | `constant version`, `schema`, `report_header` | `-floor-golden` passes |
+
+No other kind of line moved, so none is reverted. Their `constant streams 165` (and `stream_count 165`) lines are each stage's own value and did not move.
+
+### Full default suite and the second compiler
+
+`ctest` on `linux-gcc-release` (`-j 3`, 3,315 s), at commit d484ca7b: 219 of 221 entries pass. The two that fail do so only on world-file hashes that this pass must not record:
+
+| Entry | Failing lines | Reason |
+| --- | --- | --- |
+| `worldgen-tests-other` | `db_determinism_test.cpp:385` (5), `stages_pipeline_test.cpp:498`, `:511` | pinned hashes of the empty and pattern world files at 0.58.0 |
+| `worldgen-cli-tests-other` | `cli_golden_test.cpp:132`, `:135` (8 each), `cli_p1_generate_test.cpp:92` to `:95`, `:116`, `:154`, `:171`, `:174`, `:175` | `p0-worlds.txt`, `p1-worlds.txt` and the world-file pins at 0.58.0 |
+
+`linux-clang-release`: builds with 0 errors and 0 warnings; the 31 entries of `-R 'structures|golden|partition'` pass (386 s). `hash --detail` of seeds 0 to 4 at 1024 (98 lines each) is identical between `linux-gcc-release` and `linux-clang-release`.
+
+After the last engine change: reference `selfcheck` ok, `golden --check`, `identity --check` and `grids --check` reproduce; lint 0 findings.
+
+### Open
+
+- The world hashes (`p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt`) and the world-file pins named above: the validation specialist's.
+- `p6_09_structures_reference.py check-world` should skip SS11 when `floor_great` is 0 (one false line on `structures-deep`).
+- The hooks golden's `stage_index 17` and the P6-07 hook world tests switched off since 0.54.0 (P6-10).
+- `p6_09_api_impl.hpp` keeps a debug aid: with the environment variable `UNMAPPED_P609_GRID_DUMP` set to a directory, the first `engine_grid` call writes every hand grid's engine lines there. Inactive otherwise.
+- L-17 is an engine change with no witness in a generated world (hand grid `reserved_cell` only); for the determinism audit, also `structures_tuning_from_meta` (L-19) and ST8's lookups (L-21: linear `any_of` per item, a cost point only).
+- Not run here, by the brief: the debug and sanitizer presets, MSVC, the slow suites, the viewer checks, calibration.
