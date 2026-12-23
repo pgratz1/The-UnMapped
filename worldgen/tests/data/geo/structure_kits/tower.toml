@@ -1,0 +1,33 @@
+# Structure kit of the tower (spec P6-09 13). Generator 0.59.0. Sizes in steps.
+# Read by the derivation stage `structures` only.
+[structure_kit.tower]
+family = 1
+top = 0
+up_min = 2
+up_max = 4
+core = 1
+cellar = 1
+yard = 8
+count_min = 0
+count_max = 0
+span_min = 4
+span_max = 6
+sub_min = 0
+sub_max = 0
+gap_min = 0
+gap_max = 0
+room_min = 2
+room_max = 3
+main_min = 3
+main_max = 5
+vault = 2
+branch = 0
+extent = 0
+loops_max = 0
+loop_permille = 0
+shape = 1
+descent = 0
+inhabitant_last = 1
+hidden = 0
+sealed_door = 0
+burrows = 0

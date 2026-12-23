@@ -764,6 +764,56 @@ struct SkyLineRow {
     friend bool operator==(const SkyLineRow&, const SkyLineRow&) = default;
 };
 
+// The rows of the tables of P6-09 17.1 (schema 35). A kit's fields in the
+// table's column order (derive::structure_kit_fields()).
+struct StructureKitRow {
+    std::int64_t type = 0;
+    std::string key;
+    std::array<std::int64_t, 30> fields{};
+    friend bool operator==(const StructureKitRow&, const StructureKitRow&) = default;
+};
+struct StructureStyleRow {
+    std::int64_t race = 0;
+    std::string key;
+    std::int64_t scale = 0, built = 0, descent = 0, storeys_add = 0, storey_dm = 0, hall_m = 0;
+    friend bool operator==(const StructureStyleRow&, const StructureStyleRow&) = default;
+};
+struct StructureDiggerRow {
+    std::int64_t cls = 0, ref = 0;  // column `class`
+    friend bool operator==(const StructureDiggerRow&, const StructureDiggerRow&) = default;
+};
+struct StructureTableRow {
+    std::int64_t id = 0, type = 0, family = 0, owner_type = 0, owner_id = 0, parent = 0, parent_room = 0, plan = 0,
+                 part = 0, race = 0, anchor_x = 0, anchor_y = 0, unit = 0, eu = 0, ev = 0, facing = 0, entry = 0,
+                 hidden = 0, road = 0, state = 0, decay = 0, storeys_lost = 0, shape = 0, descent = 0, storey_dm = 0,
+                 scale = 0, stone = 0, veil = 0, veil_welcome = 0, great = 0, catacomb = 0, layout_seed = 0;
+    friend bool operator==(const StructureTableRow&, const StructureTableRow&) = default;
+};
+struct StructureSiteTableRow {
+    std::int64_t site = 0, structure = 0, role = 0, plan = 0, part = 0;
+    friend bool operator==(const StructureSiteTableRow&, const StructureSiteTableRow&) = default;
+};
+struct StructureLevelTableRow {
+    std::int64_t structure = 0, level = 0, kind = 0, ordinal = 0, floor_dm = 0, event = 0;
+    friend bool operator==(const StructureLevelTableRow&, const StructureLevelTableRow&) = default;
+};
+struct StructureRoomTableRow {
+    std::int64_t structure = 0, seq = 0, level = 0, role = 0, state = 0, u0 = 0, v0 = 0, u1 = 0, v1 = 0, site = 0,
+                 part = 0, lots = 0;
+    std::vector<std::uint8_t> outline;
+    friend bool operator==(const StructureRoomTableRow&, const StructureRoomTableRow&) = default;
+};
+struct StructureLinkTableRow {
+    std::int64_t structure = 0, seq = 0, kind = 0, state = 0, level = 0, to_level = 0, a = 0, b = 0, to_structure = 0,
+                 to_room = 0, width = 0, part = 0;
+    std::vector<std::uint8_t> points;
+    friend bool operator==(const StructureLinkTableRow&, const StructureLinkTableRow&) = default;
+};
+struct StructureItemTableRow {
+    std::int64_t structure = 0, seq = 0, room = 0, kind = 0, ref = 0;
+    friend bool operator==(const StructureItemTableRow&, const StructureItemTableRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -971,6 +1021,16 @@ public:
     void write_sky_constellation(const SkyConstellationRow& row);
     void write_sky_star(const SkyStarRow& row);
     void write_sky_line(const SkyLineRow& row);
+    // Schema 35 (P6-09 17.1): each table ascending by its key.
+    void write_structure_kit(const StructureKitRow& row);
+    void write_structure_style(const StructureStyleRow& row);
+    void write_structure_digger(const StructureDiggerRow& row);
+    void write_structure(const StructureTableRow& row);
+    void write_structure_site(const StructureSiteTableRow& row);
+    void write_structure_level(const StructureLevelTableRow& row);
+    void write_structure_room(const StructureRoomTableRow& row);
+    void write_structure_link(const StructureLinkTableRow& row);
+    void write_structure_item(const StructureItemTableRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

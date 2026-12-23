@@ -1,5 +1,6 @@
 # Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
 [creature.ghoul]
+digs = 1  # P6-09 13: it burrows into what it holds
 name = "Ghoul"
 plural = "ghouls"
 noun = "a ghoul of the battle dead"

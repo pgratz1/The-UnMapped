@@ -11,6 +11,7 @@
 #include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/rock_index.hpp"
 #include "worldgen/inspect/sky_index.hpp"
+#include "worldgen/inspect/structure_index.hpp"
 
 #include <algorithm>
 
@@ -63,7 +64,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V17;
+        out += REPORT_HEADER_V18;
         out += '\n';
 
         out += "[meta]\n";
@@ -411,6 +412,16 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
                 return creatures.error();
             }
             out += creatures.value();
+        }
+        // P6-09 21: [structures] after [creatures]. The tables are read through
+        // StructureIndex in every world, so rows in a world without the stage
+        // give ST0's error here too.
+        {
+            db::Result<std::string> structures = structures_section(world);
+            if (!structures.ok()) {
+                return structures.error();
+            }
+            out += structures.value();
         }
         // P6-08d 15: [sky] last when meta.stages holds sky. The tables are read
         // through SkyIndex in every world, so rows in a world without sky give

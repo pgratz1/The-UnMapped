@@ -684,6 +684,8 @@ KindRegistry builtin_kinds() {
                                           IdSchema{std::string(DERIVE_CREATURES_ID),
                                                    derive_creatures_schema()},  // P6-08a 11.3
                                           IdSchema{std::string(DERIVE_SKY_ID), derive_sky_schema()},  // P6-08d 8
+                                          IdSchema{std::string(DERIVE_STRUCTURES_ID),
+                                                   derive_structures_schema()},  // P6-09 15
                                       }));
     // P6-07 8.1 (generator 0.51.0): kind quest_hook, required, open ids, with
     // its kind check.
@@ -700,6 +702,10 @@ KindRegistry builtin_kinds() {
     Kind asterism{"asterism", "asterisms", true, asterism_schema()};
     asterism.kind_checks = asterism_kind_checks();
     registry.add(std::move(asterism));
+    // P6-09 13, 14 (generator 0.59.0): kinds structure_kit and
+    // structure_style, required, open ids.
+    registry.add(Kind{"structure_kit", "structure_kits", true, structure_kit_schema()});
+    registry.add(Kind{"structure_style", "structure_styles", true, structure_style_schema()});
     return registry;
 }
 

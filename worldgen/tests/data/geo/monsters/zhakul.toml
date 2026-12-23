@@ -1,6 +1,7 @@
 # Monster kind (spec P5-07 4.1): a deep horror, woken only from a mine. Generator 0.29.0.
 # Its id sorts after wyvern so that the six earlier kinds keep their ids.
 [monster.zhakul]
+digs = 1  # P6-09 13: it burrows into what it holds
 name = "Zhakul"
 noun = "a fire that walks in the roots of the world"
 grouped = false

@@ -113,7 +113,8 @@ DERIVE_DIRS = ("worldgen/src/derive/", "worldgen/include/worldgen/derive/",
                "worldgen/include/worldgen/stages/routes", "worldgen/include/worldgen/stages/sites",
                "worldgen/include/worldgen/stages/marks", "worldgen/include/worldgen/stages/spellbooks",
                "worldgen/include/worldgen/stages/hooks", "worldgen/include/worldgen/stages/rock",
-               "worldgen/include/worldgen/stages/sky")
+               "worldgen/include/worldgen/stages/sky",
+               "worldgen/include/worldgen/stages/structures")
 
 MIN_REASON_LEN = 10  # characters; "safe" alone is not a reason
 

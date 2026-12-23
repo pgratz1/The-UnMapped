@@ -297,5 +297,15 @@ private:
 [[nodiscard]] Result<std::vector<SkyConstellationRow>> read_sky_constellation_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<SkyStarRow>> read_sky_star_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<SkyLineRow>> read_sky_line_rows(const WorldReader& world);
+// Schema 35 (P6-09 17.1): the structure tables, in their key order.
+[[nodiscard]] Result<std::vector<StructureKitRow>> read_structure_kit_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<StructureStyleRow>> read_structure_style_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<StructureDiggerRow>> read_structure_digger_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<StructureTableRow>> read_structure_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<StructureSiteTableRow>> read_structure_site_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<StructureLevelTableRow>> read_structure_level_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<StructureRoomTableRow>> read_structure_room_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<StructureLinkTableRow>> read_structure_link_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<StructureItemTableRow>> read_structure_item_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

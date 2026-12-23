@@ -581,6 +581,18 @@ inline constexpr std::string_view DERIVE_CREATURES_ID = "creatures";
 // with the check sky_ranges.
 inline constexpr std::string_view DERIVE_SKY_ID = "sky";
 [[nodiscard]] Schema derive_sky_schema();
+// P6-09 15: the fixed id `structures` of kind derive (39 required integer
+// fields), with the check structures_order.
+inline constexpr std::string_view DERIVE_STRUCTURES_ID = "structures";
+[[nodiscard]] Schema derive_structures_schema();
+// P6-09 13, 14: kinds structure_kit (structure_kits/, the thirteen type
+// words) and structure_style (structure_styles/, the race keys), required,
+// open ids, flat required integer fields, with the checks
+// structure_kit_values and structure_style_values. The cross checks
+// structure_kits_types and structure_styles_races run with the history data
+// checks.
+[[nodiscard]] Schema structure_kit_schema();
+[[nodiscard]] Schema structure_style_schema();
 // P6-08d 9: kind asterism (asterisms/), required, open ids, with the kind
 // checks asterism_shape and asterism_fit_unique.
 [[nodiscard]] Schema asterism_schema();

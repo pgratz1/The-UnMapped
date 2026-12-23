@@ -31,7 +31,8 @@ namespace history_fixture {
 // of the required kind plan_kit, (P6-08d 9) of the required kind asterism, in this order.
 inline constexpr std::string_view DIRECTORIES[] = {"artifacts", "asterisms",    "beasts",     "cultures",  "derive",    "gods",
                                                    "guilds",    "history",      "monsters",   "name_filters",
-                                                   "placenames", "plan_kits",   "quest_hooks", "races"};
+                                                   "placenames", "plan_kits",   "quest_hooks", "races",
+                                                   "structure_kits", "structure_styles"};   // P6-09 13, 14 (required)
 
 inline std::filesystem::path fixture_root() {
     return std::filesystem::path(UNMAPPED_HISTORY_FIXTURE_DIR);

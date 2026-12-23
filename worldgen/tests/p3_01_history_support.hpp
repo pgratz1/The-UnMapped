@@ -72,6 +72,8 @@ inline const std::vector<wd::MemoryDirectory>& geography_directories() {
         directory_from_disk(source_root() / "game" / "data", "placenames"),
         directory_from_disk(source_root() / "game" / "data", "plan_kits"),   // P6-08 14 (required)
         directory_from_disk(source_root() / "game" / "data", "quest_hooks"),   // P6-07 (required)
+        directory_from_disk(source_root() / "game" / "data", "structure_kits"),   // P6-09 13 (required)
+        directory_from_disk(source_root() / "game" / "data", "structure_styles"),   // P6-09 14 (required)
         directory_from_disk(source_root() / "game" / "data", "worldgen"),
     };
     return dirs;

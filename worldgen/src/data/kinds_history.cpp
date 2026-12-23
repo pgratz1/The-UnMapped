@@ -1411,6 +1411,7 @@ Schema beast_schema() {
         Field::required("food", Type::integer(0, 1000)),
         // P5-03 13 (generator 0.24.0).
         Field::required("bold_phrases", Type::array(Type::string(48, phrase_grammar()), 1, 4)),
+        Field::optional("digs", Type::integer(0, 1), Value::integer(0)),  // P6-09 13
     };
     std::vector<Check> checks{
         Check{"beast_habitat_biomes", [](const Record& r) { return check_habitat_repeats(r, "habitat"); }},
@@ -1453,6 +1454,7 @@ Schema monster_schema() {
         Field::required("raid_phrases", Type::array(Type::string(48, phrase_grammar()), 1, 4)),
         // P5-06 4.3 (generator 0.27.0).
         Field::required("slayer_epithet", Type::string(24, epithet_grammar())),
+        Field::optional("digs", Type::integer(0, 1), Value::integer(0)),  // P6-09 13
     };
     std::vector<Check> checks{
         Check{"monster_biomes", [](const Record& r) { return check_habitat_repeats(r, "biomes"); }},

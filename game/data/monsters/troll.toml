@@ -1,5 +1,6 @@
 # Monster kind (spec P5-02 4.2). Generator 0.24.0.
 [monster.troll]
+digs = 1  # P6-09 13: it burrows into what it holds
 name = "Troll"
 noun = "a troll of the hills"
 grouped = false

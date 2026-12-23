@@ -1,0 +1,33 @@
+# Structure kit of the mine (spec P6-09 13). Generator 0.59.0. Sizes in steps.
+# Read by the derivation stage `structures` only.
+[structure_kit.mine]
+family = 2
+top = 0
+up_min = 0
+up_max = 0
+core = 0
+cellar = 0
+yard = 0
+count_min = 2
+count_max = 5
+span_min = 10
+span_max = 40
+sub_min = 1
+sub_max = 2
+gap_min = 6
+gap_max = 16
+room_min = 2
+room_max = 6
+main_min = 3
+main_max = 5
+vault = 2
+branch = 0
+extent = 0
+loops_max = 2
+loop_permille = 400
+shape = 1
+descent = 2
+inhabitant_last = 1
+hidden = 0
+sealed_door = 0
+burrows = 1
