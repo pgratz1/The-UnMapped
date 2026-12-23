@@ -21,7 +21,7 @@
 #include "cli_test_support.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P609_API 1   // integration: uncomment (the same switch as worldgen/tests/derive/p6_09_api.hpp)
+#define UNMAPPED_P609_API 1   // integration: uncomment (the same switch as worldgen/tests/derive/p6_09_api.hpp)
 
 namespace {
 

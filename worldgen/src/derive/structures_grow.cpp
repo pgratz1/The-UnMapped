@@ -828,6 +828,11 @@ void Maker::fill_row() {
     row_.great = p_.great ? 1 : 0;
     row_.catacomb = p_.catacomb ? 1 : 0;
     row_.layout_seed = p_.hold ? static_cast<std::int64_t>(ds(0, 1)) : layout_seed(w_.in.seed, p_.owner);
+    if (!p_.hold && !w_.in.layout_seeds.empty()) {
+        const auto it = std::lower_bound(w_.in.layout_seeds.begin(), w_.in.layout_seeds.end(),
+                                         std::make_pair(p_.owner, INT64_MIN));
+        row_.layout_seed = it != w_.in.layout_seeds.end() && it->first == p_.owner ? it->second : 0;
+    }
 }
 
 StructureResult Maker::result() const {

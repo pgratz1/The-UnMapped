@@ -332,6 +332,10 @@ struct StructureInputs {
     std::vector<PlanRoad> roads;
     std::vector<std::pair<std::int64_t, std::int64_t>> resting;  // (figure, rest(f)), ascending figure
     std::vector<std::int64_t> derived_keys;                      // P6-04's key of each derived row
+    // (site, site_layout.layout_seed), ascending site. Empty (the stage and
+    // the reader): the seed of each owner site is layout_seed(seed, site),
+    // which is what P6-04 stored in site_layout.
+    std::vector<std::pair<std::int64_t, std::int64_t>> layout_seeds;
 };
 
 struct StructureResult {

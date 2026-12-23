@@ -1752,7 +1752,8 @@ def finish_site(inp, st):
         ent = Link(1, st.hold.rooms[st.parent_room - 1].level.index, lv0, None, mains[0].entry,
                    [(-inp.t["threshold_m"], 1), (0, 1)], 0, width)
     else:
-        ent = Link(1, lv0, lv0, None, mains[0].entry, [(-inp.t["threshold_m"], 1), (0, 1)], 0, width)
+        ent = Link(1, 0, lv0, None, mains[0].entry,   # L-2: from the entrance ground (b = 0) to main level 1 (b + t)
+                   [(-inp.t["threshold_m"], 1), (0, 1)], 0, width)
     if st.state == 4 or (st.kit0["sealed_door"] == 1 and st.state == 5 and st.digger_site):
         ent.state = 2
     elif st.kit0["hidden"] == 1 and st.state == 1:
@@ -1862,7 +1863,9 @@ def build_hold(inp, st, cnt):
     links = [ent]
     for p in pl.parts:
         if p["kind"] == 11 and p["use"] in (1, 2):
-            b = by_part.get(p["ref"], r1)
+            b = by_part.get(p["ref"])
+            if b is None:
+                continue    # L-3: a tunnel whose plot has no room gives no link
             ln = Link(7, -1, -1, b if p["use"] == 2 else r1, b, [], 0, p["width"], p["seq"])
             links.append(ln)
             if p["use"] == 1 and b is not r1 and b.tlink is None:
@@ -2776,8 +2779,13 @@ def load_world(path, fix=None):
         if r[1] != 0:
             inp.occ[r[0]] = (r[1], r[2])
     places = q("SELECT id, kind, role, site FROM creature_place ORDER BY id")
-    for pid, _, role, site in reversed(places):
-        if site > 0 and role in (1, 2):
+    first_place = {}
+    for pid, _, role, site in places:
+        if site > 0:
+            first_place.setdefault(site, (pid, role))    # CreatureIndex::of_site: the place of smallest id
+    for site, (pid, role) in sorted(first_place.items()):
+        # spec 2 (L-1): a tenant or successor, else the dungeon's inhabitant; with no dungeon row the place (a haunt)
+        if role in (1, 2) or site not in inp.dung:
             inp.occ[site] = (8, pid)
     for r in q("SELECT id, site, kind, ref FROM dungeon_prize ORDER BY id"):
         inp.prizes.setdefault(r[1], []).append(dict(id=r[0], kind=r[2], ref=r[3]))

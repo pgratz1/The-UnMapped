@@ -109,6 +109,15 @@ void Maker::make_hold() {
         if (q.kind != PART_PLOT || !q.below) {
             continue;
         }
+        // A below plot that no hall tunnel serves gets no room: it could not
+        // be reached (ST7).
+        bool has_tunnel = false;
+        for (const Part& tunnel : plan.parts) {
+            has_tunnel = has_tunnel || (tunnel.kind == PART_TUNNEL && tunnel.use == TUNNEL_HALL && tunnel.ref == q.seq);
+        }
+        if (!has_tunnel) {
+            continue;
+        }
         const int role = q.use == 10 ? ROOM_GREAT_HALL
                                      : (q.use == 11 || q.use == 27 || q.use == 30 || q.use == 31 ? ROOM_SEAT_HALL
                                                                                                  : ROOM_CIVIC_HALL);
@@ -148,12 +157,6 @@ void Maker::make_hold() {
         if (!loop && std::find(served.begin(), served.end(), b) == served.end()) {
             link.tree = b;
             served.push_back(b);
-        }
-    }
-    for (const auto& [part, seq] : plot_rooms) {
-        if (std::find(served.begin(), served.end(), seq) == served.end()) {
-            Link& link = add_link(LINK_TUNNEL, LINK_OPEN, -1, -1, 1, seq, {1, 0, 0, 100000 + seq});
-            link.tree = seq;
         }
     }
     // 10.3
