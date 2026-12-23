@@ -368,8 +368,13 @@ def placement(parts, base_frac):
 SHADE_RANGE = (0.45, 1.5)
 
 
-def bake_impostor(obj, out, written, name, w_px, h_px, width, height):
-    """V3D-16 part 9, job keys: impostor_views = 1 bakes the side picture from one side alone, the one of the
+def bake_impostor(obj, out, written, name, w_px, h_px, width, height, cover_pm=None):
+    """V3D-16 part 9b, variant key impostor_cover (per mille; pack_jobs.py IMPOSTOR_COVER, measured with
+    the LOD study): the side picture's opacity is raised or lowered about a threshold so that the share
+    of it over one half, which is what the viewer's alpha scissor draws, is the four sides' mean
+    covered share times this. A twig thinner than a texel has an opacity under one half and was not
+    drawn at all: a bare tree's card was its stems alone. Without the key the opacity is the bake's.
+    V3D-16 part 9, job keys: impostor_views = 1 bakes the side picture from one side alone, the one of the
     four whose covered share is nearest their mean (the
     card then shows the model's own outline and gaps; the mean of the four sides is a blurred, left-
     right even shape whose thin limbs fall under the alpha threshold); impostor_shade bakes the
@@ -446,7 +451,10 @@ def bake_impostor(obj, out, written, name, w_px, h_px, width, height):
     if views == 1:
         # The side whose covered share is nearest the four sides' mean stands for all of them.
         areas = [float((a > 0.5).mean()) for _dc, a in shots]
-        pick = min(range(4), key=lambda k: (abs(areas[k] - sum(areas) / 4), k))
+        # part 9b: with impostor_cover, the side nearest the cover asked for (a birch whose sides cover
+        # 0.22 and 0.30 cannot reach 0.30 from the narrow side, whatever its opacity)
+        aim = sum(areas) / 4 * (cover_pm or 1000) / 1000.0
+        pick = min(range(4), key=lambda k: (abs(areas[k] - aim), k))
         print("IMPOSTOR-SIDE %s side %d cover %s" % (name, pick, " ".join("%.4f" % x for x in areas)), flush=True)
         use = [pick]
     else:
@@ -461,6 +469,22 @@ def bake_impostor(obj, out, written, name, w_px, h_px, width, height):
     acc_a[:sq, w_px:w_px + sq] = ta * 4
     a = acc_a / 4
     col = np.where(a[..., None] > 1e-4, acc_c / np.maximum(acc_a[..., None], 1e-6), 0)
+    if cover_pm:
+        side = a[:, :w_px]
+        mean4 = sum(float((sa > 0.5).mean()) for _dc, sa in shots) / 4
+        target = mean4 * cover_pm / 1000.0
+        ranked = np.sort(side.ravel())[::-1]
+        t = float(ranked[max(1, min(side.size - 1, int(round(target * side.size))))])
+        # impostor_thin (bare trees): a texel covered by this share at least is drawn whatever the cover
+        # asked for, so that twigs thinner than a texel stay on the card; the cover is then over.
+        t = max(0.02, min(0.98, t, JOB.get("impostor_thin", 1.0)))
+        if t <= 0.5:
+            side = side * (0.5 / t)
+        else:
+            side = 0.5 + (side - t) * 0.5 / (1.0 - t)
+        a[:, :w_px] = np.clip(side, 0, 1)
+        print("IMPOSTOR-COVER %s want %.4f (four sides %.4f x %d per mille) threshold %.3f got %.4f"
+              % (name, target, mean4, cover_pm, t, float((a[:, :w_px] > 0.5).mean())), flush=True)
     filled = a > 1e-3
     for _ in range(16):  # bleed colour into transparent texels so mipmaps keep the edge colour
         if filled.all():
@@ -740,6 +764,7 @@ COVER_SAMPLES = 4
 COVER_VIEWS = [(30, 0), (120, 0), (210, 0), (300, 0), (75, 35), (255, 35)]  # heading and elevation, degrees
 COVER_CROWN_FROM = 0.3  # side views count the rows above this share of the height (the crown, not the trunk)
 CARD_SCALE_MAX = 4.0
+SKIN_RAYS = 12          # part 9b: a part of the leaf material that stands around its own centre is a stem, not a card
 
 
 def crown_cover(objs, H, R):
@@ -795,7 +820,12 @@ def cards_like_lod0(l0, wood1, target, name):
     cards (so the crown's outline is LOD 0's), made larger about their centres until LOD 1 (its wood
     and these cards) covers what LOD 0 covers, the mean of COVER_VIEWS. The choice: LOD 0's cards
     (loose parts) by the cell of a grid of a tenth of the crown's box, the cells in turn giving their
-    largest card left, until `target` triangles are reached. Returns the cards' object."""
+    largest card left, until `target` triangles are reached. Returns the cards' object.
+    Part 9b (Paul in the headset, 2026-12-23: a grey box around the foot of birches 15 to 40 m away):
+    a part of the leaf material that is a tube (all but one of SKIN_RAYS level rays from the centre
+    of one of its four slices by height hit the part itself: the birches' trunk foot, which the pack draws with the leaf atlas) is no
+    card. It is always kept and never made larger; enlarged about its centre with the cards it stood
+    around the trunk as a box half as wide again."""
     leaf0 = l0["leaf"]
     allv = [v.co for o in l0.values() for v in o.data.vertices]
     H = max(v.z for v in allv)
@@ -812,21 +842,40 @@ def cards_like_lod0(l0, wood1, target, name):
         vs = list({v for f in p for v in f.verts})
         c = sum((v.co for v in vs), Vector()) / len(vs)
         rows.append((sum(f.calc_area() for f in p), sum(len(f.verts) - 2 for f in p), c, vs, p))
+    skin = set()
+    for i, r in enumerate(rows):
+        if r[1] < 2 * SKIN_RAYS:
+            continue
+        idx = {v: k for k, v in enumerate(r[3])}
+        own = BVHTree.FromPolygons([v.co.copy() for v in r[3]], [[idx[v] for v in f.verts] for f in r[4]])
+        zs = sorted(v.co.z for v in r[3])
+        hits = 0
+        for q in range(4):  # the centres of four slices by height: a forked foot is a tube in its lowest slice only
+            vs = [v.co for v in r[3] if zs[0] + (zs[-1] - zs[0]) * q / 4 <= v.co.z <= zs[0] + (zs[-1] - zs[0]) * (q + 1) / 4]
+            if len(vs) >= 3:
+                c = sum(vs, Vector()) / len(vs)
+                hits = max(hits, sum(1 for k in range(SKIN_RAYS) if own.ray_cast(
+                    c, Vector((math.cos(2 * math.pi * k / SKIN_RAYS), math.sin(2 * math.pi * k / SKIN_RAYS), 0.0)))[0] is not None))
+        if hits >= SKIN_RAYS - 1:
+            skin.add(i)
+            print("SKIN %s part %d triangles %d area %.3f z %.2f" % (name, i, r[1], r[0], r[2].z), flush=True)
     cells = {}
     for i, r in enumerate(rows):
+        if i in skin:
+            continue
         k = (int((r[2].x - lo.x) / cell), int((r[2].y - lo.y) / cell), int((r[2].z - lo.z) / cell))
         cells.setdefault(k, []).append(i)
     for k in cells:
         cells[k].sort(key=lambda i: (-rows[i][0], i))
     order = sorted(cells)
     total = sum(r[1] for r in rows)
-    kept, n, depth = [], 0, 0
+    kept, n, depth = sorted(skin), sum(rows[i][1] for i in skin), 0
     while n < target and len(kept) < len(rows):
         took = False
         for k in order:
             if depth < len(cells[k]):
                 i = cells[k][depth]
-                if n + rows[i][1] <= target or not kept:
+                if n + rows[i][1] <= target or len(kept) == len(skin):
                     kept.append(i)
                     n += rows[i][1]
                 took = True
@@ -835,7 +884,7 @@ def cards_like_lod0(l0, wood1, target, name):
         depth += 1
     keepset = set(kept)
     bmesh.ops.delete(bm, geom=[f for i, r in enumerate(rows) if i not in keepset for f in r[4]], context="FACES")
-    base = [(v, v.co.copy(), rows[i][2]) for i in kept for v in rows[i][3]]
+    base = [(v, v.co.copy(), rows[i][2]) for i in kept if i not in skin for v in rows[i][3]]
 
     def at(s):
         for v, co, c in base:
@@ -863,7 +912,7 @@ def cards_like_lod0(l0, wood1, target, name):
     print("CARDS %s cards %d of %d (%d of %d triangles) scale %.3f cover %.4f want %.4f worst view %.1f %%%s"
           % (name, len(kept), len(rows), n, total, s, sum(got) / len(got), goal, 100 * worst,
              " SCALE-MAX" if s > CARD_SCALE_MAX - 0.02 else ""), flush=True)
-    return ob, {"cards": len(kept), "cards_lod0": len(rows), "card_scale": round(s, 4), "cover_lod0": [round(x, 5) for x in want],
+    return ob, {"cards": len(kept), "skin_parts": len(skin), "cards_lod0": len(rows), "card_scale": round(s, 4), "cover_lod0": [round(x, 5) for x in want],
                 "cover_lod1": [round(x, 5) for x in got]}
 
 
@@ -966,7 +1015,7 @@ for var in JOB["variants"]:
         fw = max(width, height * w_px / h_px)
         fh = fw * h_px / w_px
         if not GLB_ONLY:
-            bake_impostor(lod0, out, written, name, w_px, h_px, fw, fh)
+            bake_impostor(lod0, out, written, name, w_px, h_px, fw, fh, var.get("impostor_cover"))
         imp = impostor_mesh(fw, fh, width, H, w_px, h_px, bpy.data.materials.get("impostor") or bpy.data.materials.new("impostor"))
         if KIND == "shrub":
             lods.append(imp)

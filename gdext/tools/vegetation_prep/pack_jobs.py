@@ -31,6 +31,30 @@ TWIGS_FIRST = 14.0
 # are a spread choice of LOD 0's own cards, as many triangles as before, made larger until LOD 1
 # covers what LOD 0 covers (prep_pack.py, cards_like_lod0). lod1_align (the bushes and lilacs) moves
 # the pack's lower LOD onto LOD 0 as part 8 does, and changes nothing else of its wood.
+# V3D-16 part 9b (Paul in the headset, 2026-12-23: a bare tree is two stems far off and a wide
+# branching tree near; the card of a birch has another outline than the tree). A dead tree derived
+# from a living one keeps all of LOD 0's wood as LOD 1 (DEAD_DERIVED: the largest is 5,319 triangles),
+# and each card's opacity is set so that the card covers what LOD 0 covers at the switch distance:
+# IMPOSTOR_COVER, per mille of the four sides' mean covered share, measured with the LOD study
+# (prep_pack.py, bake_impostor; a model without a row keeps the bake's opacity).
+DEAD_DERIVED = [8000, 5400, 6, 6]
+DEAD_SCAN = [8000, 4000, 6, 6]  # Quadra3D's four: LOD 1 collapsed to 1,500 lost 15 to 27 % of the cover
+IMPOSTOR_THIN = 0.35  # a bare tree's card draws every texel its wood covers by a third (twigs under a texel wide)
+IMPOSTOR_COVER = {
+    "lp_birch_1": 1163, "lp_birch_2": 1168, "lp_birch_3": 1104, "lp_birch_4": 1157,
+    "lp_birch_5": 1182, "lp_bush_large_1": 1002, "lp_bush_large_2": 1057, "lp_bush_medium_1": 1045,
+    "lp_bush_medium_2": 1025, "lp_bush_small_1": 1006, "lp_bush_small_2": 1052, "lp_dead_birch_1": 1062,
+    "lp_dead_birch_2": 1067, "lp_dead_fir_1": 1082, "lp_dead_fir_2": 1409, "lp_dead_maple_1": 1072,
+    "lp_dead_maple_2": 1130, "lp_dead_oak_1": 969, "lp_dead_oak_2": 954, "lp_dead_pine_1": 1097,
+    "lp_dead_pine_2": 1002, "lp_fir_1": 1092, "lp_fir_2": 1160, "lp_fir_3": 1102,
+    "lp_fir_4": 1062, "lp_lilac_1": 1016, "lp_lilac_2": 1070, "lp_lilac_3": 1008,
+    "lp_maple_large_1": 890, "lp_maple_large_2": 1011, "lp_maple_medium_1": 1074, "lp_maple_medium_2": 1013,
+    "lp_maple_small": 1026, "lp_oak_big_1": 1023, "lp_oak_big_2": 1040, "lp_oak_large_1": 1086,
+    "lp_oak_large_2": 1067, "lp_oak_medium": 1121, "lp_oak_small": 914, "lp_pine_big_1": 1038,
+    "lp_pine_big_2": 959, "lp_pine_large": 1051, "lp_pine_medium_1": 1150, "lp_pine_medium_2": 1072,
+    "lp_pine_small": 643, "qd_dead_blighted_1": 1084, "qd_dead_blighted_2": 1426, "qd_dead_natural_1": 1090,
+    "qd_dead_natural_2": 1319, "yg_dead_oak_1": 906, "yg_dead_oak_2": 1631,
+}
 SHRUB = [4000, 800, 6]
 STUMP = [1500, 1500, 6, 6]
 VARIANTS = []
@@ -49,6 +73,8 @@ def job(name, pack, kind, tris, mats, maps, variants, slot, **extra):
         if l1:
             v["lod1"] = l1
         v.update(ex)
+        if aname in IMPOSTOR_COVER:
+            v["impostor_cover"] = IMPOSTOR_COVER[aname]
         own_maps = "maps" in ex
         if i == 0 and not own_maps:
             v["maps_owner"] = True
@@ -69,6 +95,8 @@ def job(name, pack, kind, tris, mats, maps, variants, slot, **extra):
         # V3D-16 part 9: the impostor's side picture from one side (the model's own outline and gaps)
         # with the crown's own shading baked in (prep_pack.py, bake_impostor).
         j.update(impostor_views=1, impostor_shade=True)
+    if kind == "dead":
+        j.update(impostor_thin=IMPOSTOR_THIN)
     j.update(extra)
     json.dump(j, open(os.path.join(OUT, name + ".json"), "w"), indent=1)
 
@@ -146,12 +174,13 @@ job("lp_fir", P, "tree", TREE, {"bark": ["Bark_Mat"], "leaf": ["Brunches_Mat"]},
 P = "dead_trees_demo"
 DT = {"bark": {"colour": tex(P, "DT_Material_1_baseColor.png"), "normal": tex(P, "DT_Material_1_normal.png"),
                "rough": tex(P, "DT_Material_1_metallicRoughness.png"), "rough_channel": 1}}
-job("qd_dead_natural", P, "dead", DEAD, {"bark": ["DT_Material_1"]}, DT,
+job("qd_dead_natural", P, "dead", DEAD_SCAN, {"bark": ["DT_Material_1"]}, DT,
     [("qd_dead_natural_1", "twin stem", 500, ["Object_10"], None, {"base_frac": 0.15, "group": "natural", "lod1_twigs_first": TWIGS_FIRST}),
      ("qd_dead_natural_2", "twisted stem", 500, ["Object_19"], None, {"base_frac": 0.2, "group": "natural", "lod1_twigs_first": TWIGS_FIRST})], 19)
-job("qd_dead_blighted", P, "dead", DEAD, {"bark": ["DT_Material_1"]}, DT,
+job("qd_dead_blighted", P, "dead", DEAD_SCAN, {"bark": ["DT_Material_1"]}, DT,
     [("qd_dead_blighted_1", "gnarled crown", 500, ["Object_13"], None, {"base_frac": 0.22, "group": "blighted", "lod1_twigs_first": TWIGS_FIRST}),
-     ("qd_dead_blighted_2", "bent arch", 500, ["Object_16"], None, {"base_frac": 0.2, "group": "blighted", "lod1_twigs_first": TWIGS_FIRST})], 20)
+     ("qd_dead_blighted_2", "bent arch", 500, ["Object_16"], None, {"base_frac": 0.2, "group": "blighted", "lod1_twigs_first": TWIGS_FIRST,
+                                                           "lod1_tris": 1500})], 20)  # part 9b: at 4,000 its LOD 1 is sheets (+66 % cover) or bare (-25 %)
 
 # Slot 21, Yag1z "3 English Oak Set": the two bare trunks Object_4 and Object_5. Object_3 is the same
 # trunk as Object_4 with a crown of bare twig cards (Object_2), which baked to a black blob (the twig
@@ -197,9 +226,10 @@ def dead_job(name, pack, slot, bark_mat, bark_maps, variants):
             derive["break_top"] = cut
         top = ", top broken at %d %% of the height" % round(cut * 100) if cut else ""
         # V3D-16 part 8: the pack's lower LOD (src1) is no longer used; LOD 1's wood is LOD 0's.
+        # Part 9b: all of it (DEAD_DERIVED), since the twigs are a bare tree's outline.
         vs.append(("%s_%d" % (name, k + 1), "dead %d" % (k + 1), 500, [src0], None,
                    dict({"derive": derive, "drop_below_ground": False, "tint": tint, "changes": DERIVED.format(top=top)}, **ex)))
-    job(name, pack, "dead", DEAD, {"bark": [bark_mat]}, {"bark": bark_maps}, vs, slot, bark_max=[1024, 1024], lod1_wood="lod0")
+    job(name, pack, "dead", DEAD_DERIVED, {"bark": [bark_mat]}, {"bark": bark_maps}, vs, slot, bark_max=[1024, 1024], lod1_wood="lod0")
 
 
 def lp_bark(pack, mat, rough=1):

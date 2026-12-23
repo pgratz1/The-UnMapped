@@ -1419,3 +1419,19 @@ TEST_CASE("U509 (V3D-16 part 9) the manifest's lod1_shade and card_shade: per mi
     CHECK(lod1_shade_share(quality_settings(Quality::vr).veg_shadows) == 1.0f);
     CHECK(lod1_shade_share(quality_settings(Quality::flat).veg_shadows) == 0.0f);
 }
+
+TEST_CASE("U510 (V3D-16 part 9b) LOD 1 budgets: a derived dead tree draws all of LOD 0's wood, a scanned one 4,000") {
+    for (const SpeciesInfo& s : SPECIES) {
+        const int lod1 = s.max_tris[1];
+        if (s.slot >= 24 && s.slot <= 28) {
+            CHECK(lod1 == 5400);  // dead oak, maple, birch, pine and fir (the largest LOD 0 wood: 5,319)
+        } else if (s.slot == 19 || s.slot == 20) {
+            CHECK(lod1 == 4000);  // Quadra3D's dead trees
+        } else if (s.slot == 21) {
+            CHECK(lod1 == 1500);  // the dead fantasy oak is unchanged
+        } else if (s.slot == 0) {
+            CHECK(lod1 == 7200);  // part 8
+        }
+        CHECK(s.max_tris[1] <= s.max_tris[0]);
+    }
+}

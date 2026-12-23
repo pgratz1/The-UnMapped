@@ -1,7 +1,7 @@
 """The two measured shades of each model from LOD study tables (V3D-16 part 9). Run by hand with -I:
 
   python3 -I shades.py <out shades.tsv> <study.tsv> [<previous shades.tsv> [<older study.tsv> <older shades.tsv>]]
-                       [--stamp <prep out dir>]
+                       [--stamp <prep out dir>] [--bare <text>] [--max-step <factor>]
 
 <study.tsv> is the table of a LOD study run (UNMAPPED_LOD_STUDY; gdext/README.md, "part 9") made with
 the shades of <previous shades.tsv> in force (none: 1000 each). Per asset: lod1_shade is the previous
@@ -12,13 +12,22 @@ power seen between the two runs (held to 0.6 to 1; under 0.2 lod1_shade does not
 has no leaves, and goes back to the older value; a step changes a shade by 35 % at most; the picture's tone curve and the light that does
 not pass the albedo make it less than 1), and the ratio is raised to one over it. Both per mille, held to 300 to 3000, and written as asset, lod1_shade, card_shade. A value within
 1.5 % of the previous one is left as it was. --stamp writes the two values into each asset's
-prep.json of a prep folder (make_manifest.py then puts them into the manifest).
+prep.json of a prep folder (make_manifest.py then puts them into the manifest). --bare <text> (part
+9b: "dead"): an asset whose name holds the text has no leaves, so its lod1_shade stays the previous one.
 """
 import csv, json, math, os, sys
 
 sys.dont_write_bytecode = True
-args = [a for a in sys.argv[1:] if a != "--stamp"]
+args = [a for a in sys.argv[1:] if a not in ("--stamp", "--bare", "--max-step")]
+max_step = 1.35
+if "--max-step" in sys.argv:
+    max_step = float(sys.argv[sys.argv.index("--max-step") + 1])
+    args.remove(sys.argv[sys.argv.index("--max-step") + 1])
 stamp = None
+bare = None
+if "--bare" in sys.argv:
+    bare = sys.argv[sys.argv.index("--bare") + 1]
+    args.remove(bare)
 if "--stamp" in sys.argv:
     stamp = sys.argv[sys.argv.index("--stamp") + 1]
     args.remove(stamp)
@@ -63,6 +72,9 @@ for asset in sorted(sums):
     p = prev.get(asset, (1000, 1000))
     new = []
     for k, key in enumerate(("lod1", "impostor")):
+        if key == "lod1" and bare and bare in asset:
+            new.append(p[k])
+            continue
         a, b = sums[asset][key]
         ratio = a / b if b > 0 else 1.0
         if asset in older and older[asset][key][1] > 0:
@@ -75,7 +87,7 @@ for asset in sorted(sums):
                     new.append(s0)
                     continue
                 ratio = ratio ** (1.0 / max(0.6, min(1.0, power)))
-        ratio = max(1 / 1.35, min(1.35, ratio))  # one step changes a shade by 35 % at most
+        ratio = max(1 / max_step, min(max_step, ratio))  # one step changes a shade by 35 % at most (--max-step)
         new.append(p[k] if abs(ratio - 1.0) < 0.015 else max(300, min(3000, round(p[k] * ratio))))
     rows.append((asset, new[0], new[1]))
 with open(out, "w") as fh:

@@ -3190,3 +3190,15 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - For the design: a level of detail needs a measured likeness to the level above it, not only a triangle budget. The study could become a check on prepared models (cover and luminance bounds per asset), as part 8 asked for alignment.
 - C++ only: nothing new. The measuring aid is driven by environment variables like the earlier aids; a list of them in one place is overdue.
 
+
+### V3D-16 part 9b: a boxed birch foot, bare trees that change shape, cards of another outline (viewer engineer, 2026-12-23)
+
+- Paul in the headset with part 9's models: a grey box around the foot of mid-distance birches; a bare tree that is two stems far off and a wide tree near; a tall birch whose card has another outline than the tree.
+- Causes: the birch pack draws the trunk's foot with the leaf material, so part 9 enlarged it with the leaf cards; a dead tree's mid model dropped its twigs to a small budget, and its card drew no twig thinner than 4 cm; a card showed the side nearest the mean cover, for one birch the narrow one.
+- Built: the foot keeps its size; a dead tree made from a living one draws all of the full model's wood as its mid model; each card's opacity is set to a measured cover and a bare tree's card keeps its thin twigs; the card brightness of pines and dead trees is measured. Card cover is now 2.7 % off (median, 7.9 % before), eleven models over 10 % (23 before). Spec V3D-16 r16.
+- For Paul to know: the dead trees' mid models cost more, 46,544 triangles against 24,891 summed over the 16 dead models (the living trees are unchanged). Dead trees are few, so a frame gains little (0.2 % at the place of his pictures).
+- Not reached: a card is one side picture on two crossed planes, so a leaning tree still changes its outline at the card switch (90 m under `--vr-lean`). The cure is a second side picture for the second plane. For the lead: that is a change to the card layout the viewer's far tier reads and to the manifest checks, a part of its own.
+- Not reached: bare trees' cards now cover 14 to 22 % too much at one of the two distances (the price of keeping twigs); one dead scan model keeps the old mid model; two pines and the dead firs still have cards 13 to 30 % dark.
+- For the lead to publish: `~/.cache/the-unmapped/out/v3d16/part9b/models-r2/` replaces part 9's `models-r1` (151 changed files in `changed.tsv`); it needs this branch's code (raised budgets).
+- For the design: the rule that tells a trunk part from a leaf card is a guess about one pack; a pack's material names do not say what is wood. A prepared model should be looked at per level, one picture each, before it is published.
+- C++ only: nothing new.
