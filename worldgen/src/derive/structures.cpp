@@ -1362,7 +1362,7 @@ void World::prepass() {
         });
         for (const Candidate& c : found) {
             great_candidates.push_back(c.id);
-            great_worthy.push_back(c.worthy ? 1 : 0);
+            great_worthy.push_back(c.worthy ? char{1} : char{0});
         }
     }
     counters.count = static_cast<std::int64_t>(pre.size());
