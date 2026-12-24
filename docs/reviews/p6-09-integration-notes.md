@@ -387,3 +387,5 @@ The engineer's ten readings against T-20 to T-34: no disagreement found. T-21 = 
 - Not run, by the brief: other presets, MSVC, the viewer checks, `world-hashes.sh`, the other slow suites, calibration, pictures.
 
 Logs: `~/.cache/the-unmapped/out/p6-09d/r4-int/` (`build.status`, `gate.status`, `lint.log`, `ctest-sub.log`, `ctest-slow.log`, `ctest-full.log`, `ctest-cli-other.log`, `ref.log`, `cw/`, `worlds/`, `r2id/`).
+
+Lead, 2026-12-24: L-49 and L-50 are confirmed as proposed.
