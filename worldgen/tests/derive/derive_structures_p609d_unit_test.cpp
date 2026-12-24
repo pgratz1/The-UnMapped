@@ -286,7 +286,9 @@ TEST_CASE("P6-09d 19: grids.txt of data/holds holds the hand grids the golden wa
             if (w.size() == 3U && w[0] == "tuning") off.insert(w[1] + "=" + w[2]);
         }
         if (names[i] != "rich_0_mountain_hold") {
-            for (const char* sw : {"hold_forms=0", "hold_cellars=0", "hold_sink_levels=0", "hold_items=0", "hold_wear=1"}) CHECK_MESSAGE(off.count(sw) == 1U, sw);
+            // integration: fallen_hold_nowear keeps its own hold_wear 0 (the grid's subject), which also gives r2's rows
+            const std::string wear = names[i] == "fallen_hold_nowear" ? "hold_wear=0" : "hold_wear=1";
+            for (const std::string& sw : {std::string("hold_forms=0"), std::string("hold_cellars=0"), std::string("hold_sink_levels=0"), std::string("hold_items=0"), wear}) CHECK_MESSAGE(off.count(sw) == 1U, sw);
         }
         if (names[i] != "rich_0_mountain_hold") {
             for (const char* c : {"hold_joined", "hold_cellar_levels", "hold_wear_floor", "hold_strongrooms"}) CHECK_MESSAGE(grid_meta(names[i], c) == 0, c);

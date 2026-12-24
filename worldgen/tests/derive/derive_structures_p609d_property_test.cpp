@@ -121,9 +121,9 @@ TEST_CASE("P6-09d H6, 17 invariant 6: hold_wear changes the state of plan rooms 
     REQUIRE(nowear.fixture == "holds-nowear");
     const Case r2 = cases_r2_512().at(0);   // (r3) hold_wear 1 with r2's rules: the same world, seed 0
     REQUIRE(r2.seed == nowear.seed);
-    Map worn = fixture_tuning("holds-nowear");
-    worn["hold_wear"] = 1;
-    REQUIRE(fixture_tuning("holds-r2") == worn);
+    Map worn_t = fixture_tuning("holds-nowear");
+    worn_t["hold_wear"] = 1;
+    REQUIRE(fixture_tuning("holds-r2") == worn_t);
     const std::string a = world_of(nowear), b = world_of(r2);
     const auto ta = table_lines(a), tb = table_lines(b);
     REQUIRE(ta.size() == tb.size());

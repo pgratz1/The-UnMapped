@@ -284,3 +284,49 @@ Paul, 2026-12-24 (Q-P6-09d-4): the world critic's hold findings are fixed in thi
 - **L-39** Schema stays 35 (items 1 and 8): no DDL and no new code value.
 - **L-40** Accepted as written: with `hold_wear` 2 a plan dwelling row and an emptied plan gallery may collapse (item 7); the room order changes with `hold_cellars` 1 and no r2 golden survives with the switches on (item 9); a join is a line by record and RH15 reports how often it passes a plan room (item 11); the things not taken go to P6-10 (item 12); the property entry splits into `-a` and `-b` (item 13).
 - **L-41** Q-P6-09d-5 and Q-P6-09d-6 are put to Paul; the stage is built on the recommendations (cellars allowed through `hold_sink_levels`; no hoard for empty fallen holds in this stage). Both are switches or omissions, so his answer changes tuning or a later stage, not the code.
+
+## P6-09d r3 integration (2026-12-24): engine, tests and reference integrated
+
+Head before: merge f68cadf6 (engine fd5684d5, tests and reference 46fb1939; no merge conflict). Spec `docs/specs/p6-09d-richer-holds.md` r3; generator 0.60.0, schema 35, world report v19 (L-38, L-39). **No engine file and no rule of the reference changed in this pass, and no world byte moved since fd5684d5.** Preset `linux-gcc-release` only.
+
+### Engine against reference
+
+`p6_09_structures_reference.py check-world --tuning shipped --cli` at 1024 on seeds 0 to 9, 25 and 42: **0 differences on all 12 worlds** (rows of the nine tables, meta, report lines, invariants 10 to 16 of the reference's scan). The reference reproduces its committed goldens and grids (`selfcheck`, `holds-golden --check --no-gate`, `holds-grids --check`, `golden --check`, `grids --check`). The 82 hand grids of `data/holds` (24 of r2, 29 of r3 and their 29 twins), the `vector3` lines and the 21 world cases of `p6-09d-holds.txt` pass against the engine without a change to either side, so the readings T-1 to T-20 and the engine's 1 to 18 agree wherever a grid or a world reaches them. No golden of the stage was re-recorded.
+
+### Differences found (all in the uncompiled C++ tests)
+
+| # | Where | What | Wrong side |
+| --- | --- | --- | --- |
+| 1 | `derive_structures_p609d_property_test.cpp` | a tuning map and a counter both named `worn` (compile error) | test |
+| 2 | `derive_structures_p609d_unit_test.cpp` | every r2 grid was expected to set `hold_wear 1`; `fallen_hold_nowear` sets 0, its subject | test |
+| 3 | `p6_09_checks.hpp`, invariant 6 of P6-09 | the item count per kind took items from covered sites only; with `hold_items` 1 a hold also holds the books and chronicles of 9.2 items 1 and 2. For a hold kinds 4 and 5 are now a lower bound here; the exact count is invariant 15 of `p6_09d_r3_checks.hpp` | test (the older scan) |
+| 4 | `derive_structures_p609d_golden_test.cpp`, the seed 42 witness | it asked for a damaged great hall; spec 9.1 asks for a damaged room, and the great hall is damaged only by the floor. Settlement 55 has four damaged rooms by draw, two collapsed and three blocked ways, the great hall intact | test |
+| 5 | `p3_data_reference.py` | did not know the thirteen r3 fields (`kinds_060` and the record) | reference, extended |
+
+### Proposed rulings (for the lead)
+
+- **L-42. The strongroom's predicate is read before the delving levels are laid.** A prize is "bound for the horror's chamber" when the hold has a deep warren with a seal and its site's occupant is of type 2 or 3 (engine reading 9, tests' T-9; both sides are built so and agree). If the gate unit is then dropped, the prize lies by 10.7. Not seen in any world or grid; the spec's 9.2 item 3 should state the predicate.
+- **L-43. The floor's "no room of the hold is collapsed" and its break cover the whole hold, delving levels included** (engine reading 11, T-12; both sides agree).
+- **L-44. The readings both sides share stand as built**: the den's half sizes at key 4089 (T-1), the reach box's halving (T-2), dropped legs counted one each (T-5, engine 8), cellar legs at indices 1 and 4 with no drawn length, also with `hold_forms` 0 (T-7, engine 4 and 5), the strongroom on a population level when `hold_cellars` is 0 (T-8, engine 10), the 9.2 rows appended after the P6-09 items (T-16), join covers kept clear with `hold_forms` 0 too (engine 2), rough loops only with `hold_forms` 1 (engine 7), `hold_wear` 2 with `hold_rich` 0 acting as 1 (engine 13).
+- **L-45. The seed 42 witness of 19.1** reads "a damaged room and a collapsed room or a blocked way" (difference 4).
+
+### What moved with the tuning file
+
+`game/data/derive/structures.toml` (`hold_wear` 2 and thirteen lines) and its fourteen test-root copies are the engine's. `p3-01-data.txt` re-recorded by `p3_data_reference.py golden`: `game/data` 16c3d567... (the engine's `content_hash`), `geo` 564d9ce4..., `geo-small` 8a9d85eb...; `--version 0.59.0` still gives cfc10ede.... The pin in `history_alliances_data_test.cpp` follows. The generator version and the report header did not change, so no L-M1 stamp moved and no other golden failed. Not recorded, by the brief: `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` and the world-file pins of the `-other` entries.
+
+### Results (`linux-gcc-release`)
+
+- Build 0 warnings, tests included; lint 0 findings (355 C++ files).
+- `ctest -R 'structures|p609|holds|golden|partition'` (default entries): 37 of 37 pass. Slow entries `structures|sky`: 3 of 3 pass (`-slow-structures-p609d` with the seed 42 and seed 25 witnesses).
+- Full default suite, `-j 3`, 3,489 s: 226 of 227 pass. `worldgen-cli-tests-other` fails on world-file pins only (`cli_golden_test.cpp:132` and `:135`, `cli_p1_generate_test.cpp`; 5 of 56 cases). `worldgen-tests-other` passes.
+- r2 identity: a copy of `game/data` with the `holds-r2` tuning (under a `[derive.structures]` header, which the fixture file lacks), seeds 0, 2 and 25 at 1024, against the hashes of the r2 binary (`r3-impl/base/`): every `hash --detail` line equal but `file` and `table meta` (98 lines each).
+
+### Not covered
+
+- Invariant 11 (forms differ; the hub's wanted centre) and invariant 16's free-level test stay in the reference's scan and in ST14: neither the form nor the wanted centre is stored, so a C++ scan of the rows cannot state them without porting H7. The reference's scan ran on the 12 worlds above with no finding.
+- The witnesses seed 42 settlement 55 and seed 25 settlement 7 have no golden line; their slow cases assert the spec's words on the rows, and `check-world` gave 0 differences on both worlds.
+- The reader cases `d_st5_hall_collapsed`, `d_st7_join_from_room` and `d_st8_annals_missing` pass in the reader entry (the engine author had not run them).
+- The edge of L-42 (a dropped gate unit) has no grid. `hold_wear` 2 against 1 on one world, RH13 and RH18 as C++ cases, and a `--hold-plan` picture with a join: as listed in the tests notes 13.4.
+- Not run, by the brief: other presets, MSVC, the viewer checks, `world-hashes.sh`, the slow suites other than `structures` and `sky`, calibration of RH12 to RH18.
+
+Logs: `~/.cache/the-unmapped/out/p6-09d/r3-int/` (`build.status`, `gate.status`, `lint.log`, `ctest-sub.log`, `ctest-slow.log`, `ctest-full.log`, `ref.log`, `cw/`, `worlds/`, `r2id/`).

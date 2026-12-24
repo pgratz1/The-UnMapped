@@ -4877,7 +4877,7 @@ def kinds_060():
         import p6_09_structures_reference as st
         KINDS_060 = dict(kinds_059())
         d = dict(KINDS_060["derive"][1])
-        d["structures"] = tuple(d["structures"]) + tuple((f[0], INT) for f in st.FIELDS_060)
+        d["structures"] = tuple(d["structures"]) + tuple((f[0], INT) for f in st.FIELDS_060) + tuple((f[0], INT) for f in st.FIELDS_R3)   # r3: the thirteen fields after hold_wear
         KINDS_060["derive"] = ("derive", d)
     return KINDS_060
 
@@ -5902,8 +5902,11 @@ def load_root(root, kinds=None, from_spec=False):
             # an older reader of a 0.60.0 root drops them
             import p6_09_structures_reference as st
             t = {k: v for k, v in defs["structures"].items() if k not in st.ABSENT_060}
+            t = {k: v for k, v in t.items() if k not in st.ABSENT_R3}
             if DATA_VERSION == "0.60.0":
                 for k, v in st.ABSENT_060.items():
+                    t[k] = defs["structures"].get(k, v)
+                for k, v in st.ABSENT_R3.items():   # P6-09d r3 10: the thirteen fields after hold_wear, optional alike
                     t[k] = defs["structures"].get(k, v)
             defs["structures"] = t
         if kind in ("beast", "monster"):

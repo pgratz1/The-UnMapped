@@ -987,7 +987,11 @@ inline std::vector<std::string> invariants(const World& w, const Map& t) {
             want[6] += g != w.dungeon.end() && g->second[2] == 4 ? 1 : 0;
         }
         if (s[S_OWNER_TYPE] == 4 && w.warren_sealed.count(s[S_OWNER])) ++want[6];
+        // P6-09d r3 9.2 (integration): with hold_items 1 a hold also holds the books and chronicles of items 1 and 2,
+        // which lie at no covered site; their exact count is invariant 15 of p6_09d_r3_checks.hpp, here a lower bound
+        const bool kept_more = s[S_OWNER_TYPE] == 4 && w.meta.count("structures.hold_items") && w.meta_int("structures.hold_items") == 1;
         for (std::size_t k = 1; k <= 6; ++k) {
+            if (kept_more && (k == 4 || k == 5) && got[k] >= want[k]) continue;
             if (got[k] != want[k]) P.push_back("6: " + x + " has " + d(got[k]) + " items of kind " + d(static_cast<I64>(k)) + " against " + d(want[k]));
         }
     }
