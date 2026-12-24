@@ -490,7 +490,7 @@ the reader already resolves for ST5"; so does the new part of ST7 and ST10.
   structures; rooms per hold: median 21 in 17 worlds (19 to 37 in the
   others), smallest 4 (seed 102), largest 69 (seed 25).
 - Report sums over the 22 worlds: `hold_rooms` 16,627/9,662/1,336/3,183/8,345
-  (every added level has its hub), `hold_levels` 2,806/2,705 (96.4% hold
+  (1,336 hubs: equal to the number of holds by chance; `hold_bare` is 0), `hold_levels` 2,806/2,705 (96.4% hold
   five or more rooms), `hold_wear` 1,023/377.
 - The nine structure tables: 76 KB to 260 KB, lower median 168 KB (seed 2:
   192 KB against 120 KB at 0.59.0).
