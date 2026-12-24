@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 6, decided 524, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 530, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,12 +20,6 @@ None.
 
 | Id | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| Q-P6-09a-2 | Which new named monsters act in history: hydra (great fens), griffin (high crags), hag (wet woods and fens), lake serpent (great lakes)? | All four | `docs/specs/p6-09a-named-monsters.md` r1 section 25 |
-| Q-P6-09a-3 | How dangerous are they? As specified none takes a town; the hydra can be killed only by a hero or a god's champion (a levy only maims it), so some worlds end with a hydra nobody could slay; the griffin and the hag kill few; the serpent strikes only lakeside places. | As specified | `docs/specs/p6-09a-named-monsters.md` r1 section 25 |
-| Q-P6-09a-4 | Are the four always hostile, or may one be befriended by the player? | Store nothing now; at runtime the hag may be bargained with and the griffin left in peace or won over, the hydra and the serpent stay enemies | `docs/specs/p6-09a-named-monsters.md` r1 section 25 |
-| Q-P6-09a-5 | How often: each kind in a third to three quarters of worlds (hags and griffins common, hydras about half, serpents about a third), two to four new named monsters in a history, and never none (a floor gives one)? | As specified | `docs/specs/p6-09a-named-monsters.md` r1 section 25 |
-| Q-P6-09a-6 | Does the named serpent live on great lakes only (no sea serpent until shipping and sea battles exist)? | Lakes only | `docs/specs/p6-09a-named-monsters.md` r1 section 25 |
-| Q-P6-09a-7 | Unnamed hydras, griffins, fen hags and lake serpents of place stay, but give way in the region where a living named one of their kind lairs? | Yes | `docs/specs/p6-09a-named-monsters.md` r1 section 25 |
 
 ## 2. Decided
 
@@ -36,6 +30,12 @@ None.
 | Q-P6-09d-1 | Do the added quarter levels hold dwellings the town plan never counted? | Yes | Paul: "no reason that going deeper should add no dwellings. I agree with the recommendation" |
 | Q-P6-09d-2 | Is the largest hall the great hall, even when it is the seat hall? | Yes | Paul: "Agreed" |
 | Q-P6-09d-3 | Keep a hold at three levels for now? | Yes, measure first | Paul: "OK lets go with that for now, we'll see how it looks in flat/VR and see if we like it at that size" |
+| Q-P6-09a-2 | Which new named monsters act in history: hydra (great fens), griffin (high crags), hag (wet woods and fens), lake serpent (great lakes)? | All four | Paul, 2026-12-24: agreed, as recommended |
+| Q-P6-09a-3 | How dangerous are they? As specified none takes a town; the hydra can be killed only by a hero or a god's champion (a levy only maims it), so some worlds end with a hydra nobody could slay; the griffin and the hag kill few; the serpent strikes only lakeside places. | As specified | Paul, 2026-12-24: agreed, as recommended |
+| Q-P6-09a-4 | Are the four always hostile, or may one be befriended by the player? | Store nothing now; at runtime the hag may be bargained with and the griffin left in peace or won over, the hydra and the serpent stay enemies | Paul, 2026-12-24: agreed, as recommended |
+| Q-P6-09a-5 | How often: each kind in a third to three quarters of worlds (hags and griffins common, hydras about half, serpents about a third), two to four new named monsters in a history, and never none (a floor gives one)? | As specified | Paul, 2026-12-24: agreed, as recommended |
+| Q-P6-09a-6 | Does the named serpent live on great lakes only (no sea serpent until shipping and sea battles exist)? | Lakes only | Paul, 2026-12-24: agreed, as recommended |
+| Q-P6-09a-7 | Unnamed hydras, griffins, fen hags and lake serpents of place stay, but give way in the region where a living named one of their kind lairs? | Yes | Paul, 2026-12-24: agreed, as recommended |
 | Q-P6-09d-6 | Most fallen holds have nothing in them that history kept (no annals, books or prize), so their lower levels have wear and no reward. Give them a "hold hoard" prize in P6-10 (new prize rows, a schema bump)? | Yes, in P6-10, for fallen holds with at least one lower level, capped per world | Paul, 2026-12-24: agreed, in P6-10; creatures, bandits or sometimes the undead may take over an empty fallen hold (mid-tier hostiles), later with some random loot so that exploring stays worth while, and a quest may later re-purpose some of them |
 | Q-P6-09d-5 | To give every dwelling the town plan drew a room, may a hold whose parts pile up at one spot have a fourth or fifth level of small furnished cellars under its three levels (about 30 worlds in 200, a few holds each)? The other way keeps three levels and accepts that 0.02% of dwelling rows have no room. | Allow the cellars | Paul, 2026-12-24: agreed, allow the cellars (as built in P6-09d r3, `hold_sink_levels`) |
 | Q-P6-09d-4 | The world critic finds the added levels of goblin warrens cramped and alike, thin deep levels with no hub, and little wear on some ruins. Merge P6-09d as it stands and fix these in a follow-up stage, or fix them before merging? | Merge now, fix in P6-09e | Paul, 2026-12-24: "I'd say just fix it now in this track". Fixed in P6-09d before its merge; no P6-09e |

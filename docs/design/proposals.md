@@ -3237,3 +3237,15 @@ Two decisions on the questions of spec `docs/specs/p6-09d-richer-holds.md` r3 se
 
 - **Q-P6-09d-5, decided: allow the cellars.** A hold whose sunk parts pile up at one spot may have a fourth or fifth level of small furnished cellars under its three levels (`hold_sink_levels` 1, as built in P6-09d). Design section 7's "three levels" for a hold reads as three levels of quarters, with cellars below where the plan needs them.
 - **Q-P6-09d-6, decided: fix in P6-10, and wider than a hoard.** Paul: "Even if there is not much history there I'd imagine some creatures or bandits might come along and take over the hold. Alternately sometimes maybe undead take over. These can be mid-tier monsters/hostile mobs. Down the road we probably need to have even mid-tier with some random loot to keep it worth while exploring these. Later a quest could be written that changes that for some of these to be something aligned with whatever the quest is." So for P6-10: an empty fallen hold (no annals, books, prize or tenant from history) gets a tenant of the middle rank (creatures of the region, outlaws once P6-09c's camps exist, sometimes the undead) and a modest prize, capped per world; a schema bump if it needs new prize or tenant codes. For the design doc: such a place is a stock dungeon that a later quest line may take over and re-dress, and random loot for mid-tier places is a runtime matter to settle with the loot rules.
+
+## P6-09a new named monsters: Paul's decisions (2026-12-24)
+
+Paul agreed with the recommendation on each of Q-P6-09a-2 to 7 (spec `docs/specs/p6-09a-named-monsters.md` r1 section 25).
+
+- **Kinds:** four new named monsters act in history: the hydra (great fens), the griffin (high crags), the hag (wet woods and fens) and the lake serpent (great lakes).
+- **Danger:** none takes a town. The hydra can be killed only by a hero or a god's champion (a levy only maims it), so some worlds end with a hydra nobody could slay; the griffin, driven off, moves its eyrie and hoard; the hag's raids lay a wasting on a region; the serpent strikes only lakeside places.
+- **Temper:** in history all four are raiders and nothing is stored about how they meet the player. For the runtime design: the hag may be bargained with at a price, the griffin left in peace or won over; the hydra and the serpent stay enemies.
+- **How often:** each kind in about a third to three quarters of worlds, two to four in a history, never none (a floor gives one).
+- **Serpent:** great lakes only; a sea serpent waits for shipping and sea battles.
+- **Named and unnamed:** the creatures of place keep their unnamed kin, which give way in the region where a living named one of their kind lairs.
+- For the design doc: section 5's monster roster gains the four kinds; section 6's note that history is reopened once at the end of P6 becomes generator 0.61.0, schema 36 (new code values, no table change).
