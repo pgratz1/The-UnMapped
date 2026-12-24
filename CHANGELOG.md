@@ -4,6 +4,15 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 2026-12-23: V3D-16 Frame cost (3D terrain track)
+
+- V3D-16 merged on 2026-12-23 (branch `v3d/16-frame-cost` at 9f120fb8, CI run 51428115049; no world change; spec `docs/specs/v3d-16-frame-cost.md`; Paul's Q-V3D-16-1 to 6, "Yes to all recommendations", 2026-12-20). The stage wins headroom in the VR frame before towns and creatures arrive.
+- Measuring tools: a measured tour of fixed stops (`--tour-run`, `gdext/tools/frame_cost.sh`), GPU cost by class (`--attribute`, `--hide`, `--attribute-only`), the ground shader's cost part by part (`--cost-ground`, `--attribute-ground`), and a frame trace with CPU spans.
+- Savings that keep the look: stones along water in 64 m tiles, the low-fog pass without the mist's march while no mist is near (`--low-fog-lite`, on by default), the sky haze drawn by the sky shader and a cheaper ground blend past a distance (`--sky-haze`, `--ground-blend-far`; made the default in part 5).
+- A lean set for the headset: Paul accepted the tree detail-level work in the headset on 2026-12-23 (a tree's lower detail levels keep the trunk and main limbs, their foliage and their own shade), and lean is the headset default.
+- Art: the rebuilt tree models are the vegetation archive v2 (`unmapped-art-vegetation-v2.zip`, pinned in `tools/ci/art-archives.pin`; v1 stays in place for older branches). Licences are unchanged: the same sources and authors, models re-prepared only. Run `tools/ci/fetch-art.sh` once on each machine after this merge.
+- Jump hitches are reported only (Paul, 2026-12-21: players will rarely if ever jump); hitches while walking or flying still count.
+
 ## 0.58.0 (2026-12-22): P6-08d The sky table
 
 - P6-08d merged on 2026-12-22 (generator 0.58.0, schema 34, world report format v17, history report format v23 unchanged; spec `docs/specs/p6-08d-sky-table.md` r2, as built, with lead rulings L-1 to L-5 and readings I-1 to I-4; Paul's Q-P6-08d-1 to 6 and his decisions P-2 to P-4). A derivation stage: it changes no history byte. Of `hash --detail` only `file`, `schema`, `table meta` and the five new tables move (seed 42 against 0.57.0). Four new streams (177 `derive.sky.tides`, 178 `stars`, 179 `moon`, 180 `field`; 180 streams). The pipeline gains the stage `sky`, after `creatures` and before `hooks` (18 stages, 67 tables; an empty world is 86 pages).
