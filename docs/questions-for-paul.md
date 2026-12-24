@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 518, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 521, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,8 +20,17 @@ None.
 
 | Id | Question | Recommendation | Where |
 | --- | --- | --- | --- |
+| Q-P6-09d-4 | The world critic finds the added levels of goblin warrens cramped and alike, thin deep levels with no hub, and little wear on some ruins. Merge P6-09d as it stands and fix these in a small follow-up stage P6-09e before the new named monsters, or fix them before merging? | Merge now, fix in P6-09e | `docs/reviews/p6-09d-richer-holds-world-critic.md`; asked in the session, 2026-12-24 |
 
 ## 2. Decided
+
+### P6-09d richer holds (answered by Paul in the session, 2026-12-23)
+
+| Id | Question | Recommendation | Decision |
+| --- | --- | --- | --- |
+| Q-P6-09d-1 | Do the added quarter levels hold dwellings the town plan never counted? | Yes | Paul: "no reason that going deeper should add no dwellings. I agree with the recommendation" |
+| Q-P6-09d-2 | Is the largest hall the great hall, even when it is the seat hall? | Yes | Paul: "Agreed" |
+| Q-P6-09d-3 | Keep a hold at three levels for now? | Yes, measure first | Paul: "OK lets go with that for now, we'll see how it looks in flat/VR and see if we like it at that size" |
 
 ### P6-09 site plans, after the world critic's review (answered by Paul in the session, 2026-12-23)
 

@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.59.0 (schema 35, world report format v18, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.60.0 (schema 35, world report format v19, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v18
+# worldgen report v19
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = cfc10ede81c7c75ac33ddd5364dd5ee0f477c930efa3457d5a0621475498a4af
+content_hash = ffcd759eb40bc23372af34696f817f2a81d7ae402454051c7008c437f05fe3be
 creatures.bridge_river_class = 4
 creatures.fill_barrow = 300
 creatures.fill_battlefield = 150
@@ -50,7 +50,7 @@ creatures.river_class_min = 3
 creatures.successor_permille = 600
 creatures.town_clear_cells = 16
 format = the-unmapped-world
-generator_version = 0.59.0
+generator_version = 0.60.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
@@ -538,6 +538,18 @@ structures.great_count = 3
 structures.great_min = 12
 structures.great_rank = 1
 structures.ground_relaxed = 0
+structures.hold_bare = 0
+structures.hold_floor = 1
+structures.hold_floored = 0
+structures.hold_hub_permille = 600
+structures.hold_hub_search = 16
+structures.hold_rich = 1
+structures.hold_room_people = 1000
+structures.hold_rooms_max = 10
+structures.hold_rooms_min = 4
+structures.hold_sunk = 27
+structures.hold_unroomed = 0
+structures.hold_wear = 1
 structures.necropolis_spine = 4
 structures.niche_permille = 400
 structures.ore_sample_m = 64
@@ -545,7 +557,7 @@ structures.quarter_levels_max = 3
 structures.quarter_pop_2 = 1000
 structures.quarter_pop_3 = 3000
 structures.road_reach_cells = 3
-structures.rooms_dropped = 0
+structures.rooms_dropped = 15
 structures.split_depth = 4
 structures.split_permille = 350
 structures.storeys_lost_2 = 1
@@ -589,7 +601,7 @@ guild_kind = 6
 land_mark = 323
 land_mood = 53
 layer = 20
-meta = 544
+meta = 556
 monster = 13
 monster_kind = 9
 pass = 3
@@ -627,9 +639,9 @@ structure = 135
 structure_digger = 7
 structure_item = 99
 structure_kit = 13
-structure_level = 218
-structure_link = 886
-structure_room = 863
+structure_level = 223
+structure_link = 1853
+structure_room = 1815
 structure_site = 133
 structure_style = 7
 [layers]
@@ -1131,32 +1143,37 @@ by_type = 6/2/0/0/0/6/12/2/2/6/11/29/59
 by_family = 16/2/12/46/59
 by_state = 71/11/2/39/12
 sites = 76/33/15/8/1
-holds = 59/59/52/1
+holds = 59/55/55/1
 child_mines = 2
-levels = 218/85/6
-rooms = 863/296
-rooms_by_family = 152/91/75/167/378
-rooms_p50_by_family = 7/4/6/1/5
+hold_rooms = 722/426/58/126/342
+hold_levels = 122/117/0
+hold_fit = 27/0/0
+hold_rooms_p50 = 21/11/60
+hold_wear = 4/0
+levels = 223/85/6
+rooms = 1815/722
+rooms_by_family = 152/91/75/167/1330
+rooms_p50_by_family = 7/4/6/1/21
 rooms_p50 = 7
 rooms_max = 61
 built = 30/152/14
 mines = 32/72/72/3924
-caverns = 168/51
-crypts = 37/77/14/36
+caverns = 644/51
+crypts = 411/77/14/36
 catacombs = 2/2
-room_states = 707/95/45/16
-links = 135/267/146/22/106/7/202/1
-link_states = 794/7/40/45/0
+room_states = 1655/99/45/16
+links = 135/750/146/35/68/7/711/1
+link_states = 1761/7/40/45/0
 burrows = 1/0/0/0/1
 items = 5/17/11/9/0/0/50/7
 at_plots = 4
 on_roads = 20
 great = 68/65/85
-rooms_dropped = 0
+rooms_dropped = 15
 frontier = 2
 ground = 0/0/0/0
 unplanned = 1
-point_bytes = 3068/2717
+point_bytes = 4444/10353
 [sky]
 pantheon_full = 1
 order_level = 1
@@ -1178,7 +1195,7 @@ warmest_day = 64
 coldest_day = 169
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-9bd14ff107b692d326c1eb780cb31e39d39b3acb98ec7f372e4da85462ceebec
+479c1740c2ba14603eae5cabcdf4161708d8f3b8f0e116aa9ad8610c08d3952b
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
