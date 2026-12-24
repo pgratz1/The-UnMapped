@@ -32,7 +32,7 @@ import p6_03_routes_reference as rt          # noqa: E402
 import p6_05_land_marks_reference as mk      # noqa: E402
 
 REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
-VERSION = "0.59.0"   # P6-09 (L-M1): schema 35 (P6-08d: 0.58.0, 34); P6-08d (L-M1): schema 34 (P6-08a: 0.57.0, 33); P6-08a (L-M1): schema 33 (P6-08c: 0.56.0, 32); P6-08c (L-M1): schema 32 (P6-08b: 0.55.0, 31); P6-08b (L-M1): schema 31 (P6-08: 0.54.0, 30); P6-08 (L-M1): schema 30, report v13, no rule here changes (P6-07a: 0.53.0, 29, v12)
+VERSION = "0.60.0"   # P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1): schema 35 (P6-08d: 0.58.0, 34); P6-08d (L-M1): schema 34 (P6-08a: 0.57.0, 33); P6-08a (L-M1): schema 33 (P6-08c: 0.56.0, 32); P6-08c (L-M1): schema 32 (P6-08b: 0.55.0, 31); P6-08b (L-M1): schema 31 (P6-08: 0.54.0, 30); P6-08 (L-M1): schema 30, report v13, no rule here changes (P6-07a: 0.53.0, 29, v12)
 SCHEMA = 30
 REPORT_HEADER = "# worldgen report v13"
 SCHEMA_REFUSAL = "world schema version 26, this build reads 30"

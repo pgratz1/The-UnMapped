@@ -23,7 +23,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607B_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || worldgen::GENERATOR_VERSION == std::string_view("0.59.0")))));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0"))))));
 #else
     return false;
 #endif
@@ -73,7 +73,7 @@ TEST_CASE("cli P6-07b 8, 10, 12 FF1: no new table, report v12's three lines, a d
     }
     const ProcessResult r = sb.cli({"report", "--db", u8(db)});
     REQUIRE(r.exit_code == EXIT_OK);
-    CHECK(starts_with(r.out, "# worldgen report v18"));
+    CHECK(starts_with(r.out, "# worldgen report v19"));
     const auto ds = block_of(r.out, "derived_sites");
     const std::size_t fi = index_of(ds, "floor_item = ");
     REQUIRE(fi + 2 < ds.size());

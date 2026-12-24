@@ -2759,6 +2759,10 @@ reader_sql d_st5_plan_state small UPDATE structure_room SET state = 1 WHERE stru
 reader d_st5_plan_state : structure: x2 room 2 is malformed
 reader_sql d_st5_plan_collapsed small UPDATE structure_room SET state = 2 WHERE structure = 1 AND seq = 2
 reader d_st5_plan_collapsed : structure: x1 room 2 is malformed
+reader_sql d_st5_two_great small UPDATE structure_room SET role = 3 WHERE structure = 1 AND seq = 3
+reader d_st5_two_great : structure: x1 room 3 is malformed
+reader_sql d_st5_no_great small UPDATE structure_room SET role = 5 WHERE structure = 1 AND seq = 2
+reader d_st5_no_great : structure: x1 room 1 is malformed
 reader_sql d_st6_added_overlap small UPDATE structure_room SET u0 = -2, v0 = -2, u1 = 2, v1 = 2 WHERE structure = 1 AND seq = 18
 reader d_st6_added_overlap : structure: x1 rooms 15 and 18 overlap
 reader_sql d_st6_cover_overlap small UPDATE structure_room SET level = -1 WHERE structure = 3 AND seq = 10

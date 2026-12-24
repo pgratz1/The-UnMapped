@@ -108,11 +108,22 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
         if (r.type == ST_HOLD) {
             ++holds[0];
             holds[1] += !rs.empty() && rs.front().role == ROOM_GREAT_HALL ? 1 : 0;
-            bool lower = false;
+            // "with quarters on 2 or more levels" (P6-09 21): two distinct
+            // levels hold a room of role 6. At 0.59.0 a quarter below level -1
+            // implied one on it; with P6-09d's added levels it does not.
+            bool any = false, two = false;
+            int first_level = 0;
             for (const StructureRoom& room : rs) {
-                lower = lower || (room.role == ROOM_QUARTER && room.level < -1);
+                if (room.role != ROOM_QUARTER) {
+                    continue;
+                }
+                two = two || (any && room.level != first_level);
+                if (!any) {
+                    any = true;
+                    first_level = room.level;
+                }
             }
-            holds[2] += lower ? 1 : 0;
+            holds[2] += two ? 1 : 0;
             holds[3] += delving > 0 ? 1 : 0;
             hold_counts.push_back(count);
             for (const StructureLevel& l : ls) {

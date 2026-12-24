@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607A_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || worldgen::GENERATOR_VERSION == std::string_view("0.59.0")))));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0"))))));
 #else
     return false;
 #endif
@@ -105,8 +105,8 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until spellbooks skips rock; repo
         CHECK(b.value().read_layer("rock_district").ok());
     }
     const std::string rh = report_of(sb, hooks), rf = report_of(sb, full);
-    CHECK(starts_with(rh, "# worldgen report v18\n"));
-    CHECK(starts_with(rf, "# worldgen report v18\n"));
+    CHECK(starts_with(rh, "# worldgen report v19\n"));
+    CHECK(starts_with(rf, "# worldgen report v19\n"));
     CHECK(rh.find("[rock]") == std::string::npos);
     const std::size_t at = rf.find("\n[rock]\n");
     REQUIRE(at != std::string::npos);

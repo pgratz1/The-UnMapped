@@ -33,7 +33,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P606A_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || worldgen::GENERATOR_VERSION == std::string_view("0.59.0")))));
+    return worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0"))))));
 #else
     return false;
 #endif
@@ -72,7 +72,7 @@ TEST_CASE("cli P6-06a 2.8: report v9 on a ferry world; [routes] is the port's wi
     Sandbox sb;
     const fs::path db = make(sb, "ferry", "ferry");
     const std::string rep = report_of(sb, db);
-    CHECK(starts_with(rep, "# worldgen report v18\n"));
+    CHECK(starts_with(rep, "# worldgen report v19\n"));
     const p603_f::Inputs w = inputs_of(db);
     REQUIRE(w.stored.has_value());
     CHECK(w.meta.at("routes.ferry_permille") == "4000");
@@ -102,7 +102,7 @@ TEST_CASE("cli P6-06a 2.8, FE1: report v9 on a shipped world; no ferry and roads
     P606A_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
     const std::string rep = report_of(sb, make(sb, "shipped", "shipped"));
-    CHECK(starts_with(rep, "# worldgen report v18\n"));
+    CHECK(starts_with(rep, "# worldgen report v19\n"));
     CHECK(rep.find("\nferries = 0\n") != std::string::npos);
     CHECK(rep.find("\nferry_cells = 0\n") != std::string::npos);
     const auto at = rep.find("\nroads_by_trace = ");

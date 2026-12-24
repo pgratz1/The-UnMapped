@@ -3794,6 +3794,9 @@ def check_world(path, fix=None, cli=None):
         if i < 0 or rep[i:i + len(want)] != want:
             diffs += 1
             print("report: the [structures] block differs")
+            for a, b in zip(rep[i:i + len(want)] if i >= 0 else [], want):
+                if a != b:
+                    print("  stored:    %s\n  reference: %s" % (a, b))
     print("%s: %d differences" % (path, diffs))
     return diffs
 
@@ -4789,6 +4792,17 @@ def holds_reader_cases(small):
         C.append(("d_st5_plan_collapsed", "small", upd % ("state = 2", pick_[0].id, pick_[1].seq),
                   bad_room % (pick_[0].id, pick_[1].seq)))
 
+    # ST5, exactly one great hall (integration L-33, lead ruling (d)): a second room of role 3 names the later of the two
+    # in seq order; a hold with none names room 1
+    pick_ = first((st, r) for st in holds for r in st.rooms if r.role in (4, 5) and kind(st, r) == 7)
+    if pick_:
+        great = first(r for r in pick_[0].rooms if r.role == 3)
+        C.append(("d_st5_two_great", "small", upd % ("role = 3", pick_[0].id, pick_[1].seq),
+                  bad_room % (pick_[0].id, max(pick_[1].seq, great.seq))))
+    pick_ = first((st, r) for st in holds for r in st.rooms if r.role == 3)
+    if pick_:   # the great hall takes the role it would have as a lesser hall (H3), so only the count is wrong
+        lesser = 1 if pick_[1].seq == 1 else 4 if pick_[0].pl.part(pick_[1].part)["use"] in (11, 27, 30, 31) else 5
+        C.append(("d_st5_no_great", "small", upd % ("role = %d" % lesser, pick_[0].id, pick_[1].seq), bad_room % (pick_[0].id, 1)))
     def rows_of(st):
         return ([r for r in small["structure_room"] if r[0] == st.id], [x for x in small["structure_link"] if x[0] == st.id])
 

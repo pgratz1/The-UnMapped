@@ -6,9 +6,9 @@
 # at 512 with worldgen/tests/data/sky/sky-field), shipped-S-1024 seeds 0 and 1 at 1024. Table hashes: each row
 # its columns joined by `|`, LF after each, sha256. `render` lines hash the raw RGBA buffer of `render --sky`.
 # Hand pantheons and presence sets use seed 7; `presence <mask>`: bit r-1 for race r present.
-constant version 0.59.0
+constant version 0.60.0
 constant schema 35
-constant report_header # worldgen report v18
+constant report_header # worldgen report v19
 constant streams 180
 constant half_pi_q30 1686629713
 constant tables sky_day sky_tide sky_constellation sky_star sky_line

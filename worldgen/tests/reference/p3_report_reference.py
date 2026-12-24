@@ -172,6 +172,8 @@ DEFAULT_INPUTS_055 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapp
 DEFAULT_INPUTS_057 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-08a", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.57.0 (stamp-inputs)
 DEFAULT_INPUTS_058 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-08d", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.58.0 (stamp-inputs)
 DEFAULT_INPUTS_059 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-09", "pins", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.59.0 (stamp-inputs)
+DEFAULT_INPUTS_060 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-09d", "int", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.60.0 (stamp-inputs)
+STAMP_060 = False   # P6-09d (L-M1): schema 35 unchanged, report v19; no history rule or report line changes
 STAMP_059 = False   # P6-09 (L-M1): schema 35 (nine structure tables), report v18; no history rule or report line changes
 STAMP_058 = False   # P6-08d (L-M1): schema 34 (five sky tables), report v17; no history rule or report line changes
 STAMP_057 = False   # P6-08a (L-M1): schema 33 (four new tables), report v16; no history rule or report line changes
@@ -348,7 +350,14 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049, STAMP_050, STAMP_051, STAMP_052, STAMP_053, STAMP_054, STAMP_055, STAMP_056, STAMP_057, STAMP_058, STAMP_059
+    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049, STAMP_050, STAMP_051, STAMP_052, STAMP_053, STAMP_054, STAMP_055, STAMP_056, STAMP_057, STAMP_058, STAMP_059, STAMP_060
+    if v == "0.60.0":
+        # P6-09d (L-M1): the 0.54.0 text runs stamped 0.60.0, schema 35 (the 0.59.0 stamp and its tables)
+        use_version("0.59.0")
+        STAMP_060 = True
+        DEFAULT_INPUTS = DEFAULT_INPUTS_060
+        return
+    STAMP_060 = False
     if v == "0.59.0":
         # P6-09 (L-M1): the 0.54.0 text runs stamped 0.59.0, schema 35 (the 0.58.0 stamp and its tables, then nine more)
         use_version("0.58.0")
@@ -632,7 +641,7 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return ("0.59.0" if STAMP_059 else "0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return ("0.60.0" if STAMP_060 else "0.59.0" if STAMP_059 else "0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():

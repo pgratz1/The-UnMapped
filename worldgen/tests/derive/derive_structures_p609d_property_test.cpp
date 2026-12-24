@@ -69,12 +69,13 @@ TEST_CASE("P6-09d 17: holds-off, holds-nowear and holds-tight at 512 meet the in
         REQUIRE(!hold.empty());
         CAPTURE(c.name);
         if (c.fixture == "holds-off") {
-            // the rooms of 0.59.0: no lot row and no gallery is a room, no hub, every plan room and room 1 intact
+            // the rooms of 0.59.0: a plot hall (kind 7) or a gallery (kind 11) is a room, no lot row is one, no hub,
+            // every plan room and room 1 intact (L-32: galleries were rooms of role 6 at 0.59.0, P6-09 10.3)
             for (const IRow& r : h.w.rooms) {
                 const auto it = hold.find(r[0]);
                 if (it == hold.end()) continue;
                 const I64 kind = h.kind_of((*it->second)[S_PLAN], r[R_PART]);
-                CHECK((r[R_PART] == 0 || kind == 7));
+                CHECK((r[R_PART] == 0 || kind == 7 || kind == 11));
                 if (r[R_PART] > 0 || r[R_SEQ] == 1) CHECK(r[R_STATE] == 0);
             }
             for (const IRow& l : h.w.links) {
@@ -167,7 +168,7 @@ TEST_CASE("P6-09d 17 invariant 9: two runs and threads 1 and 4 give the same byt
     const std::string a = shipped_512(2);
     const std::string again = p609api::generated(2, 512, p609api::shipped(), "p609d-shipped-2-512-again");
     const std::string four = p609api::generated(2, 512, p609api::shipped(), "p609d-shipped-2-512-threads4", 4);
-    const std::string bytes = dbtest::read_file(a);
+    const auto bytes = dbtest::read_file(a);
     CHECK(bytes == dbtest::read_file(again));
     CHECK(bytes == dbtest::read_file(four));
     // the floor decision of 7.1 is a pre-pass over the settlements: a fixture where it fires nowhere and threads 4

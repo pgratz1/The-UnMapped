@@ -228,7 +228,7 @@ TEST_CASE("P6-04a 15: report v7 and the new [derived_sites] lines in order") {
     const auto rep = worldgen::inspect::build_report(opened.value());
     REQUIRE(rep.ok());
     const std::string& t = rep.value();
-    CHECK(t.rfind("# worldgen report v18", 0) == 0);   // P6-06 11: the current header (p604a_f::REPORT_HEADER is the spec's v7)
+    CHECK(t.rfind("# worldgen report v19", 0) == 0);   // P6-06 11: the current header (p604a_f::REPORT_HEADER is the spec's v7)
     std::size_t at = t.find("dungeon_levels_p50 = ");
     REQUIRE(at != std::string::npos);
     std::vector<std::string> keys = {"dens = ", "lost_artifacts = ", "fallen_temples = ", "prizes = ", "prizes_by_kind = ", "prize_items_by_class = ",

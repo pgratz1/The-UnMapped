@@ -5,9 +5,9 @@
 # with worldgen/tests/data/hooks (18.3). Table hashes as the earlier goldens (sha256 of <Q columns, then 0x01 and
 # <q per cell); quest_template's text columns are left out of its hash (titles are data: the shipped titles are
 # the engineer's, so shipped cases print no `template` lines).
-constant version 0.59.0
+constant version 0.60.0
 constant schema 35
-constant report_header # worldgen report v18
+constant report_header # worldgen report v19
 constant streams 165
 constant empty_world_pages 69
 constant ddl_statements 54

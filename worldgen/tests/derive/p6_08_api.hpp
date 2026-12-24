@@ -44,7 +44,7 @@ namespace wd = worldgen::data;
 using p608_f::I64;
 using p608_f::Tuning;
 
-inline constexpr const char* GENERATOR_SPEC = "0.59.0";   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c integration: the P6-08 cases run on the 0.56.0 stage (P6-08b: 0.55.0)
+inline constexpr const char* GENERATOR_SPEC = "0.60.0";   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c integration: the P6-08 cases run on the 0.56.0 stage (P6-08b: 0.55.0)
 
 #if defined(UNMAPPED_P608A_API)
 inline constexpr bool INTEGRATED = true;

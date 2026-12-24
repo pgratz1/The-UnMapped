@@ -445,8 +445,14 @@ void Maker::make_hold_rich() {
         Level& l = *level_at(static_cast<int>(-k));
         const std::vector<StructureCover>& plan_rooms = placed[static_cast<std::size_t>(k)];
         const auto fits_here = [&](const Rect& r) {
-            if (!fits(l, r, std::nullopt, false)) {
-                return false;
+            // 7.3: (a) and (b) among the added rooms of the level. A plan room
+            // has no local rectangle (Rect{} at the origin, which would read
+            // as overlapping any candidate that straddles it); its cover is
+            // tested below.
+            for (const int s : l.rooms) {
+                if (!room(s).boxed && overlap(r, room(s).r)) {
+                    return false;
+                }
             }
             const std::array<std::int64_t, 4> box = structure_room_rect(en_, facing_, r);
             const StructureCover cover = structure_cover_rect(box[0], box[1], box[2], box[3]);

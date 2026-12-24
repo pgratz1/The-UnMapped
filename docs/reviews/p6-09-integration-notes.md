@@ -227,3 +227,51 @@ Head before: merge ab828dec (engine fa6c2fe1, reference and tests `p6/09-r4-test
 - Not run, by the brief: the full default suite, debug and sanitizer presets, MSVC, the viewer checks, calibration, `world-hashes.sh`, the world-file golden records; the three older stale slow identity goldens stay for P6-10.
 
 Logs: `~/.cache/the-unmapped/out/p6-09/round4-int/` (`gcc.status`, `b.status`, `worlds/s<seed>-1024.db`, `cw-<seed>.txt`, `ctest-gcc.log`, `ctest-clang.log`, `hash-<compiler>-<seed>.txt`).
+
+## P6-09d richer holds (2026-12-23): engine, tests and reference integrated
+
+Head before: merge cbfa0b06 (engine 9cf153d5 and d2cc6705, tests and reference 42516b31). Spec `docs/specs/p6-09d-richer-holds.md` r1; generator 0.60.0, schema 35 unchanged, world report v19. Two engine files changed in this pass (L-30, a defect; L-31, a report count). **World bytes moved since d2cc6705**: `structure_room` and `structure_link` in all 22 compared worlds and `meta` (the hold counters) in 19 of them; nothing else.
+
+### Rulings (for the lead to confirm)
+
+**L-30. A hub was pushed off centre by plan rooms that have no rectangle (engine defect, fixed; world bytes move).** In `make_hold_rich` (`worldgen/src/derive/structures_hold_rich.cpp`) the fit test of an added room ran the general `fits` over every room of the level. A plan room is "boxed" and carries an empty rectangle at the origin, so any candidate that straddled the origin read as overlapping it, and on every level that held a sunk plan room the hub moved away from the centre and quarter rooms were dropped. Spec 7.3 tests (a) and (b) among added rooms only; plan rooms are kept clear by the cover rule. The lambda `fits_here` now tests overlap against the level's unboxed rooms only. Before the fix `check-world` differed on all 22 worlds (rooms, links, `rooms_dropped`); after it rows, meta and invariants agree on all 22.
+
+**L-31. The third count of the report's `holds` line is "holds with quarters on 2 or more levels" (engine report fixed; no world byte).** The engine counted holds with a role-6 room below level -1; the reference counts holds whose role-6 rooms lie on two distinct levels, which is the wording of the spec's report section. `worldgen/src/inspect/structures_report.cpp` now counts as the reference does (seed 2 at 1024: 60 against 58 before). Ten of 22 worlds differed on this line only.
+
+**L-32. With holds off, galleries are rooms (test fixed).** `derive_structures_p609d_property_test.cpp` expected that at `hold_rich` 0 no plan part of a hold becomes a room except lots. At 0.59.0 a hold's galleries (part kinds 7 and 11) were rooms already, and ruling (a) keeps the old grids' rows. The check now allows part 0 and kinds 7 and 11 (254 failures of one line before).
+
+**L-33. ST5's one-great-hall failure has reader cases (lead ruling (d); reference and golden extended).** `holds_reader_cases` of `p6_09_structures_reference.py` gained `d_st5_two_great` (a second role-3 room: `structure: x1 room 3 is malformed`, the second role-3 room) and `d_st5_no_great` (none: `structure: x1 room 1 is malformed`). `worldgen/tests/golden/p6-09d-holds.txt` was re-recorded from the reference; the diff is exactly these four lines (19 reader cases). The engine gives both messages in both readers.
+
+**L-34. Rulings (a), (b) and (c) hold as built (neither side changed).** The eight P6-09 hold grids run at `hold_rich` 0 and `hold_wear` 0 (T-1); a lot row's link has the row part's width and a sunk hall's descent link the default width (T-6); room 1 of a worn hold may be damaged and is never collapsed (T-7). Confirmed by the hold grids of the unit entry and by 0 differences on 22 worlds.
+
+**L-35. Ruling (e): the engine differs, reported and not changed.** `StructuresTuning{}` holds the shipped values of the eight new fields (`hold_rich` 1, `hold_floor` 1, `hold_wear` 1; the struct's comment says "equals the shipped file"), not the absent values (0, 0, 0). The absent values are applied by the data kind (`worldgen/src/data/kinds_structures.cpp`) for a file that lacks a field. No test relies on either (T-21: the default-tuning case accepts both; `fill_grid` sets every field by name). The lead decides whether the default changes; no world byte depends on it.
+
+**L-36. Compile fixes in the new tests (tests fixed).** `derive_structures_p609d_unit_test.cpp`: `vectors()` was ambiguous between two fixture namespaces (now `p609d_f::vectors()`), and three `const IRow&` bound to temporaries (now values). `derive_structures_p609d_property_test.cpp`: a `std::string` built from a byte vector (now `const auto`).
+
+**L-37. `check-world` prints the differing report lines (reference).** It only counted them; it now names each `[structures]` line that differs, which is how L-31 was found.
+
+### What moved with the version and the data file
+
+- 69 older test files: version constants and gates to 0.60.0 (a gate on 0.59.0 now also accepts 0.60.0), report headers to v19.
+- Shipped-data hash (`game/data/derive/structures.toml` gained eight fields): `p3_data_reference.py` gained `kinds_060()` and writes absent fields into the record (the 0.59.0 reader drops them; `--version 0.59.0` still reproduces the old three hashes). `p3-01-data.txt` re-recorded by it: `game/data` ffcd759e..., `geo` 64891fbb..., `geo-small` 66e051a1...; the pin in `history_alliances_data_test.cpp` follows. The shipped file was copied over the 14 test-root copies that were byte-identical to the 0.59.0 shipped file (`geo`, `geo-small`, `creatures`, `routes`, `marks`, `ferry`, `rock`, `rock/forced`, `rock/plain`, `sites`, and the four `sky/*` roots); `structures-deep`, `-dug`, `-flat`, `-small` and `holds/*` are fixtures and were kept.
+- L-M1 goldens re-recorded from their references with only the version stamp changed (`STAMP_060` in `p3_report_reference.py`; the timeline, browser and markers references follow): `p3-07-report.txt`, `p4-01-timeline.txt`, `p4-05-browser.txt`, the header and one `table meta` line of `p4-04-markers.txt`, and the two pins of `history_report_v3_test.cpp`.
+- Nine per-stage goldens whose only version-carrying lines are `constant version` and `constant report_header` were stamped in place, as at P6-09 (`p6-02-roads`, `p6-04a-prizes`, `p6-06a-ferries`, `p6-07a-rock`, `p6-07b-floor`, `p6-07-hooks`, `p6-08a-creatures`, `p6-08c-plans`, `p6-08d-sky`); their references' constants were changed to match.
+- Not recorded, by the brief: `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` and the world-file pins of the two `-other` entries.
+
+### Results
+
+- `linux-gcc-release`: builds with 0 warnings, tests included; lint 0 findings (355 C++ files).
+- `ctest -R 'structures|p609|golden|partition'`: 38 entries, all pass (`-slow-structures-p609d` among them); `-L slow -R 'structures|sky'`: 3 of 3 pass. The six `structures-p609d` entries were run again after L-33 and pass.
+- Reference `check-world --tuning shipped --cli` at 1024, seeds 0 to 19, 25 and 102: 0 differences on all 22.
+- Whole suite with `--test-dir` (281 entries, the 55 slow ones included, 10,221 s at `-j 3`): of the 226 default entries all pass but `worldgen-tests-other` and `worldgen-cli-tests-other`, which fail only on world-file pins (`db_determinism_test.cpp:385`, `stages_pipeline_test.cpp:498` and `:511`, `cli_golden_test.cpp:132` and `:135`, `cli_p1_generate_test.cpp`). Of the slow entries 52 pass; the three that fail are the stale identity goldens known since P6-08d (`-slow-floor`, `-slow-rock`, `worldgen-cli-tests-slow-other`), which stay for P6-10.
+- `linux-clang-release`: builds with 0 warnings; the same 38 entries pass; `hash --detail` is identical to GCC's on seeds 0 to 4, 25 and 102 at 1024.
+- Measured, seed 0 at 1024: `holds = 39/26/38/1`, `hold_rooms = 596/310/43/85/229`, `hold_levels = 88/83/0`, `hold_fit = 78/0/0`, `hold_wear = 10/0`, `rooms_dropped = 43`. Over the 22 worlds the first `holds` count runs from 9 to 101. Targets were not calibrated.
+
+### Open
+
+- L-35 (the default-constructed tuning) is the lead's to decide.
+- The reference draws no hold picture, so no pixel hash of a rich hold is compared with an independent source.
+- `docs/sample-world.md` and the world-file golden records still describe 0.59.0.
+- Not run, by the brief: debug and sanitizer presets, MSVC, the Godot extension and viewer checks, `world-hashes.sh`.
+
+Logs: `~/.cache/the-unmapped/out/p6-09d/int/` (`gcc.status`, `clang.status`, `lint.log`, `ctest-full-gcc.log`, `ctest-slow-gcc.log`, `ctest-clang.log`, `ctest3.log`, `other.log`, `cw/cw-<seed>.txt`, `worlds/`, `worlds-clang/`, `hashcmp.txt`).

@@ -216,7 +216,7 @@ TEST_CASE("P6-09d 19: the port reproduces every `vector` line of the golden but 
     for (const std::string& l : hgolden_after("vector ")) {
         if (l.rfind("draw ", 0) != 0) want.push_back(l);
     }
-    const auto got = vectors();
+    const auto got = p609d_f::vectors();
     REQUIRE(got.size() == want.size());
     for (std::size_t i = 0; i < got.size(); ++i) CHECK(got[i] == want[i]);
 }
@@ -384,7 +384,7 @@ TEST_CASE("P6-09d H4: a warren of 1,000 and of 4,959 by hand: a hub under the ga
         }
         REQUIRE(hubs.size() == 2U);
         // 8: the hub of level -3 hangs from the hub of level -2
-        const IRow& down = link_into(rows_of(g, "structure_link"), hubs[1].at(1));
+        const IRow down = link_into(rows_of(g, "structure_link"), hubs[1].at(1));
         CHECK(T4{down.at(2), down.at(4), down.at(5), down.at(6)} == T4{5, -2, -3, hubs[0].at(1)});
     }
 }
@@ -502,7 +502,7 @@ TEST_CASE("P6-09d H4, 7.3 to 7.5: a hub with no place leaves a bare level; galle
         CHECK(on2 == std::vector<I64>{2});
         REQUIRE(hub != nullptr);
         CHECK(hub->at(3) == 5);
-        const IRow& hl = link_into(rows_of(g, "structure_link"), hub->at(1));
+        const IRow hl = link_into(rows_of(g, "structure_link"), hub->at(1));
         CHECK(T4{hl.at(2), hl.at(4), hl.at(5), hl.at(6)} == T4{5, -1, -3, 1});
         CHECK(level_kinds(g).size() == 3U);   // the bare level is still a level
     }
@@ -561,7 +561,7 @@ TEST_CASE("P6-09d H5: a goblin delving hangs from the deepest hub, below the qua
     REQUIRE(hub != nullptr);
     REQUIRE(first != nullptr);
     CHECK(hub->at(3) == 5);
-    const IRow& dl = link_into(rows_of(g, "structure_link"), first->at(1));
+    const IRow dl = link_into(rows_of(g, "structure_link"), first->at(1));
     CHECK(T4{dl.at(2), dl.at(4), dl.at(5), dl.at(6)} == T4{5, -2, -3, hub->at(1)});
     CHECK(points_of(g, "structure_link", 1, dl.at(1)) == std::vector<Pt>{{0, 0}});
 }

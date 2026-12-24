@@ -49,7 +49,7 @@ import p0_world_check as pw  # noqa: E402  (the strict layer decoder, used by se
 
 VERSION = "0.53.0"
 SCHEMA = 29
-REPORT_HEADER = "# worldgen report v18"   # P6-09 (L-M1) (P6-08d: v17); P6-08d (L-M1) (P6-08a: v16); P6-08a (L-M1) (P6-08c: v15)
+REPORT_HEADER = "# worldgen report v19"   # P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1) (P6-08d: v17); P6-08d (L-M1) (P6-08a: v16); P6-08a (L-M1) (P6-08c: v15)
 STREAM_COUNT = 168
 STREAMS = (("derive.rock.site", 166), ("derive.rock.warp", 167), ("derive.rock.draw", 168))
 LAYER_ID = 20
