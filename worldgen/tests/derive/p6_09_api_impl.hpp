@@ -511,15 +511,31 @@ inline void fill_grid(GridWorld& g, const Grid& grid) {
     (void)below_flag;
     (void)plan_centre;
 }
+// Debug aid: the directory named by UNMAPPED_P609_GRID_DUMP, portably (MSVC deprecates std::getenv, C4996); empty when unset.
+inline std::string grid_dump_dir() {
+#if defined(_MSC_VER)
+    char* value = nullptr;
+    std::size_t len = 0;
+    if (_dupenv_s(&value, &len, "UNMAPPED_P609_GRID_DUMP") != 0 || value == nullptr) {
+        return {};
+    }
+    std::string out(value);
+    std::free(value);
+    return out;
+#else
+    const char* value = std::getenv("UNMAPPED_P609_GRID_DUMP");
+    return value == nullptr ? std::string() : std::string(value);
+#endif
+}
 inline std::vector<std::string> engine_grid(const Grid& grid) {
     static bool dumped = false;
-    if (!dumped && std::getenv("UNMAPPED_P609_GRID_DUMP") != nullptr) {   // debug aid: every grid, whichever is asked first
+    if (!dumped && !grid_dump_dir().empty()) {   // debug aid: every grid, whichever is asked first
         dumped = true;
         for (const Grid& each : p609_f::grids()) {
             try {
                 (void)engine_grid(each);
             } catch (const std::exception& e) {
-                std::ofstream(std::string(std::getenv("UNMAPPED_P609_GRID_DUMP")) + "/" + each.name + ".err") << e.what() << "\n";
+                std::ofstream(grid_dump_dir() + "/" + each.name + ".err") << e.what() << "\n";
             }
         }
     }
@@ -569,8 +585,8 @@ inline std::vector<std::string> engine_grid(const Grid& grid) {
     for (std::size_t k = 0; k < wr::STRUCTURES_COUNTER_COUNT; ++k) {
         out.push_back("meta structures." + std::string(wr::structures_counter_keys()[k]) + " " + std::to_string(wr::structures_counter(res.counters, k)));
     }
-    if (const char* dir = std::getenv("UNMAPPED_P609_GRID_DUMP")) {   // debug aid: the engine's lines of each grid, one file per grid
-        std::ofstream f(std::string(dir) + "/" + grid.name + ".txt", std::ios::binary | std::ios::trunc);
+    if (const std::string dir = grid_dump_dir(); !dir.empty()) {   // debug aid: the engine's lines of each grid, one file per grid
+        std::ofstream f(dir + "/" + grid.name + ".txt", std::ios::binary | std::ios::trunc);
         for (const std::string& l : out) f << l << "\n";
     }
     return out;
