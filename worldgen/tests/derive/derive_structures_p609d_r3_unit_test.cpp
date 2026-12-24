@@ -165,7 +165,8 @@ TEST_CASE("P6-09d 7.4 (r3): the hub shift, the sizes of a den, the forms and the
 }
 
 TEST_CASE("P6-09d 7.4, 8.1 (r3): the row references, the size of a quarter room, the join point and its cover, by hand") {
-    const Map t = shipped_tuning();
+    Map t = shipped_tuning();
+    t["hold_row_deep_max"] = 6;   // r3's value (r4 ships 7): the hand facts below are r3's
     // no roomed lot row: the kit's sizes, capped by hold_row_long_max 16 and hold_row_deep_max 6
     CHECK(row_refs(t, {}, 9, 2) == Pt{9, 2});
     CHECK(row_refs(t, {}, 40, 30) == Pt{16, 6});

@@ -248,7 +248,7 @@ TEST_CASE("P6-09 15, rulings R3-2 and R4-1: great_rank is the last field but one
     const auto keys = meta_keys();
     CHECK(keys.size() == 84U);
     CHECK(std::find(keys.begin(), keys.end(), "structures.great_rank") != keys.end());
-    CHECK(golden_with("meta_keys 82 ").size() == 1U);
+    CHECK(golden_with("meta_keys 84 ").size() == 1U);
     // every world case of the golden echoes the shipped 1
     for (const std::string name : {"structures-small-0-512", "structures-deep-0-512", "structures-dug-0-512", "shipped-0-1024", "shipped-1-1024"}) {
         CAPTURE(name);

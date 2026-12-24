@@ -696,7 +696,8 @@ TEST_CASE("P6-09d 19: derive on every hand grid of data/holds gives the golden's
         CAPTURE(g.name);
         std::vector<std::string> want;
         for (const std::string& l : hgolden_after("grid " + g.name + " ")) {
-            if (l.rfind("report ", 0) != 0) want.push_back(l);   // the report lines are the reference's count of the rows
+            // the report lines are the reference's count of the rows; (r4) the join lines are the r4 unit file's
+            if (l.rfind("report ", 0) != 0 && l.rfind("join ", 0) != 0) want.push_back(l);
         }
         bool rows = false;
         for (const std::string& l : want) rows = rows || l.rfind("row ", 0) == 0;
