@@ -3249,3 +3249,15 @@ Paul agreed with the recommendation on each of Q-P6-09a-2 to 7 (spec `docs/specs
 - **Serpent:** great lakes only; a sea serpent waits for shipping and sea battles.
 - **Named and unnamed:** the creatures of place keep their unnamed kin, which give way in the region where a living named one of their kind lairs.
 - For the design doc: section 5's monster roster gains the four kinds; section 6's note that history is reopened once at the end of P6 becomes generator 0.61.0, schema 36 (new code values, no table change).
+
+## P6-09b the great matter: Paul's decisions (2026-12-24)
+
+Paul's answers to Q-P6-09b-1 to 6 (spec `docs/specs/p6-09b-great-matter.md` r1 section 27).
+
+- **Kinds:** all eleven may be a world's great matter (a horror awake, a horror sealed, a dark relic, regalia in a hoard, a scourge, a last refuge, a fallen realm, a long war, a dominion, a hidden faith, a blighted land), tuned so that none comes first in more than 3 worlds of 10.
+- **A matter where the harm is done:** allowed as a world's great matter. Paul: "if written well 'lost' could be very compelling, 'lost' can maybe be even better in some cases than 'could fall'". It does not mean the player cannot complete it: the task is to undo or avenge the harm (retake the hold, restore the people, bring down whoever felled the realm). The spec's third state is renamed from "lost" so that it does not read as unwinnable (the spec writer picks the word; "fallen" is the lead's suggestion).
+- **Found, not told:** nothing announces the great matter to the player; hooks and places lead to it. Only the tools (viewer, report) show it.
+- **Lesser matters:** up to three are stored beside the great one, for smaller quest lines.
+- **Great dungeons:** tied to the matter where they fit, the others stored as free.
+- **Quiet worlds:** the fall-back ladder is accepted, with Paul's condition: "no boring worlds, we don't want the player to invest in a character for a world and then find out that there isn't much to do in that world". So a fall-back matter must meet the full richness floor (places, regions, actors, keys, events), and calibration reports the poorest world's matter by name for judgement.
+- For the design doc: section 9's great matter gains the three states and the note that a matter may be one where evil has already won somewhere.

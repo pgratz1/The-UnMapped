@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 6, decided 530, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 536, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,12 +20,6 @@ None.
 
 | Id | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| Q-P6-09b-1 | Which kinds of thing may be a world's great matter: a horror awake in a lost hold, a horror sealed, a dark relic that has corrupted more than once, regalia in a monster's hoard, a scourge nobody could end, a people at its last refuge, a fallen realm unavenged, a war still open at the end, a dominion over vassals, a faith driven into hiding, a great blight? | All eleven; none the great matter in more than three worlds in ten | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
-| Q-P6-09b-2 | May a great matter be already lost (a hold taken, a people reduced, a realm fallen), stored with a state of at large, contained or lost? | Yes | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
-| Q-P6-09b-3 | Is the player told the great matter at the start, or does the player find it? | Found; only the tools (viewer, report) show it | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
-| Q-P6-09b-4 | Store up to three lesser matters (runners-up of other kinds, subjects and places) for smaller quest lines? | Yes | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
-| Q-P6-09b-5 | Do great dungeons join the great matter only where they fit (five bonds), the rest stored as free for smaller quest lines? | By fit, not by force | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
-| Q-P6-09b-6 | A quiet world gets, in order, its best candidate below the bar, the list with loosened thresholds, its greatest dungeon, its oldest realm's seat. Accept, with the last two in at most 3 worlds in 100 and the last in none? | Accept | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
 
 ## 2. Decided
 
@@ -42,6 +36,12 @@ None.
 | Q-P6-09a-5 | How often: each kind in a third to three quarters of worlds (hags and griffins common, hydras about half, serpents about a third), two to four new named monsters in a history, and never none (a floor gives one)? | As specified | Paul, 2026-12-24: agreed, as recommended |
 | Q-P6-09a-6 | Does the named serpent live on great lakes only (no sea serpent until shipping and sea battles exist)? | Lakes only | Paul, 2026-12-24: agreed, as recommended |
 | Q-P6-09a-7 | Unnamed hydras, griffins, fen hags and lake serpents of place stay, but give way in the region where a living named one of their kind lairs? | Yes | Paul, 2026-12-24: agreed, as recommended |
+| Q-P6-09b-1 | Which kinds of thing may be a world's great matter: a horror awake in a lost hold, a horror sealed, a dark relic that has corrupted more than once, regalia in a monster's hoard, a scourge nobody could end, a people at its last refuge, a fallen realm unavenged, a war still open at the end, a dominion over vassals, a faith driven into hiding, a great blight? | All eleven; none the great matter in more than three worlds in ten | Paul, 2026-12-24: agreed, all eleven |
+| Q-P6-09b-2 | May a great matter be already lost (a hold taken, a people reduced, a realm fallen), stored with a state of at large, contained or lost? | Yes | Paul, 2026-12-24: yes ("if written well \"lost\" could be very compelling ... maybe even better in some cases than \"could fall\""); the player can still complete it, by undoing or avenging the harm; the spec renames the state so it does not read as unwinnable |
+| Q-P6-09b-3 | Is the player told the great matter at the start, or does the player find it? | Found; only the tools (viewer, report) show it | Paul, 2026-12-24: found |
+| Q-P6-09b-4 | Store up to three lesser matters (runners-up of other kinds, subjects and places) for smaller quest lines? | Yes | Paul, 2026-12-24: agreed |
+| Q-P6-09b-5 | Do great dungeons join the great matter only where they fit (five bonds), the rest stored as free for smaller quest lines? | By fit, not by force | Paul, 2026-12-24: agreed |
+| Q-P6-09b-6 | A quiet world gets, in order, its best candidate below the bar, the list with loosened thresholds, its greatest dungeon, its oldest realm's seat. Accept, with the last two in at most 3 worlds in 100 and the last in none? | Accept | Paul, 2026-12-24: yes, "but again no boring worlds, we don't want the player to invest in a character for a world and then find out that there isn't much to do in that world"; a fall-back matter meets the full richness floor and calibration names the poorest world's matter |
 | Q-P6-09d-6 | Most fallen holds have nothing in them that history kept (no annals, books or prize), so their lower levels have wear and no reward. Give them a "hold hoard" prize in P6-10 (new prize rows, a schema bump)? | Yes, in P6-10, for fallen holds with at least one lower level, capped per world | Paul, 2026-12-24: agreed, in P6-10; creatures, bandits or sometimes the undead may take over an empty fallen hold (mid-tier hostiles), later with some random loot so that exploring stays worth while, and a quest may later re-purpose some of them |
 | Q-P6-09d-5 | To give every dwelling the town plan drew a room, may a hold whose parts pile up at one spot have a fourth or fifth level of small furnished cellars under its three levels (about 30 worlds in 200, a few holds each)? The other way keeps three levels and accepts that 0.02% of dwelling rows have no room. | Allow the cellars | Paul, 2026-12-24: agreed, allow the cellars (as built in P6-09d r3, `hold_sink_levels`) |
 | Q-P6-09d-4 | The world critic finds the added levels of goblin warrens cramped and alike, thin deep levels with no hub, and little wear on some ruins. Merge P6-09d as it stands and fix these in a follow-up stage, or fix them before merging? | Merge now, fix in P6-09e | Paul, 2026-12-24: "I'd say just fix it now in this track". Fixed in P6-09d before its merge; no P6-09e |
