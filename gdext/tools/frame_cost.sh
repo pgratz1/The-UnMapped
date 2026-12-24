@@ -19,7 +19,7 @@
 #
 # It builds nothing; the build tree must hold the extension and Terrain3D
 # (-DUNMAPPED_BUILD_GDEXT=ON -DUNMAPPED_BUILD_TERRAIN3D=ON). The world is
-# seed 42 at 1024 from this build's generator: <root>/out/perf/seed42-1024-g<version>.db,
+# seed 42 at 1024 from this build's generator: <root>/out/perf/seed42-1024-g<generator version>-s<schema>.db,
 # generated once when missing (--world names another file). It prints only
 # the UNMAPPED-FLAT lines, the stops lines and the adapter (paste that block
 # back); the full log and the frame traces go to
@@ -101,8 +101,19 @@ log=$out/frame-cost-$stamp.log
 : > "$log"
 
 if [ -z "$world" ]; then
-    version=$("$cli" --version 2>/dev/null | awk 'NR == 1 { print $2 }')
-    world=$out/seed42-1024-g$version.db
+    # "worldgen-cli <generator version> schema <n> sqlite <version>": the fields are taken by
+    # the word before them, never by position, and a line that does not parse is refused.
+    vline=$("$cli" --version 2>/dev/null | sed -n '1p')
+    version=$(printf '%s\n' "$vline" | awk '{ for (i = 1; i < NF; ++i) if ($i == "worldgen-cli") { print $(i + 1); exit } }')
+    schema=$(printf '%s\n' "$vline" | awk '{ for (i = 1; i < NF; ++i) if ($i == "schema") { print $(i + 1); exit } }')
+    case $version in
+        [0-9]*.[0-9]*.[0-9]*) ;;
+        *) echo "frame_cost.sh: no generator version in '$vline' ($cli --version)" >&2; exit 2 ;;
+    esac
+    case $schema in
+        ''|*[!0-9]*) echo "frame_cost.sh: no schema version in '$vline' ($cli --version)" >&2; exit 2 ;;
+    esac
+    world=$out/seed42-1024-g$version-s$schema.db
     if [ ! -f "$world" ]; then
         echo "frame_cost.sh: generating seed 42 at 1024 (once, a few minutes)"
         "$cli" generate --seed 42 --map-size 1024 --data "$src/game/data" --out "$world" >> "$log" 2>&1

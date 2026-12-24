@@ -194,8 +194,8 @@ TEST_CASE("U154 (spec U147): tracing on hand grids") {
         for (std::size_t i = 1; i < net.pieces.size(); ++i) {
             CHECK(net.pieces[i - 1].cell <= net.pieces[i].cell);
         }
-        CHECK(piece_opacity(mouth, piece_hit(mouth, mouth.p[2])) == doctest::Approx(1.0f));
-        CHECK(piece_opacity(mouth, piece_hit(mouth, mouth.p[4])) == doctest::Approx(0.0f));
+        CHECK(piece_opacity(mouth, piece_hit(mouth, mouth.p[2])) == doctest::Approx(1.0));
+        CHECK(piece_opacity(mouth, piece_hit(mouth, mouth.p[4])) == doctest::Approx(0.0));
     }
     SUBCASE("bend: the five points exact") {
         Grid g;
@@ -404,7 +404,7 @@ TEST_CASE("U158 (spec U151): the level grid and water_level") {
     const float Z = static_cast<float>(C.z) / 1000.0f;
     const std::optional<float> wl = m.water_level(lr.f.drawn, X, Z);
     REQUIRE(wl);
-    CHECK(*wl == doctest::Approx(static_cast<float>(m.level_at_vertex(xf, yf)) / 1000.0f));
+    CHECK(*wl == doctest::Approx(static_cast<double>(static_cast<float>(m.level_at_vertex(xf, yf)) / 1000.0f)));
     CHECK_FALSE(m.water_level(lr.f.drawn, X, -40.0f));
     const Fine low = fine(16, 4000, [](std::int64_t, std::int64_t) { return -3000; });
     const std::optional<float> sea = m.water_level(low.drawn, X, -40.0f);
@@ -418,7 +418,7 @@ TEST_CASE("U158 (spec U151): the level grid and water_level") {
     CHECK(b.vertex_count() < a.vertex_count() / 4);
     for (std::size_t k = 0; k < b.vertex_count(); ++k) {
         CHECK(b.alpha[k] < 1.0f);
-        CHECK(b.uv[2 * k + 1] == doctest::Approx(1.0f));  // the sea's look
+        CHECK(b.uv[2 * k + 1] == doctest::Approx(1.0));  // the sea's look
     }
     const WaterMeshData c = inland_tile(m, lr.f.field, 0, 0, 1);
     CHECK(c.vertex_count() < a.vertex_count());
@@ -564,10 +564,10 @@ TEST_CASE("U261 V3D-12 r18: trees and cover stay off a ribbon's level surface on
 
 TEST_CASE("U161 (spec U154): camera floors and wading") {
     CHECK(fly_floor_ground(10.0f, std::nullopt, 2.0f) == 10.0f);
-    CHECK(fly_floor_ground(10.0f, 12.0f, 2.0f) == doctest::Approx(10.3f));
+    CHECK(fly_floor_ground(10.0f, 12.0f, 2.0f) == doctest::Approx(static_cast<double>(10.3f)));
     CHECK(fly_floor_ground(10.0f, 10.5f, 2.0f) == 10.0f);
     CHECK(wade_support(10.0f, 11.0f) == 10.0f);
-    CHECK(wade_support(10.0f, 12.0f) == doctest::Approx(10.6f));
+    CHECK(wade_support(10.0f, 12.0f) == doctest::Approx(static_cast<double>(10.6f)));
     CHECK(wade_support(10.0f, std::nullopt) == 10.0f);
     CHECK(marker_ground(10.0f, 10.5f) == 10.5f);
     CHECK(marker_ground(10.0f, 9.0f) == 10.0f);
@@ -583,20 +583,20 @@ TEST_CASE("U162 (spec U155): water_alpha and colours") {
     }
     CHECK(water_alpha(WaterLook::lake, 0.0f, 1.0f, 1.0f) == 0.0f);
     // r6 (headset feedback 4, D): shallow water at least 0.30 opaque from 0.10 m.
-    CHECK(water_alpha(WaterLook::river, 0.10f, 0.0f, 1.0f) == doctest::Approx(0.30f));
-    CHECK(water_alpha(WaterLook::river, 0.30f, 0.0f, 1.0f) == doctest::Approx(0.30f));
-    CHECK(water_alpha(WaterLook::river, 0.05f, 0.0f, 1.0f) == doctest::Approx(std::max(water_absorb(WaterLook::river, 0.05f), 0.15f)));
-    CHECK(water_alpha(WaterLook::sea, 10.0f, 0.02f, 0.5f) == doctest::Approx(0.5f * std::min(1.0f, water_absorb(WaterLook::sea, 10.0f) + 0.012f)));
-    CHECK(ribbon_alpha(0.02f, 1.0f) == doctest::Approx(0.312f));
-    CHECK(ribbon_alpha(1.0f, 1.0f) == doctest::Approx(0.9f));
-    CHECK(water_fresnel(1.0f) == doctest::Approx(0.02f));
-    CHECK(water_colour(WaterLook::river, 0.0f, 0)[0] == doctest::Approx(0x5E / 255.0f));
-    CHECK(water_colour(WaterLook::sea, 1000.0f, 0x183878)[2] == doctest::Approx(0x78 / 255.0f));
+    CHECK(water_alpha(WaterLook::river, 0.10f, 0.0f, 1.0f) == doctest::Approx(static_cast<double>(0.30f)));
+    CHECK(water_alpha(WaterLook::river, 0.30f, 0.0f, 1.0f) == doctest::Approx(static_cast<double>(0.30f)));
+    CHECK(water_alpha(WaterLook::river, 0.05f, 0.0f, 1.0f) == doctest::Approx(static_cast<double>(std::max(water_absorb(WaterLook::river, 0.05f), 0.15f))));
+    CHECK(water_alpha(WaterLook::sea, 10.0f, 0.02f, 0.5f) == doctest::Approx(static_cast<double>(0.5f * std::min(1.0f, water_absorb(WaterLook::sea, 10.0f) + 0.012f))));
+    CHECK(ribbon_alpha(0.02f, 1.0f) == doctest::Approx(static_cast<double>(0.312f)));
+    CHECK(ribbon_alpha(1.0f, 1.0f) == doctest::Approx(static_cast<double>(0.9f)));
+    CHECK(water_fresnel(1.0f) == doctest::Approx(static_cast<double>(0.02f)));
+    CHECK(water_colour(WaterLook::river, 0.0f, 0)[0] == doctest::Approx(static_cast<double>(0x5E / 255.0f)));
+    CHECK(water_colour(WaterLook::sea, 1000.0f, 0x183878)[2] == doctest::Approx(static_cast<double>(0x78 / 255.0f)));
     CHECK(far_sea_weight(3000.0f) == 0.0f);
-    CHECK(far_sea_weight(6000.0f) == doctest::Approx(0.5f));
+    CHECK(far_sea_weight(6000.0f) == doctest::Approx(0.5));
     CHECK(far_sea_weight(9000.0f) == 1.0f);
-    CHECK(ribbon_roughness(0.37f, 0.37f) == doctest::Approx(0.10f));
-    CHECK(ribbon_roughness(3.0f, 0.37f) == doctest::Approx(0.22f));
+    CHECK(ribbon_roughness(0.37f, 0.37f) == doctest::Approx(static_cast<double>(0.10f)));
+    CHECK(ribbon_roughness(3.0f, 0.37f) == doctest::Approx(static_cast<double>(0.22f)));
     CHECK(WATER_COLOURS[3].shallow == 0x6E6844u);
     CHECK(WATER_COLOURS[1].deep == 0x1C3440u);
 }
@@ -631,22 +631,22 @@ TEST_CASE("U163 (spec U156): options, places and texts") {
         REQUIRE(beach);
         CHECK(beach->x == 11);
         CHECK(beach->y == 7);
-        CHECK(beach->heading_deg == doctest::Approx(90.0f));
+        CHECK(beach->heading_deg == doctest::Approx(90.0));
         const std::optional<WaterPlace> river = at_water_place(AtWater::river, in, lr.m);
         REQUIRE(river);
         CHECK(river->x == 8);
         CHECK(river->y == 8);
         CHECK(river->cam_z < static_cast<float>(cell_centre_mm(16, 8, 8).z) / 1000.0f);  // left of an eastward flow: north
-        CHECK(river->heading_deg == doctest::Approx(180.0f));
+        CHECK(river->heading_deg == doctest::Approx(180.0));
         const std::optional<WaterPlace> mouth = at_water_place(AtWater::mouth, in, lr.m);
         REQUIRE(mouth);
         CHECK(mouth->x == 6);
-        CHECK(mouth->heading_deg == doctest::Approx(90.0f));
+        CHECK(mouth->heading_deg == doctest::Approx(90.0));
         const std::optional<WaterPlace> lake = at_water_place(AtWater::lake, in, lr.m);
         REQUIRE(lake);
         CHECK(lake->x == 1);
         CHECK(lake->y == 7);  // (1, 7) and (1, 9) tie on distance; the smaller row
-        CHECK(lake->heading_deg == doctest::Approx(180.0f));
+        CHECK(lake->heading_deg == doctest::Approx(180.0));
         CHECK_FALSE(at_water_place(AtWater::join, in, lr.m));
         CHECK(at_water_line(AtWater::stream, std::nullopt) == "at-water stream: none in this world");
         CHECK(at_water_line(AtWater::river, river) == "at-water river: cell (8, 8), heading 180");
@@ -732,14 +732,14 @@ TEST_CASE("U166 (spec U159): ribbon sections") {
     const GroundFn ground = [&f](float X, float Z) { return ground_drawn(f.drawn, X, Z); };
     for (const PointMm& q : s) {
         const RibbonSection rs = ribbon_across(q, {0.0f, -1.0f}, 200, 1.0f, ground, 0);
-        CHECK(rs.pos[2][1] == doctest::Approx(ground(rs.pos[2][0], rs.pos[2][2]) + ribbon_depth_m(400)));  // r4
+        CHECK(rs.pos[2][1] == doctest::Approx(static_cast<double>(ground(rs.pos[2][0], rs.pos[2][2]) + ribbon_depth_m(400))));  // r4
     }
 }
 
 TEST_CASE("U167 (spec U160): ribbon across") {
     const GroundFn slope = [](float X, float) { return X; };  // 1:1 across, rising with the normal
     const float depth = ribbon_depth_m(600);
-    CHECK(depth == doctest::Approx(0.078f));
+    CHECK(depth == doctest::Approx(static_cast<double>(0.078f)));
     // r6 (headset feedback 4, A and B): L = max(level, ground) + depth at the
     // centre, level across to +-hw; each soft edge lies one step past the
     // first sample where the ground reaches L (at L, alpha 1: under the bank),
@@ -750,46 +750,46 @@ TEST_CASE("U167 (spec U160): ribbon across") {
         const float step = reach / static_cast<float>(RIBBON_EDGE_STEPS);
         const auto last = static_cast<std::size_t>(rs.count - 1);
         // The bank side (+): the first sample hw + step is above L.
-        CHECK(rs.pos[last][0] == doctest::Approx(hw + 2.0f * step));
-        CHECK(rs.pos[last][1] == doctest::Approx(L));
-        CHECK(rs.alpha[last] == doctest::Approx(op));
+        CHECK(rs.pos[last][0] == doctest::Approx(static_cast<double>(hw + 2.0f * step)));
+        CHECK(rs.pos[last][1] == doctest::Approx(static_cast<double>(L)));
+        CHECK(rs.alpha[last] == doctest::Approx(static_cast<double>(op)));
         // The low side (-): no bank, the water thins to the ground at the reach.
-        CHECK(rs.pos[0][0] == doctest::Approx(-(hw + reach)));
-        CHECK(rs.pos[0][1] == doctest::Approx(-(hw + reach) - RIBBON_EDGE_UNDER_M));
+        CHECK(rs.pos[0][0] == doctest::Approx(static_cast<double>(-(hw + reach))));
+        CHECK(rs.pos[0][1] == doctest::Approx(static_cast<double>(-(hw + reach) - RIBBON_EDGE_UNDER_M)));
         CHECK(rs.alpha[0] == 0.0f);
         for (std::size_t i = 1; i < last; ++i) {
-            CHECK(rs.pos[i][1] == doctest::Approx(L));  // level across
-            CHECK(rs.alpha[i] == doctest::Approx(op));
-            CHECK(rs.thick[i] == doctest::Approx(L - rs.pos[i][0]));
+            CHECK(rs.pos[i][1] == doctest::Approx(static_cast<double>(L)));  // level across
+            CHECK(rs.alpha[i] == doctest::Approx(static_cast<double>(op)));
+            CHECK(rs.thick[i] == doctest::Approx(static_cast<double>(L - rs.pos[i][0])));
         }
         for (std::size_t i = 0; i <= last; ++i) {
-            CHECK(rs.off[i] == doctest::Approx(rs.pos[i][0]));
+            CHECK(rs.off[i] == doctest::Approx(static_cast<double>(rs.pos[i][0])));
         }
         CHECK(rs.thick[last] < 0.0f);  // the edge under the bank
     };
     const RibbonSection rs = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 0.8f, slope, 0);
     CHECK(rs.count == 5);
-    CHECK(rs.pos[1][0] == doctest::Approx(-0.30f));
-    CHECK(rs.pos[2][0] == doctest::Approx(0.0f));
-    CHECK(rs.pos[3][0] == doctest::Approx(0.30f));
+    CHECK(rs.pos[1][0] == doctest::Approx(static_cast<double>(-0.30f)));
+    CHECK(rs.pos[2][0] == doctest::Approx(0.0));
+    CHECK(rs.pos[3][0] == doctest::Approx(static_cast<double>(0.30f)));
     check(rs, depth, depth, 0.8f, 0.3f);
     // r3 C: at a level above the ground the centre lies on it plus the depth.
     const RibbonSection lv = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 0, 0.1f);
-    CHECK(lv.pos[2][1] == doctest::Approx(0.1f + depth));
+    CHECK(lv.pos[2][1] == doctest::Approx(static_cast<double>(0.1f + depth)));
     check(lv, 0.1f + depth, depth, 1.0f, 0.3f);
     // r3 F: narrow strips have four vertices across, no centre.
     const RibbonSection nr = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 0, std::nullopt, true);
     CHECK(nr.count == 4);
-    CHECK(nr.pos[1][0] == doctest::Approx(-0.30f));
-    CHECK(nr.pos[2][0] == doctest::Approx(0.30f));
+    CHECK(nr.pos[1][0] == doctest::Approx(static_cast<double>(-0.30f)));
+    CHECK(nr.pos[2][0] == doctest::Approx(static_cast<double>(0.30f)));
     check(nr, depth, depth, 1.0f, 0.3f);
-    CHECK(ribbon_speed(1, 1.0f, 1.0f) == doctest::Approx(3.0f));
-    CHECK(ribbon_speed(1, 0.0f, 1.0f) == doctest::Approx(0.37f));
+    CHECK(ribbon_speed(1, 1.0f, 1.0f) == doctest::Approx(3.0));
+    CHECK(ribbon_speed(1, 0.0f, 1.0f) == doctest::Approx(static_cast<double>(0.37f)));
     const RibbonSection l1 = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 1);
     CHECK(l1.count == 3);
     CHECK(l1.alpha[1] == 1.0f);
     CHECK(l1.alpha[0] == 0.0f);
-    CHECK(l1.pos[1][1] == doctest::Approx(RIBBON_LIFT_LOD1_M));
+    CHECK(l1.pos[1][1] == doctest::Approx(static_cast<double>(RIBBON_LIFT_LOD1_M)));
     check(l1, RIBBON_LIFT_LOD1_M, RIBBON_LIFT_LOD1_M, 1.0f, 0.3f);
 }
 
@@ -899,13 +899,13 @@ TEST_CASE("U170 V3D-12 5.1, 5.3, 6.2: the shader's text, the level values and th
     CHECK(flat.fade_end == 1500.0f);
     CHECK(flat.rough_floor == 0.0f);
     CHECK(vr.fade_end == 800.0f);
-    CHECK(vr.rough_floor == doctest::Approx(0.10f));
+    CHECK(vr.rough_floor == doctest::Approx(static_cast<double>(0.10f)));
     const auto e = wind_vector(0);
-    CHECK(e[0] == doctest::Approx(1.0f));
-    CHECK(e[1] == doctest::Approx(0.0f));
+    CHECK(e[0] == doctest::Approx(1.0));
+    CHECK(e[1] == doctest::Approx(0.0));
     const auto ne = wind_vector(7);  // NE: x east, z north (negative)
-    CHECK(ne[0] == doctest::Approx(0.7071068f));
-    CHECK(ne[1] == doctest::Approx(-0.7071068f));
+    CHECK(ne[0] == doctest::Approx(static_cast<double>(0.7071068f)));
+    CHECK(ne[1] == doctest::Approx(static_cast<double>(-0.7071068f)));
 }
 
 TEST_CASE("U171 V3D-12 3.8 rule 6 as built: ribbon_mesh and the buckets give ribbon_tile's data, with each piece's anchor and LOD") {
@@ -962,7 +962,7 @@ TEST_CASE("U172 V3D-12 8.3: the HUD's water under a point") {
     const WaterHere h = water_here(m, f.drawn, X, Z);
     CHECK(!h.depth);
     REQUIRE(h.ribbon_width);
-    CHECK(*h.ribbon_width == doctest::Approx(static_cast<float>(width_at(*rib, piece_hit(*rib, rib->p[2]))) / 1000.0f));
+    CHECK(*h.ribbon_width == doctest::Approx(static_cast<double>(static_cast<float>(width_at(*rib, piece_hit(*rib, rib->p[2]))) / 1000.0f)));
     const WaterHere far = water_here(m, f.drawn, X, Z + 60.0f);
     CHECK(!far.depth);
     CHECK(!far.ribbon_width);
@@ -1117,11 +1117,11 @@ TEST_CASE("U175 V3D-12 r3 C: a pool on a stream, a pit past the cap, a plain pat
     CHECK(P > pit.f.field(xf, yf) + POOL_MIN_DEPTH_MM);
     const std::optional<float> wl = pit.m.water_level(pit.f.drawn, static_cast<float>(cx) / 1000.0f, 0.0f);
     REQUIRE(wl);
-    CHECK(*wl == doctest::Approx(static_cast<float>(P) / 1000.0f));
+    CHECK(*wl == doctest::Approx(static_cast<double>(static_cast<float>(P) / 1000.0f)));
     const InlandVertex iv = inland_vertex(pit.m, pit.f.field, xf, yf);
     CHECK(iv.drawn);
     CHECK(iv.custom0[3] == static_cast<float>(SurfaceKind::lake));  // still water
-    CHECK(iv.thickness == doctest::Approx(static_cast<float>(P - pit.f.field(xf, yf)) / 1000.0f));
+    CHECK(iv.thickness == doctest::Approx(static_cast<double>(static_cast<float>(P - pit.f.field(xf, yf)) / 1000.0f)));
     const std::vector<std::int64_t> lv = pit.path();
     REQUIRE(lv.size() > 20);
     for (std::size_t i = 1; i < lv.size(); ++i) {
@@ -1205,7 +1205,7 @@ TEST_CASE("U176 V3D-12 r3 A, D, E: the inland vertex's thickness, the mouth and 
     const int yf = static_cast<int>((p.p[2].z - m.grid.origin_mm) / m.grid.s_mm);
     const InlandVertex up = inland_vertex(m, lr.f.field, xf, yf);
     REQUIRE(up.drawn);
-    CHECK(up.thickness == doctest::Approx(up.level - static_cast<float>(m.carve_mm(m.vertex_mm(xf, yf), lr.f.field(xf, yf))) / 1000.0f));
+    CHECK(up.thickness == doctest::Approx(static_cast<double>(up.level - static_cast<float>(m.carve_mm(m.vertex_mm(xf, yf), lr.f.field(xf, yf))) / 1000.0f)));
     CHECK(up.sea == 0.0f);
     CHECK(up.sea_w == 0.0f);
     // Toward the mouth (cell 11 flows into the sea at 12): the sea's look
@@ -1219,11 +1219,11 @@ TEST_CASE("U176 V3D-12 r3 A, D, E: the inland vertex's thickness, the mouth and 
         }
         CHECK(iv.sea >= last_sea - 1e-6f);
         last_sea = iv.sea;
-        CHECK(iv.alpha + iv.sea_w == doctest::Approx(1.0f));
+        CHECK(iv.alpha + iv.sea_w == doctest::Approx(1.0));
         crossed = crossed || (iv.sea_w > 0.0f && iv.sea_w < 1.0f);
     }
     CHECK(crossed);
-    CHECK(last_sea == doctest::Approx(1.0f));
+    CHECK(last_sea == doctest::Approx(1.0));
     // The sea's texture: hidden (G 0) under the river away from the mouth.
     const SeaTexture st = sea_texture(m, lr.f.field, lr.f.drawn);
     REQUIRE(st.size == m.grid.v);
@@ -1256,7 +1256,7 @@ TEST_CASE("U176 V3D-12 r3 A, D, E: the inland vertex's thickness, the mouth and 
     const int ex2 = static_cast<int>((entry->p[3].x - em.grid.origin_mm) / em.grid.s_mm);
     const InlandVertex e3 = inland_vertex(em, f.field, ex2, ey);
     REQUIRE(e3.drawn);
-    CHECK(e3.alpha == doctest::Approx(1.0f));
+    CHECK(e3.alpha == doctest::Approx(1.0));
 }
 
 TEST_CASE("U179 V3D-12 r4 (finding 3): banks cut at most 2 m above the water and never more than 1:1 steeper than the ground") {
@@ -1333,8 +1333,8 @@ TEST_CASE("U180 V3D-12 r4 (finding 2), r6 (feedback 4 A): every edge of the inla
 TEST_CASE("U181 V3D-12 r4 (finding 6): the sea is a fixed grid, fine over the map") {
     const SeaGrid g = sea_grid(16384.0f, 400000.0f);
     REQUIRE(g.xs.size() > 2);
-    CHECK(g.xs.front() == doctest::Approx(-400000.0f));
-    CHECK(g.xs.back() == doctest::Approx(400000.0f));
+    CHECK(g.xs.front() == doctest::Approx(-400000.0));
+    CHECK(g.xs.back() == doctest::Approx(400000.0));
     for (std::size_t i = 1; i < g.xs.size(); ++i) {
         CHECK(g.xs[i] > g.xs[i - 1]);
         if (std::fabs(g.xs[i]) <= 8192.0f + 2048.0f && std::fabs(g.xs[i - 1]) <= 8192.0f + 2048.0f) {
@@ -1371,7 +1371,7 @@ TEST_CASE("U182 V3D-12 r4 (finding 2): the ground atlas gives the drawn ground u
         const std::optional<float> h = atlas_ground(a, lr.f.drawn, X, Z);
         if (h) {
             ++inside;
-            CHECK(*h == doctest::Approx(ground_drawn(lr.f.drawn, X, Z)).epsilon(1e-5));
+            CHECK(*h == doctest::Approx(static_cast<double>(ground_drawn(lr.f.drawn, X, Z))).epsilon(1e-5));
         }
     }
     CHECK(inside > 100);
@@ -1399,7 +1399,7 @@ TEST_CASE("U183 V3D-12 r4 (finding 1): the flow coordinate runs on unbroken alon
         if (p.down >= 0) {
             for (std::uint32_t k = m.net.first[static_cast<std::size_t>(p.down)]; k < m.net.first[static_cast<std::size_t>(p.down) + 1]; ++k) {
                 if (m.net.pieces[k].from == static_cast<std::int32_t>(p.cell)) {
-                    CHECK(m.piece_s0[i] + len == doctest::Approx(m.piece_s0[k]).epsilon(1e-6));
+                    CHECK(m.piece_s0[i] + len == doctest::Approx(static_cast<double>(m.piece_s0[k])).epsilon(1e-6));
                 }
             }
         }
@@ -1473,10 +1473,10 @@ TEST_CASE("U184 V3D-12 r4 (finding 4): the spring: stones, the strip from nothin
 TEST_CASE("U185 V3D-12 r5 (finding 7): a swimmer's eye stays above the surface") {
     // Eye 1.2 m above the support (seated): in 3 m of water the support is
     // level + 0.25 - 1.2, so the eye is 0.25 m above the surface.
-    CHECK(swim_support(10.0f, 13.0f, 1.2f) == doctest::Approx(12.05f));
-    CHECK(swim_support(10.0f, 13.0f, 1.2f) + 1.2f == doctest::Approx(13.0f + SWIM_EYE_M));
+    CHECK(swim_support(10.0f, 13.0f, 1.2f) == doctest::Approx(static_cast<double>(12.05f)));
+    CHECK(swim_support(10.0f, 13.0f, 1.2f) + 1.2f == doctest::Approx(static_cast<double>(13.0f + SWIM_EYE_M)));
     // A tall standing eye: the wading support of r1 still holds.
-    CHECK(swim_support(10.0f, 13.0f, 2.0f) == doctest::Approx(13.0f - WADE_DEPTH_M));
+    CHECK(swim_support(10.0f, 13.0f, 2.0f) == doctest::Approx(static_cast<double>(13.0f - WADE_DEPTH_M)));
     // Shallow water: the ground.
     CHECK(swim_support(10.0f, 10.5f, 1.2f) == 10.0f);
     CHECK(swim_support(10.0f, std::nullopt, 1.2f) == 10.0f);
@@ -1505,7 +1505,7 @@ TEST_CASE("U186 V3D-12 r5 (finding 4): a pool's surface is one flat level") {
     const std::int64_t cx = 16000 * (7 - 8);
     const WaterModel::Cover c = pit.m.water_cover(pit.f.drawn, static_cast<float>(cx) / 1000.0f, 0.0f);
     REQUIRE(c.level);
-    CHECK(c.vis == doctest::Approx(1.0f));
+    CHECK(c.vis == doctest::Approx(1.0));
 }
 
 TEST_CASE("U187 V3D-12 r5 (finding 2): a stream runs into and out of its pool with no gap") {
@@ -1546,14 +1546,14 @@ TEST_CASE("U187 V3D-12 r5 (finding 2): a stream runs into and out of its pool wi
 TEST_CASE("U188 V3D-12 r6.1: the white share of both forms at their bounds; smoothing") {
     CHECK(white_share_ribbon(0.0f) == 0.0f);
     CHECK(white_share_ribbon(0.05f) == 0.0f);
-    CHECK(white_share_ribbon(0.22f) == doctest::Approx(1.0f));
+    CHECK(white_share_ribbon(0.22f) == doctest::Approx(1.0));
     CHECK(white_share_ribbon(1.0f) == 1.0f);
     CHECK(white_share_ribbon(0.135f) > 0.3f);
     CHECK(white_share_ribbon(0.135f) < 0.7f);
     CHECK(white_share_channel(0.0f) == 0.0f);
     CHECK(white_share_channel(0.03f) == 0.0f);
-    CHECK(white_share_channel(0.12f) == doctest::Approx(0.5f));
-    CHECK(white_share_channel(2.0f) == doctest::Approx(0.5f));  // a wide river never turns wholly white
+    CHECK(white_share_channel(0.12f) == doctest::Approx(0.5));
+    CHECK(white_share_channel(2.0f) == doctest::Approx(0.5));  // a wide river never turns wholly white
     std::vector<float> q = {0, 0, 0, 0, 1, 1, 1, 1};
     white_smooth(q);
     for (std::size_t i = 1; i < q.size(); ++i) {
@@ -1562,20 +1562,20 @@ TEST_CASE("U188 V3D-12 r6.1: the white share of both forms at their bounds; smoo
     CHECK(q[2] > 0.0f);  // spread over a few sections both ways
     CHECK(q[5] < 1.0f);
     CHECK(drape_weight(0.2f) == 0.0f);
-    CHECK(drape_weight(0.5f) == doctest::Approx(1.0f));
-    CHECK(drape_weight(0.35f) == doctest::Approx(0.5f));
+    CHECK(drape_weight(0.5f) == doctest::Approx(1.0));
+    CHECK(drape_weight(0.35f) == doctest::Approx(0.5));
 }
 
 TEST_CASE("U189 V3D-12 r6.1: q decays by 0.15 a metre below a rapid, not below a riffle") {
     std::vector<float> q = {1, 0, 0, 0, 0, 0, 0, 0, 0};
     std::vector<float> d = {0, 1, 2, 3, 4, 5, 6, 7, 8};
     const float out = white_decay(q, d, -1.0f);
-    CHECK(q[1] == doctest::Approx(0.85f));
-    CHECK(q[2] == doctest::Approx(0.70f));
-    CHECK(q[3] == doctest::Approx(0.55f));
-    CHECK(q[4] == doctest::Approx(0.40f));  // carried on below 0.5 to nothing
-    CHECK(q[6] == doctest::Approx(0.10f));
-    CHECK(q[8] == doctest::Approx(0.0f).epsilon(0.001));
+    CHECK(q[1] == doctest::Approx(static_cast<double>(0.85f)));
+    CHECK(q[2] == doctest::Approx(static_cast<double>(0.70f)));
+    CHECK(q[3] == doctest::Approx(static_cast<double>(0.55f)));
+    CHECK(q[4] == doctest::Approx(static_cast<double>(0.40f)));  // carried on below 0.5 to nothing
+    CHECK(q[6] == doctest::Approx(static_cast<double>(0.10f)));
+    CHECK(q[8] == doctest::Approx(0.0).epsilon(0.001));
     CHECK(out < 0.0f);
     std::vector<float> r = {0.45f, 0, 0};
     std::vector<float> e = {0, 1, 2};
@@ -1584,8 +1584,8 @@ TEST_CASE("U189 V3D-12 r6.1: q decays by 0.15 a metre below a rapid, not below a
     std::vector<float> t = {0, 0};
     std::vector<float> te = {0, 2};
     (void)white_decay(t, te, 0.9f);  // carried in from the piece above
-    CHECK(t[0] == doctest::Approx(0.9f));
-    CHECK(t[1] == doctest::Approx(0.6f));
+    CHECK(t[0] == doctest::Approx(static_cast<double>(0.9f)));
+    CHECK(t[1] == doctest::Approx(static_cast<double>(0.6f)));
 }
 
 TEST_CASE("U190 V3D-12 r6.3: foam(q, f) is monotone in both and 0 at q 0") {
@@ -1605,7 +1605,7 @@ TEST_CASE("U190 V3D-12 r6.3: foam(q, f) is monotone in both and 0 at q 0") {
             }
         }
     }
-    CHECK(foam_amount(1.0f, 0.5f) == doctest::Approx(1.0f));
+    CHECK(foam_amount(1.0f, 0.5f) == doctest::Approx(1.0));
     const std::vector<std::uint8_t> tex = water_foam_texture();
     REQUIRE(tex.size() == static_cast<std::size_t>(WATER_FOAM_SIZE) * WATER_FOAM_SIZE);
     double mean = 0.0;
@@ -1726,7 +1726,7 @@ TEST_CASE("U191 V3D-12 r6.4: stones along a line: repeatable, inside their offse
     CHECK(!idx.covers(3.6f, 4.0f, 0.0f));
     CHECK(idx.covers(3.6f, 4.0f, 0.2f));
     CHECK(stone_cap_scale(1000, STONE_CAP) == 1.0f);
-    CHECK(stone_cap_scale(2 * STONE_CAP, STONE_CAP) == doctest::Approx(0.5f));
+    CHECK(stone_cap_scale(2 * STONE_CAP, STONE_CAP) == doctest::Approx(0.5));
 }
 
 TEST_CASE("U260 V3D-12 r18: the stone cap is per area, STONE_CAP at 1024") {
@@ -1750,15 +1750,15 @@ TEST_CASE("U192 V3D-12 r6.2: a draped section lies on its ground, at most 1:2 ab
         const float gc = ground(0.0f, 0.0f);
         const float surface = gc + DRAPE_LIFT_M;
         const RibbonSection d = ribbon_drape(lv, c, left, hw, 1.0f, ground, 0, false, 1.0f, 1.0f, surface);
-        CHECK(d.pos[2][1] == doctest::Approx(surface));
+        CHECK(d.pos[2][1] == doctest::Approx(static_cast<double>(surface)));
         for (const int v : {1, 3}) {
             const float o = d.off[static_cast<std::size_t>(v)];
-            CHECK(std::fabs(o) == doctest::Approx(1.5f * drape_width_factor(0.0f, v == 1 ? -1 : 1)).epsilon(1e-3));  // r8: varied along
+            CHECK(std::fabs(o) == doctest::Approx(static_cast<double>(1.5f * drape_width_factor(0.0f, v == 1 ? -1 : 1))).epsilon(1e-3));  // r8: varied along
             const float want = std::min(ground(0.0f, o) + DRAPE_LIFT_M, surface + 0.5f * std::fabs(o));
-            CHECK(d.pos[static_cast<std::size_t>(v)][1] == doctest::Approx(want).epsilon(1e-4));
+            CHECK(d.pos[static_cast<std::size_t>(v)][1] == doctest::Approx(static_cast<double>(want)).epsilon(1e-4));
         }
         // The soft edge at hw + 150 + 350 q mm, alpha 0, marked as edge.
-        CHECK(std::fabs(d.off[0]) == doctest::Approx(1.5f * drape_width_factor(0.0f, -1) + 0.5f).epsilon(1e-3));
+        CHECK(std::fabs(d.off[0]) == doctest::Approx(static_cast<double>(1.5f * drape_width_factor(0.0f, -1) + 0.5f)).epsilon(1e-3));
         CHECK(d.alpha[0] == 0.0f);
         CHECK(d.edge[0] == 1.0f);
         CHECK(d.edge[2] == 0.0f);
@@ -1766,10 +1766,10 @@ TEST_CASE("U192 V3D-12 r6.2: a draped section lies on its ground, at most 1:2 ab
         CHECK(std::fabs(d.pos[3][1] - d.pos[1][1]) > 0.1f);
         // Half draped: between the two forms.
         const RibbonSection h = ribbon_drape(lv, c, left, hw, 1.0f, ground, 0, false, 0.35f, 0.5f, surface);
-        CHECK(h.drape == doctest::Approx(0.5f));
+        CHECK(h.drape == doctest::Approx(0.5));
         CHECK(h.pos[1][1] >= std::min(lv.pos[1][1], d.pos[1][1]) - 0.02f);
         CHECK(h.pos[1][1] <= std::max(lv.pos[1][1], d.pos[1][1]) + 0.02f);
-        CHECK(h.pos[1][1] != doctest::Approx(lv.pos[1][1]));
+        CHECK(h.pos[1][1] != doctest::Approx(static_cast<double>(lv.pos[1][1])));
     }
 }
 
@@ -1855,16 +1855,16 @@ TEST_CASE("U193 V3D-12 r6.1, r6.2: a steep stream is white, draped and has no be
 
 TEST_CASE("U194 V3D-12 r9: the white sheet lies on its ground and passes under it at the edge") {
     // Height profile: the lift out to the half width, under the ground past the meeting point.
-    CHECK(sheet_offset(0.0f, 1.0f, 0.5f) == doctest::Approx(SHEET_LIFT_M));
-    CHECK(sheet_offset(1.0f - SHEET_FALL_IN_M, 1.0f, 0.5f) == doctest::Approx(SHEET_LIFT_M));
-    CHECK(sheet_offset(1.0f + SHEET_MEET * 0.5f, 1.0f, 0.5f) == doctest::Approx(0.0f).epsilon(1e-4));
-    CHECK(sheet_offset(3.0f, 1.0f, 0.5f) == doctest::Approx(-SHEET_DIVE_M));
+    CHECK(sheet_offset(0.0f, 1.0f, 0.5f) == doctest::Approx(static_cast<double>(SHEET_LIFT_M)));
+    CHECK(sheet_offset(1.0f - SHEET_FALL_IN_M, 1.0f, 0.5f) == doctest::Approx(static_cast<double>(SHEET_LIFT_M)));
+    CHECK(sheet_offset(1.0f + SHEET_MEET * 0.5f, 1.0f, 0.5f) == doctest::Approx(0.0).epsilon(1e-4));
+    CHECK(sheet_offset(3.0f, 1.0f, 0.5f) == doctest::Approx(static_cast<double>(-SHEET_DIVE_M)));
     for (int i = 1; i < 40; ++i) {
         CHECK(sheet_offset(0.05f * static_cast<float>(i), 1.0f, 0.5f) <= sheet_offset(0.05f * static_cast<float>(i - 1), 1.0f, 0.5f));
     }
     CHECK(sheet_weight(0.0f) == 0.0f);
     CHECK(sheet_weight(SHEET_FROM_WD) == 0.0f);
-    CHECK(sheet_weight(SHEET_FULL_WD) == doctest::Approx(1.0f));
+    CHECK(sheet_weight(SHEET_FULL_WD) == doctest::Approx(1.0));
     // A straight segment along +X, left normal -Z: inside, at the edge, past it.
     std::vector<WhiteSec> secs(2);
     for (int k = 0; k < 2; ++k) {
@@ -1882,20 +1882,20 @@ TEST_CASE("U194 V3D-12 r9: the white sheet lies on its ground and passes under i
     const SheetSample a = sheet_sample(secs, 0, 5.0f, 0.0f);
     CHECK(a.cov == 1.0f);
     CHECK(a.edge == 0.0f);
-    CHECK(a.s == doctest::Approx(5.0f));
+    CHECK(a.s == doctest::Approx(5.0));
     const SheetSample b = sheet_sample(secs, 0, 5.0f, 1.0f);  // negative offset: hl
     CHECK(b.off < 0.0f);
-    CHECK(b.edge == doctest::Approx(0.5f));
+    CHECK(b.edge == doctest::Approx(0.5));
     const SheetSample c = sheet_sample(secs, 0, 5.0f, -2.25f);  // positive offset: hr 2 + half the edge
-    CHECK(c.cov == doctest::Approx(0.5f));
-    CHECK(c.edge == doctest::Approx(0.75f));
+    CHECK(c.cov == doctest::Approx(0.5));
+    CHECK(c.edge == doctest::Approx(0.75));
     CHECK(!sheet_sample(secs, 0, 5.0f, 9.0f).hit);
     CHECK(!a.cap);
     CHECK(sheet_sample(secs, 0, -1.0f, 0.0f).cap);  // past the first cross line
     // r9: sizes skewed to the small end.
-    CHECK(stone_size(0.5f, 2.0f, 0.0f) == doctest::Approx(0.5f));
-    CHECK(stone_size(0.5f, 2.0f, 1.0f) == doctest::Approx(2.0f));
-    CHECK(stone_size(0.5f, 2.0f, 0.5f) == doctest::Approx(0.5f + 0.25f * 1.5f));
+    CHECK(stone_size(0.5f, 2.0f, 0.0f) == doctest::Approx(0.5));
+    CHECK(stone_size(0.5f, 2.0f, 1.0f) == doctest::Approx(2.0));
+    CHECK(stone_size(0.5f, 2.0f, 0.5f) == doctest::Approx(static_cast<double>(0.5f + 0.25f * 1.5f)));
 }
 
 TEST_CASE("U197 V3D-12 r12: the white sheet is one sheet down a steep, rugged gully") {
@@ -2004,10 +2004,10 @@ TEST_CASE("U195 V3D-12 r10: a water edge is visible only above the ground, with 
 
 TEST_CASE("U196 V3D-12 r10: a slow stream sinks 0.3 to 0.6 m into its bed by width") {
     using namespace unmapped::terrain;
-    CHECK(sink_depth_m(500) == doctest::Approx(0.3f));
-    CHECK(sink_depth_m(1000) == doctest::Approx(0.3f));
-    CHECK(sink_depth_m(3000) == doctest::Approx(0.45f));
-    CHECK(sink_depth_m(8000) == doctest::Approx(0.6f));
+    CHECK(sink_depth_m(500) == doctest::Approx(static_cast<double>(0.3f)));
+    CHECK(sink_depth_m(1000) == doctest::Approx(static_cast<double>(0.3f)));
+    CHECK(sink_depth_m(3000) == doctest::Approx(static_cast<double>(0.45f)));
+    CHECK(sink_depth_m(8000) == doctest::Approx(static_cast<double>(0.6f)));
     float last = 0.0f;
     for (std::int64_t w = 0; w <= 10000; w += 250) {
         CHECK(sink_depth_m(w) >= last);
@@ -2283,7 +2283,7 @@ TEST_CASE("U296 V3D-12 r20: the deepest pool is reported as drawn") {
 TEST_CASE("U302 V3D-12 r21: the wide bed's weight by width and fall; the draped share of a sunk section") {
     CHECK(wide_bed_weight(1000, 0.0f) == 0.0f);
     CHECK(wide_bed_weight(WIDE_BED_FROM_MM, 0.0f) == 0.0f);
-    CHECK(wide_bed_weight(1750, 0.0f) == doctest::Approx(0.5f));
+    CHECK(wide_bed_weight(1750, 0.0f) == doctest::Approx(0.5));
     CHECK(wide_bed_weight(WIDE_BED_MM, 0.0f) == 1.0f);
     CHECK(wide_bed_weight(8000, BED_FALL_FROM) == 1.0f);
     CHECK(wide_bed_weight(8000, BED_FALL_TO) == 0.0f);
@@ -2296,7 +2296,7 @@ TEST_CASE("U302 V3D-12 r21: the wide bed's weight by width and fall; the draped 
     }
     CHECK(drape_form(1.0f, 0.0f) == 1.0f);
     CHECK(drape_form(1.0f, 1.0f) == 0.0f);
-    CHECK(drape_form(1.0f, 0.25f) == doctest::Approx(0.75f));
+    CHECK(drape_form(1.0f, 0.25f) == doctest::Approx(0.75));
     CHECK(drape_form(0.1f, 0.0f) == 0.0f);
 }
 
@@ -2373,7 +2373,7 @@ TEST_CASE("U304 V3D-12 r21: sunk, the drape lies level on its surface to the ban
     for (const int v : {1, 3}) {
         const auto k = static_cast<std::size_t>(v);
         CHECK(d0.pos[k][1] < surface - 0.3f);  // r6: on its ground (the bed)
-        CHECK(d1.pos[k][1] == doctest::Approx(surface).epsilon(1e-4));  // r21: level on the sunk surface
+        CHECK(d1.pos[k][1] == doctest::Approx(static_cast<double>(surface)).epsilon(1e-4));  // r21: level on the sunk surface
     }
     for (const int v : {0, 4}) {
         const auto k = static_cast<std::size_t>(v);
@@ -2400,7 +2400,7 @@ TEST_CASE("U304 V3D-12 r21: sunk, the drape lies level on its surface to the ban
     const SheetVertex cl = sheet_vertex(f.drawn, sm, 0.0f, 0.0f);
     CHECK(cl.y <= -SHEET_DIVE_M + 1e-5f);
     sm.a = 1.5f;  // inside the width: unchanged
-    CHECK(sheet_vertex(f.drawn, sm, 0.0f, 0.0f).y == doctest::Approx(1.0f + SHEET_LIFT_M));
+    CHECK(sheet_vertex(f.drawn, sm, 0.0f, 0.0f).y == doctest::Approx(static_cast<double>(1.0f + SHEET_LIFT_M)));
     // Past a run's end by more than the soft edge: clipped too.
     sm.past = 1.0f;
     CHECK(sheet_vertex(f.drawn, sm, 0.0f, 0.0f).y <= -SHEET_DIVE_M + 1e-5f);
@@ -2510,7 +2510,7 @@ TEST_CASE("U331 (V3D-14 6.12) bog plants on a pool: in the shallows and on the b
 TEST_CASE("U370 (V3D-14 r10 6.15) stone_wake: a soft oval round an in-stream stone, longer downstream, no step") {
     for (const float r : {0.2f, 0.4f, 0.6f}) {
         for (const float hw : {0.6f, 1.5f}) {
-            CHECK(stone_wake(0.0f, 0.0f, r, hw) == doctest::Approx(1.0f));
+            CHECK(stone_wake(0.0f, 0.0f, r, hw) == doctest::Approx(1.0));
             const float tail = 2.0f * r + STONE_WAKE_TAIL_M;
             const float head = r + STONE_WAKE_HEAD_M;
             const float across = r + STONE_WAKE_ACROSS_HW * hw + STONE_WAKE_PAD_M;

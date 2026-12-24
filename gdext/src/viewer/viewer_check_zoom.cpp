@@ -177,14 +177,14 @@ void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect) {
         const bool near = off_line[0] <= 0.5F && off_line[1] <= 0.5F;
         const bool spreads = spread[0] > 0.0F && std::fabs(spread[1] / spread[0] - 3.0F) < 0.01F;
         expect(widths && grows && near && spreads,
-               "Z1 " + road_name + " at zoom 4: case " + num(w4.casing) + " px and core " + num(w4.core) +
-                   " px; at zoom 12: case " + num(w12.casing) + " px and core " + num(w12.core) + " px (" +
+               "Z1 " + road_name + " at zoom 4: case " + num(static_cast<double>(w4.casing)) + " px and core " + num(static_cast<double>(w4.core)) +
+                   " px; at zoom 12: case " + num(static_cast<double>(w12.casing)) + " px and core " + num(static_cast<double>(w12.core)) + " px (" +
                    godot::String::num_int64(static_cast<int64_t>(case_widths[0].size() + case_widths[1].size())) +
                    " case and " + godot::String::num_int64(static_cast<int64_t>(core_widths[0].size() + core_widths[1].size())) +
                    " core widths seen" + (widths ? "" : ", not the widths of route_widths") + (grows ? "" : ", not growing") +
-                   "), the core within " + num(off_line[0]) + " and " + num(off_line[1]) +
-                   " cells of the middle cell's centre (at most 0.5), two cells " + num(spread[0]) + " and " +
-                   num(spread[1]) + " px apart (3 times)");
+                   "), the core within " + num(static_cast<double>(off_line[0])) + " and " + num(static_cast<double>(off_line[1])) +
+                   " cells of the middle cell's centre (at most 0.5), two cells " + num(static_cast<double>(spread[0])) + " and " +
+                   num(static_cast<double>(spread[1])) + " px apart (3 times)");
     }
 
     // Z8 (round 2): at zoom 16 the road is drawn plainly: a core of at
@@ -218,9 +218,9 @@ void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect) {
         }
         const bool ok = cores > 0 && cases > 0 && core >= 3.0F && casing >= core + 2.0F && other >= 2.0F &&
                         narrowest >= 1.5F && ferry_wrong == 0;
-        expect(ok, "Z8 " + road_name + " at zoom 16: core " + num(core) + " px (at least 3) in a case " + num(casing) +
-                       " px (at least the core + 2), other routes at least " + num(other < 1e8F ? other : 0.0F) +
-                       " px (at least 2), the narrowest route width at zoom 2 to 512 " + num(narrowest) +
+        expect(ok, "Z8 " + road_name + " at zoom 16: core " + num(static_cast<double>(core)) + " px (at least 3) in a case " + num(static_cast<double>(casing)) +
+                       " px (at least the core + 2), other routes at least " + num(other < 1e8F ? static_cast<double>(other) : 0.0) +
+                       " px (at least 2), the narrowest route width at zoom 2 to 512 " + num(static_cast<double>(narrowest)) +
                        " px (at least 1.5), ferry items not of the road's widths " + num(static_cast<double>(ferry_wrong)));
     }
 
@@ -277,7 +277,7 @@ void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect) {
             }
             move_pointer(view, on_line);
             road_text = screen.cell_label()->get_text();
-            where = "(" + num(on_line.x) + ", " + num(on_line.y) + ")";
+            where = "(" + num(static_cast<double>(on_line.x)) + ", " + num(static_cast<double>(on_line.y)) + ")";
         }
         expect(road_text.contains("road from"),
                "Z3 at zoom 12 the pointer on the drawn line of " + road_name + " at " + where + " names it: '" +
@@ -379,12 +379,12 @@ void check_smooth_map(ViewerScreen& screen, const CheckExpect& expect) {
         const float want[2] = {river_width_px(river->river_class, zooms[0]), river_width_px(river->river_class, zooms[1])};
         const bool thick = want[1] >= 2.0F * river_width_px(river->river_class) - 0.001F;
         expect(below && widths[0] == want[0] && widths[1] == want[1] && thick && off[0] < 1.0F && off[1] < 1.0F,
-               "Z4 a river of class " + godot::String::num_int64(river->river_class) + " at (" + num(mid_point.x) +
-                   ", " + num(mid_point.y) + "): no river line below zoom " + num(LayerMapView::VECTOR_ZOOM) +
+               "Z4 a river of class " + godot::String::num_int64(river->river_class) + " at (" + num(static_cast<double>(mid_point.x)) +
+                   ", " + num(static_cast<double>(mid_point.y)) + "): no river line below zoom " + num(LayerMapView::VECTOR_ZOOM) +
                    (below ? "" : " (drawn)") + "; at zoom 4 and " + num(LayerMapView::MAX_ZOOM) + " a line of " +
-                   num(widths[0]) + " and " + num(widths[1]) + " px (want " + num(want[0]) + " and " + num(want[1]) + ", doubled at the largest" +
+                   num(static_cast<double>(widths[0])) + " and " + num(static_cast<double>(widths[1])) + " px (want " + num(static_cast<double>(want[0])) + " and " + num(static_cast<double>(want[1])) + ", doubled at the largest" +
                    (thick ? "" : ": not doubled") + ") within " +
-                   num(off[0]) + " and " + num(off[1]) + " px of its point");
+                   num(static_cast<double>(off[0])) + " and " + num(static_cast<double>(off[1])) + " px of its point");
         view->set_plan_shapes(model->plan_shapes(), model->plans_shown() && model->get_markers_enabled());
     }
     // Z5: fills and borders in the shader from VECTOR_ZOOM; the smooth
@@ -411,8 +411,8 @@ void check_smooth_map(ViewerScreen& screen, const CheckExpect& expect) {
                         double(mid_state["smooth_t"]) == 1.0 && bool(hi["vector_on"]) && black > 0 && kept == 0;
         expect(ok, "Z5 the territory's tiles are smooth tiles; the shader shows the raster below zoom " +
                        num(LayerMapView::VECTOR_ZOOM) + " and the smooth map at 4 and " + num(LayerMapView::MAX_ZOOM) +
-                       " (borders " + num(LayerMapView::BORDER_REALM_PX) + " and " +
-                       num(LayerMapView::BORDER_INNER_PX) + " px at every zoom); the smooth image keeps " +
+                       " (borders " + num(static_cast<double>(LayerMapView::BORDER_REALM_PX)) + " and " +
+                       num(static_cast<double>(LayerMapView::BORDER_INNER_PX)) + " px at every zoom); the smooth image keeps " +
                        godot::String::num_int64(kept) + " of the raster's " + godot::String::num_int64(black) +
                        " black border cells on land (want 0)");
     }

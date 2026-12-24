@@ -131,7 +131,7 @@ TEST_CASE("U274 steep faces: no projection stretches the texture, decided per pi
 TEST_CASE("U275 crest rounding: peaks and ridges only, never near water, nothing on plains") {
     const int n = 160;
     const std::size_t total = static_cast<std::size_t>(n) * n;
-    auto at = [n](int x, int y) { return static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x); };
+    auto at = [](int x, int y) { return static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x); };
     // A pyramid (a peak at (60, 80), even flanks) and a ridge along x at
     // y = 80 from x = 100 to 130, on land at 500 dm.
     std::vector<std::int16_t> e(total, 500);
@@ -220,15 +220,15 @@ TEST_CASE("U300 steep faces r21: blended by slope near, a world-anchored switch 
     CHECK(worst <= STEEP_MAX_STRETCH);
     // The direction blend is continuous across the snap: half and half where both directions are 22.5 degrees off
     // (the straight-edged panel of r20 came from a step there), and a steep face blends over a band either side.
-    CHECK(steep_dir_share(0.5f, STEEP_SNAP_COS) == doctest::Approx(0.5f));
+    CHECK(steep_dir_share(0.5f, STEEP_SNAP_COS) == doctest::Approx(0.5));
     CHECK(steep_dir_share(0.5f, std::cos(25.0f * pi / 180.0f)) > 0.1f);
     CHECK(steep_dir_share(0.5f, std::cos(40.0f * pi / 180.0f)) == 0.0f);
     // Near the camera the weight is the share itself (two samples, no switch); far it is a switch against the noise,
     // softened over STEEP_FAR_WIDTH; the mean over a uniform noise stays near the share.
     CHECK(steep_width(0.0f) == 1.0f);
     CHECK(steep_width(STEEP_NEAR_M[0]) == 1.0f);
-    CHECK(steep_width(STEEP_NEAR_M[1]) == doctest::Approx(STEEP_FAR_WIDTH));
-    CHECK(steep_width(1000.0f) == doctest::Approx(STEEP_FAR_WIDTH));
+    CHECK(steep_width(STEEP_NEAR_M[1]) == doctest::Approx(static_cast<double>(STEEP_FAR_WIDTH)));
+    CHECK(steep_width(1000.0f) == doctest::Approx(static_cast<double>(STEEP_FAR_WIDTH)));
     for (const float w : {1.0f, 0.6f, 0.3f, STEEP_FAR_WIDTH}) {
         for (const float sh : {0.0f, 0.1f, 0.37f, 0.5f, 0.8f, 1.0f}) {
             double mean = 0.0;
@@ -246,7 +246,7 @@ TEST_CASE("U300 steep faces r21: blended by slope near, a world-anchored switch 
             }
             CHECK(std::abs(mean / 1000.0 - static_cast<double>(sh)) <= 0.15);  // about the share's area at every width
             if (w == 1.0f) {
-                CHECK(steep_soft(sh, 0.13f, w) == doctest::Approx(sh));
+                CHECK(steep_soft(sh, 0.13f, w) == doctest::Approx(static_cast<double>(sh)));
             }
             // Outside the band nothing is blended at any width.
             if (sh == 0.0f || sh == 1.0f) {

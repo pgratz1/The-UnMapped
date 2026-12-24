@@ -1261,8 +1261,8 @@ TEST_CASE("U152 impostor cards by view angle: weights and a covered union") {
     for (const Case& c : cases) {
         const ImpostorCardWeights w = impostor_card_weights(c.e);
         CAPTURE(c.e);
-        CHECK(w.top == doctest::Approx(c.top).epsilon(1e-5));
-        CHECK(w.side == doctest::Approx(c.side).epsilon(1e-5));
+        CHECK(w.top == doctest::Approx(static_cast<double>(c.top)).epsilon(1e-5));
+        CHECK(w.side == doctest::Approx(static_cast<double>(c.side)).epsilon(1e-5));
     }
     // The top card keeps t in [0, top), the sides t in [1 - side, 1): every
     // dither value t is kept by one of them at every angle.
@@ -1329,11 +1329,11 @@ TEST_CASE("U249 (V3D-13 4.10.5) the stilted dead trees stand on their ground lin
         }
     }
     const GroundLine g = ground_line_at(pts, 2.15f);
-    CHECK(g.lift == doctest::Approx(2.15f));
+    CHECK(g.lift == doctest::Approx(static_cast<double>(2.15f)));
     REQUIRE(!g.ring.empty());
     for (const auto& q : g.ring) {
         CHECK(std::abs(q[1] - 2.15f) <= ROOT_SLICE_M + 1e-4f);
-        CHECK(std::hypot(q[0], q[2]) == doctest::Approx(0.6f).epsilon(0.05));
+        CHECK(std::hypot(q[0], q[2]) == doctest::Approx(static_cast<double>(0.6f)).epsilon(0.05));
     }
 }
 

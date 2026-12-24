@@ -690,7 +690,7 @@ TEST_CASE("V3D-14 r7: low fog, sky haze, the corrupt light") {
     const double base_share = depth_fog_share(SKY_HAZE_REF_M, b.fog_begin, b.fog_end);
     CHECK(lm.sky_haze == doctest::Approx(SKY_HAZE_GAIN * (depth_fog_share(SKY_HAZE_REF_M, lm.fog_begin, lm.fog_end) - base_share) / (1.0 - base_share)));
     CHECK(depth_fog_share(100.0, 400.0, 16000.0) == 0.0);
-    CHECK(depth_fog_share(20000.0, 400.0, 16000.0) == doctest::Approx(FOG8_DENSITY));
+    CHECK(depth_fog_share(20000.0, 400.0, 16000.0) == doctest::Approx(static_cast<double>(FOG8_DENSITY)));
     // The corrupt light: a tint toward MOOD_CORRUPT_SUN_TINT and the
     // greenish ambient, by the weight.
     MoodValues k{};

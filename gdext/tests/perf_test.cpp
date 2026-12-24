@@ -623,14 +623,14 @@ TEST_CASE("U169 V3D-12 6.4 and 6.2: the water paths, --perf water and the water 
     CHECK(shore.frames == 1800);
     CHECK(!shore.moved());
     const PerfPose s0 = path_pose(shore, 0, w);
-    CHECK(s0.y == doctest::Approx(ground(100.0f, -200.0f) + 1.7f));
-    CHECK(s0.pitch_deg == doctest::Approx(-8.0f));
+    CHECK(s0.y == doctest::Approx(static_cast<double>(ground(100.0f, -200.0f) + 1.7f)));
+    CHECK(s0.pitch_deg == doctest::Approx(-8.0));
     const PerfPose s3 = path_pose(shore, 270, w);  // t = 3 s: a quarter of the yaw period
-    CHECK(s3.heading_deg == doctest::Approx(160.0f));
+    CHECK(s3.heading_deg == doctest::Approx(160.0));
     CHECK(s3.x == 100.0f);
     const PerfPlan stream = plan_path(PerfPath::stream, w);
-    CHECK(path_pose(stream, 0, w).pitch_deg == doctest::Approx(-15.0f));
-    CHECK(path_pose(stream, 0, w).heading_deg == doctest::Approx(200.0f));
+    CHECK(path_pose(stream, 0, w).pitch_deg == doctest::Approx(-15.0));
+    CHECK(path_pose(stream, 0, w).heading_deg == doctest::Approx(200.0));
     const QualitySettings f = quality_settings(Quality::flat);
     const QualitySettings v = quality_settings(Quality::vr);
     CHECK(f.water_fade == 1500);

@@ -846,7 +846,7 @@ void run_walk_checks(TerrainPreview& preview, TerrainChecker& c) {
                     const terrain::Vec2 w = terrain::cell_to_world(*scene.layout, cx, cy);
                     // r3: held as the walker would be, standing on the ground's support there.
                     const terrain::Body here = terrain::body_at(world.collide.support(static_cast<double>(w.x), static_cast<double>(w.z)), world.collide.radius);
-                    const terrain::Shape* held = terrain::shape_holding(world.collide, terrain::WalkVec2{w.x, w.z}, here);
+                    const terrain::Shape* held = terrain::shape_holding(world.collide, terrain::WalkVec2{static_cast<double>(w.x), static_cast<double>(w.z)}, here);
                     if (held == nullptr || held->what == terrain::ObstacleWhat::rock) {
                         continue;
                     }

@@ -41,8 +41,8 @@ inline constexpr double STEM_R_MIN_M = 0.08;
 inline constexpr double STEM_R_MAX_M = 0.6;
 
 struct WalkVec2 {
-    double x = 0.0f;
-    double z = 0.0f;
+    double x = 0.0;
+    double z = 0.0;
 };
 
 // What a shape stands for (the "moved out of a <what>" line).
@@ -229,13 +229,13 @@ struct Shape {
     enum class Kind : std::uint8_t { circle, footprint, rect, tree, rock };
     Kind kind = Kind::circle;
     ObstacleWhat what = ObstacleWhat::tree;
-    double x = 0.0f;   // circle and footprint centre; rectangle centre
-    double z = 0.0f;
-    double r = 0.0f;   // circle radius; footprint: the largest radius; rectangle: unused
+    double x = 0.0;   // circle and footprint centre; rectangle centre
+    double z = 0.0;
+    double r = 0.0;   // circle radius; footprint: the largest radius; rectangle: unused
     std::array<double, 16> fr{};  // footprint radii, direction centres at -pi + (k + 0.5) 2 pi / 16 (footprint_covers)
-    double ux = 1.0f, uz = 0.0f;  // rectangle: first axis (unit); the second is (-uz, ux)
-    double hu = 0.0f, hv = 0.0f;  // rectangle half extents
-    double ox = 0.0f, oz = 0.0f;  // the owner's origin (a tree's instance, a boulder's or piece's centre)
+    double ux = 1.0, uz = 0.0;  // rectangle: first axis (unit); the second is (-uz, ux)
+    double hu = 0.0, hv = 0.0;  // rectangle half extents
+    double ox = 0.0, oz = 0.0;  // the owner's origin (a tree's instance, a boulder's or piece's centre)
     // r3: tree slabs (world) and rocks; for both, (x, z, r) is a bounding circle.
     std::shared_ptr<const std::vector<Slab>> slabs;
     std::shared_ptr<const RockBody> rock;
@@ -325,7 +325,7 @@ struct ResolveResult {
 struct FreeResult {
     WalkVec2 p;
     bool found = true;   // false: none within 20 m; p unchanged
-    double moved = 0.0f;  // m
+    double moved = 0.0;  // m
     ObstacleWhat from = ObstacleWhat::tree;  // what held the start (moved > 0)
 };
 [[nodiscard]] FreeResult nearest_free(const CollideWorld& w, WalkVec2 p);
@@ -335,10 +335,10 @@ struct FreeResult {
 // 6.4: a model's stem circles in model space at scale 1, made once per
 // variant from stem_feet's points and per-stem counts.
 struct TrunkCircle {
-    double x = 0.0f;
-    double y = 0.0f;  // the mean foot height (model space; for the transform)
-    double z = 0.0f;
-    double r = 0.0f;
+    double x = 0.0;
+    double y = 0.0;  // the mean foot height (model space; for the transform)
+    double z = 0.0;
+    double r = 0.0;
 };
 using TrunkCircles = std::vector<TrunkCircle>;
 // Per stem: centre = mean of its foot points; radius = trunk_r when above 0,

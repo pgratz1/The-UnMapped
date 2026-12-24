@@ -1183,7 +1183,7 @@ void transform_points(std::span<const std::array<float, 3>> model, const float* 
     out.reserve(model.size());
     const auto d = [m](int i) { return static_cast<double>(m[i]); };
     for (const auto& p : model) {
-        const double x = p[0], y = p[1], z = p[2];
+        const double x = static_cast<double>(p[0]), y = static_cast<double>(p[1]), z = static_cast<double>(p[2]);
         out.push_back({d(0) * x + d(1) * y + d(2) * z + d(3), d(4) * x + d(5) * y + d(6) * z + d(7), d(8) * x + d(9) * y + d(10) * z + d(11)});
     }
 }
@@ -1369,8 +1369,8 @@ std::shared_ptr<const RockBody> rock_body(std::span<const std::array<double, 3>>
         std::vector<std::vector<std::uint32_t>> lists(cells);
         for (std::size_t t = 0; t < b->up.size(); ++t) {
             const auto& f = b->up[t];
-            const double x0 = std::min({f[0], f[3], f[6]}), x1 = std::max({f[0], f[3], f[6]});
-            const double z0 = std::min({f[2], f[5], f[8]}), z1 = std::max({f[2], f[5], f[8]});
+            const double x0 = static_cast<double>(std::min({f[0], f[3], f[6]})), x1 = static_cast<double>(std::max({f[0], f[3], f[6]}));
+            const double z0 = static_cast<double>(std::min({f[2], f[5], f[8]})), z1 = static_cast<double>(std::max({f[2], f[5], f[8]}));
             const int i0 = std::clamp(static_cast<int>(std::floor((x0 - b->tx0) / b->tb)), 0, b->tn - 1);
             const int i1 = std::clamp(static_cast<int>(std::floor((x1 - b->tx0) / b->tb)), 0, b->tn - 1);
             const int j0 = std::clamp(static_cast<int>(std::floor((z0 - b->tx0) / b->tb)), 0, b->tn - 1);
@@ -1441,7 +1441,7 @@ namespace {
 // The height of an up-facing local triangle over (x, z), with a small
 // tolerance on its edges (float vertices: no hairline gap between neighbours).
 double up_hit(const std::array<float, 9>& f, double x, double z) noexcept {
-    const double ax = f[0], ay = f[1], az = f[2], bx = f[3], by = f[4], bz = f[5], cx = f[6], cy = f[7], cz = f[8];
+    const double ax = static_cast<double>(f[0]), ay = static_cast<double>(f[1]), az = static_cast<double>(f[2]), bx = static_cast<double>(f[3]), by = static_cast<double>(f[4]), bz = static_cast<double>(f[5]), cx = static_cast<double>(f[6]), cy = static_cast<double>(f[7]), cz = static_cast<double>(f[8]);
     const double d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
     if (std::abs(d) < 1e-12) {
         return -std::numeric_limits<double>::infinity();

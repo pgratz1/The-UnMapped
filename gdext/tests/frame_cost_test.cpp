@@ -537,10 +537,10 @@ TEST_CASE("U488 r5 --look-v3d15") {
 
 TEST_CASE("U489 r5 the stones' node range") {
     // vr: 150 m, LOD scale 1, spread 0.4, soft 0.06: 150 * 1.2 * 1.06 = 190.8, + reach + 50.
-    CHECK(stone_node_range(150.0f, 1.0f, 0.4f, 0.06f, 40.0f) == doctest::Approx(190.8f + 40.0f + 50.0f));
+    CHECK(stone_node_range(150.0f, 1.0f, 0.4f, 0.06f, 40.0f) == doctest::Approx(static_cast<double>(190.8f + 40.0f + 50.0f)));
     // The shader's lod_out is range / max(0.05, scale), times the global scale.
-    CHECK(stone_node_range(150.0f, 2.0f, 0.4f, 0.06f, 0.0f) == doctest::Approx(190.8f + 50.0f));
-    CHECK(stone_node_range(150.0f, 0.01f, 0.4f, 0.06f, 0.0f) == doctest::Approx(150.0f / 0.05f * 0.01f * 1.2f * 1.06f + 50.0f));
+    CHECK(stone_node_range(150.0f, 2.0f, 0.4f, 0.06f, 0.0f) == doctest::Approx(static_cast<double>(190.8f + 50.0f)));
+    CHECK(stone_node_range(150.0f, 0.01f, 0.4f, 0.06f, 0.0f) == doctest::Approx(static_cast<double>(150.0f / 0.05f * 0.01f * 1.2f * 1.06f + 50.0f)));
     // A 64 m tile's reach is at most its half diagonal plus a stone's lift: the
     // node ends well short of the 512 m tile's 150 + 362 m.
     CHECK(stone_node_range(150.0f, 1.0f, 0.4f, 0.06f, 0.7072f * STONE_TILE_M + 5.0f) < 150.0f + 0.7072f * 512.0f);

@@ -614,10 +614,10 @@ void TerrainPreview::water_surface_open() {
             bed += w.inland[0].open_edges_bed;
         }
         water_open_edges_ = open;
-        godot::UtilityFunctions::print("TerrainPreview: water: r22 channel edge vertices faded over open water (over ", godot::String::num(terrain::OPEN_EDGE_M, 2),
-                                       " m deep) ", open, ", of them in the bed ", bed, open > 0 ? godot::String(", first at X ") + godot::String::num(ox, 1) + " Z " + godot::String::num(oz, 1) : godot::String(),
+        godot::UtilityFunctions::print("TerrainPreview: water: r22 channel edge vertices faded over open water (over ", godot::String::num(static_cast<double>(terrain::OPEN_EDGE_M), 2),
+                                       " m deep) ", open, ", of them in the bed ", bed, open > 0 ? godot::String(", first at X ") + godot::String::num(static_cast<double>(ox), 1) + " Z " + godot::String::num(static_cast<double>(oz), 1) : godot::String(),
                                        "; channel joints where the stained flag changes ", water_model().stain_switches, " (largest step of the stained share at a main-stem joint ",
-                                       godot::String::num(water_model().stain_joint_step, 3), ")");
+                                       godot::String::num(static_cast<double>(water_model().stain_joint_step), 3), ")");
     }
     for (std::size_t t = 0; t < work.size(); ++t) {
         TileWork& w = work[t];
@@ -697,13 +697,13 @@ void TerrainPreview::water_surface_open() {
         // joins and the white joints with the other water there.
         if (godot::OS::get_singleton()->get_environment("UNMAPPED_SPOTS") == "1") {
             for (const auto& d : water_.drop_spots) {
-                godot::UtilityFunctions::print("SPOT drop ", godot::String::num(d[0], 1), " ", godot::String::num(d[1], 1));
+                godot::UtilityFunctions::print("SPOT drop ", godot::String::num(static_cast<double>(d[0]), 1), " ", godot::String::num(static_cast<double>(d[1]), 1));
             }
             for (const auto& j : water_.white_joints) {
                 const terrain::WaterModel::Cover wc = water_.water_cover(scene_.field, j.x, j.z);
-                godot::UtilityFunctions::print("SPOT joint ", godot::String::num(j.x, 1), " ", godot::String::num(j.z, 1), " q ", godot::String::num(j.q, 2), " half ",
-                                               godot::String::num(j.half, 2), " level ", wc.level ? godot::String::num(*wc.level, 2) : godot::String("-"), " ground ",
-                                               godot::String::num(terrain::ground_drawn(scene_.field, j.x, j.z), 2));
+                godot::UtilityFunctions::print("SPOT joint ", godot::String::num(static_cast<double>(j.x), 1), " ", godot::String::num(static_cast<double>(j.z), 1), " q ", godot::String::num(static_cast<double>(j.q), 2), " half ",
+                                               godot::String::num(static_cast<double>(j.half), 2), " level ", wc.level ? godot::String::num(static_cast<double>(*wc.level), 2) : godot::String("-"), " ground ",
+                                               godot::String::num(static_cast<double>(terrain::ground_drawn(scene_.field, j.x, j.z)), 2));
             }
         }
         // Engineer's aid (r15): UNMAPPED_SHEET_PROBE="x z r" prints the white
@@ -719,10 +719,10 @@ void TerrainPreview::water_surface_open() {
                     }
                     const terrain::WaterModel::Cover wc = water_.water_cover(scene_.field, S.x, S.z);
                     godot::UtilityFunctions::print("SPROBE ", static_cast<int64_t>(k), " piece ", static_cast<int64_t>(S.piece), " brk ", S.brk ? 1 : 0, " at ",
-                                                   godot::String::num(S.x, 1), " ", godot::String::num(S.z, 1), " hw ", godot::String::num(S.hl, 2), " ",
-                                                   godot::String::num(S.hr, 2), " q ", godot::String::num(S.q, 2), " w ", godot::String::num(S.w, 2), " lv ",
-                                                   godot::String::num(S.lv, 2), " ground ", godot::String::num(terrain::ground_drawn(scene_.field, S.x, S.z), 2),
-                                                   " other ", wc.level ? godot::String::num(*wc.level, 2) : godot::String("-"), " vis ", godot::String::num(wc.vis, 2), " sunk ", godot::String::num(S.sunk, 2), " surf ", godot::String::num(S.surf, 2));
+                                                   godot::String::num(static_cast<double>(S.x), 1), " ", godot::String::num(static_cast<double>(S.z), 1), " hw ", godot::String::num(static_cast<double>(S.hl), 2), " ",
+                                                   godot::String::num(static_cast<double>(S.hr), 2), " q ", godot::String::num(static_cast<double>(S.q), 2), " w ", godot::String::num(static_cast<double>(S.w), 2), " lv ",
+                                                   godot::String::num(static_cast<double>(S.lv), 2), " ground ", godot::String::num(static_cast<double>(terrain::ground_drawn(scene_.field, S.x, S.z)), 2),
+                                                   " other ", wc.level ? godot::String::num(static_cast<double>(*wc.level), 2) : godot::String("-"), " vis ", godot::String::num(static_cast<double>(wc.vis), 2), " sunk ", godot::String::num(static_cast<double>(S.sunk), 2), " surf ", godot::String::num(static_cast<double>(S.surf), 2));
                 }
             }
         }
@@ -827,22 +827,22 @@ void TerrainPreview::water_surface_open() {
                 const terrain::PointMm v{std::llround(static_cast<double>(X) * 1000.0), std::llround(static_cast<double>(Z) * 1000.0)};
                 const terrain::NearPiece r = water_.nearest(v, false, true);
                 const terrain::NearPiece c = water_.nearest(v, true, false);
-                godot::String line = "GPROBE " + godot::String::num(X, 2) + " " + godot::String::num(Z, 2) + " g " +
-                                     godot::String::num(terrain::ground_drawn(scene_.field, X, Z), 3);
+                godot::String line = "GPROBE " + godot::String::num(static_cast<double>(X), 2) + " " + godot::String::num(static_cast<double>(Z), 2) + " g " +
+                                     godot::String::num(static_cast<double>(terrain::ground_drawn(scene_.field, X, Z)), 3);
                 if (scene_.plan && water_.grid.s_mm > 0) {
                     const int xf = static_cast<int>(std::lround(static_cast<double>(v.x - water_.grid.origin_mm) / static_cast<double>(water_.grid.s_mm)));
                     const int yf = static_cast<int>(std::lround(static_cast<double>(v.z - water_.grid.origin_mm) / static_cast<double>(water_.grid.s_mm)));
                     const std::int64_t up = terrain::field_mm(*scene_.plan, xf, yf);
                     const std::int64_t cv = water_.carve_mm(water_.vertex_mm(xf, yf), up);
-                    line += " vtx up " + godot::String::num(water_.relief.map(static_cast<float>(up) / 1000.0f), 2) + " carved " +
-                            godot::String::num(water_.relief.map(static_cast<float>(cv) / 1000.0f), 2);
+                    line += " vtx up " + godot::String::num(static_cast<double>(water_.relief.map(static_cast<float>(up) / 1000.0f)), 2) + " carved " +
+                            godot::String::num(static_cast<double>(water_.relief.map(static_cast<float>(cv) / 1000.0f)), 2);
                     const terrain::BedPaint bp = terrain::bed_paint(water_, water_.vertex_mm(xf, yf), cv);
                     const std::int32_t lw = water_.level_at_vertex(xf, yf);
                     const terrain::WaterModel::Cover wc = water_.water_cover(scene_.field, X, Z);
-                    line += " inland " + (lw == terrain::NO_LEVEL ? godot::String("-") : godot::String::num(water_.relief.map(static_cast<float>(lw) / 1000.0f), 2)) +
+                    line += " inland " + (lw == terrain::NO_LEVEL ? godot::String("-") : godot::String::num(static_cast<double>(water_.relief.map(static_cast<float>(lw) / 1000.0f)), 2)) +
                             " pool " + godot::String::num_int64(water_.pool_at_vertex(xf, yf) ? 1 : 0) + " outlet " +
                             godot::String::num_int64(water_.pool_outlet_at_vertex(xf, yf) ? 1 : 0) + " lake " + godot::String::num_int64(water_.lake_of_vertex(xf, yf)) +
-                            " cover " + (wc.level ? godot::String::num(*wc.level, 2) : godot::String("-")) + "/" + godot::String::num(wc.vis, 2);
+                            " cover " + (wc.level ? godot::String::num(static_cast<double>(*wc.level), 2) : godot::String("-")) + "/" + godot::String::num(static_cast<double>(wc.vis), 2);
                     line += " paint " + godot::String::num_int64(static_cast<int64_t>(bp.kind)) + "/" + godot::String::num_int64(bp.blend) + " vxz " +
                             godot::String::num(static_cast<double>(water_.vertex_mm(xf, yf).x) / 1000.0, 1) + " " +
                             godot::String::num(static_cast<double>(water_.vertex_mm(xf, yf).z) / 1000.0, 1);
@@ -852,8 +852,8 @@ void TerrainPreview::water_surface_open() {
                     (void)water_.ribbon_level_mm(static_cast<std::uint32_t>(r.piece), r.hit, &cut);
                     line += " ribbon " + godot::String::num_int64(r.piece) + " u " + godot::String::num(static_cast<double>(r.hit.j) + static_cast<double>(r.hit.a) / static_cast<double>(r.hit.b), 2) + " r " + godot::String::num(static_cast<double>(r.hit.r) / 1000.0, 2) + " half " +
                             godot::String::num(static_cast<double>(r.half) / 1000.0, 2) + " cut " + godot::String::num_int64(cut ? 1 : 0) + " q " +
-                            godot::String::num(water_.ribbon_white(static_cast<std::uint32_t>(r.piece), r.hit), 2) + " sigma " +
-                            godot::String::num(water_.ribbon_sink(static_cast<std::uint32_t>(r.piece), r.hit), 2);
+                            godot::String::num(static_cast<double>(water_.ribbon_white(static_cast<std::uint32_t>(r.piece), r.hit)), 2) + " sigma " +
+                            godot::String::num(static_cast<double>(water_.ribbon_sink(static_cast<std::uint32_t>(r.piece), r.hit)), 2);
                 }
                 if (c.piece >= 0) {
                     line += " channel " + godot::String::num_int64(c.piece) + " r " + godot::String::num(static_cast<double>(c.hit.r) / 1000.0, 2) + " half " +
@@ -895,12 +895,12 @@ void TerrainPreview::water_surface_open() {
                         const float pf = std::clamp(pu - static_cast<float>(pj), 0.0f, 1.0f);
                         const float PX = (static_cast<float>(p.p[pj].x) + pf * static_cast<float>(p.p[pj + 1].x - p.p[pj].x)) / 1000.0f;
                         const float PZ = (static_cast<float>(p.p[pj].z) + pf * static_cast<float>(p.p[pj + 1].z - p.p[pj].z)) / 1000.0f;
-                        godot::UtilityFunctions::print("PROBE   u ", godot::String::num(water_.rl_u[i], 2), " at ", godot::String::num(PX, 1), " ",
-                                                       godot::String::num(PZ, 1), " ground ", godot::String::num(terrain::ground_drawn(scene_.field, PX, PZ), 2), " level ",
+                        godot::UtilityFunctions::print("PROBE   u ", godot::String::num(static_cast<double>(water_.rl_u[i]), 2), " at ", godot::String::num(static_cast<double>(PX), 1), " ",
+                                                       godot::String::num(static_cast<double>(PZ), 1), " ground ", godot::String::num(static_cast<double>(terrain::ground_drawn(scene_.field, PX, PZ)), 2), " level ",
                                                        godot::String::num(static_cast<double>(water_.rl_level[i]) * static_cast<double>(kr) / 1000.0, 2), " surf ",
-                                                       i < water_.rl_surf.size() ? godot::String::num(water_.rl_surf[i], 2) : godot::String("-"), " sink_mm ",
-                                                       godot::String::num_int64(water_.rl_sink_mm[i]), " sigma ", godot::String::num(water_.rl_sink[i], 2), " q ",
-                                                       godot::String::num(water_.rl_white[i], 2), " cut ", godot::String::num_int64(water_.rl_cut[i]), " canyon ",
+                                                       i < water_.rl_surf.size() ? godot::String::num(static_cast<double>(water_.rl_surf[i]), 2) : godot::String("-"), " sink_mm ",
+                                                       godot::String::num_int64(water_.rl_sink_mm[i]), " sigma ", godot::String::num(static_cast<double>(water_.rl_sink[i]), 2), " q ",
+                                                       godot::String::num(static_cast<double>(water_.rl_white[i]), 2), " cut ", godot::String::num_int64(water_.rl_cut[i]), " canyon ",
                                                        i < water_.rl_canyon_mm.size() && water_.rl_canyon_mm[i] != terrain::NO_LEVEL
                                                            ? godot::String::num(static_cast<double>(water_.rl_canyon_mm[i]) * static_cast<double>(kr) / 1000.0, 2)
                                                            : godot::String("-"),
@@ -965,8 +965,8 @@ void TerrainPreview::water_surface_open() {
             }
         }
         for (const Lift& l : pick) {
-            godot::UtilityFunctions::print("LIFT at ", godot::String::num(l.x, 1), " ", godot::String::num(l.z, 1), " lift ", godot::String::num(l.lift, 2), " ground ",
-                                           godot::String::num(l.g, 2), " surf ", godot::String::num(l.surf, 2), " piece ", static_cast<int64_t>(l.piece));
+            godot::UtilityFunctions::print("LIFT at ", godot::String::num(static_cast<double>(l.x), 1), " ", godot::String::num(static_cast<double>(l.z), 1), " lift ", godot::String::num(static_cast<double>(l.lift), 2), " ground ",
+                                           godot::String::num(static_cast<double>(l.g), 2), " surf ", godot::String::num(static_cast<double>(l.surf), 2), " piece ", static_cast<int64_t>(l.piece));
         }
     }
     godot::UtilityFunctions::print("TerrainPreview: water surfaces: ", static_cast<int64_t>(water_counts_.inland_nodes), " inland and ",
@@ -993,7 +993,7 @@ void TerrainPreview::water_surface_open() {
     if (scene_.plan) {
         const terrain::DetailPlan* pplan = scene_.plan.get();
         const terrain::WaterModel::PoolEdgeStats pe = water_.pool_edge_stats([pplan](int x, int y) { return terrain::field_mm(*pplan, x, y); });
-        godot::UtilityFunctions::print("TerrainPreview: water: r19 pool edges ", pe.edge, ", over the drawn ground by more than 0.10 m ", pe.over10, ", 0.30 m ", pe.over30, " in ", pe.pools_over30, " pools; deepest ", godot::String::num(pe.worst_m, 2), " m at X ", godot::String::num(pe.worst_x, 1), " Z ", godot::String::num(pe.worst_z, 1), " (pools ", water_.pools, ")");
+        godot::UtilityFunctions::print("TerrainPreview: water: r19 pool edges ", pe.edge, ", over the drawn ground by more than 0.10 m ", pe.over10, ", 0.30 m ", pe.over30, " in ", pe.pools_over30, " pools; deepest ", godot::String::num(static_cast<double>(pe.worst_m), 2), " m at X ", godot::String::num(static_cast<double>(pe.worst_x), 1), " Z ", godot::String::num(static_cast<double>(pe.worst_z), 1), " (pools ", water_.pools, ")");
         // r20: streams off the drawn valley's low line, and the white sheet
         // hanging over the ground on a cross slope.
         const terrain::StreamLowStats ls = terrain::stream_low_stats(water_, scene_.field);
@@ -1008,9 +1008,9 @@ void TerrainPreview::water_surface_open() {
         godot::UtilityFunctions::print("TerrainPreview: water: r21 white sheet sides ", sheet_sides, ", the level over the land past the soft edge by more than 0.2 m ", sheet_stand20,
                                        ", 0.4 m ", sheet_stand40);
         godot::UtilityFunctions::print("TerrainPreview: water: r20 low line: centres moved ", water_.valley_moved, ", sections on a valley floor ", water_.floor_sections, " (capped ", water_.floor_capped, "), ribbon sections ", ls.sections,
-                                       ", off the low line by more than ", godot::String::num(terrain::STREAM_LOW_TOL_M, 2), " m ", ls.off_low, " (1 m or wider ",
-                                       ls.off_low_wide, "), 0.5 m ", ls.over_50, "; worst ", godot::String::num(ls.worst_m, 2), " m at X ",
-                                       godot::String::num(ls.worst_x, 1), " Z ", godot::String::num(ls.worst_z, 1), "; white sheet sections hanging more than 0.30 m over a bank ",
+                                       ", off the low line by more than ", godot::String::num(static_cast<double>(terrain::STREAM_LOW_TOL_M), 2), " m ", ls.off_low, " (1 m or wider ",
+                                       ls.off_low_wide, "), 0.5 m ", ls.over_50, "; worst ", godot::String::num(static_cast<double>(ls.worst_m), 2), " m at X ",
+                                       godot::String::num(static_cast<double>(ls.worst_x), 1), " Z ", godot::String::num(static_cast<double>(ls.worst_z), 1), "; white sheet sections hanging more than 0.30 m over a bank ",
                                        hang, " of ", static_cast<int64_t>(white_secs_.size()));
         // Engineer's aid (r21): UNMAPPED_WIDE_LIST=N lists every N-th white section in a wide bed (X, Z, q, sink weight, width).
         if (const int64_t every = godot::OS::get_singleton()->get_environment("UNMAPPED_WIDE_LIST").to_int(); every > 0) {
@@ -1026,8 +1026,8 @@ void TerrainPreview::water_surface_open() {
                     const float pf = std::clamp(pu - static_cast<float>(pj), 0.0f, 1.0f);
                     const float PX = (static_cast<float>(p.p[pj].x) + pf * static_cast<float>(p.p[pj + 1].x - p.p[pj].x)) / 1000.0f;
                     const float PZ = (static_cast<float>(p.p[pj].z) + pf * static_cast<float>(p.p[pj + 1].z - p.p[pj].z)) / 1000.0f;
-                    godot::UtilityFunctions::print("WIDE ", godot::String::num(PX, 1), " ", godot::String::num(PZ, 1), " q ", godot::String::num(water_.rl_white[i], 2), " sigma ",
-                                                   godot::String::num(water_.rl_sink[i], 2), " w ", p.w_out);
+                    godot::UtilityFunctions::print("WIDE ", godot::String::num(static_cast<double>(PX), 1), " ", godot::String::num(static_cast<double>(PZ), 1), " q ", godot::String::num(static_cast<double>(water_.rl_white[i]), 2), " sigma ",
+                                                   godot::String::num(static_cast<double>(water_.rl_sink[i]), 2), " w ", p.w_out);
                 }
             }
         }
@@ -1039,12 +1039,12 @@ void TerrainPreview::water_surface_open() {
                 const terrain::Piece& lp = water_.net.pieces[pi];
                 const terrain::PointMm q{std::llround(static_cast<double>(o[0]) * 1000.0), std::llround(static_cast<double>(o[1]) * 1000.0)};
                 const terrain::PieceHit lh = terrain::piece_hit(lp, q);
-                godot::UtilityFunctions::print("LOWOFF ", godot::String::num(o[0], 1), " ", godot::String::num(o[1], 1), " over ", godot::String::num(o[2], 2), " at ",
-                                               godot::String::num(o[3], 2), " piece ", static_cast<int64_t>(pi), " w ", terrain::width_at(lp, lh), " u ",
+                godot::UtilityFunctions::print("LOWOFF ", godot::String::num(static_cast<double>(o[0]), 1), " ", godot::String::num(static_cast<double>(o[1]), 1), " over ", godot::String::num(static_cast<double>(o[2]), 2), " at ",
+                                               godot::String::num(static_cast<double>(o[3]), 2), " piece ", static_cast<int64_t>(pi), " w ", terrain::width_at(lp, lh), " u ",
                                                godot::String::num(static_cast<double>(lh.j) + static_cast<double>(lh.a) / static_cast<double>(lh.b), 2), " canyon ",
                                                water_.canyon_floor_mm(static_cast<std::uint32_t>(pi), lh) != terrain::NO_LEVEL ? 1 : 0, " floor ",
                                                water_.valley_floor_mm(static_cast<std::uint32_t>(pi), lh) != terrain::NO_LEVEL ? 1 : 0, " q ",
-                                               godot::String::num(water_.ribbon_white(static_cast<std::uint32_t>(pi), lh), 2));
+                                               godot::String::num(static_cast<double>(water_.ribbon_white(static_cast<std::uint32_t>(pi), lh)), 2));
             }
         }
     }

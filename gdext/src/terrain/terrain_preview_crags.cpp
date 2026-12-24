@@ -776,7 +776,7 @@ void TerrainPreview::crags_open() {
             godot::PackedFloat32Array tones;
             godot::PackedColorArray hues;
             for (std::size_t k = 0; k < terrain::CRAG_ROCK_TYPES; ++k) {
-                tones.push_back(terrain::CRAG_ROCK_TONE[k]);
+                tones.push_back(static_cast<double>(terrain::CRAG_ROCK_TONE[k]));
                 const auto& h = terrain::CRAG_ROCK_HUE[k];
                 hues.push_back(godot::Color(h[0], h[1], h[2], h[3]));
             }

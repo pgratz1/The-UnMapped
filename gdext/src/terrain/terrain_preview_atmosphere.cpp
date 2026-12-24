@@ -331,7 +331,7 @@ terrain::MoodBase TerrainPreview::mood_base_now() const {
     b.fog_end = static_cast<double>(terrain::FOG8_END);
     b.fog_begin = static_cast<double>(terrain::FOG8_BEGIN);
     if (look13_.sky) {
-        b.fog = {terrain::SKY_HORIZON_RGB[0], terrain::SKY_HORIZON_RGB[1], terrain::SKY_HORIZON_RGB[2]};
+        b.fog = {static_cast<double>(terrain::SKY_HORIZON_RGB[0]), static_cast<double>(terrain::SKY_HORIZON_RGB[1]), static_cast<double>(terrain::SKY_HORIZON_RGB[2])};
         b.zenith = terrain::PROCEDURAL_SKY_TOP;
     } else {
         b.fog = st.light.horizon;
@@ -345,7 +345,7 @@ terrain::MoodBase TerrainPreview::mood_base_now() const {
     } else {
         const auto& rgb = look_.light ? terrain::AMBIENT_RGB : terrain::V3D03_AMBIENT_RGB;
         b.ambient_energy = static_cast<double>(look_.light ? terrain::AMBIENT_ENERGY : terrain::V3D03_AMBIENT_ENERGY);
-        b.ambient_colour = {rgb[0], rgb[1], rgb[2]};
+        b.ambient_colour = {static_cast<double>(rgb[0]), static_cast<double>(rgb[1]), static_cast<double>(rgb[2])};
     }
     b.saturation = static_cast<double>(terrain::GRADE_SATURATION);
     b.cloud_cover = clouds_opt_ ? terrain::CLOUD_COVER_FAIR : 0.0;

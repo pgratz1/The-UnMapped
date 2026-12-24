@@ -7614,14 +7614,14 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         const bool ok = view->routes_in_screen_space() && ferry_items == 2 && bad_items == 0 && pieces > 0 &&
                         long_pieces == 0 && ends_ok && gaps_ok && no_core && gap_named && raster_empty && raster_bad == 0;
         check.expect(ok, "R6 at zoom " + num(static_cast<int64_t>(zoom)) + " on " + to_godot(xy(mid)) + ": " +
-                             num(ferry_items) + " ferry items (a casing of " + godot::String::num(rw.casing, 2) +
-                             " px and a core of " + godot::String::num(rw.core, 2) + " px, " + num(bad_items) +
+                             num(ferry_items) + " ferry items (a casing of " + godot::String::num(static_cast<double>(rw.casing), 2) +
+                             " px and a core of " + godot::String::num(static_cast<double>(rw.core), 2) + " px, " + num(bad_items) +
                              " wrong) with " + num(pieces) + " dashes (" + num(long_pieces) + " longer than D " +
-                             godot::String::num(D, 1) + " px), the first " + godot::String::num(first_off, 1) +
-                             " px from La and the last " + godot::String::num(last_off, 1) + " px from Lb (z / 2 = " +
-                             godot::String::num(half, 1) + "), the shortest gap " +
-                             godot::String::num(shortest_gap < 1e29F ? shortest_gap : -1.0F, 1) + " px, the nearest road core " +
-                             godot::String::num(nearest_core < 1e29F ? nearest_core : -1.0F, 1) +
+                             godot::String::num(static_cast<double>(D), 1) + " px), the first " + godot::String::num(static_cast<double>(first_off), 1) +
+                             " px from La and the last " + godot::String::num(static_cast<double>(last_off), 1) + " px from Lb (z / 2 = " +
+                             godot::String::num(static_cast<double>(half), 1) + "), the shortest gap " +
+                             godot::String::num(shortest_gap < 1e29F ? static_cast<double>(shortest_gap) : -1.0, 1) + " px, the nearest road core " +
+                             godot::String::num(nearest_core < 1e29F ? static_cast<double>(nearest_core) : -1.0, 1) +
                              " px from an inner crossing cell (more than half a cell), the gap cell " +
                              to_godot(xy(gap_cell)) + " names the ferry" + (gap_named ? "" : ": '" + to_godot(gap_hover) + "'") +
                              "; with the screen-space lines off nothing is drawn in screen space and the tiles show the "
@@ -9246,8 +9246,8 @@ void check_land_marks(Checker& check, ViewerScreen& screen, const ViewerCheckOpt
                                             to_godot(std::string(worldgen::inspect::land_mark_word(m.kind))) + ", radius " +
                                             num(m.radius) + "): raster pixel land_mark_pixel with the ring; at zoom 8 " +
                                             num(lines) + " ring runs of 2 px, within " +
-                                            godot::String::num(near_cell < 1e29F ? near_cell : -1.0F, 2) +
-                                            " px of the cell and " + godot::String::num(off_circle, 2) +
+                                            godot::String::num(near_cell < 1e29F ? static_cast<double>(near_cell) : -1.0, 2) +
+                                            " px of the cell and " + godot::String::num(static_cast<double>(off_circle), 2) +
                                             " px of the circle" + (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
         }
     }

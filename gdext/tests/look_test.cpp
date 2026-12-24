@@ -144,8 +144,8 @@ TEST_CASE("U272 far cards against the sun: the far/near ratio at both views") {
     // The view's forward (heading clockwise from north, north -Z).
     auto factor = [&](float heading) { return card_backlit_factor(std::sin(heading * DEG), -std::cos(heading * DEG), toward); };
     // Looking straight at the sun: the full dim; from the side and behind: none.
-    CHECK(factor(SUN_AZIMUTH_DEG) == doctest::Approx(1.0f - IMPOSTOR_BACKLIT_DIM).epsilon(1e-4));
-    CHECK(factor(SUN_AZIMUTH_DEG + 90.0f) == doctest::Approx(1.0f).epsilon(1e-4));
+    CHECK(factor(SUN_AZIMUTH_DEG) == doctest::Approx(static_cast<double>(1.0f - IMPOSTOR_BACKLIT_DIM)).epsilon(1e-4));
+    CHECK(factor(SUN_AZIMUTH_DEG + 90.0f) == doctest::Approx(1.0).epsilon(1e-4));
     CHECK(factor(SUN_AZIMUTH_DEG + 180.0f) == 1.0f);
     CHECK(card_backlit_factor(0.0f, 0.0f, toward) == 1.0f);
     // Cards over models (mean linear luminance) before the dim, as measured.

@@ -413,7 +413,7 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
         const std::array<std::uint64_t, 3> live = preview.branch_counts();
         c.check(trees > 0 && buried == 0 && live[0] == trees && live[1] == changed && live[2] == dropped,
                 "T171 low branches: of " + num(trees) + " trees " + num(read) + " on slopes read in full, " + num(buried) +
-                    " with a branch more than " + godot::String::num(terrain::BRANCH_TOUCH_M, 2) + " m under the ground (deepest " +
+                    " with a branch more than " + godot::String::num(static_cast<double>(terrain::BRANCH_TOUCH_M), 2) + " m under the ground (deepest " +
                     godot::String::num(static_cast<double>(worst), 2) + " m); " + num(changed) + " drawn with another model, " + num(dropped) +
                     " dropped (the far pass's count: " + num(live[0]) + ", " + num(live[1]) + ", " + num(live[2]) + ")");
     }
@@ -462,7 +462,7 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
         }
         c.check(trees > 0 && floating == 0,
                 "T173 stems on the ground: of " + num(trees) + " trees " + num(floating) + " with a stem's foot more than " +
-                    godot::String::num(terrain::STEM_FLOAT_M, 2) + " m above the ground (highest " + godot::String::num(static_cast<double>(worst), 2) + " m" +
+                    godot::String::num(static_cast<double>(terrain::STEM_FLOAT_M), 2) + " m above the ground (highest " + godot::String::num(static_cast<double>(worst), 2) + " m" +
                     gs(worst_name.empty() ? std::string() : ", " + worst_name) + "); " + num(multi) + " models with more than one stem's foot");
     }
     // T172 (V3D-13 13x: pink pieces on snow, pale stones on dark ground): the

@@ -1308,11 +1308,11 @@ UNMAPPED-FLAT v1: map 1024 quality flat view 3440x1440 refresh 60 vsync on gpu "
 **(a) The owner's headset run on the laptop** (the headset-against-proxy comparison, M8): the measured tour in the headset, then the same tour through the stereo proxy on the same machine.
 
 ```
-gdext/tools/vr_view.sh ~/.cache/the-unmapped/out/perf/seed42-1024-g<version>.db --tour "$PWD/gdext/tools/tours/frame-cost-1024.txt" --time noon --weather clear
+gdext/tools/vr_view.sh ~/.cache/the-unmapped/out/perf/seed42-1024-g<generator version>-s<schema>.db --tour "$PWD/gdext/tools/tours/frame-cost-1024.txt" --time noon --weather clear
 gdext/tools/frame_cost.sh --stereo
 ```
 
-The first is a normal headset session (about 12 minutes; at each stop stand still 30 s at the pitch the label gives, look around slowly 30 s, press the right B; at stop 10 step the weather to storm after 20 s with the left trigger). Paste back the `UNMAPPED-VR` line and every `UNMAPPED-VR-TRACE: stop` line. The second (two runs, the flat tour and the stereo proxy; each draws about 55,000 frames, so about 15 minutes at 60 Hz, longer if the frame rate falls below the refresh) prints the `UNMAPPED-FLAT` lines, the stops lines and the adapter: paste that block back. `frame_cost.sh` generates the world on its first run (`seed42-1024-g<version>.db`); run it before the headset session so that both use the same file.
+The first is a normal headset session (about 12 minutes; at each stop stand still 30 s at the pitch the label gives, look around slowly 30 s, press the right B; at stop 10 step the weather to storm after 20 s with the left trigger). Paste back the `UNMAPPED-VR` line and every `UNMAPPED-VR-TRACE: stop` line. The second (two runs, the flat tour and the stereo proxy; each draws about 55,000 frames, so about 15 minutes at 60 Hz, longer if the frame rate falls below the refresh) prints the `UNMAPPED-FLAT` lines, the stops lines and the adapter: paste that block back. `frame_cost.sh` generates the world on its first run (`seed42-1024-g<generator version>-s<schema>.db`); run it before the headset session so that both use the same file.
 
 **(b) The flat run on a desktop** at the monitor's own resolution (full screen; build the tree with `-DUNMAPPED_BUILD_GDEXT=ON -DUNMAPPED_BUILD_TERRAIN3D=ON` first):
 

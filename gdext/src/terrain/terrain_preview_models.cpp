@@ -1487,7 +1487,7 @@ void TerrainPreview::use_boulder_for_stones() {
             uv.push_back(godot::Vector2(m.uv[i][0], m.uv[i][1]));
             if (!m.tan.empty()) {
                 for (std::size_t a = 0; a < 4; ++a) {
-                    t.push_back(m.tan[i][a]);
+                    t.push_back(static_cast<double>(m.tan[i][a]));
                 }
             }
         }

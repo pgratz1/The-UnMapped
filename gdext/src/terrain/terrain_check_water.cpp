@@ -191,9 +191,9 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 const float gb = ground_at(preview, data, bx, bz);
                 if (gb < level - 0.01f && bad_bank < 4) {
                     TerrainChecker::info("T116 bank below: piece " + num(static_cast<std::int64_t>(channels[k])) + " kind " + num(static_cast<int>(p.kind)) +
-                                         " at (" + m3(bx) + ", " + m3(bz) + ") ground " + m3(gb) + " drawn " +
-                                         m3(terrain::ground_drawn(scene.field, bx, bz)) + " level " + m3(level) + " r " + m3(r) +
-                                         " level there " + godot::String(preview.water_level_at(bx, bz) ? m3(*preview.water_level_at(bx, bz)) : godot::String("none")));
+                                         " at (" + m3(static_cast<double>(bx)) + ", " + m3(static_cast<double>(bz)) + ") ground " + m3(static_cast<double>(gb)) + " drawn " +
+                                         m3(static_cast<double>(terrain::ground_drawn(scene.field, bx, bz))) + " level " + m3(static_cast<double>(level)) + " r " + m3(r) +
+                                         " level there " + godot::String(preview.water_level_at(bx, bz) ? m3(static_cast<double>(*preview.water_level_at(bx, bz))) : godot::String("none")));
                 }
                 bad_bank += gb >= level - 0.01f ? 0 : 1;
             }
@@ -388,9 +388,9 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             if ((dy < -0.10f || dy > 0.27f) && bad_h < 4) {
                 TerrainChecker::info("T122 off: piece " + num(static_cast<std::int64_t>(ids[k])) + " sink " + m3(static_cast<double>(sunk)) + " sf " +
                                      (sf ? m3(static_cast<double>(*sf)) : godot::String("-")) + " lvl " + m3(static_cast<double>(lvl)) + " g0 " +
-                                     m3(static_cast<double>(g0)) + " dy " + m3(static_cast<double>(dy)) + " at (" + m3(cx) + ", " + m3(cz) + ") Y " + m3(cy) +
-                                     " drawn " + m3(terrain::ground_drawn(scene.field, cx, cz)) +
-                                     (data != nullptr ? " terrain3d get_height " + m3(t3d_height(data, cx, cz)) : godot::String()));
+                                     m3(static_cast<double>(g0)) + " dy " + m3(static_cast<double>(dy)) + " at (" + m3(static_cast<double>(cx)) + ", " + m3(static_cast<double>(cz)) + ") Y " + m3(static_cast<double>(cy)) +
+                                     " drawn " + m3(static_cast<double>(terrain::ground_drawn(scene.field, cx, cz))) +
+                                     (data != nullptr ? " terrain3d get_height " + m3(static_cast<double>(t3d_height(data, cx, cz))) : godot::String()));
                 godot::String vs = "T122 off section: count " + num(static_cast<std::int64_t>(cn)) + " sections " + num(static_cast<std::int64_t>(d.section_first.size())) + " u " +
                                    m3(static_cast<double>(d.section_u[sm])) + " white " + m3(static_cast<double>(d.section_white[sm])) + " drape " + m3(static_cast<double>(d.section_drape[sm]));
                 for (std::size_t q = 0; q < cn; ++q) {

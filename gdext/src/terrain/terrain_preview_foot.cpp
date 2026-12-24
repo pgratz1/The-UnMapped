@@ -58,7 +58,7 @@ FootSummary FootSummary::of(std::vector<float> v) {
 
 std::string FootSummary::text() const {
     char b[96];
-    std::snprintf(b, sizeof b, " (max %s cm, p95 %s cm, above 5 cm %.1f %%)", cm(max).c_str(), cm(p95).c_str(), above5 * 100.0);
+    std::snprintf(b, sizeof b, " (max %s cm, p95 %s cm, above 5 cm %.1f %%)", cm(static_cast<double>(max)).c_str(), cm(static_cast<double>(p95)).c_str(), above5 * 100.0);
     return std::to_string(n) + b;
 }
 
@@ -219,7 +219,7 @@ void TerrainPreview::print_foot_report() {
         const std::string name = vm.asset < models_.manifest.assets.size() ? models_.manifest.assets[vm.asset].name : "?";
         char b[160];
         std::snprintf(b, sizeof b, "model %s slot %d: ground line %s cm, base %s cm, trunk %s cm, ring %zu", name.c_str(), vm.slot,
-                      cm(vm.lift).c_str(), cm(vm.root_base_r).c_str(), cm(vm.trunk_r).c_str(), vm.ring.size());
+                      cm(static_cast<double>(vm.lift)).c_str(), cm(static_cast<double>(vm.root_base_r)).c_str(), cm(static_cast<double>(vm.trunk_r)).c_str(), vm.ring.size());
         line(b);
     }
     std::string r = "foot radius needed per unit scale and slope, by kind (p50/p90 m):";

@@ -688,8 +688,8 @@ TEST_CASE("U271 low branches: profile, and no branch under the ground uphill") {
         CHECK(std::hypot(q[0], q[2]) >= BRANCH_MIN_R_M - 1e-5f);  // no trunk
         CHECK(q[1] >= BRANCH_MIN_H_M - 1e-5f);                    // no root
     }
-    CHECK(p.low == doctest::Approx(1.0f).epsilon(0.02));
-    CHECK(p.reach == doctest::Approx(4.0f).epsilon(0.02));
+    CHECK(p.low == doctest::Approx(1.0).epsilon(0.02));
+    CHECK(p.reach == doctest::Approx(4.0).epsilon(0.02));
     // A stump-like model (trunk only): no profile.
     std::vector<std::array<float, 3>> trunk(v.begin(), v.begin() + 36);
     CHECK(branch_profile(trunk, {}, 0.2f, 0.0f).points.empty());
@@ -712,7 +712,7 @@ TEST_CASE("U271 low branches: profile, and no branch under the ground uphill") {
     // foot, so the ground passes 1 m over it.
     const float y = ground_drawn(sloped, X, Z);
     CHECK(branch_burial(sloped, f, y, p) > BRANCH_TOUCH_M);
-    CHECK(branch_burial(sloped, f, y, p, false) == doctest::Approx(1.0f).epsilon(0.05));
+    CHECK(branch_burial(sloped, f, y, p, false) == doctest::Approx(1.0).epsilon(0.05));
     // Downhill (turned half round): clear, and the quick test agrees with the full one.
     float g[16] = {-1, 0, 0, X, 0, 1, 0, 0, 0, 0, -1, Z, 1, 1, 1, 1};
     CHECK(branch_burial(sloped, g, y, p) <= BRANCH_TOUCH_M);

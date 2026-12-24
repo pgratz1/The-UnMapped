@@ -84,21 +84,21 @@ TEST_CASE("U507 part 9 study_scales and study_stops: each state whole at the fou
         CHECK(40.0f * b.lod * 2.0f < d);
         CHECK(150.0f * b.impostor > 2.0f * d);
         const StudyScales c = study_scales(2, d, 150.0f);
-        CHECK(150.0f * c.impostor == doctest::Approx(0.5f * d));
+        CHECK(150.0f * c.impostor == doctest::Approx(static_cast<double>(0.5f * d)));
         CHECK(600.0f * c.lod > 2.0f * d);  // the card's far side goes by the LOD scale
     }
     // Slot 17 the silver birch (a tree: 40 m and 150 m), slot 6 the juniper (a shrub: 30 m and 80 m).
     const auto tree = study_stops(17);
-    CHECK(tree[0].distance_m == doctest::Approx(20.0f));
-    CHECK(tree[1].distance_m == doctest::Approx(14.0f));
-    CHECK(tree[2].distance_m == doctest::Approx(120.0f));
-    CHECK(tree[3].distance_m == doctest::Approx(90.0f));
+    CHECK(tree[0].distance_m == doctest::Approx(20.0));
+    CHECK(tree[1].distance_m == doctest::Approx(14.0));
+    CHECK(tree[2].distance_m == doctest::Approx(120.0));
+    CHECK(tree[3].distance_m == doctest::Approx(90.0));
     CHECK((!tree[0].far && !tree[0].lean && !tree[1].far && tree[1].lean && tree[2].far && !tree[2].lean && tree[3].far && tree[3].lean));
     const auto shrub = study_stops(6);
-    CHECK(shrub[0].distance_m == doctest::Approx(15.0f));
-    CHECK(shrub[1].distance_m == doctest::Approx(10.5f));
-    CHECK(shrub[2].distance_m == doctest::Approx(64.0f));
-    CHECK(shrub[3].distance_m == doctest::Approx(48.0f));
+    CHECK(shrub[0].distance_m == doctest::Approx(15.0));
+    CHECK(shrub[1].distance_m == doctest::Approx(10.5));
+    CHECK(shrub[2].distance_m == doctest::Approx(64.0));
+    CHECK(shrub[3].distance_m == doctest::Approx(48.0));
 }
 
 TEST_CASE("U508 part 9 the study's table: a header and one line a picture") {

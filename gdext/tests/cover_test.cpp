@@ -833,12 +833,12 @@ TEST_CASE("U155 stones: settled on a slope, rock patch and its tint") {
             CHECK(y == lowest - STONE_SINK_M * sc);
             // On this slope the downhill edge is the lowest: below the centre's ground by about r / 2.
             CHECK(y <= ground_height(f, X, Z) - STONE_SINK_M * sc);
-            CHECK(lowest == doctest::Approx(ground_height(f, X - r, Z)));
+            CHECK(lowest == doctest::Approx(static_cast<double>(ground_height(f, X - r, Z))));
         }
     }
     // Flat ground: 3.5 cm under it at scale 1000.
     const GroundField flat = coarse_field(L, std::vector<float>(n * n, 7.0f));
-    CHECK(stone_settle_y(flat, 0.0f, 0.0f, 1000) == doctest::Approx(7.0f - 0.035f));
+    CHECK(stone_settle_y(flat, 0.0f, 0.0f, 1000) == doctest::Approx(static_cast<double>(7.0f - 0.035f)));
 
     // The colour is read by the rock id for a stone, by the ground otherwise.
     CoverTints tints{};
@@ -852,8 +852,8 @@ TEST_CASE("U155 stones: settled on a slope, rock patch and its tint") {
     CoverInstance b = a;
     b.rock = 15;
     const float t = 0.8f + 0.4f * 127.0f / 255.0f;
-    CHECK(cover_buffer(std::span<const CoverInstance>(&a, 1), tints)[12] == doctest::Approx(9.0f / 20.0f * t));
-    CHECK(cover_buffer(std::span<const CoverInstance>(&b, 1), tints)[12] == doctest::Approx(15.0f / 20.0f * t));
+    CHECK(cover_buffer(std::span<const CoverInstance>(&a, 1), tints)[12] == doctest::Approx(static_cast<double>(9.0f / 20.0f * t)));
+    CHECK(cover_buffer(std::span<const CoverInstance>(&b, 1), tints)[12] == doctest::Approx(static_cast<double>(15.0f / 20.0f * t)));
 
     // Placement: every stone carries its coarse cell's rock variant (the
     // fixture's 15 in the scree band, 16 beside it, 11 elsewhere), every
@@ -873,7 +873,7 @@ TEST_CASE("U155 stones: settled on a slope, rock patch and its tint") {
                     ++stones;
                     REQUIRE(c.rock < 17);
                     ++seen[c.rock];
-                    CHECK(c.rock == cover_ground_at(fx.in, c.x, c.z).rock);
+                    CHECK(c.rock == cover_ground_at(fx.in, static_cast<double>(c.x), static_cast<double>(c.z)).rock);
                     CHECK(c.y < ground_height(*fx.in.field, c.x, c.z));
                 }
             }
@@ -938,7 +938,7 @@ TEST_CASE("U156 cluster_mesh: fewer triangles, no degenerate ones, inside the bo
                 CHECK(std::abs(m.pos[v][q]) <= 1.0001f);
             }
             const float n = std::sqrt(m.nrm[v][0] * m.nrm[v][0] + m.nrm[v][1] * m.nrm[v][1] + m.nrm[v][2] * m.nrm[v][2]);
-            CHECK(n == doctest::Approx(1.0f).epsilon(1e-4));
+            CHECK(n == doctest::Approx(1.0).epsilon(1e-4));
         }
         // Deterministic.
         const PlainMesh again = cluster_mesh(in, grid);
@@ -1012,7 +1012,7 @@ TEST_CASE("U330 (V3D-14 6.12) bog plants: the rule at a point (slow and fast wat
     s.ribbon = std::array<float, 3>{-(bog_ribbon_margin(2.0f) + 0.05f), 0.05f, 2.0f};
     CHECK(bog_weight(s).reed == 0);
     CHECK(bog_ribbon_margin(10.0f) == BOG_RIBBON_IN_M);
-    CHECK(bog_ribbon_margin(1.0f) == doctest::Approx(BOG_RIBBON_IN_SHARE));
+    CHECK(bog_ribbon_margin(1.0f) == doctest::Approx(static_cast<double>(BOG_RIBBON_IN_SHARE)));
     // The same stream fast or white: nothing, in it or on its bank.
     s.ribbon = std::array<float, 3>{-0.3f, BOG_FAST_Q, 2.0f};
     CHECK(bog_weight(s).reed == 0);

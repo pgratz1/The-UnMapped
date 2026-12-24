@@ -104,7 +104,7 @@ void check_v3d13(TerrainPreview& preview, TerrainChecker& c) {
     }
     const auto d7 = terrain::sun_direction(terrain::SUN_AZIMUTH_DEG, terrain::SUN7_ELEVATION_DEG);
     const godot::Vector3 t = travel(sun);
-    const bool sun_ok = near3(t, {d7[0], d7[1], d7[2]}, 1e-5) && std::abs(sun->get_param(godot::Light3D::PARAM_ENERGY) - terrain::SUN7_ENERGY) < 1e-6f &&
+    const bool sun_ok = near3(t, {static_cast<double>(d7[0]), static_cast<double>(d7[1]), static_cast<double>(d7[2])}, 1e-5) && std::abs(sun->get_param(godot::Light3D::PARAM_ENERGY) - terrain::SUN7_ENERGY) < 1e-6f &&
                         sun->is_visible() && near_colour(sun->get_color(), terrain::Rgb{1.0, 1.0, 1.0}, 0.0);
     c.check(sun_ok, "T179 sun 210/39 at energy " + num(static_cast<double>(sun->get_param(godot::Light3D::PARAM_ENERGY))) + ", white");
     const godot::Ref<godot::ProceduralSkyMaterial> proc = env->get_sky().is_valid() ? godot::Ref<godot::ProceduralSkyMaterial>(env->get_sky()->get_material())
@@ -115,7 +115,7 @@ void check_v3d13(TerrainPreview& preview, TerrainChecker& c) {
                         env->get_fog_depth_begin() == terrain::FOG8_BEGIN && env->get_fog_density() == terrain::FOG8_DENSITY;
     c.check(!preview.fog_on() || fog_ok, "T179 fog: V3D-08's colour, begin, end and density");
     const bool amb_ok = std::abs(env->get_ambient_light_energy() - terrain::AMBIENT_ENERGY) < 1e-6f &&
-                        near_colour(env->get_ambient_light_color(), terrain::Rgb{terrain::AMBIENT_RGB[0], terrain::AMBIENT_RGB[1], terrain::AMBIENT_RGB[2]}, 1e-6);
+                        near_colour(env->get_ambient_light_color(), terrain::Rgb{static_cast<double>(terrain::AMBIENT_RGB[0]), static_cast<double>(terrain::AMBIENT_RGB[1]), static_cast<double>(terrain::AMBIENT_RGB[2])}, 1e-6);
     c.check(amb_ok, "T179 ambient 0.8 in V3D-07's colour");
     c.check(preview.get_node_or_null(godot::NodePath(TerrainPreview::MOON_NODE)) == nullptr, "T179 no Moon light");
     c.check(preview.atmosphere_status() == "atmosphere: V3D-13 (--look-v3d13 all)",
@@ -536,7 +536,6 @@ void check_weather(TerrainPreview& preview, TerrainChecker& c) {
         const terrain::WeatherRegionSums sums = terrain::weather_region_sums(sc.region, sc.rainfall, sc.temperature);
         std::array<int, terrain::WEATHER_COUNT> all{};
         std::array<int, terrain::WEATHER_COUNT> land{};
-        int places = 0;
         int land_places = 0;
         int ordinary = 0;
         int ordinary_storm = 0;
@@ -548,7 +547,6 @@ void check_weather(TerrainPreview& preview, TerrainChecker& c) {
                 const int y = (2 * gy + 1) * n / 40;
                 const terrain::WeatherAuto a = terrain::weather_auto(sc.seed, n, x, y, sc.rainfall, sc.temperature, sc.region, sums);
                 const int k = static_cast<int>(a.kind);
-                ++places;
                 ++all[static_cast<std::size_t>(k)];
                 if (a.area.region) {
                     ++land_places;

@@ -129,8 +129,8 @@ void run_wind_model_checks(TerrainPreview& preview, TerrainChecker& c) {
                         std::abs(static_cast<double>(rigid) - sl.rigid) > 1e-6 ||
                         std::abs(static_cast<double>(fr) - sl.freq) > 1e-6 ||
                         std::abs(static_cast<double>(reach) - terrain::impostor_reach_unit(vm.slot)) > 1e-3 || !(height > 0.05f)) {
-                        fail(godot::String("slot ") + godot::String::num_int64(vm.slot) + " uniforms " + godot::String::num(amp, 4) + " " +
-                             godot::String::num(h0, 3) + " " + godot::String::num(fr, 3) + " " + godot::String::num(reach, 2) + " " + godot::String::num(height, 2));
+                        fail(godot::String("slot ") + godot::String::num_int64(vm.slot) + " uniforms " + godot::String::num(static_cast<double>(amp), 4) + " " +
+                             godot::String::num(static_cast<double>(h0), 3) + " " + godot::String::num(static_cast<double>(fr), 3) + " " + godot::String::num(static_cast<double>(reach), 2) + " " + godot::String::num(static_cast<double>(height), 2));
                     }
                 } else {
                     ++still;
@@ -153,7 +153,7 @@ void run_wind_model_checks(TerrainPreview& preview, TerrainChecker& c) {
         if (has_block(code)) {
             ++cover_sway;
             const godot::Ref<godot::ShaderMaterial> sm = m;
-            const double amp = static_cast<float>(sm->get_shader_parameter("sway_amp"));
+            const double amp = static_cast<double>(static_cast<float>(sm->get_shader_parameter("sway_amp")));
             if (std::abs(amp - terrain::sway_look(terrain::cover_sway_class(k), false).amp) > 1e-6) {
                 fail(godot::String("cover c") + godot::String::num_int64(k) + " sway_amp " + godot::String::num(amp, 3));
             }
@@ -214,7 +214,7 @@ void run_wind_checks(TerrainPreview& preview, TerrainChecker& c) {
         c.check(dir_ok && preview.wind_strength_pm() == own && globals,
                 "T190 wind toward " + godot::String(terrain::wind_direction_name(d.code)) + " (code " + godot::String::num_int64(want_code) + "), strength " +
                     godot::String::num_int64(preview.wind_strength_pm()) + " (check " + godot::String::num_int64(own) + "), globals " +
-                    godot::String::num(g[0], 3) + ", " + godot::String::num(g[1], 1) + " m, shadows " + godot::String::num(g[2], 0));
+                    godot::String::num(static_cast<double>(g[0]), 3) + ", " + godot::String::num(static_cast<double>(g[1]), 1) + " m, shadows " + godot::String::num(static_cast<double>(g[2]), 0));
     }
     if (!preview.mist_built() || !preview.fog_on()) {
         preview.set_time_minutes(saved);
@@ -273,7 +273,9 @@ void run_wind_checks(TerrainPreview& preview, TerrainChecker& c) {
             const float span = 16.0f * static_cast<float>(ex - fx + 2);
             for (float s = 0.0f; s <= span; s += 0.25f) {
                 const godot::Vector3 h = head_at(preview, fx, fy, 1.7f, s, 0.0f);
-                preview.wind_update(h, false);
+                // Waiting: a window left to a worker would be taken whenever the
+                // task happened to end, and the reading would follow the machine's load.
+                preview.wind_update(h, true);
                 const int v = preview.mist_head_value().m;
                 if (last >= 0) {
                     worst = std::max(worst, std::abs(v - last));

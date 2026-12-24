@@ -304,12 +304,12 @@ TEST_CASE("U222 boulders on rock ground take the drawn rock's tone") {
     const float w15 = 128.0f / 255.0f;
     const float mean = (1.0f - w15) * 0.5f + w15 * 1.5f;
     const float red = std::pow((128.0f / 255.0f + 0.055f) / 1.055f, 2.4f);
-    CHECK(t[1] == doctest::Approx(mean).epsilon(1e-4));
-    CHECK(t[0] == doctest::Approx(mean * red).epsilon(1e-4));
+    CHECK(t[1] == doctest::Approx(static_cast<double>(mean)).epsilon(1e-4));
+    CHECK(t[0] == doctest::Approx(static_cast<double>(mean * red)).epsilon(1e-4));
     // Scree (17) counts as Rock030.
     g.control.assign(16, word(11, 17, 255));
     REQUIRE(boulder_drawn_tone(b, g, tints, t));
-    CHECK(t[1] == doctest::Approx(0.5f).epsilon(1e-4));
+    CHECK(t[1] == doctest::Approx(0.5).epsilon(1e-4));
     // Off rock (grass id 1 with a third of rock overlay): unchanged, and the buffer keeps the tinted colour.
     g.control.assign(16, word(1, 11, 85));
     CHECK_FALSE(boulder_drawn_tone(b, g, tints, t));
@@ -377,7 +377,7 @@ TEST_CASE("U270 rock models take the hue and brightness of the ground under them
         const std::vector<Boulder> one(1);
         const std::vector<float> buf = boulder_buffer_ground(one, 0, g, t);
         const float snow = std::string(name) == "snow" ? 1.0f : std::string(name) == "half snow" ? 127.0f / 255.0f : 0.0f;
-        CHECK(buf[15] == doctest::Approx(1.0f - snow).epsilon(1e-3));
+        CHECK(buf[15] == doctest::Approx(static_cast<double>(1.0f - snow)).epsilon(1e-3));
     }
     // On dark ground the piece is darker than on bare rock (the pale stones of the
     // second pose), and on snow it keeps the rock's tone (the snow goes on top).
@@ -389,5 +389,5 @@ TEST_CASE("U270 rock models take the hue and brightness of the ground under them
     g.control.assign(16, word(2, 2, 0));
     CHECK(lum(boulder_ground_tone(b, 1, g, t).piece) < 0.75f * on_rock);
     g.control.assign(16, word(12, 12, 0));
-    CHECK(lum(boulder_ground_tone(b, 1, g, t).piece) == doctest::Approx(on_rock).epsilon(1e-4));
+    CHECK(lum(boulder_ground_tone(b, 1, g, t).piece) == doctest::Approx(static_cast<double>(on_rock)).epsilon(1e-4));
 }
