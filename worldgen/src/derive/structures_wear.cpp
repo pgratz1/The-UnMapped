@@ -18,9 +18,14 @@ void Maker::wear() {
     const std::int64_t damage = d == 2 ? t.damage_2 : (d == 3 ? t.damage_3 : t.damage_4);
     const std::int64_t cavein = d == 2 ? t.cavein_2 : (d == 3 ? t.cavein_3 : t.cavein_4);
     const std::size_t n = rooms_.size();
-    const auto fixed = [this](std::size_t seq) {  // never touched
+    // A hold's plan rooms and room 1 never collapse. P6-09d H6: with
+    // hold_wear 1 they may still be damaged (step 6); with 0 they are never
+    // touched, as built.
+    const auto fixed = [this](std::size_t seq) {
         return p_.hold && (seq == 1U || rooms_[seq - 1U].part > 0);
     };
+    const bool hold_wear = t.hold_wear == 1;
+    const auto undamaged = [&fixed, hold_wear](std::size_t seq) { return !hold_wear && fixed(seq); };
     std::vector<char> kept(n + 1U, 0), kept_below(n + 1U, 0), collapsed(n + 1U, 0);
     kept[1] = 1;
     for (const db::StructureItemTableRow& item : items_) {
@@ -112,7 +117,7 @@ void Maker::wear() {
             r.state = ROOM_COLLAPSED;
         } else if (open[seq] != 0) {
             r.state = ROOM_OPEN;
-        } else if (!fixed(seq) && permille(dw(1, static_cast<std::int64_t>(seq), 2), damage)) {
+        } else if (!undamaged(seq) && permille(dw(1, static_cast<std::int64_t>(seq), 2), damage)) {
             r.state = ROOM_DAMAGED;
         }
     }

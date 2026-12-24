@@ -18,7 +18,11 @@ template <class Specs>
 std::vector<Field> fields_of(const Specs& specs) {
     std::vector<Field> out;
     for (const derive::StructureFieldSpec& f : specs) {
-        out.push_back(Field::required(std::string(f.name), Type::integer(f.min, f.max)));
+        if (f.optional) {  // P6-09d 10: an absent line gives the earlier rule
+            out.push_back(Field::optional(std::string(f.name), Type::integer(f.min, f.max), Value::integer(f.absent)));
+        } else {
+            out.push_back(Field::required(std::string(f.name), Type::integer(f.min, f.max)));
+        }
     }
     return out;
 }

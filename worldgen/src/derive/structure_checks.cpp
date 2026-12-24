@@ -1,5 +1,6 @@
 // P6-09 19: the reader checks ST0 to ST14 of the nine structure tables. The
 // first failure, prefixed "structure: "; both readers give the same.
+// P6-09d 13 amends ST0, ST5, ST6, ST7 and ST14 for the richer holds.
 
 #include <algorithm>
 #include <array>
@@ -127,6 +128,11 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
     const db::StructureTableRow& x = *s.row;
     const Pre& pre = *s.pre;
     const StructureInputs& in = w.in;
+    const bool rich_hold = pre.hold && in.tuning.hold_rich == 1;  // P6-09d
+    const structures_detail::PlanInfo* const own_plan = x.plan != 0 ? w.plan(x.plan) : nullptr;
+    const auto part_of = [own_plan](std::int64_t seq) -> const structures_detail::Part* {
+        return own_plan != nullptr && seq >= 1 && seq <= 1000000 ? own_plan->part(static_cast<int>(seq)) : nullptr;
+    };
     const std::string name = "x" + num(x.id);
     const StructureKit& kit = in.kits[static_cast<std::size_t>(x.type) - 1U];
     // ST3
@@ -210,6 +216,7 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
         }
     }
     // ST5
+    std::int64_t great_halls = 0;
     for (std::size_t i = 0; i < s.rooms.size(); ++i) {
         const db::StructureRoomTableRow& r = s.rooms[i];
         const db::StructureLevelTableRow* l = s.level(r.level);
@@ -217,9 +224,12 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
                   r.state >= 0 && r.state <= 3 && r.u0 < r.u1 && r.v0 < r.v1 && r.u0 >= -STRUCTURE_RANGE_M &&
                   r.v0 >= -STRUCTURE_RANGE_M && r.u1 <= STRUCTURE_RANGE_M && r.v1 <= STRUCTURE_RANGE_M;
         if (ok && r.part != 0) {
-            const structures_detail::PlanInfo* p = w.plan(x.plan);
-            const structures_detail::Part* q = p != nullptr ? p->part(static_cast<int>(r.part)) : nullptr;
+            const structures_detail::Part* q = part_of(r.part);
             ok = q != nullptr && (q->kind == PART_PLOT || q->kind == PART_TUNNEL);
+            if (rich_hold) {  // P6-09d: a gallery is role 16, a lot row role 6
+                ok = q != nullptr && (q->kind == PART_PLOT || (q->kind == PART_TUNNEL && r.role == ROOM_GALLERY) ||
+                                      (q->kind == PART_LOT_ROW && r.role == ROOM_QUARTER));
+            }
         }
         if (ok && r.site != 0) {
             ok = r.role == ROOM_BURIAL && std::binary_search(pre.covered.begin(), pre.covered.end(), r.site);
@@ -227,21 +237,72 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
         ok = ok && (r.lots == 0 || r.role == ROOM_QUARTER);
         ok = ok && ((r.role != ROOM_WORKING && r.role != ROOM_JUNCTION) || x.family == FAMILY_MINE ||
                     x.family == FAMILY_HOLD);
-        ok = ok && ((r.role != ROOM_GALLERY && r.role != ROOM_NICHE) || x.family == FAMILY_CRYPT);
+        ok = ok && (r.role != ROOM_GALLERY || x.family == FAMILY_CRYPT || x.family == FAMILY_HOLD);
+        ok = ok && (r.role != ROOM_NICHE || x.family == FAMILY_CRYPT);
         ok = ok && (r.state != ROOM_OPEN || (x.family == FAMILY_BUILT && r.level >= 0));
-        ok = ok && (r.state == ROOM_INTACT || (x.decay >= 2 && r.part == 0));
+        // a plan room is intact, or damaged when hold_wear is 1 (P6-09d H6)
+        ok = ok && (r.state == ROOM_INTACT ||
+                    (x.decay >= 2 && (r.part == 0 || (r.state == ROOM_DAMAGED && in.tuning.hold_wear == 1))));
+        great_halls += r.role == ROOM_GREAT_HALL ? 1 : 0;
+        ok = ok && !(rich_hold && great_halls > 1);  // exactly one great hall: the second is named
         if (!ok) {
             return bad(name + " room " + num(r.seq) + " is malformed");
         }
     }
+    if (rich_hold && great_halls != 1) {
+        return bad(name + " room 1 is malformed");
+    }
     // ST6
-    for (std::size_t i = 0; i < s.rooms.size(); ++i) {
-        for (std::size_t j = i + 1; j < s.rooms.size(); ++j) {
-            const db::StructureRoomTableRow& a = s.rooms[i];
-            const db::StructureRoomTableRow& b = s.rooms[j];
-            if (a.level == b.level && a.part == 0 && b.part == 0 && a.u0 < b.u1 && b.u0 < a.u1 && a.v0 < b.v1 &&
-                b.v0 < a.v1) {
-                return bad(name + " rooms " + num(a.seq) + " and " + num(b.seq) + " overlap");
+    if (rich_hold) {
+        // P6-09d 13: no two rooms of one level overlap by their covers, plan
+        // rooms included. A gallery and its own lot rows (joined to it by
+        // kind-7 links), and two rows of one gallery, are not tested.
+        const std::size_t n = s.rooms.size();
+        std::vector<std::int64_t> group(n + 1U, 0);
+        for (std::size_t i = 1; i <= n; ++i) {
+            group[i] = static_cast<std::int64_t>(i);
+        }
+        for (const db::StructureLinkTableRow& l : s.links) {
+            const structures_detail::Part* q = l.kind == LINK_TUNNEL ? part_of(l.part) : nullptr;
+            const db::StructureRoomTableRow* b = s.room(l.b);
+            if (q != nullptr && q->kind == PART_LOT_ROW && s.room(l.a) != nullptr && b != nullptr &&
+                b->part == l.part && l.a != l.b) {
+                group[static_cast<std::size_t>(l.b)] = l.a;
+            }
+        }
+        std::vector<StructureCover> covers(n);
+        std::vector<char> have(n, 0);
+        const auto cover = [&](std::size_t i) -> const StructureCover& {
+            if (have[i] == 0) {
+                const db::StructureRoomTableRow& r = s.rooms[i];
+                const structures_detail::Part* q = r.part != 0 ? part_of(r.part) : nullptr;
+                covers[i] = q != nullptr ? structures_detail::part_cover(*q)
+                                         : structure_cover_rect(r.u0, r.v0, r.u1, r.v1);
+                have[i] = 1;
+            }
+            return covers[i];
+        };
+        for (std::size_t i = 0; i < n; ++i) {
+            for (std::size_t j = i + 1; j < n; ++j) {
+                const db::StructureRoomTableRow& a = s.rooms[i];
+                const db::StructureRoomTableRow& b = s.rooms[j];
+                if (a.level != b.level || group[i + 1U] == group[j + 1U]) {
+                    continue;
+                }
+                if (structure_covers_overlap(cover(i), cover(j))) {
+                    return bad(name + " rooms " + num(a.seq) + " and " + num(b.seq) + " overlap");
+                }
+            }
+        }
+    } else {
+        for (std::size_t i = 0; i < s.rooms.size(); ++i) {
+            for (std::size_t j = i + 1; j < s.rooms.size(); ++j) {
+                const db::StructureRoomTableRow& a = s.rooms[i];
+                const db::StructureRoomTableRow& b = s.rooms[j];
+                if (a.level == b.level && a.part == 0 && b.part == 0 && a.u0 < b.u1 && b.u0 < a.u1 && a.v0 < b.v1 &&
+                    b.v0 < a.v1) {
+                    return bad(name + " rooms " + num(a.seq) + " and " + num(b.seq) + " overlap");
+                }
             }
         }
     }
@@ -281,7 +342,18 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
                     ok = count == 1U && a != nullptr && b != nullptr && a->level == l.level &&
                          b->level == l.to_level && l.to_level != l.level;
                     break;
-                case LINK_TUNNEL: ok = count == 0U; break;
+                case LINK_TUNNEL: {
+                    ok = count == 0U;
+                    if (ok && rich_hold) {  // P6-09d: a plan tunnel, or the opening of a lot row on its gallery
+                        const structures_detail::Part* q = part_of(l.part);
+                        const structures_detail::Part* qa = a != nullptr && a->part != 0 ? part_of(a->part) : nullptr;
+                        ok = q != nullptr &&
+                             (q->kind == PART_TUNNEL ||
+                              (q->kind == PART_LOT_ROW && qa != nullptr && qa->kind == PART_TUNNEL &&
+                               qa->use == TUNNEL_GALLERY && q->ref == qa->seq && b != nullptr && b->part == l.part));
+                    }
+                    break;
+                }
                 default: ok = count >= 1U && count <= 18U; break;
             }
         }
@@ -399,7 +471,10 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
     // ST10
     for (const db::StructureRoomTableRow& r : s.rooms) {
         const db::StructureLevelTableRow* l = s.level(r.level);
-        const bool rough = l != nullptr && level_is_rough(x, l->kind) && r.part == 0;
+        // P6-09d 7.3 step 5: the added rooms of a warren's quarter levels are rough
+        const bool added_rough = rich_hold && l != nullptr && l->kind == LEVEL_QUARTER &&
+                                 (x.shape == SHAPE_CAVE || x.shape == SHAPE_BURROW);
+        const bool rough = l != nullptr && (level_is_rough(x, l->kind) || added_rough) && r.part == 0;
         bool ok = true;
         if (!rough) {
             ok = r.outline.empty();

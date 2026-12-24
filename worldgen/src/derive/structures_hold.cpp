@@ -11,9 +11,7 @@
 
 namespace worldgen::derive::structures_detail {
 
-namespace {
-
-std::array<std::int64_t, 4> bounding_box(const std::vector<PlanVec>& pts, PlanVec fallback) noexcept {
+std::array<std::int64_t, 4> hold_box(const std::vector<PlanVec>& pts, PlanVec fallback) noexcept {
     std::array<std::int64_t, 4> b{fallback.x, fallback.y, fallback.x, fallback.y};
     for (std::size_t i = 0; i < pts.size(); ++i) {
         if (i == 0) {
@@ -34,11 +32,43 @@ std::array<std::int64_t, 4> bounding_box(const std::vector<PlanVec>& pts, PlanVe
     return b;
 }
 
+// 10.1: a = max(2, (min(hall_m, isqrt(m2) * 707 div 1000) div 2) * 2).
+std::int64_t hold_gate_half(const PlanInfo& plan, std::int64_t hall_m) noexcept {
+    std::int64_t m2 = -1;
+    for (const int kind : {PART_SURFACE, PART_FOOTPRINT}) {
+        for (const Part& q : plan.parts) {
+            if (q.kind != kind) {
+                continue;
+            }
+            for (const PlanVec& v : q.pts) {
+                const std::int64_t d2 = plan_len2(v - plan.c);
+                m2 = m2 < 0 ? d2 : std::min(m2, d2);
+            }
+            break;
+        }
+        if (m2 >= 0) {
+            break;
+        }
+    }
+    const std::int64_t reach = plan_isqrt(std::max<std::int64_t>(0, m2)) * 707 / 1000;
+    return std::max<std::int64_t>(2, (std::min(hall_m, reach) / 2) * 2);
+}
+
+namespace {
+
+std::array<std::int64_t, 4> bounding_box(const std::vector<PlanVec>& pts, PlanVec fallback) noexcept {
+    return hold_box(pts, fallback);
+}
+
 }  // namespace
 
 void Maker::make_hold() {
     const PlanInfo& plan = *p_.plan;
     const StructuresTuning& t = w_.in.tuning;
+    if (t.hold_rich == 1) {  // P6-09d 3: H1 to H5 replace 10.1 to 10.5
+        make_hold_rich();
+        return;
+    }
     top_ = -1;
     base_ = 0;
     const PlanVec c = plan.c;
@@ -76,24 +106,7 @@ void Maker::make_hold() {
         return seq;
     };
     // 10.1
-    std::int64_t m2 = -1;
-    for (const int kind : {PART_SURFACE, PART_FOOTPRINT}) {
-        for (const Part& q : plan.parts) {
-            if (q.kind != kind) {
-                continue;
-            }
-            for (const PlanVec& v : q.pts) {
-                const std::int64_t d2 = plan_len2(v - c);
-                m2 = m2 < 0 ? d2 : std::min(m2, d2);
-            }
-            break;
-        }
-        if (m2 >= 0) {
-            break;
-        }
-    }
-    const std::int64_t reach = plan_isqrt(std::max<std::int64_t>(0, m2)) * 707 / 1000;
-    const std::int64_t a = std::max<std::int64_t>(2, (std::min(k_.hall_m, reach) / 2) * 2);
+    const std::int64_t a = hold_gate_half(plan, k_.hall_m);
     boxed_room(-1, {c.x - a, c.y - a, c.x + a, c.y + a}, below_square ? ROOM_ENTRY : ROOM_GREAT_HALL, 0);
     if (!below_square) {
         great_hall_ = 1;

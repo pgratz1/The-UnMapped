@@ -127,6 +127,7 @@ public:
     std::vector<std::int64_t> great_candidates;
     std::vector<char> great_worthy;  // parallel to great_candidates
     StructuresCounters counters;
+    std::int64_t floor_hold = 0;  // P6-09d 7.1: the settlement of the floor hold, 0 none
 
     [[nodiscard]] const db::SettlementRow* settlement(std::int64_t id) const noexcept;
     [[nodiscard]] const SiteFact* site(std::int64_t id) const noexcept;
@@ -337,6 +338,9 @@ private:
 
     // structures_hold.cpp
     void make_hold();
+    // structures_hold_rich.cpp (P6-09d H1 to H5)
+    void make_hold_rich();
+    void delve(std::int64_t q_levels, int from_hub);
 
     // structures_items.cpp
     void items();
@@ -348,6 +352,14 @@ private:
     // structures_dug.cpp
     void burrows();
 };
+
+// 10.1: the half side a of room 1, and the stored box of a plan part (L-6).
+[[nodiscard]] std::int64_t hold_gate_half(const PlanInfo& plan, std::int64_t hall_m) noexcept;
+[[nodiscard]] std::array<std::int64_t, 4> hold_box(const std::vector<PlanVec>& pts, PlanVec fallback) noexcept;
+[[nodiscard]] PlanVec part_centroid(const Part& q) noexcept;
+// P6-09d 2: the cover of a plan part (a plot or lot row: its polygon; a
+// gallery: its band), empty for any other part.
+[[nodiscard]] StructureCover part_cover(const Part& q);
 
 // 9.6 step 4: the burrows into neighbours, after every structure is made.
 void cross_burrows(World& world, std::vector<StructureResult>& made, std::span<const int> burrow_levels);

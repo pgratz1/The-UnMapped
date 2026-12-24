@@ -397,3 +397,114 @@ levels 1/2/3: goblin 19/36/11 (round 3: 55/11/0), dwarven 4/4/5 (8/5/0).
 Seed 42 takes 27.77 s of processor time (best of 3; round 3: 27.4 s). The
 nine structure tables are the same size as in round 3 on seed 2 (120 KB) and
 4 KB larger on seed 5.
+
+## P6-09d
+
+Change spec `docs/specs/p6-09d-richer-holds.md` r1; generator 0.60.0, schema
+35 unchanged (lead ruling), world report v19.
+
+### What is built
+
+- `worldgen/src/derive/structures_hold_rich.cpp` (new): the covers of section
+  2 (`structure_cover_rect`, `_polygon`, `_gallery`, `structure_covers_overlap`,
+  public in `structures.hpp`, with `structure_hold_levels`, `_rooms`,
+  `_galleries` and `_hub_steps`), `Maker::make_hold_rich` (H1 to H5) and
+  `Maker::delve` (10.5 from the deepest hub). `make_hold` calls it when
+  `hold_rich` is 1; the 0.59.0 code path is otherwise untouched (the gate-hall
+  half side and the box of a part moved into `hold_gate_half` and `hold_box`).
+- H6 in `structures_wear.cpp`; the floor hold and `hold_floored` in the
+  pre-pass (`World::floor_hold`).
+- The eight optional fields (`WORLDGEN_STRUCTURES_HOLD_FIELDS`, 50 fields;
+  `StructureFieldSpec` gains `optional` and `absent`), the order message, the
+  four counters (15 counters, 65 meta keys), the shipped `structures.toml`.
+- Reader checks ST5, ST6, ST7 and ST10 amended in `structure_checks.cpp`;
+  ST0 and ST14 follow from the field and counter tables.
+- Report v19 (`REPORT_HEADER_V19`, five lines after `child_mines`).
+- Drawing: no code change was needed. `structures_draw.cpp` already fills any
+  plan part of three or more points as a polygon (a lot row, in the quarter
+  fill), a kind-11 part as a band, takes the fill from the role (16 gallery
+  fill, 5 civic fill for a hub) and hatches by state.
+- `docs/specs/schema.md`: a changelog row for 0.60.0 (spec 12).
+
+### Readings of the spec
+
+1. **Room 1 under `hold_wear` 1** is "kept, as the structure's first room":
+   it never collapses but may be damaged by step 6, like the first room of
+   any other structure. Spec 9 names only plan rooms and added rooms.
+2. **Width of a lot row's link**: the row part's own `width` (0, or 1 for a
+   shop row), by the rule "kind 7: width the part's". The gallery's width
+   would be the other reading.
+3. **Width of a sunk hall's descent link**: the default of a descent link
+   (2 x sc(1)), not the tunnel's.
+4. **The hall "10.1 and 10.2 would name"** (H3 tie-break) is the first roomed
+   plot of use 10, else room 1.
+5. **Hub link level**: `level` is the level of its `a` (the hub above, or -1),
+   `to_level` its own; a shaft when they are not adjacent. The first delving
+   link likewise leaves from the level of the deepest placed hub, and is a
+   shaft when the delving level is not directly below it.
+6. **A hub** is tested for fit like any added room (against the plan covers
+   of its level); nothing else of the level exists yet. A bare level gets no
+   added room at all, and the next hub hangs from the last placed hub or
+   room 1.
+7. **Gallery lengths**: when all three of l0, l0 div 2, l0 div 4 are below 2
+   the gallery counts as dropped.
+8. **Room indices of plan rooms** on a quarter level are outside 0 to 20 and
+   enter no draw; a quarter level of a warren is rough for its part-0 rooms
+   only (ST10 amended to match: outlines on part-0 rooms of kind-8 levels of a
+   hold of shape 2 or 4 when `hold_rich` is 1).
+9. **ST5, exactly one great hall**: the message names the second role-3 room,
+   or room 1 when there is none. With `hold_rich` 1 a kind-11 part needs role
+   16 and a kind-12 part role 6; with 0 the 0.59.0 rule (kind 7 or 11) stands
+   and a kind-12 part is refused.
+10. **ST7** was silent on a link's `part` at 0.59.0; with `hold_rich` 1 a
+    kind-7 link of a hold must now name a kind-11 part, or a kind-12 part
+    whose `ref` is the gallery part of room `a` and whose room is `b`.
+11. **ST6** compares covers pairwise in (a, b) order, the cover of a part-0
+    room being its stored rectangle; the group of a row is taken from its
+    kind-7 link.
+12. **A gallery part of more than two points** (none is laid by P6-08c) takes
+    the union of its segments' bands.
+13. **`hold_floored`** is set in the pre-pass (1 when the floor raised Q_P of
+    the floor hold), so trial builds cannot count it twice.
+14. **"of them lot rows"** in `hold_rooms` counts plan rooms of role 6 only
+    when `structures.hold_rich` is 1 (at 0 a role-6 plan room is a gallery).
+    Hubs, added galleries and added quarter rooms are the part-0 rooms of
+    roles 5, 16 and 6 on kind-8 levels.
+
+### Nothing that could not be built as written
+
+One note for the spec: its section 13 says ST6 "needs the plan parts, which
+the reader already resolves for ST5"; so does the new part of ST7 and ST10.
+
+### Measured (seeds 0 to 19, 25 and 102 at 1024, `linux-gcc-release`)
+
+`generate` and `report` (which runs `verify`, ST14) succeed on all 22 worlds;
+0 build warnings, 0 lint findings.
+
+- Seed 2: settlement 12 (4,959 people) 37 rooms on three levels (13, 12, 12);
+  settlement 60 19 rooms (12, 7); settlement 41 45 rooms (9, 22, 14).
+  `hold_rooms = 990/562/72/171/433`, `hold_levels = 159/155/0`,
+  `hold_fit = 67/0/0`, `hold_rooms_p50 = 21/7/45`, `hold_wear = 55/6`.
+- Over the 22 worlds (1,336 holds): `hold_sunk` 893, `hold_unroomed` 1 (seed
+  6), `hold_bare` 0, `hold_floored` 0; `rooms_dropped` 283 over all
+  structures; rooms per hold: median 21 in 17 worlds (19 to 37 in the
+  others), smallest 4 (seed 102), largest 69 (seed 25).
+- Report sums over the 22 worlds: `hold_rooms` 16,627/9,662/1,336/3,183/8,345
+  (every added level has its hub), `hold_levels` 2,806/2,705 (96.4% hold
+  five or more rooms), `hold_wear` 1,023/377.
+- The nine structure tables: 76 KB to 260 KB, lower median 168 KB (seed 2:
+  192 KB against 120 KB at 0.59.0).
+- Seed 42: 27.50 s of processor time (best of 3), against 27.81 s for the
+  0.59.0 binary in the same run: no cost.
+- Identity: with the eight `hold_*` lines removed from a scratch data root
+  (absent values, `hold_rich` 0 and `hold_wear` 0), seed 2's `hash --detail`
+  differs from the 0.59.0 binary's on the same root only in `file` and
+  `table meta`. With the shipped file, seed 2 moves `file`, `table meta`,
+  `structure_level`, `structure_link` and `structure_room` only.
+
+### Existing tests and goldens that move
+
+Not run (integration's): the P6-09 tests and goldens under shipped tuning,
+every golden that carries the version, the report header or the shipped data
+hash, and any test that builds a `StructureFieldSpec` or counts 42 fields, 11
+counters or 53 meta keys.

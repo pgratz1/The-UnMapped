@@ -77,8 +77,12 @@ inline constexpr std::string_view REPORT_HEADER_V16 = "# worldgen report v16";
 inline constexpr std::string_view REPORT_HEADER_V17 = "# worldgen report v17";
 // First line of format v18, without its line feed (P6-09 21): v17 with the
 // section [structures] after [creatures] and before [sky] when meta.stages
-// holds structures. This is the format build_report emits.
+// holds structures. The format of generators 0.59.x.
 inline constexpr std::string_view REPORT_HEADER_V18 = "# worldgen report v18";
+// First line of format v19, without its line feed (P6-09d 15): v18 with five
+// hold lines in [structures] after child_mines. This is the format
+// build_report emits.
+inline constexpr std::string_view REPORT_HEADER_V19 = "# worldgen report v19";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every

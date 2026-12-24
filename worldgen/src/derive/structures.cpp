@@ -32,20 +32,23 @@ constexpr std::array<std::string_view, 13> TYPE_KEYS = {"tower",  "shrine", "tem
                                                         "outpost", "lair",  "mine",       "undercroft", "tomb",
                                                         "necropolis", "barrow", "hold"};
 
-#define WORLDGEN_X(name, lo, hi) StructureFieldSpec{#name, lo, hi},
+#define WORLDGEN_X(name, lo, hi) StructureFieldSpec{#name, lo, hi, false, 0},
 constexpr std::array<StructureFieldSpec, STRUCTURE_KIT_FIELD_COUNT> KIT_FIELDS = {
     WORLDGEN_STRUCTURE_KIT_FIELDS(WORLDGEN_X)};
 constexpr std::array<StructureFieldSpec, STRUCTURE_STYLE_FIELD_COUNT> STYLE_FIELDS = {
     WORLDGEN_STRUCTURE_STYLE_FIELDS(WORLDGEN_X)};
 #undef WORLDGEN_X
-#define WORLDGEN_X(name, lo, hi, shipped) StructureFieldSpec{#name, lo, hi},
+#define WORLDGEN_X(name, lo, hi, shipped) StructureFieldSpec{#name, lo, hi, false, 0},
+#define WORLDGEN_Y(name, lo, hi, shipped, absent) StructureFieldSpec{#name, lo, hi, true, absent},
 constexpr std::array<StructureFieldSpec, STRUCTURES_FIELD_COUNT> TUNING_FIELDS = {
-    WORLDGEN_STRUCTURES_FIELDS(WORLDGEN_X)};
+    WORLDGEN_STRUCTURES_FIELDS(WORLDGEN_X) WORLDGEN_STRUCTURES_HOLD_FIELDS(WORLDGEN_Y)};
+#undef WORLDGEN_Y
 #undef WORLDGEN_X
 
 constexpr std::array<std::string_view, STRUCTURES_COUNTER_COUNT> COUNTER_KEYS = {
-    "count",   "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped",
-    "frontier", "great",    "catacombs",      "burrows",       "burrow_unplaced"};
+    "count",    "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped",
+    "frontier", "great",     "catacombs",      "burrows",       "burrow_unplaced",
+    "hold_sunk", "hold_unroomed", "hold_bare", "hold_floored"};
 
 std::int64_t* kit_ptr(StructureKit& k, std::size_t i) noexcept {
     std::size_t n = 0;
@@ -67,7 +70,11 @@ std::int64_t* tuning_ptr(StructuresTuning& t, std::size_t i) noexcept {
     std::size_t n = 0;
 #define WORLDGEN_X(name, lo, hi, shipped) \
     if (i == n++) return &t.name;
+#define WORLDGEN_Y(name, lo, hi, shipped, absent) \
+    if (i == n++) return &t.name;
     WORLDGEN_STRUCTURES_FIELDS(WORLDGEN_X)
+    WORLDGEN_STRUCTURES_HOLD_FIELDS(WORLDGEN_Y)
+#undef WORLDGEN_Y
 #undef WORLDGEN_X
     return nullptr;
 }
@@ -84,6 +91,10 @@ std::int64_t* counter_ptr(StructuresCounters& c, std::size_t i) noexcept {
         case 8: return &c.catacombs;
         case 9: return &c.burrows;
         case 10: return &c.burrow_unplaced;
+        case 11: return &c.hold_sunk;
+        case 12: return &c.hold_unroomed;
+        case 13: return &c.hold_bare;
+        case 14: return &c.hold_floored;
         default: return nullptr;
     }
 }
@@ -446,6 +457,8 @@ std::optional<std::string> structures_order_problem(const StructuresTuning& t) {
         m = "lost storeys descend";
     } else if (t.burrow_mouth_min > t.burrow_mouth_max) {
         m = "burrow_mouth_min is above burrow_mouth_max";
+    } else if (t.hold_rooms_min > t.hold_rooms_max) {  // P6-09d 10
+        m = "hold_rooms_min is above hold_rooms_max";
     }
     return m != nullptr ? std::optional<std::string>(std::string("structures: ") + m) : std::nullopt;
 }
@@ -1366,6 +1379,30 @@ void World::prepass() {
         }
     }
     counters.count = static_cast<std::int64_t>(pre.size());
+    // P6-09d 7.1: the floor hold, first in the order (its settlement stands at
+    // E; larger P; smaller settlement id). One scan of the holds, which are in
+    // settlement order.
+    if (t.hold_rich == 1 && t.hold_floor == 1) {
+        const Pre* best = nullptr;
+        bool best_stands = false;
+        for (const Pre& q : pre) {
+            if (!q.hold) {
+                continue;
+            }
+            const db::SettlementRow* s = settlement(q.owner);
+            const bool stands = s != nullptr && !s->ruined_year.has_value();
+            if (best == nullptr || (stands && !best_stands) ||
+                (stands == best_stands && q.plan->population > best->plan->population)) {
+                best = &q;
+                best_stands = stands;
+            }
+        }
+        if (best != nullptr) {
+            floor_hold = best->owner;
+            const std::int64_t want = std::min<std::int64_t>(2, t.quarter_levels_max);
+            counters.hold_floored = structure_hold_levels(t, best->plan->population) < want ? 1 : 0;
+        }
+    }
 }
 
 void choose_great(World& w) {

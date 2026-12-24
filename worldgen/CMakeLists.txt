@@ -210,6 +210,7 @@ add_library(worldgen STATIC
     src/derive/structures_mine.cpp
     src/derive/structures_crypt.cpp
     src/derive/structures_hold.cpp
+    src/derive/structures_hold_rich.cpp
     src/derive/structures_items.cpp
     src/derive/structures_wear.cpp
     src/derive/structures_dug.cpp

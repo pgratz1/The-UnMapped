@@ -10,9 +10,7 @@
 
 namespace worldgen::derive::structures_detail {
 
-namespace {
-
-PlanVec centroid(const Part& q) noexcept {
+PlanVec part_centroid(const Part& q) noexcept {
     std::int64_t su = 0, sv = 0;
     for (const PlanVec& p : q.pts) {
         su += p.x;
@@ -20,6 +18,12 @@ PlanVec centroid(const Part& q) noexcept {
     }
     const auto n = static_cast<std::int64_t>(q.pts.size());
     return n == 0 ? PlanVec{} : PlanVec{plan_rnd(su, n), plan_rnd(sv, n)};
+}
+
+namespace {
+
+PlanVec centroid(const Part& q) noexcept {
+    return part_centroid(q);
 }
 
 PlanVec cell_centre(std::int64_t cell, std::int64_t n) noexcept {

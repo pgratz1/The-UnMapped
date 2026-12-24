@@ -1,4 +1,5 @@
-// P6-09 21: the report section [structures] (world report v18).
+// P6-09 21: the report section [structures] (world report v18; v19 with the
+// five hold lines of P6-09d 15).
 
 #include <algorithm>
 #include <array>
@@ -70,6 +71,12 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
     std::array<std::vector<std::int64_t>, 6> counts_by_family;
     std::vector<std::int64_t> counts_rows;
     std::int64_t child_mines = 0, rooms_max = 0, at_plots = 0, on_roads = 0;
+    // P6-09d 15
+    std::array<std::int64_t, 5> hold_rooms{};
+    std::array<std::int64_t, 3> hold_levels{}, hold_fit{}, hold_p50{};
+    std::array<std::int64_t, 2> hold_wear{};
+    std::vector<std::int64_t> hold_counts;
+    const bool rich = world.meta("structures.hold_rich").value_or(std::string()) == "1";
     for (const StructureSiteRow& s : ix.site_rows()) {
         if (s.role >= 1 && s.role <= 5) {
             ++site_roles[static_cast<std::size_t>(s.role)];
@@ -107,6 +114,32 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
             }
             holds[2] += lower ? 1 : 0;
             holds[3] += delving > 0 ? 1 : 0;
+            hold_counts.push_back(count);
+            for (const StructureLevel& l : ls) {
+                if (l.kind != LEVEL_HALL && l.kind != LEVEL_QUARTER) {
+                    continue;
+                }
+                std::int64_t on_level = 0;
+                for (const StructureRoom& room : rs) {
+                    on_level += room.level == l.level ? 1 : 0;
+                    if (room.level != l.level || room.part > 0 || l.kind != LEVEL_QUARTER) {
+                        continue;
+                    }
+                    hold_rooms[2] += room.role == ROOM_CIVIC_HALL ? 1 : 0;
+                    hold_rooms[3] += room.role == ROOM_GALLERY ? 1 : 0;
+                    hold_rooms[4] += room.role == ROOM_QUARTER ? 1 : 0;
+                    hold_wear[1] += room.state == ROOM_COLLAPSED ? 1 : 0;
+                }
+                ++hold_levels[0];
+                hold_levels[1] += on_level >= 5 ? 1 : 0;
+            }
+            for (const StructureRoom& room : rs) {
+                if (room.part > 0) {
+                    ++hold_rooms[0];
+                    hold_rooms[1] += rich && room.role == ROOM_QUARTER ? 1 : 0;
+                    hold_wear[0] += room.state == ROOM_DAMAGED ? 1 : 0;
+                }
+            }
         }
         if (r.family == FAMILY_BUILT) {
             built[0] += static_cast<std::int64_t>(ls.size());
@@ -201,6 +234,17 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
     out += "sites = " + slashed(site_roles, 1) + "\n";
     out += "holds = " + slashed(holds) + "\n";
     out += "child_mines = " + num(child_mines) + "\n";
+    hold_levels[2] = c.hold_bare;
+    hold_fit = {c.hold_sunk, c.hold_unroomed, c.hold_floored};
+    if (!hold_counts.empty()) {
+        hold_p50 = {lower_median(hold_counts), *std::min_element(hold_counts.begin(), hold_counts.end()),
+                    *std::max_element(hold_counts.begin(), hold_counts.end())};
+    }
+    out += "hold_rooms = " + slashed(hold_rooms) + "\n";
+    out += "hold_levels = " + slashed(hold_levels) + "\n";
+    out += "hold_fit = " + slashed(hold_fit) + "\n";
+    out += "hold_rooms_p50 = " + slashed(hold_p50) + "\n";
+    out += "hold_wear = " + slashed(hold_wear) + "\n";
     out += "levels = " + slashed(levels) + "\n";
     out += "rooms = " + slashed(rooms) + "\n";
     out += "rooms_by_family = " + slashed(rooms_by_family, 1) + "\n";

@@ -1,7 +1,8 @@
 #pragma once
 
 // P6-09 site plans (spec docs/specs/p6-09-site-plans.md; generator 0.59.0,
-// schema 35): the pure rules of the derivation stage `structures`. A
+// schema 35) with P6-09d richer holds (docs/specs/p6-09d-richer-holds.md;
+// generator 0.60.0): the pure rules of the derivation stage `structures`. A
 // structure is the stored plan of a built place that is not a settlement:
 // its entrance on real ground, its levels, rooms, links and the room of every
 // inhabitant, prize, book, chronicle, seal and burial of the earlier tables.
@@ -100,6 +101,10 @@ struct StructureKit {
 struct StructureFieldSpec {
     std::string_view name;
     std::int64_t min = 0, max = 0;
+    // P6-09d 10: an optional tuning field and the value a file without the
+    // line takes (the 0.59.0 rule). Kit and style fields are all required.
+    bool optional = false;
+    std::int64_t absent = 0;
 };
 [[nodiscard]] const std::array<StructureFieldSpec, STRUCTURE_KIT_FIELD_COUNT>& structure_kit_fields() noexcept;
 [[nodiscard]] std::int64_t structure_kit_field(const StructureKit& k, std::size_t i) noexcept;
@@ -164,11 +169,21 @@ void set_structure_style_field(StructureStyle& s, std::size_t i, std::int64_t v)
     X(burrow_mouth_max, 1, 32, 16) X(fallen_site_endings, 0, 65535, 816) X(veil, 0, 1, 1)                       \
     X(floor_great, 0, 1, 1) X(great_add, 0, 8, 4) X(great_min, 0, 64, 12) X(great_rank, 0, 1, 1)   \
     X(great_count, 1, 8, 3)
+// P6-09d 10: the eight optional fields, after great_count in this order.
+// Y(name, min, max, shipped, absent): a file without the line takes `absent`.
+#define WORLDGEN_STRUCTURES_HOLD_FIELDS(Y)                                                                      \
+    Y(hold_rich, 0, 1, 1, 0) Y(hold_floor, 0, 1, 1, 0) Y(hold_room_people, 1, 1000000, 1000, 1000)              \
+    Y(hold_rooms_min, 0, 16, 4, 4) Y(hold_rooms_max, 0, 16, 10, 10) Y(hold_hub_permille, 250, 1000, 600, 600)   \
+    Y(hold_hub_search, 0, 32, 16, 16) Y(hold_wear, 0, 1, 1, 0)
 
-inline constexpr std::size_t STRUCTURES_FIELD_COUNT = 42;
+inline constexpr std::size_t STRUCTURES_FIELD_COUNT = 50;
+inline constexpr std::int64_t HOLD_LOT_STEPS = 4;  // P6-09d 7.3: one dwelling per 4 square steps (16 m2)
 struct StructuresTuning {  // StructuresTuning{} equals the shipped file
 #define WORLDGEN_X(name, lo, hi, shipped) std::int64_t name = shipped;
+#define WORLDGEN_Y(name, lo, hi, shipped, absent) std::int64_t name = shipped;
     WORLDGEN_STRUCTURES_FIELDS(WORLDGEN_X)
+    WORLDGEN_STRUCTURES_HOLD_FIELDS(WORLDGEN_Y)
+#undef WORLDGEN_Y
 #undef WORLDGEN_X
     friend bool operator==(const StructuresTuning&, const StructuresTuning&) = default;
 };
@@ -180,13 +195,14 @@ void set_structures_field(StructuresTuning& t, std::size_t k, std::int64_t v) no
 [[nodiscard]] StructuresTuning structures_tuning_from(const data::ContentSet& content);
 [[nodiscard]] std::string structures_meta_key(std::size_t k);  // "structures.<field>"
 
-// 17.3: the eleven counters.
+// 17.3: the eleven counters, and the four of P6-09d 12 (65 meta keys in all).
 struct StructuresCounters {
     std::int64_t count = 0, unplanned = 0, entry_unplaced = 0, threshold_wet = 0, ground_relaxed = 0,
-                 rooms_dropped = 0, frontier = 0, great = 0, catacombs = 0, burrows = 0, burrow_unplaced = 0;
+                 rooms_dropped = 0, frontier = 0, great = 0, catacombs = 0, burrows = 0, burrow_unplaced = 0,
+                 hold_sunk = 0, hold_unroomed = 0, hold_bare = 0, hold_floored = 0;
     friend bool operator==(const StructuresCounters&, const StructuresCounters&) = default;
 };
-inline constexpr std::size_t STRUCTURES_COUNTER_COUNT = 11;
+inline constexpr std::size_t STRUCTURES_COUNTER_COUNT = 15;
 [[nodiscard]] const std::array<std::string_view, STRUCTURES_COUNTER_COUNT>& structures_counter_keys() noexcept;
 [[nodiscard]] std::int64_t structures_counter(const StructuresCounters& c, std::size_t k) noexcept;
 void set_structures_counter(StructuresCounters& c, std::size_t k, std::int64_t v) noexcept;
@@ -283,6 +299,57 @@ struct StructureRect {
 [[nodiscard]] constexpr std::int64_t structure_winding_points(std::int64_t gap) noexcept {
     return gap < 1 ? 0 : (gap - 1) / structure_winding_spacing(gap);
 }
+// --- P6-09d: the small rules of a richer hold ----------------------------------------------------
+// 7.1: Q_P without the floor: min(L, 1 + [P >= quarter_pop_2] + [P >= quarter_pop_3]).
+[[nodiscard]] constexpr std::int64_t structure_hold_levels(const StructuresTuning& t, std::int64_t p) noexcept {
+    const std::int64_t q = 1 + (p >= t.quarter_pop_2 ? 1 : 0) + (p >= t.quarter_pop_3 ? 1 : 0);
+    return q < t.quarter_levels_max ? q : t.quarter_levels_max;
+}
+// 7.2: n_r = min(hold_rooms_max, hold_rooms_min + P div hold_room_people).
+[[nodiscard]] constexpr std::int64_t structure_hold_rooms(const StructuresTuning& t, std::int64_t p) noexcept {
+    const std::int64_t people = t.hold_room_people < 1 ? 1 : t.hold_room_people;
+    const std::int64_t n = t.hold_rooms_min + (p < 0 ? 0 : p) / people;
+    return n < t.hold_rooms_max ? n : t.hold_rooms_max;
+}
+// 7.2: n_g = min(4, max(2, (n_r + 2) div 3)); 0 when n_r = 0.
+[[nodiscard]] constexpr std::int64_t structure_hold_galleries(std::int64_t n_r) noexcept {
+    if (n_r <= 0) {
+        return 0;
+    }
+    const std::int64_t g = (n_r + 2) / 3;
+    return g < 2 ? 2 : (g > 4 ? 4 : g);
+}
+// 7.3 step 1: hs = max(1, (a * hold_hub_permille) div 2000) steps.
+[[nodiscard]] constexpr std::int64_t structure_hold_hub_steps(std::int64_t a, std::int64_t permille) noexcept {
+    const std::int64_t hs = (a * permille) / 2000;
+    return hs < 1 ? 1 : hs;
+}
+// 2: the cover of a room: a set of metre cells (x, y) = [x, x + 1) x [y, y + 1)
+// of the plan. `full`: every cell of the box [x0, x1) x [y0, y1); else `cells`
+// row-major over the box, 1 covered. A cover may be empty.
+struct StructureCover {
+    std::int64_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    bool full = false;
+    std::vector<std::uint8_t> cells;
+    [[nodiscard]] bool at(std::int64_t x, std::int64_t y) const noexcept {
+        if (x < x0 || x >= x1 || y < y0 || y >= y1) {
+            return false;
+        }
+        return full || cells[static_cast<std::size_t>((y - y0) * (x1 - x0) + (x - x0))] != 0;
+    }
+};
+// The cells of the rectangle [u0, u1) x [v0, v1) (a room with part 0).
+[[nodiscard]] StructureCover structure_cover_rect(std::int64_t u0, std::int64_t v0, std::int64_t u1,
+                                                  std::int64_t v1);
+// A plot or lot row: the cells whose centre is strictly inside the polygon
+// (even-odd, doubled coordinates; a centre on an edge is outside).
+[[nodiscard]] StructureCover structure_cover_polygon(std::span<const PlanVec> points);
+// A gallery from a to b of width wd metres: the cells whose centre lies
+// nearer than wd doubled units (wd / 2 metres) to the segment.
+[[nodiscard]] StructureCover structure_cover_gallery(PlanVec a, PlanVec b, std::int64_t wd);
+// Two covers share a cell.
+[[nodiscard]] bool structure_covers_overlap(const StructureCover& a, const StructureCover& b) noexcept;
+
 // 9.3: the catacomb rule: nullopt when the burial ground is no major catacomb,
 // else T_c. n tombs, population p, age a, t the largest levels of its rows (>= 1).
 [[nodiscard]] std::optional<std::int64_t> structure_catacomb(const StructuresTuning& tuning, std::int64_t n,
@@ -381,7 +448,7 @@ struct StructureTables {
 };
 struct StructureCheckWorld {
     bool ran = false;                       // `structures` is in meta.stages
-    bool meta_ok = false;                   // the 50 keys present, canonical and in range
+    bool meta_ok = false;                   // the 65 keys present, canonical and in range
     StructuresCounters counters;
     const StructureInputs* inputs = nullptr;  // the earlier tables (kits, styles and diggers from the rows)
     std::span<const db::MonsterKindRow> monster_kinds;
