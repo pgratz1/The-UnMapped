@@ -374,19 +374,43 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
                     break;
                 case LINK_PASSAGE: {
                     const db::StructureLevelTableRow* lv = s.level(l.level);
+                    // P6-09d 8.1, 8.2: a join of a hold (b a plan room)
+                    const bool join = rich_hold && b != nullptr && b->part != 0;
+                    const bool chained = join && in.tuning.hold_join_chain == 1;
                     ok = a != nullptr && b != nullptr && a->level == l.level && b->level == l.level &&
                          l.to_level == l.level && count >= 2U && count <= 18U &&
-                         (count == 2U || (lv != nullptr && level_is_rough(x, lv->kind)));
-                    if (ok && rich_hold && b->part != 0) {  // P6-09d 8.1: a join
+                         (count == 2U || (chained && count == 3U) ||
+                          (!chained && lv != nullptr && level_is_rough(x, lv->kind)));
+                    if (ok && join) {
                         const structures_detail::Part* qb = part_of(b->part);
                         const structures_detail::Part* q = l.part != 0 ? part_of(l.part) : nullptr;
-                        ok = in.tuning.hold_cellars == 1 && count == 2U && a->part == 0 &&
-                             a->role == ROOM_CIVIC_HALL && lv != nullptr && lv->kind == LEVEL_QUARTER &&
+                        ok = in.tuning.hold_cellars == 1 && lv != nullptr && lv->kind == LEVEL_QUARTER &&
                              qb != nullptr &&
                              (qb->kind == PART_TUNNEL
                                   ? l.part == 0
                                   : (q != nullptr && q->kind == PART_TUNNEL && q->use == TUNNEL_HALL &&
                                      q->ref == qb->seq));
+                        const bool from_hub = a->part == 0 && a->role == ROOM_CIVIC_HALL;
+                        if (ok && !chained) {
+                            ok = count == 2U && from_hub;
+                        } else if (ok) {
+                            // r4 ST7: a is the hub or a plan room outside b's group, with the
+                            // smaller seq; no diagonal leg; the joins of one hall agree
+                            const structures_detail::Part* qa = a->part != 0 ? part_of(a->part) : nullptr;
+                            ok = a->seq < b->seq &&
+                                 (a->part == 0 ? from_hub
+                                               : (qa != nullptr &&
+                                                  !(qa->kind == PART_LOT_ROW && qa->ref == qb->seq)));
+                            for (std::size_t n = 1; ok && n < count; ++n) {
+                                ok = (*pts)[n - 1U].x == (*pts)[n].x || (*pts)[n - 1U].y == (*pts)[n].y;
+                            }
+                            for (std::size_t j = 0; ok && j < i; ++j) {
+                                const db::StructureLinkTableRow& e = s.links[j];
+                                if (e.kind == LINK_PASSAGE && e.b == l.b) {
+                                    ok = e.a == l.a && e.points == l.points;
+                                }
+                            }
+                        }
                     }
                     break;
                 }
