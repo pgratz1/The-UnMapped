@@ -280,3 +280,105 @@ No CMake change.
 - The base world of the reader cases (`structures-small` seed 0) has two great dungeons, so `st3_great_count` flags two more rows; no reader case starts from three.
 - No world case has a first great dungeon chosen by a fallback; that branch rests on the hand grids.
 - The viewer's `--expect-great` check and the scan witness `great_dungeon` were not looked at.
+
+## 12. P6-09d richer holds (spec `p6-09d-richer-holds.md` r1; generator 0.60.0, schema 35, report v19)
+
+Written from the spec alone, on branch `p6/09d-tests`. No C++ was compiled or run: this machine's one build was the engineer's.
+Everything in Python was run; everything in C++ is unverified until integration builds it.
+
+### 12.1 Files
+
+Reference, `worldgen/tests/reference/p6_09_structures_reference.py`:
+
+- `use_060()` is the default; `--059` gives the 0.59.0 rules (42 fields, 11 counters, report v18).
+- Before any change the 0.59.0 golden, the 61 grid and fixture files and `selfcheck` reproduced.
+  After the rules were added, `golden --059` still reproduced HEAD's golden byte for byte (run before the grids file was rewritten; afterwards only its `grids_sha256` line differs, since the mode reads the file on disk).
+- New: the covers of spec 2, H1 to H6, the floor hold, the four counters, the five report lines, `hold_invariants` (spec 17, invariants 2 to 7).
+- New commands: `holds-golden`, `holds-grids`, `holds-identity`, `holds-vectors`, `holds-census` (each with `--check` where it writes).
+
+Recorded by the reference, never from the engine:
+
+- `worldgen/tests/golden/p6-09d-holds.txt` (new): constants, the eight fields, meta keys, order messages, fixtures, 165 vectors (covers, small rules, keyed draws), 24 hand grids with rows, counters and report lines, 13 world cases (six tables, 13 meta lines, 10 report lines, one line a hold), 17 reader cases.
+- `worldgen/tests/golden/p6-09d-identity.txt` (new): the `hash --detail` lines and history report hashes that must not move, from the 0.59.0 CLI on seeds 0 and 1 at 1024.
+- `worldgen/tests/golden/p6-09-structures.txt` (re-recorded at 0.60.0, ruling L-M1 as far as it applies): of 6,481 lines 125 moved, all `report` lines and four `table` lines of the `structures-small` and `shipped` world cases.
+  All 4,944 lines of grids, vectors, kits and the `structures-deep`, `-dug`, `-flat` tables are unchanged.
+- `worldgen/tests/data/holds/grids.txt` and the fixtures `holds-off`, `holds-nowear`, `holds-tight` beside it.
+- `worldgen/tests/data/structures/grids.txt`: 16 tuning lines added to the eight hold grids (T-1).
+  `structures-small/derive/structures.toml` has the eight lines; `structures-deep`, `-dug`, `-flat` keep 42 lines and so run with the absent values.
+
+C++ (all uncompiled):
+
+| File | Covers |
+| --- | --- |
+| `derive/p6_09d_checks.hpp` | port of the covers and small rules, readers of the golden and the grids, `hold_invariants`, `hold_report_lines`, `hold_facts` |
+| `derive/p6_09d_api.hpp` | the world cases, `check_hold_world` (both scans, both readers, report lines) |
+| `derive_structures_p609d_test.cpp` | fields, ranges, order message, fixtures, 65 keys; the 17 reader cases in both readers; ST5 under `hold_wear` 0; report v19 |
+| `derive_structures_p609d_unit_test.cpp` | covers by hand, small rules by hand, vectors, keyed draws, each hand grid by hand, `engine_grid` against the golden |
+| `derive_structures_p609d_golden_test.cpp` | 10 world cases at 512; slow: three at 1024, the RH4 witness, the identity golden |
+| `derive_structures_p609d_property_test.cpp` | invariants on shipped seeds 0 to 9 and the three fixtures at 512; `hold_wear` changes states alone; two runs and four threads; RH7 as a WARN |
+| `tools/worldgen-cli/tests/cli_structures_p609d_test.cpp` | report v19 and meta from the CLI; a tuning file without the eight lines; the order and range refusals |
+
+CMake: `SHARD` lines `structures-p609d`, `-unit`, `-golden`, `-property`; `SLOW slow-structures-p609d` (suite `structures-p609d-slow`); CLI shard `structures-p609d`.
+
+### 12.2 Old cases changed, and why
+
+- `p6_09_checks.hpp`, `p6_09_api.hpp`: version 0.60.0, report v19, 50 fields, 15 counters, `absent_060()`, `fixture_tuning` fills absent values, the new last order message, `holds-*` fixtures under `data/holds/`.
+- `p6_09_api_impl.hpp`: `with_fixture` gives absent values to fields a fixture file lacks; `fill_grid` sets every field by name after `StructuresTuning{}` (T-21).
+- `derive_structures_p609_test.cpp`: 42 to 50 fields, 11 to 15 counters, 53 to 65 keys; the three old fixtures pinned at 42 lines; the default-tuning case accepts the shipped or the absent value for the eight fields (T-21); the report block is 37 lines.
+- `..._golden_test.cpp`: 65 meta lines, 37 report lines. `..._unit_test.cpp`: 15 counters a grid.
+- `..._property_test.cpp`: a plan room of a hold may be damaged at decay 2 or more and is never collapsed (was: always intact).
+- `cli_structures_p609_test.cpp`: the version.
+
+### 12.3 Readings (an asterisk: the lead should rule)
+
+- T-1*. The eight P6-09 hold grids are run with `hold_rich` 0 and `hold_wear` 0, so they stay tests of P6-09 10 and their rows do not move.
+  The new rules have grids of their own.
+- T-2. The lot rows of a gallery are the kind-12 parts whose `ref` is the gallery's `seq`.
+- T-3. Only below plots that a tunnel serves are groups; an unserved one stays as built.
+- T-4. A hub is laid when the room count is 0 (`hold_rooms_min` and `_max` both 0): the level has the hub alone and nothing is dropped.
+- T-5. A bare level adds 1 to `hold_bare` and nothing to `rooms_dropped`.
+- T-6*. Link widths: a sunk hall's descent link is 2 x sc(1) wide; a row's link has the row part's width.
+- T-7*. With `hold_wear` 1 room 1 of a worn hold may be damaged like a plan room. Section 9 names plan rooms; section 13's ST5 does not mention room 1.
+- T-8. "The as-built choice" among halls of equal area is the hall P6-09 10 would have named.
+- T-9. Report counts: an added room has `part` 0, is not room 1 and lies on a level of kind 7 or 8; junctions (role 15) are left out of room counts.
+- T-10. The floor hold is chosen among all holds, standing ones before ruined ones, then by people, then settlement id.
+- T-11*. ST5's "exactly one room of role 3": the spec gives no message for a hold with two or none, so no reader case covers it.
+- T-12. `hold_unroomed` adds 1 for a hall and 1 plus its rows for a gallery.
+- T-13. A gallery part has two points; its cover's width is the part's `width`.
+- T-14. A hub has role 5; the hub's candidate (0, 0) is centred on room 1's centre.
+- T-15. A sunk hall keeps its plan tunnel as its tree link (a stair or shaft with `part` > 0), and a loop tunnel between two sunk halls stays a tunnel on their level.
+- T-16. The `holds` line keeps its third count as built.
+- T-17. Test data lies in `worldgen/tests/data/holds/` (the spec's name); the CTest names are the brief's.
+- T-18. The new ST0 reader cases give the old messages: `structure: meta differs`, and `code meta_value_invalid` for a missing key.
+- T-19. A wrong counter is seen by ST14 alone and reads `structure: meta differs`; a wrong `lots` or state reads `structure: x<id> differs from the rules`.
+- T-20. A hand grid with one hold would always hold the floor hold, so every grid but the three floor grids sets `hold_floor` 0.
+- T-21*. The spec does not say whether `StructuresTuning{}` holds the shipped or the absent values of the eight fields. The tests accept either and never rely on it.
+- T-22. The identity golden keeps the `schema` line (schema stays 35) and drops `file`, `table meta` and five tables; `structure_site` is compared.
+
+### 12.4 Measured by the reference (its own rows; not the engine)
+
+- 512, seeds 0 to 9: rooms a hold by people band, medians 12, 21, 39. Used levels 551; 91% with five rooms, 94% with three (RH3 asks 98%). `hold_bare` 0.
+  Unroomed parts 5 of 5,248, in 4 of 10 worlds (RH5 asks 0 in 90% of worlds). 103 of 104 worn holds show wear; damaged plan rooms 46%.
+- 1024, seeds 0 to 2: medians 12, 21, 37; 423 and 430 of 438 levels; unroomed 0; the census's poorest floor hold has 43 rooms.
+- RH4's witness (seed 2 settlement 12): three levels of 13, 12 and 12 rooms, 37 in all.
+- `holds-off` on seeds 0 and 1 at 512 gives the six `table` lines the 0.59.0 golden held for `structures-small` (invariant 8).
+- `holds-nowear` against shipped on seed 0: `structure_room` alone differs, 21 rows, the state only.
+
+RH3 and RH5 are 1024 targets for validation; the 512 figures above are a warning, not a finding.
+
+### 12.5 Not done
+
+- No hold picture and no pixel hashes in the reference (spec 19 names the hold picture); drawing is untested.
+- `p3_data_reference.py` is not extended; the data hash pins and `*-worlds.txt` are not mine.
+- `check-world` and `census` of the old commands do not yet print RH2 to RH9; `holds-census` does.
+- Tests and goldens of older stages that carry `0.59.0` or `report v18` are untouched.
+- `game/data/derive/structures.toml` is the engineer's; the CLI test sets the eight lines itself.
+- No reader case for ST7's "descent link from room 1 may carry a part" as a positive case beyond the base world passing.
+
+### 12.6 What integration must check first
+
+1. Build the two new headers and five new files; expect small compile faults.
+2. `p6_09_api_impl.hpp`: `fill_grid` and `with_fixture` name the eight new struct members as the field names; the counter order must be that of `structures_counter_keys`.
+3. `worldgen-tests-structures-p609d-unit` first (grids), then `-golden`. A grid difference is a reading: T-6, T-7, T-14 and T-15 are the likely ones.
+4. `worldgen-tests-partition`: the new slow suite name.
+5. The rulings on T-1, T-6, T-7, T-11 and T-21.

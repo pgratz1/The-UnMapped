@@ -1,8 +1,8 @@
 # P6-09 site plans: golden vectors (docs/specs/p6-09-site-plans.md r2, section 27.3).
 # Written by worldgen/tests/reference/p6_09_structures_reference.py golden; never from C++ output.
-constant generator_version 0.59.0
+constant generator_version 0.60.0
 constant schema 35
-constant report_header # worldgen report v18
+constant report_header # worldgen report v19
 constant streams 184
 constant stream 181 derive.structures.shape 8863826590653178616
 constant stream 182 derive.structures.grow 6295664900928336592
@@ -218,7 +218,15 @@ field great_add 0 8 4
 field great_min 0 64 12
 field great_rank 0 1 1
 field great_count 1 8 3
-meta_keys 53 structures.attempts structures.burrow_cross structures.burrow_joins structures.burrow_mouth_max structures.burrow_mouth_min structures.burrow_reach structures.burrow_unplaced structures.burrow_vault_permille structures.burrows structures.catacomb_galleries structures.catacomb_levels structures.catacomb_pop structures.catacomb_tombs structures.catacomb_years structures.catacombs structures.cavein_2 structures.cavein_3 structures.cavein_4 structures.collapse_2 structures.collapse_3 structures.collapse_4 structures.count structures.damage_2 structures.damage_3 structures.damage_4 structures.entry_search structures.entry_unplaced structures.fallen_site_endings structures.floor_great structures.frontier structures.great structures.great_add structures.great_count structures.great_min structures.great_rank structures.ground_relaxed structures.necropolis_spine structures.niche_permille structures.ore_sample_m structures.quarter_levels_max structures.quarter_pop_2 structures.quarter_pop_3 structures.road_reach_cells structures.rooms_dropped structures.split_depth structures.split_permille structures.storeys_lost_2 structures.storeys_lost_3 structures.storeys_lost_4 structures.threshold_m structures.threshold_wet structures.unplanned structures.veil
+field hold_rich 0 1 1
+field hold_floor 0 1 1
+field hold_room_people 1 1000000 1000
+field hold_rooms_min 0 16 4
+field hold_rooms_max 0 16 10
+field hold_hub_permille 250 1000 600
+field hold_hub_search 0 32 16
+field hold_wear 0 1 1
+meta_keys 65 structures.attempts structures.burrow_cross structures.burrow_joins structures.burrow_mouth_max structures.burrow_mouth_min structures.burrow_reach structures.burrow_unplaced structures.burrow_vault_permille structures.burrows structures.catacomb_galleries structures.catacomb_levels structures.catacomb_pop structures.catacomb_tombs structures.catacomb_years structures.catacombs structures.cavein_2 structures.cavein_3 structures.cavein_4 structures.collapse_2 structures.collapse_3 structures.collapse_4 structures.count structures.damage_2 structures.damage_3 structures.damage_4 structures.entry_search structures.entry_unplaced structures.fallen_site_endings structures.floor_great structures.frontier structures.great structures.great_add structures.great_count structures.great_min structures.great_rank structures.ground_relaxed structures.hold_bare structures.hold_floor structures.hold_floored structures.hold_hub_permille structures.hold_hub_search structures.hold_rich structures.hold_room_people structures.hold_rooms_max structures.hold_rooms_min structures.hold_sunk structures.hold_unroomed structures.hold_wear structures.necropolis_spine structures.niche_permille structures.ore_sample_m structures.quarter_levels_max structures.quarter_pop_2 structures.quarter_pop_3 structures.road_reach_cells structures.rooms_dropped structures.split_depth structures.split_permille structures.storeys_lost_2 structures.storeys_lost_3 structures.storeys_lost_4 structures.threshold_m structures.threshold_wet structures.unplanned structures.veil
 digs 1 troll ymrach ysgarth zhakul
 digs 2 giant_spider
 digs 3 deep_crawler ghoul
@@ -251,7 +259,7 @@ order cavein_3=1000 cavein_4=999 : structures: cavein chances descend
 order storeys_lost_2=3 storeys_lost_3=2 : structures: lost storeys descend
 order burrow_mouth_max=8 burrow_mouth_min=9 : structures: burrow_mouth_min is above burrow_mouth_max
 order burrow_mouth_max=8 burrow_mouth_min=9 quarter_pop_2=9000000 quarter_pop_3=0 : structures: quarter_pop_2 is above quarter_pop_3
-fixture structures-small derive/structures.toml bc2d01d82685eb045d20d50905be982f836c7350024c5b7e56d321473b940a2c
+fixture structures-small derive/structures.toml a0f232f9fcf22aecd16a3023eb1ebeb857e75d84ac56a1c3b1a9ca65a62aed1c
 fixture structures-small digs.txt cfa43394289d895d668f05b6cc2566b2b404bf643d6c7632dbc88383aaab16b3
 fixture structures-small structure_kits/barrow.toml 937b20ae84f827474de25530491ea11444db0ed1d1b50a7e278ee7221a51e159
 fixture structures-small structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
@@ -664,7 +672,7 @@ vector winding sigma 0 gap 8 laterals j%3-1 : 10 1 12 2 14 0 16 1 18 2 20 0 22 1
 vector winding sigma 3 gap 8 laterals j%3-1 : 1 -6 2 -8 0 -10 1 -12 2 -14 0 -16 1 -18
 vector winding sigma 0 gap 40 laterals j%3-1 : 14 1 20 2 26 0 32 1 38 2 44 0 50 1 56 2 62 0 68 1 74 2 80 0 86 1
 vector winding sigma 3 gap 40 laterals j%3-1 : 1 -10 2 -16 0 -22 1 -28 2 -34 0 -40 1 -46 2 -52 0 -58 1 -64 2 -70 0 -76 1 -82
-grids_sha256 fa392417e275689be9f92eb9dcc682f85f8c85ab5962e0c7dd053915c08b0371
+grids_sha256 97d819acd85b23c809c60c58eb898f9f77901fde017a2bca6b3b7f25531f125e
 grid tower_slope table structure 1 6a3a222bc5887f8568fc22596b7c308bc97acd87d4c9fcdda7d403e16af125c2
 grid tower_slope row structure 1|1|1|9|1|0|0|0|0|5|10|10|1000|0|0|3|1|0|0|1|0|0|1|1|35|1000|0|0|0|0|0|111
 grid tower_slope table structure_site 1 7e19e1059a0bea9706a43982ad71e185361b1a898ada70ad9b573c6a8a53838a
@@ -731,6 +739,10 @@ grid tower_slope meta structures.great 0
 grid tower_slope meta structures.catacombs 0
 grid tower_slope meta structures.burrows 0
 grid tower_slope meta structures.burrow_unplaced 0
+grid tower_slope meta structures.hold_sunk 0
+grid tower_slope meta structures.hold_unroomed 0
+grid tower_slope meta structures.hold_bare 0
+grid tower_slope meta structures.hold_floored 0
 greatrule grid tower_slope chosen 0 stored 0 candidates - tried - worthy - also -
 grid tower_ruined table structure 1 0f8211854e94004ac17c87cf39026917073f6e4fc086d20f377fb7e6da3b6506
 grid tower_ruined row structure 1|1|1|9|1|0|0|0|0|1|10|10|1000|0|0|0|1|0|0|3|4|4|1|1|35|1000|0|0|0|0|0|112
@@ -771,6 +783,10 @@ grid tower_ruined meta structures.great 0
 grid tower_ruined meta structures.catacombs 0
 grid tower_ruined meta structures.burrows 0
 grid tower_ruined meta structures.burrow_unplaced 0
+grid tower_ruined meta structures.hold_sunk 0
+grid tower_ruined meta structures.hold_unroomed 0
+grid tower_ruined meta structures.hold_bare 0
+grid tower_ruined meta structures.hold_floored 0
 greatrule grid tower_ruined chosen 0 stored 0 candidates - tried - worthy - also -
 grid tower_wet table structure 1 567716955853336c1337b0efab9d3de07615308ac46a954a27a1ff850f774b4f
 grid tower_wet row structure 1|1|1|9|1|0|0|0|0|5|10|10|1000|24|-24|1|1|0|1|1|0|0|1|1|35|1000|0|0|0|0|0|113
@@ -806,6 +822,10 @@ grid tower_wet meta structures.great 0
 grid tower_wet meta structures.catacombs 0
 grid tower_wet meta structures.burrows 0
 grid tower_wet meta structures.burrow_unplaced 0
+grid tower_wet meta structures.hold_sunk 0
+grid tower_wet meta structures.hold_unroomed 0
+grid tower_wet meta structures.hold_bare 0
+grid tower_wet meta structures.hold_floored 0
 greatrule grid tower_wet chosen 0 stored 0 candidates - tried - worthy - also -
 grid reserved_cell table structure 1 55cd5355848cdb65f1a9538d38c42423f0ca40d51ffe058740e329f1535a515c
 grid reserved_cell row structure 1|6|1|9|1|0|0|0|0|0|13|12|1000|0|0|0|1|0|0|1|0|0|1|1|35|1000|0|0|0|0|0|114
@@ -829,6 +849,10 @@ grid reserved_cell meta structures.great 0
 grid reserved_cell meta structures.catacombs 0
 grid reserved_cell meta structures.burrows 0
 grid reserved_cell meta structures.burrow_unplaced 0
+grid reserved_cell meta structures.hold_sunk 0
+grid reserved_cell meta structures.hold_unroomed 0
+grid reserved_cell meta structures.hold_bare 0
+grid reserved_cell meta structures.hold_floored 0
 greatrule grid reserved_cell chosen 0 stored 0 candidates - tried - worthy - also -
 grid seat_keep table structure 1 d5e2b8e1f0ad7237814d1bd277c696034f0499232afa1df91f083ee25c7640bd
 grid seat_keep row structure 1|5|1|9|1|0|0|0|0|3|8|8|1000|0|0|0|1|0|1|1|0|0|3|1|40|1000|0|0|0|0|0|115
@@ -895,6 +919,10 @@ grid seat_keep meta structures.great 0
 grid seat_keep meta structures.catacombs 0
 grid seat_keep meta structures.burrows 0
 grid seat_keep meta structures.burrow_unplaced 0
+grid seat_keep meta structures.hold_sunk 0
+grid seat_keep meta structures.hold_unroomed 0
+grid seat_keep meta structures.hold_bare 0
+grid seat_keep meta structures.hold_floored 0
 greatrule grid seat_keep chosen 0 stored 0 candidates - tried - worthy - also -
 grid mine_plot_ore_left table structure 1 efe24f6a100a78db473f4a8f4ef162885d75b00f559d19eecb580c6b2aa715ce
 grid mine_plot_ore_left row structure 1|8|2|9|1|0|0|1|2|5|12|12|1000|20|10|3|4|0|0|1|0|0|1|2|35|1000|0|0|0|1|0|116
@@ -995,6 +1023,10 @@ grid mine_plot_ore_left meta structures.great 1
 grid mine_plot_ore_left meta structures.catacombs 0
 grid mine_plot_ore_left meta structures.burrows 0
 grid mine_plot_ore_left meta structures.burrow_unplaced 0
+grid mine_plot_ore_left meta structures.hold_sunk 0
+grid mine_plot_ore_left meta structures.hold_unroomed 0
+grid mine_plot_ore_left meta structures.hold_bare 0
+grid mine_plot_ore_left meta structures.hold_floored 0
 greatrule grid mine_plot_ore_left chosen 1 stored 39 candidates 1 tried 1:39 worthy - also -
 grid child_mine_seal table structure 2 e4943c926ec7f1c241fc2f28b58119ca247205bf96c07d764d42cca492927d87
 grid child_mine_seal row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|1|0|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
@@ -1191,6 +1223,10 @@ grid child_mine_seal meta structures.great 2
 grid child_mine_seal meta structures.catacombs 0
 grid child_mine_seal meta structures.burrows 0
 grid child_mine_seal meta structures.burrow_unplaced 0
+grid child_mine_seal meta structures.hold_sunk 0
+grid child_mine_seal meta structures.hold_unroomed 0
+grid child_mine_seal meta structures.hold_bare 0
+grid child_mine_seal meta structures.hold_floored 0
 greatrule grid child_mine_seal chosen 2 stored 81 candidates 2 tried 2:81 worthy 2 also -
 grid mountain_hold table structure 1 68b829e375970e1f7793ad21f31ba66cd63e1292478ad47ce95bdea837a316df
 grid mountain_hold row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|1|0|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
@@ -1230,6 +1266,10 @@ grid mountain_hold meta structures.great 0
 grid mountain_hold meta structures.catacombs 0
 grid mountain_hold meta structures.burrows 0
 grid mountain_hold meta structures.burrow_unplaced 0
+grid mountain_hold meta structures.hold_sunk 0
+grid mountain_hold meta structures.hold_unroomed 0
+grid mountain_hold meta structures.hold_bare 0
+grid mountain_hold meta structures.hold_floored 0
 greatrule grid mountain_hold chosen 0 stored 0 candidates - tried - worthy - also -
 grid hill_hold table structure 1 2479ee0f2d18556d6089770c4c7964e8e5c913efe3cb158e584e568d8b74a0b4
 grid hill_hold row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|5|4|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
@@ -1259,6 +1299,10 @@ grid hill_hold meta structures.great 0
 grid hill_hold meta structures.catacombs 0
 grid hill_hold meta structures.burrows 0
 grid hill_hold meta structures.burrow_unplaced 0
+grid hill_hold meta structures.hold_sunk 0
+grid hill_hold meta structures.hold_unroomed 0
+grid hill_hold meta structures.hold_bare 0
+grid hill_hold meta structures.hold_floored 0
 greatrule grid hill_hold chosen 0 stored 0 candidates - tried - worthy - also -
 grid goblin_warren_sealed table structure 1 fe293197beb6e63e502a5828fe658bba70f0920f896e5d0dde06037a1f382bfb
 grid goblin_warren_sealed row structure 1|13|5|4|1|0|0|1|0|2|12|12|1000|0|0|0|7|0|0|1|0|0|4|2|25|800|0|0|0|0|0|5458551832901739450
@@ -1341,6 +1385,10 @@ grid goblin_warren_sealed meta structures.great 0
 grid goblin_warren_sealed meta structures.catacombs 0
 grid goblin_warren_sealed meta structures.burrows 0
 grid goblin_warren_sealed meta structures.burrow_unplaced 0
+grid goblin_warren_sealed meta structures.hold_sunk 0
+grid goblin_warren_sealed meta structures.hold_unroomed 0
+grid goblin_warren_sealed meta structures.hold_bare 0
+grid goblin_warren_sealed meta structures.hold_floored 0
 greatrule grid goblin_warren_sealed chosen 0 stored 0 candidates - tried - worthy - also -
 grid necropolis_5 table structure 1 0b872220e9fd2e9560a6363841e4bb514c8c959b7aa2319fb8c2b432b57c1577
 grid necropolis_5 row structure 1|11|4|9|1|0|0|1|2|5|12|12|1000|24|24|0|4|0|0|5|3|0|1|1|35|1000|0|0|0|0|0|201
@@ -1420,6 +1468,10 @@ grid necropolis_5 meta structures.great 0
 grid necropolis_5 meta structures.catacombs 0
 grid necropolis_5 meta structures.burrows 0
 grid necropolis_5 meta structures.burrow_unplaced 0
+grid necropolis_5 meta structures.hold_sunk 0
+grid necropolis_5 meta structures.hold_unroomed 0
+grid necropolis_5 meta structures.hold_bare 0
+grid necropolis_5 meta structures.hold_floored 0
 greatrule grid necropolis_5 chosen 0 stored 0 candidates - tried - worthy - also -
 grid catacomb_12 table structure 1 81ff7cf0bfc6d0fc586d75b5ebc2704413e9ac85bda3ab5d68d81d42c5fdcc6e
 grid catacomb_12 row structure 1|11|4|9|1|0|0|1|2|5|12|12|1000|24|24|0|4|0|0|5|3|0|1|1|35|1000|0|0|0|0|1|201
@@ -1530,6 +1582,10 @@ grid catacomb_12 meta structures.great 0
 grid catacomb_12 meta structures.catacombs 1
 grid catacomb_12 meta structures.burrows 0
 grid catacomb_12 meta structures.burrow_unplaced 0
+grid catacomb_12 meta structures.hold_sunk 0
+grid catacomb_12 meta structures.hold_unroomed 0
+grid catacomb_12 meta structures.hold_bare 0
+grid catacomb_12 meta structures.hold_floored 0
 greatrule grid catacomb_12 chosen 0 stored 0 candidates - tried - worthy - also -
 grid goblin_tomb table structure 1 256ca28b959cdd7ea4ac29211623836bdc861553996d2e824aaffaa2e21de432
 grid goblin_tomb row structure 1|11|4|9|1|0|0|0|0|2|10|10|1000|0|0|0|3|0|0|5|3|0|4|1|25|800|0|0|0|1|0|121
@@ -1583,6 +1639,10 @@ grid goblin_tomb meta structures.great 1
 grid goblin_tomb meta structures.catacombs 0
 grid goblin_tomb meta structures.burrows 0
 grid goblin_tomb meta structures.burrow_unplaced 0
+grid goblin_tomb meta structures.hold_sunk 0
+grid goblin_tomb meta structures.hold_unroomed 0
+grid goblin_tomb meta structures.hold_bare 0
+grid goblin_tomb meta structures.hold_floored 0
 greatrule grid goblin_tomb chosen 1 stored 13 candidates 1 tried 1:13 worthy 1 also -
 grid barrow_plain table structure 1 209f3e77f5bd67c2dc775107365916970f46bba5ec88e08eb9e5d17eb5e62085
 grid barrow_plain row structure 1|12|4|9|1|0|0|0|0|0|8|14|1000|0|0|0|2|0|0|4|3|0|5|3|35|1000|0|0|0|0|0|122
@@ -1609,6 +1669,10 @@ grid barrow_plain meta structures.great 0
 grid barrow_plain meta structures.catacombs 0
 grid barrow_plain meta structures.burrows 0
 grid barrow_plain meta structures.burrow_unplaced 0
+grid barrow_plain meta structures.hold_sunk 0
+grid barrow_plain meta structures.hold_unroomed 0
+grid barrow_plain meta structures.hold_bare 0
+grid barrow_plain meta structures.hold_floored 0
 greatrule grid barrow_plain chosen 0 stored 0 candidates - tried - worthy - also -
 grid barrow_ghouls table structure 1 130f7025e4cc715ad0b17bd5bcea90d32959780978941a5d56e58cf8156d5a66
 grid barrow_ghouls row structure 1|12|4|9|1|0|0|0|0|0|8|14|1000|0|0|0|2|0|0|5|3|0|5|3|35|1000|0|0|0|0|0|122
@@ -1637,6 +1701,10 @@ grid barrow_ghouls meta structures.great 0
 grid barrow_ghouls meta structures.catacombs 0
 grid barrow_ghouls meta structures.burrows 1
 grid barrow_ghouls meta structures.burrow_unplaced 0
+grid barrow_ghouls meta structures.hold_sunk 0
+grid barrow_ghouls meta structures.hold_unroomed 0
+grid barrow_ghouls meta structures.hold_bare 0
+grid barrow_ghouls meta structures.hold_floored 0
 greatrule grid barrow_ghouls chosen 0 stored 0 candidates - tried - worthy - also -
 grid lair_horror_awake table structure 1 8da849e51ba3413c203cb32b74768035d1de6f5fcfd3c90521b4f60a3a3b6993
 grid lair_horror_awake row structure 1|7|3|9|1|0|0|0|0|0|6|6|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|123
@@ -1748,6 +1816,10 @@ grid lair_horror_awake meta structures.great 1
 grid lair_horror_awake meta structures.catacombs 0
 grid lair_horror_awake meta structures.burrows 0
 grid lair_horror_awake meta structures.burrow_unplaced 0
+grid lair_horror_awake meta structures.hold_sunk 0
+grid lair_horror_awake meta structures.hold_unroomed 0
+grid lair_horror_awake meta structures.hold_bare 0
+grid lair_horror_awake meta structures.hold_floored 0
 greatrule grid lair_horror_awake chosen 1 stored 42 candidates 1 tried 1:42 worthy 1 also -
 grid fallen_temple_relic table structure 1 9db6ce3b50c4cc124df09b3b17a6846dba4db1a94e015ac1f2912641a4ce7054
 grid fallen_temple_relic row structure 1|3|1|9|1|0|0|1|2|5|12|12|1000|-20|-16|1|4|0|0|5|2|0|1|1|35|1000|0|0|0|1|0|124
@@ -1835,6 +1907,10 @@ grid fallen_temple_relic meta structures.great 1
 grid fallen_temple_relic meta structures.catacombs 0
 grid fallen_temple_relic meta structures.burrows 0
 grid fallen_temple_relic meta structures.burrow_unplaced 0
+grid fallen_temple_relic meta structures.hold_sunk 0
+grid fallen_temple_relic meta structures.hold_unroomed 0
+grid fallen_temple_relic meta structures.hold_bare 0
+grid fallen_temple_relic meta structures.hold_floored 0
 greatrule grid fallen_temple_relic chosen 1 stored 29 candidates 1 tried 1:29 worthy 1 also -
 grid undercroft_no_plot table structure 1 5a5d5f88ce92feff196603fd36332c4edc0f77fe293a50f66cb444317d07e3e0
 grid undercroft_no_plot row structure 1|9|1|9|1|0|0|1|0|5|12|12|1000|0|0|2|4|0|0|5|3|0|1|1|35|1000|0|0|0|1|0|125
@@ -1924,6 +2000,10 @@ grid undercroft_no_plot meta structures.great 1
 grid undercroft_no_plot meta structures.catacombs 0
 grid undercroft_no_plot meta structures.burrows 0
 grid undercroft_no_plot meta structures.burrow_unplaced 0
+grid undercroft_no_plot meta structures.hold_sunk 0
+grid undercroft_no_plot meta structures.hold_unroomed 0
+grid undercroft_no_plot meta structures.hold_bare 0
+grid undercroft_no_plot meta structures.hold_floored 0
 greatrule grid undercroft_no_plot chosen 1 stored 25 candidates 1 tried 1:25 worthy 1 also -
 grid undercroft_dug_necropolis table structure 2 e627ec0cc18069f784efbb2439133adfbcf33f549f81fc3822df84953c4c3e75
 grid undercroft_dug_necropolis row structure 1|9|1|9|1|0|0|1|2|5|12|12|1000|0|8|0|4|0|0|5|3|0|1|1|35|1000|0|0|0|1|0|126
@@ -2010,6 +2090,10 @@ grid undercroft_dug_necropolis meta structures.great 1
 grid undercroft_dug_necropolis meta structures.catacombs 0
 grid undercroft_dug_necropolis meta structures.burrows 4
 grid undercroft_dug_necropolis meta structures.burrow_unplaced 0
+grid undercroft_dug_necropolis meta structures.hold_sunk 0
+grid undercroft_dug_necropolis meta structures.hold_unroomed 0
+grid undercroft_dug_necropolis meta structures.hold_bare 0
+grid undercroft_dug_necropolis meta structures.hold_floored 0
 greatrule grid undercroft_dug_necropolis chosen 1 stored 16 candidates 1 tried 1:16 worthy 1 also -
 grid great_second_fit table structure 2 bba025689637e4d198c529bcbc9ae7d49dd7b863e5e4f811e73d313bd926d4fc
 grid great_second_fit row structure 1|3|1|9|1|0|0|0|0|5|13|12|1000|0|0|0|1|0|0|5|2|1|1|1|35|1000|0|0|0|0|0|131
@@ -2112,6 +2196,10 @@ grid great_second_fit meta structures.great 2
 grid great_second_fit meta structures.catacombs 0
 grid great_second_fit meta structures.burrows 0
 grid great_second_fit meta structures.burrow_unplaced 0
+grid great_second_fit meta structures.hold_sunk 0
+grid great_second_fit meta structures.hold_unroomed 0
+grid great_second_fit meta structures.hold_bare 0
+grid great_second_fit meta structures.hold_floored 0
 greatrule grid great_second_fit chosen 2 stored 31 candidates 1 2 tried 1:4 2:31 worthy 1 2 also -
 grid great_none_fit table structure 2 bba025689637e4d198c529bcbc9ae7d49dd7b863e5e4f811e73d313bd926d4fc
 grid great_none_fit row structure 1|3|1|9|1|0|0|0|0|5|13|12|1000|0|0|0|1|0|0|5|2|1|1|1|35|1000|0|0|0|0|0|131
@@ -2214,6 +2302,10 @@ grid great_none_fit meta structures.great 2
 grid great_none_fit meta structures.catacombs 0
 grid great_none_fit meta structures.burrows 0
 grid great_none_fit meta structures.burrow_unplaced 0
+grid great_none_fit meta structures.hold_sunk 0
+grid great_none_fit meta structures.hold_unroomed 0
+grid great_none_fit meta structures.hold_bare 0
+grid great_none_fit meta structures.hold_floored 0
 greatrule grid great_none_fit chosen 2 stored 31 candidates 1 2 tried 1:4 2:31 worthy 1 2 also -
 grid catacomb_plain_two_levels table structure 1 4359d4871d545d3df2990eb3f66db2b3ee674f9fb42f08c95d82dae1c4e00b98
 grid catacomb_plain_two_levels row structure 1|11|4|9|1|0|0|1|2|5|12|12|1000|24|24|0|4|0|0|4|3|0|1|1|35|1000|0|0|0|0|1|201
@@ -2323,6 +2415,10 @@ grid catacomb_plain_two_levels meta structures.great 0
 grid catacomb_plain_two_levels meta structures.catacombs 1
 grid catacomb_plain_two_levels meta structures.burrows 0
 grid catacomb_plain_two_levels meta structures.burrow_unplaced 0
+grid catacomb_plain_two_levels meta structures.hold_sunk 0
+grid catacomb_plain_two_levels meta structures.hold_unroomed 0
+grid catacomb_plain_two_levels meta structures.hold_bare 0
+grid catacomb_plain_two_levels meta structures.hold_floored 0
 greatrule grid catacomb_plain_two_levels chosen 0 stored 0 candidates - tried - worthy - also -
 grid gallery_long_rough table structure 1 d972ee6822f480baf2dbb35fea8d57c86cb6eecf74b6587e3f8e8c09c12d3ddc
 grid gallery_long_rough row structure 1|11|4|9|1|0|0|0|0|2|10|10|1000|0|0|0|3|0|0|5|3|0|4|1|25|800|0|0|0|1|0|133
@@ -2376,6 +2472,10 @@ grid gallery_long_rough meta structures.great 1
 grid gallery_long_rough meta structures.catacombs 0
 grid gallery_long_rough meta structures.burrows 0
 grid gallery_long_rough meta structures.burrow_unplaced 0
+grid gallery_long_rough meta structures.hold_sunk 0
+grid gallery_long_rough meta structures.hold_unroomed 0
+grid gallery_long_rough meta structures.hold_bare 0
+grid gallery_long_rough meta structures.hold_floored 0
 greatrule grid gallery_long_rough chosen 1 stored 13 candidates 1 tried 1:13 worthy 1 also -
 grid great_worthy_beats_large table structure 2 be60fd707c4f8836ef67d9dd270908e62a9ec61c590f66fb565dfdcc1b12bf38
 grid great_worthy_beats_large row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|141
@@ -2515,6 +2615,10 @@ grid great_worthy_beats_large meta structures.great 2
 grid great_worthy_beats_large meta structures.catacombs 0
 grid great_worthy_beats_large meta structures.burrows 0
 grid great_worthy_beats_large meta structures.burrow_unplaced 0
+grid great_worthy_beats_large meta structures.hold_sunk 0
+grid great_worthy_beats_large meta structures.hold_unroomed 0
+grid great_worthy_beats_large meta structures.hold_bare 0
+grid great_worthy_beats_large meta structures.hold_floored 0
 greatrule grid great_worthy_beats_large chosen 2 stored 21 candidates 1 2 tried 2:21 worthy 2 also -
 grid great_none_worthy table structure 2 045819b730298384af46530102ced1869b20d9be627786844f852277b6d9d52c
 grid great_none_worthy row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|1|0|141
@@ -2737,6 +2841,10 @@ grid great_none_worthy meta structures.great 1
 grid great_none_worthy meta structures.catacombs 0
 grid great_none_worthy meta structures.burrows 0
 grid great_none_worthy meta structures.burrow_unplaced 0
+grid great_none_worthy meta structures.hold_sunk 0
+grid great_none_worthy meta structures.hold_unroomed 0
+grid great_none_worthy meta structures.hold_bare 0
+grid great_none_worthy meta structures.hold_floored 0
 greatrule grid great_none_worthy chosen 1 stored 77 candidates 1 2 tried 1:77 worthy - also -
 grid great_none_worthy_none_fit table structure 2 045819b730298384af46530102ced1869b20d9be627786844f852277b6d9d52c
 grid great_none_worthy_none_fit row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|1|0|141
@@ -2862,6 +2970,10 @@ grid great_none_worthy_none_fit meta structures.great 1
 grid great_none_worthy_none_fit meta structures.catacombs 0
 grid great_none_worthy_none_fit meta structures.burrows 0
 grid great_none_worthy_none_fit meta structures.burrow_unplaced 0
+grid great_none_worthy_none_fit meta structures.hold_sunk 0
+grid great_none_worthy_none_fit meta structures.hold_unroomed 0
+grid great_none_worthy_none_fit meta structures.hold_bare 0
+grid great_none_worthy_none_fit meta structures.hold_floored 0
 greatrule grid great_none_worthy_none_fit chosen 1 stored 38 candidates 1 2 tried 1:38 2:19 worthy - also -
 grid great_worthy_none_fit table structure 3 ce33e4f6aec831889f8cf0ecc8be6ce6612e11eb35d9dc4b09056a716bd1ae52
 grid great_worthy_none_fit row structure 1|3|1|9|1|0|0|0|0|5|13|12|1000|0|0|0|1|0|0|5|2|1|1|1|35|1000|0|0|0|0|0|131
@@ -3027,6 +3139,10 @@ grid great_worthy_none_fit meta structures.great 2
 grid great_worthy_none_fit meta structures.catacombs 0
 grid great_worthy_none_fit meta structures.burrows 0
 grid great_worthy_none_fit meta structures.burrow_unplaced 0
+grid great_worthy_none_fit meta structures.hold_sunk 0
+grid great_worthy_none_fit meta structures.hold_unroomed 0
+grid great_worthy_none_fit meta structures.hold_bare 0
+grid great_worthy_none_fit meta structures.hold_floored 0
 greatrule grid great_worthy_none_fit chosen 2 stored 21 candidates 1 3 2 tried 1:4 2:21 worthy 1 2 also -
 grid great_rank_0 table structure 2 4a8c5d0f3fadbeaa74102bda0509409e15151a9e5540428f02fb9ba526e4f174
 grid great_rank_0 row structure 1|7|3|9|1|0|0|0|0|0|6|6|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|146
@@ -3145,6 +3261,10 @@ grid great_rank_0 meta structures.great 1
 grid great_rank_0 meta structures.catacombs 0
 grid great_rank_0 meta structures.burrows 0
 grid great_rank_0 meta structures.burrow_unplaced 0
+grid great_rank_0 meta structures.hold_sunk 0
+grid great_rank_0 meta structures.hold_unroomed 0
+grid great_rank_0 meta structures.hold_bare 0
+grid great_rank_0 meta structures.hold_floored 0
 greatrule grid great_rank_0 chosen 1 stored 31 candidates 1 2 tried 1:31 worthy 1 2 also -
 grid great_rank_1 table structure 2 aa1d3b02f9339f0111166067c2bdb548d7eac4a404bb38766c47e8413f738c01
 grid great_rank_1 row structure 1|7|3|9|1|0|0|0|0|0|6|6|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|0|0|146
@@ -3247,6 +3367,10 @@ grid great_rank_1 meta structures.great 2
 grid great_rank_1 meta structures.catacombs 0
 grid great_rank_1 meta structures.burrows 0
 grid great_rank_1 meta structures.burrow_unplaced 0
+grid great_rank_1 meta structures.hold_sunk 0
+grid great_rank_1 meta structures.hold_unroomed 0
+grid great_rank_1 meta structures.hold_bare 0
+grid great_rank_1 meta structures.hold_floored 0
 greatrule grid great_rank_1 chosen 2 stored 22 candidates 2 1 tried 2:22 worthy 2 1 also -
 grid great_worthy_disused table structure 2 f443103e2142c7a136df5698efc8649aa7001add574900bfc1536e578eb28ed8
 grid great_worthy_disused row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|141
@@ -3421,6 +3545,10 @@ grid great_worthy_disused meta structures.great 2
 grid great_worthy_disused meta structures.catacombs 0
 grid great_worthy_disused meta structures.burrows 0
 grid great_worthy_disused meta structures.burrow_unplaced 0
+grid great_worthy_disused meta structures.hold_sunk 0
+grid great_worthy_disused meta structures.hold_unroomed 0
+grid great_worthy_disused meta structures.hold_bare 0
+grid great_worthy_disused meta structures.hold_floored 0
 greatrule grid great_worthy_disused chosen 2 stored 35 candidates 1 2 tried 2:35 worthy 2 also -
 grid great_worthy_min_0 table structure 2 f443103e2142c7a136df5698efc8649aa7001add574900bfc1536e578eb28ed8
 grid great_worthy_min_0 row structure 1|8|2|9|1|0|0|0|0|3|6|6|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|0|0|141
@@ -3595,6 +3723,10 @@ grid great_worthy_min_0 meta structures.great 2
 grid great_worthy_min_0 meta structures.catacombs 0
 grid great_worthy_min_0 meta structures.burrows 0
 grid great_worthy_min_0 meta structures.burrow_unplaced 0
+grid great_worthy_min_0 meta structures.hold_sunk 0
+grid great_worthy_min_0 meta structures.hold_unroomed 0
+grid great_worthy_min_0 meta structures.hold_bare 0
+grid great_worthy_min_0 meta structures.hold_floored 0
 greatrule grid great_worthy_min_0 chosen 2 stored 35 candidates 1 2 tried - worthy 2 also -
 grid great_three_fit table structure 3 032320ad63e36457e6b6f449aebc920d87eedaf3afa44f5ab610df88353eb542
 grid great_three_fit row structure 1|7|3|9|1|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|151
@@ -3825,6 +3957,10 @@ grid great_three_fit meta structures.great 3
 grid great_three_fit meta structures.catacombs 0
 grid great_three_fit meta structures.burrows 0
 grid great_three_fit meta structures.burrow_unplaced 0
+grid great_three_fit meta structures.hold_sunk 0
+grid great_three_fit meta structures.hold_unroomed 0
+grid great_three_fit meta structures.hold_bare 0
+grid great_three_fit meta structures.hold_floored 0
 greatrule grid great_three_fit chosen 3 stored 31 candidates 3 1 2 tried 3:31 1:22 2:41 worthy 3 1 2 also 1 2
 grid great_four_cap table structure 4 ff22485b313c8f13b0af3026e2cf255f3be7185421ecc3ab5bb2776b69e5a679
 grid great_four_cap row structure 1|7|3|9|1|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|151
@@ -4061,6 +4197,10 @@ grid great_four_cap meta structures.great 3
 grid great_four_cap meta structures.catacombs 0
 grid great_four_cap meta structures.burrows 0
 grid great_four_cap meta structures.burrow_unplaced 0
+grid great_four_cap meta structures.hold_sunk 0
+grid great_four_cap meta structures.hold_unroomed 0
+grid great_four_cap meta structures.hold_bare 0
+grid great_four_cap meta structures.hold_floored 0
 greatrule grid great_four_cap chosen 3 stored 31 candidates 3 1 4 2 tried 3:31 1:22 4:22 worthy 3 1 4 2 also 1 4
 grid great_count_1 table structure 4 83e4e964e52c875e63753fd4538a0797554428b4b61bbdd51ec7e5f4d87cce60
 grid great_count_1 row structure 1|7|3|9|1|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|0|0|151
@@ -4246,6 +4386,10 @@ grid great_count_1 meta structures.great 3
 grid great_count_1 meta structures.catacombs 0
 grid great_count_1 meta structures.burrows 0
 grid great_count_1 meta structures.burrow_unplaced 0
+grid great_count_1 meta structures.hold_sunk 0
+grid great_count_1 meta structures.hold_unroomed 0
+grid great_count_1 meta structures.hold_bare 0
+grid great_count_1 meta structures.hold_floored 0
 greatrule grid great_count_1 chosen 3 stored 31 candidates 3 1 4 2 tried 3:31 worthy 3 1 4 2 also -
 grid great_count_8 table structure 4 2369503017ae75f9e25ae0d8963fe6f867451ce8c77f5e12eb3560e268019a62
 grid great_count_8 row structure 1|7|3|9|1|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|151
@@ -4528,6 +4672,10 @@ grid great_count_8 meta structures.great 3
 grid great_count_8 meta structures.catacombs 0
 grid great_count_8 meta structures.burrows 0
 grid great_count_8 meta structures.burrow_unplaced 0
+grid great_count_8 meta structures.hold_sunk 0
+grid great_count_8 meta structures.hold_unroomed 0
+grid great_count_8 meta structures.hold_bare 0
+grid great_count_8 meta structures.hold_floored 0
 greatrule grid great_count_8 chosen 3 stored 31 candidates 3 1 4 2 tried 3:31 1:22 4:22 2:41 worthy 3 1 4 2 also 1 4 2
 grid great_count_min_0 table structure 4 ff22485b313c8f13b0af3026e2cf255f3be7185421ecc3ab5bb2776b69e5a679
 grid great_count_min_0 row structure 1|7|3|9|1|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|151
@@ -4764,6 +4912,10 @@ grid great_count_min_0 meta structures.great 3
 grid great_count_min_0 meta structures.catacombs 0
 grid great_count_min_0 meta structures.burrows 0
 grid great_count_min_0 meta structures.burrow_unplaced 0
+grid great_count_min_0 meta structures.hold_sunk 0
+grid great_count_min_0 meta structures.hold_unroomed 0
+grid great_count_min_0 meta structures.hold_bare 0
+grid great_count_min_0 meta structures.hold_floored 0
 greatrule grid great_count_min_0 chosen 3 stored 31 candidates 3 1 4 2 tried - worthy 3 1 4 2 also 1 4
 grid great_second_unfit table structure 3 bf6bb00768f33e0cb99860eeb08f7db8d4ca650cbc6bcfeeaf45ff75c7d77948
 grid great_second_unfit row structure 1|3|1|9|1|0|0|0|0|5|13|12|1000|0|0|0|1|0|0|5|2|1|1|1|35|1000|0|0|0|0|0|131
@@ -4915,6 +5067,10 @@ grid great_second_unfit meta structures.great 2
 grid great_second_unfit meta structures.catacombs 0
 grid great_second_unfit meta structures.burrows 0
 grid great_second_unfit meta structures.burrow_unplaced 0
+grid great_second_unfit meta structures.hold_sunk 0
+grid great_second_unfit meta structures.hold_unroomed 0
+grid great_second_unfit meta structures.hold_bare 0
+grid great_second_unfit meta structures.hold_floored 0
 greatrule grid great_second_unfit chosen 2 stored 32 candidates 2 1 3 tried 2:32 1:4 3:20 worthy 2 1 3 also 3
 grid great_unworthy_never table structure 3 3442f95d6cf1972876f44c4e0a3446ff7cdc838b2178237e4f76ef6b016c956f
 grid great_unworthy_never row structure 1|7|3|9|1|0|0|0|0|0|5|5|1000|0|0|0|2|0|0|1|0|0|2|3|35|1000|0|0|0|1|0|151
@@ -5101,6 +5257,10 @@ grid great_unworthy_never meta structures.great 1
 grid great_unworthy_never meta structures.catacombs 0
 grid great_unworthy_never meta structures.burrows 0
 grid great_unworthy_never meta structures.burrow_unplaced 0
+grid great_unworthy_never meta structures.hold_sunk 0
+grid great_unworthy_never meta structures.hold_unroomed 0
+grid great_unworthy_never meta structures.hold_bare 0
+grid great_unworthy_never meta structures.hold_floored 0
 greatrule grid great_unworthy_never chosen 1 stored 22 candidates 1 2 3 tried 1:22 3:20 worthy 1 3 also 3
 grid great_none_worthy_three table structure 3 19ec3b6d9efcf0672437b8ad2d83eab689034b2a23b1a96feff41dc335e40ee5
 grid great_none_worthy_three row structure 1|8|2|9|1|0|0|0|0|3|5|5|1000|0|0|0|2|0|0|1|0|0|3|2|40|1000|0|0|0|1|0|161
@@ -5378,6 +5538,10 @@ grid great_none_worthy_three meta structures.great 1
 grid great_none_worthy_three meta structures.catacombs 0
 grid great_none_worthy_three meta structures.burrows 0
 grid great_none_worthy_three meta structures.burrow_unplaced 0
+grid great_none_worthy_three meta structures.hold_sunk 0
+grid great_none_worthy_three meta structures.hold_unroomed 0
+grid great_none_worthy_three meta structures.hold_bare 0
+grid great_none_worthy_three meta structures.hold_floored 0
 greatrule grid great_none_worthy_three chosen 1 stored 77 candidates 1 2 3 tried 1:77 worthy - also -
 grid hold_pop_999 table structure 1 68b829e375970e1f7793ad21f31ba66cd63e1292478ad47ce95bdea837a316df
 grid hold_pop_999 row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|1|0|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
@@ -5415,6 +5579,10 @@ grid hold_pop_999 meta structures.great 0
 grid hold_pop_999 meta structures.catacombs 0
 grid hold_pop_999 meta structures.burrows 0
 grid hold_pop_999 meta structures.burrow_unplaced 0
+grid hold_pop_999 meta structures.hold_sunk 0
+grid hold_pop_999 meta structures.hold_unroomed 0
+grid hold_pop_999 meta structures.hold_bare 0
+grid hold_pop_999 meta structures.hold_floored 0
 greatrule grid hold_pop_999 chosen 0 stored 0 candidates - tried - worthy - also -
 grid hold_pop_1000 table structure 1 68b829e375970e1f7793ad21f31ba66cd63e1292478ad47ce95bdea837a316df
 grid hold_pop_1000 row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|1|0|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
@@ -5453,6 +5621,10 @@ grid hold_pop_1000 meta structures.great 0
 grid hold_pop_1000 meta structures.catacombs 0
 grid hold_pop_1000 meta structures.burrows 0
 grid hold_pop_1000 meta structures.burrow_unplaced 0
+grid hold_pop_1000 meta structures.hold_sunk 0
+grid hold_pop_1000 meta structures.hold_unroomed 0
+grid hold_pop_1000 meta structures.hold_bare 0
+grid hold_pop_1000 meta structures.hold_floored 0
 greatrule grid hold_pop_1000 chosen 0 stored 0 candidates - tried - worthy - also -
 grid hold_pop_2999 table structure 1 68b829e375970e1f7793ad21f31ba66cd63e1292478ad47ce95bdea837a316df
 grid hold_pop_2999 row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|1|0|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
@@ -5491,6 +5663,10 @@ grid hold_pop_2999 meta structures.great 0
 grid hold_pop_2999 meta structures.catacombs 0
 grid hold_pop_2999 meta structures.burrows 0
 grid hold_pop_2999 meta structures.burrow_unplaced 0
+grid hold_pop_2999 meta structures.hold_sunk 0
+grid hold_pop_2999 meta structures.hold_unroomed 0
+grid hold_pop_2999 meta structures.hold_bare 0
+grid hold_pop_2999 meta structures.hold_floored 0
 greatrule grid hold_pop_2999 chosen 0 stored 0 candidates - tried - worthy - also -
 grid hold_pop_3000 table structure 1 68b829e375970e1f7793ad21f31ba66cd63e1292478ad47ce95bdea837a316df
 grid hold_pop_3000 row structure 1|13|5|4|1|0|0|1|0|3|12|12|1000|0|0|0|7|0|0|1|0|0|3|1|40|1000|0|0|0|0|0|5458551832901739450
@@ -5530,6 +5706,10 @@ grid hold_pop_3000 meta structures.great 0
 grid hold_pop_3000 meta structures.catacombs 0
 grid hold_pop_3000 meta structures.burrows 0
 grid hold_pop_3000 meta structures.burrow_unplaced 0
+grid hold_pop_3000 meta structures.hold_sunk 0
+grid hold_pop_3000 meta structures.hold_unroomed 0
+grid hold_pop_3000 meta structures.hold_bare 0
+grid hold_pop_3000 meta structures.hold_floored 0
 greatrule grid hold_pop_3000 chosen 0 stored 0 candidates - tried - worthy - also -
 reader_sql st0_rows_without_stage small UPDATE meta SET value = replace(value, ',structures', '') WHERE key = 'stages'
 reader st0_rows_without_stage : structure: rows in a world without structures
@@ -5620,10 +5800,10 @@ case structures-small-0-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a6
 case structures-small-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
 case structures-small-0-512 table structure 44 b37139c8c9c4dfaaa1ff58580c9ece51d0af95cf96173f63ef57dcccbcd54407
 case structures-small-0-512 table structure_site 75 a129b8bc64185ea4a26a85d693bb5bbc9860796c3608db45c01a5f35ad0ce36b
-case structures-small-0-512 table structure_level 83 41bc15108d6874d5de427ac397e19c924ef1ba0dfa5d8fcb1436cfcb3597181d
-case structures-small-0-512 table structure_room 457 c57727b4c635abc917b75db431133274f17242a468420db37a128c32ee49a657
-case structures-small-0-512 table structure_link 477 15b8fc29133999b746e712627da0897c28ea5f2a50785f77e71a1aebf92fe9d1
-case structures-small-0-512 table structure_item 54 cbef74ed351dbd5fd47232d3dca826caaeaf7c9db189628859012169969975dc
+case structures-small-0-512 table structure_level 87 786ba3c2e3a8baceac61418ca4a197d1be883c816f04d9612f7160e3c9257d34
+case structures-small-0-512 table structure_room 725 fd071af673862be85b7811fb0f0766f41c067de7a44c619ab8da973407f00c86
+case structures-small-0-512 table structure_link 753 d875e7a05e1150743e7c0f0454288d5b5c46e4640152ceda30cf9161949e2ca4
+case structures-small-0-512 table structure_item 54 f38b30500020eade037d3ee48b25ce97ba670f70a8c62701f4f71d49e0aec518
 case structures-small-0-512 meta structures.attempts 8
 case structures-small-0-512 meta structures.burrow_cross 1
 case structures-small-0-512 meta structures.burrow_joins 2
@@ -5660,6 +5840,18 @@ case structures-small-0-512 meta structures.great_count 3
 case structures-small-0-512 meta structures.great_min 12
 case structures-small-0-512 meta structures.great_rank 1
 case structures-small-0-512 meta structures.ground_relaxed 1
+case structures-small-0-512 meta structures.hold_bare 0
+case structures-small-0-512 meta structures.hold_floor 1
+case structures-small-0-512 meta structures.hold_floored 0
+case structures-small-0-512 meta structures.hold_hub_permille 600
+case structures-small-0-512 meta structures.hold_hub_search 16
+case structures-small-0-512 meta structures.hold_rich 1
+case structures-small-0-512 meta structures.hold_room_people 1000
+case structures-small-0-512 meta structures.hold_rooms_max 10
+case structures-small-0-512 meta structures.hold_rooms_min 4
+case structures-small-0-512 meta structures.hold_sunk 27
+case structures-small-0-512 meta structures.hold_unroomed 0
+case structures-small-0-512 meta structures.hold_wear 1
 case structures-small-0-512 meta structures.necropolis_spine 4
 case structures-small-0-512 meta structures.niche_permille 400
 case structures-small-0-512 meta structures.ore_sample_m 64
@@ -5667,7 +5859,7 @@ case structures-small-0-512 meta structures.quarter_levels_max 3
 case structures-small-0-512 meta structures.quarter_pop_2 1000
 case structures-small-0-512 meta structures.quarter_pop_3 3000
 case structures-small-0-512 meta structures.road_reach_cells 3
-case structures-small-0-512 meta structures.rooms_dropped 0
+case structures-small-0-512 meta structures.rooms_dropped 13
 case structures-small-0-512 meta structures.split_depth 4
 case structures-small-0-512 meta structures.split_permille 350
 case structures-small-0-512 meta structures.storeys_lost_2 1
@@ -5683,32 +5875,37 @@ case structures-small-0-512 report by_type = 5/1/0/0/0/2/2/1/1/4/6/3/19
 case structures-small-0-512 report by_family = 9/1/2/13/19
 case structures-small-0-512 report by_state = 16/8/4/7/9
 case structures-small-0-512 report sites = 25/18/15/14/3
-case structures-small-0-512 report holds = 19/19/10/1
+case structures-small-0-512 report holds = 19/9/13/1
 case structures-small-0-512 report child_mines = 1
-case structures-small-0-512 report levels = 83/34/6
-case structures-small-0-512 report rooms = 457/138
-case structures-small-0-512 report rooms_by_family = 135/33/25/97/167
-case structures-small-0-512 report rooms_p50_by_family = 8/23/3/8/8
+case structures-small-0-512 report hold_rooms = 251/113/14/36/105
+case structures-small-0-512 report hold_levels = 37/33/0
+case structures-small-0-512 report hold_fit = 27/0/0
+case structures-small-0-512 report hold_rooms_p50 = 22/6/50
+case structures-small-0-512 report hold_wear = 20/11
+case structures-small-0-512 report levels = 87/34/6
+case structures-small-0-512 report rooms = 725/251
+case structures-small-0-512 report rooms_by_family = 135/33/25/97/435
+case structures-small-0-512 report rooms_p50_by_family = 8/23/3/8/22
 case structures-small-0-512 report rooms_p50 = 8
-case structures-small-0-512 report rooms_max = 32
+case structures-small-0-512 report rooms_max = 50
 case structures-small-0-512 report built = 25/135/8
 case structures-small-0-512 report mines = 13/25/25/1502
-case structures-small-0-512 report caverns = 45/23
-case structures-small-0-512 report crypts = 25/26/12/4
+case structures-small-0-512 report caverns = 156/23
+case structures-small-0-512 report crypts = 149/26/12/4
 case structures-small-0-512 report catacombs = 0/0
-case structures-small-0-512 report room_states = 359/62/25/11
-case structures-small-0-512 report links = 44/199/55/28/18/5/127/1
-case structures-small-0-512 report link_states = 439/2/8/28/0
+case structures-small-0-512 report room_states = 577/101/36/11
+case structures-small-0-512 report links = 44/348/55/42/19/5/239/1
+case structures-small-0-512 report link_states = 700/2/8/43/0
 case structures-small-0-512 report burrows = 1/0/0/0/1
 case structures-small-0-512 report items = 4/6/8/11/0/0/23/2
 case structures-small-0-512 report at_plots = 1
 case structures-small-0-512 report on_roads = 9
 case structures-small-0-512 report great = 24/30
-case structures-small-0-512 report rooms_dropped = 0
+case structures-small-0-512 report rooms_dropped = 13
 case structures-small-0-512 report frontier = 0
 case structures-small-0-512 report ground = 0/0/1/0
 case structures-small-0-512 report unplanned = 3
-case structures-small-0-512 report point_bytes = 1459/731
+case structures-small-0-512 report point_bytes = 1980/2540
 greatrule case structures-small-0-512 chosen 24 stored 22 candidates 24 30 23 20 tried 24:22 30:27 20:10 worthy 24 30 20 also 30
 case structures-small-0-512 floor families 4 great_rooms 22 levels 6 structures 44 types 10 vault_items 6
 case structures-small-1-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -5716,9 +5913,9 @@ case structures-small-1-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a6
 case structures-small-1-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
 case structures-small-1-512 table structure 83 85cc36e69cc139341bacd3c7f4b070b69aa4448c3e21cc012e7031e89dfb62bb
 case structures-small-1-512 table structure_site 115 eddd42c0efd97ce3ae751959aa263594ca8d76ff3c11511d09adb12d58cf27c2
-case structures-small-1-512 table structure_level 141 f116d472ee85046870e43825f5c5f747d70c334134a286bcba1e036b0f949160
-case structures-small-1-512 table structure_room 591 8be09d6252253af48b3e956554b333a969bb598bf776a36f0bae0f09c81d08e0
-case structures-small-1-512 table structure_link 596 7f4fd563aa539a6df6e9ce81223fe4634acff5db2eddef7930ce74952a4512de
+case structures-small-1-512 table structure_level 148 26b66c8e3d7250505642c4dda2211f8e1d227e55084a0819166688548a4c09fe
+case structures-small-1-512 table structure_room 1217 be4ea6be658dd20cee19f60d85e56e742d795ef3b215cb2a281194d02c5755f4
+case structures-small-1-512 table structure_link 1233 72c941ae611ee8d6ef7fa4bea4633cbe154fa118b1aa642cfcbb3b3a1ec230f9
 case structures-small-1-512 table structure_item 91 d95f4c17f19080d5a58ed3d99f60590466045a1c134a50b04daaa38f3f859286
 case structures-small-1-512 meta structures.attempts 8
 case structures-small-1-512 meta structures.burrow_cross 1
@@ -5756,6 +5953,18 @@ case structures-small-1-512 meta structures.great_count 3
 case structures-small-1-512 meta structures.great_min 12
 case structures-small-1-512 meta structures.great_rank 1
 case structures-small-1-512 meta structures.ground_relaxed 0
+case structures-small-1-512 meta structures.hold_bare 0
+case structures-small-1-512 meta structures.hold_floor 1
+case structures-small-1-512 meta structures.hold_floored 0
+case structures-small-1-512 meta structures.hold_hub_permille 600
+case structures-small-1-512 meta structures.hold_hub_search 16
+case structures-small-1-512 meta structures.hold_rich 1
+case structures-small-1-512 meta structures.hold_room_people 1000
+case structures-small-1-512 meta structures.hold_rooms_max 10
+case structures-small-1-512 meta structures.hold_rooms_min 4
+case structures-small-1-512 meta structures.hold_sunk 26
+case structures-small-1-512 meta structures.hold_unroomed 1
+case structures-small-1-512 meta structures.hold_wear 1
 case structures-small-1-512 meta structures.necropolis_spine 4
 case structures-small-1-512 meta structures.niche_permille 400
 case structures-small-1-512 meta structures.ore_sample_m 64
@@ -5763,7 +5972,7 @@ case structures-small-1-512 meta structures.quarter_levels_max 3
 case structures-small-1-512 meta structures.quarter_pop_2 1000
 case structures-small-1-512 meta structures.quarter_pop_3 3000
 case structures-small-1-512 meta structures.road_reach_cells 3
-case structures-small-1-512 meta structures.rooms_dropped 0
+case structures-small-1-512 meta structures.rooms_dropped 3
 case structures-small-1-512 meta structures.split_depth 4
 case structures-small-1-512 meta structures.split_permille 350
 case structures-small-1-512 meta structures.storeys_lost_2 1
@@ -5779,32 +5988,37 @@ case structures-small-1-512 report by_type = 5/0/0/0/0/10/1/1/1/5/12/10/38
 case structures-small-1-512 report by_family = 16/1/1/27/38
 case structures-small-1-512 report by_state = 35/7/9/19/13
 case structures-small-1-512 report sites = 45/38/19/11/2
-case structures-small-1-512 report holds = 38/37/29/0
+case structures-small-1-512 report holds = 38/34/31/0
 case structures-small-1-512 report child_mines = 1
-case structures-small-1-512 report levels = 141/52/6
-case structures-small-1-512 report rooms = 591/192
-case structures-small-1-512 report rooms_by_family = 156/26/32/147/230
-case structures-small-1-512 report rooms_p50_by_family = 8/20/32/1/5
+case structures-small-1-512 report hold_rooms = 462/271/36/85/235
+case structures-small-1-512 report hold_levels = 81/76/0
+case structures-small-1-512 report hold_fit = 26/1/0
+case structures-small-1-512 report hold_rooms_p50 = 21/10/39
+case structures-small-1-512 report hold_wear = 65/29
+case structures-small-1-512 report levels = 148/52/6
+case structures-small-1-512 report rooms = 1217/462
+case structures-small-1-512 report rooms_by_family = 156/26/32/147/856
+case structures-small-1-512 report rooms_p50_by_family = 8/20/32/1/21
 case structures-small-1-512 report rooms_p50 = 8
 case structures-small-1-512 report rooms_max = 47
 case structures-small-1-512 report built = 31/156/7
 case structures-small-1-512 report mines = 6/17/17/1022
-case structures-small-1-512 report caverns = 104/15
-case structures-small-1-512 report crypts = 33/57/13/17
+case structures-small-1-512 report caverns = 454/15
+case structures-small-1-512 report crypts = 283/57/13/17
 case structures-small-1-512 report catacombs = 1/2
-case structures-small-1-512 report room_states = 438/98/49/6
-case structures-small-1-512 report links = 83/255/44/20/56/6/132/0
-case structures-small-1-512 report link_states = 518/3/19/56/0
+case structures-small-1-512 report room_states = 938/195/78/6
+case structures-small-1-512 report links = 83/586/44/39/39/6/436/0
+case structures-small-1-512 report link_states = 1124/3/19/87/0
 case structures-small-1-512 report burrows = 0/0/0/0/0
 case structures-small-1-512 report items = 5/13/8/13/1/0/48/3
 case structures-small-1-512 report at_plots = 5
 case structures-small-1-512 report on_roads = 12
 case structures-small-1-512 report great = 83/48
-case structures-small-1-512 report rooms_dropped = 0
+case structures-small-1-512 report rooms_dropped = 3
 case structures-small-1-512 report frontier = 3
 case structures-small-1-512 report ground = 0/0/0/0
 case structures-small-1-512 report unplanned = 2
-case structures-small-1-512 report point_bytes = 1786/1766
+case structures-small-1-512 report point_bytes = 2807/7396
 greatrule case structures-small-1-512 chosen 83 stored 32 candidates 83 48 60 tried 83:32 48:20 60:8 worthy 83 48 60 also 48
 case structures-small-1-512 floor families 4 great_rooms 32 levels 6 structures 83 types 9 vault_items 8
 case structures-small-2-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -5812,9 +6026,9 @@ case structures-small-2-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a6
 case structures-small-2-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
 case structures-small-2-512 table structure 38 69b072c529a7d6ebcd02e1a3ff58888503a486e080bf55dc893e300f299633b5
 case structures-small-2-512 table structure_site 54 18eb289fd6d106fa4133a822714bf46b9cf0ab942ed5e6e27056db2a327b2485
-case structures-small-2-512 table structure_level 61 1407cfa4c49dde267f828e637ab3a4b6385e2c60744e7f7617177d68ac3ca212
-case structures-small-2-512 table structure_room 454 fd80ef21f55061707bfbc92ef46906be0e3b398c75183fa290eaa460e5194ce9
-case structures-small-2-512 table structure_link 482 eaf7b16740c2c26d2c0639afbc7018e825bbbf24002748fd13170c230fa4dd81
+case structures-small-2-512 table structure_level 71 21bc524bf4a230e3a2219806de24778056c95361f5ffbd74a090104c1e536a02
+case structures-small-2-512 table structure_room 634 dabe50ec36917ccc137f245f1fa740b6547ca4413aaf5a26c82e8ac194590a31
+case structures-small-2-512 table structure_link 666 565b58606a83c29e8f3d1072d7d28469152f8a243ff0b85139d5c84c01a74305
 case structures-small-2-512 table structure_item 43 b373cf3fd764dfe5c10ec612bdf391a9f85f73bac6a449d40554bca3f24a6019
 case structures-small-2-512 meta structures.attempts 8
 case structures-small-2-512 meta structures.burrow_cross 1
@@ -5852,6 +6066,18 @@ case structures-small-2-512 meta structures.great_count 3
 case structures-small-2-512 meta structures.great_min 12
 case structures-small-2-512 meta structures.great_rank 1
 case structures-small-2-512 meta structures.ground_relaxed 0
+case structures-small-2-512 meta structures.hold_bare 0
+case structures-small-2-512 meta structures.hold_floor 1
+case structures-small-2-512 meta structures.hold_floored 0
+case structures-small-2-512 meta structures.hold_hub_permille 600
+case structures-small-2-512 meta structures.hold_hub_search 16
+case structures-small-2-512 meta structures.hold_rich 1
+case structures-small-2-512 meta structures.hold_room_people 1000
+case structures-small-2-512 meta structures.hold_rooms_max 10
+case structures-small-2-512 meta structures.hold_rooms_min 4
+case structures-small-2-512 meta structures.hold_sunk 46
+case structures-small-2-512 meta structures.hold_unroomed 0
+case structures-small-2-512 meta structures.hold_wear 1
 case structures-small-2-512 meta structures.necropolis_spine 4
 case structures-small-2-512 meta structures.niche_permille 400
 case structures-small-2-512 meta structures.ore_sample_m 64
@@ -5859,7 +6085,7 @@ case structures-small-2-512 meta structures.quarter_levels_max 3
 case structures-small-2-512 meta structures.quarter_pop_2 1000
 case structures-small-2-512 meta structures.quarter_pop_3 3000
 case structures-small-2-512 meta structures.road_reach_cells 3
-case structures-small-2-512 meta structures.rooms_dropped 0
+case structures-small-2-512 meta structures.rooms_dropped 4
 case structures-small-2-512 meta structures.split_depth 4
 case structures-small-2-512 meta structures.split_permille 350
 case structures-small-2-512 meta structures.storeys_lost_2 1
@@ -5875,32 +6101,37 @@ case structures-small-2-512 report by_type = 2/2/0/0/0/1/5/2/2/1/6/0/17
 case structures-small-2-512 report by_family = 7/2/5/7/17
 case structures-small-2-512 report by_state = 21/6/1/6/4
 case structures-small-2-512 report sites = 21/7/12/11/3
-case structures-small-2-512 report holds = 17/16/6/0
+case structures-small-2-512 report holds = 17/9/10/0
 case structures-small-2-512 report child_mines = 2
-case structures-small-2-512 report levels = 61/32/5
-case structures-small-2-512 report rooms = 454/155
-case structures-small-2-512 report rooms_by_family = 114/64/57/47/172
-case structures-small-2-512 report rooms_p50_by_family = 10/21/12/9/11
+case structures-small-2-512 report hold_rooms = 274/119/7/12/42
+case structures-small-2-512 report hold_levels = 34/27/0
+case structures-small-2-512 report hold_fit = 46/0/0
+case structures-small-2-512 report hold_rooms_p50 = 17/11/42
+case structures-small-2-512 report hold_wear = 14/0
+case structures-small-2-512 report levels = 71/32/5
+case structures-small-2-512 report rooms = 634/274
+case structures-small-2-512 report rooms_by_family = 114/64/57/47/352
+case structures-small-2-512 report rooms_p50_by_family = 10/21/12/9/17
 case structures-small-2-512 report rooms_p50 = 15
-case structures-small-2-512 report rooms_max = 30
+case structures-small-2-512 report rooms_max = 42
 case structures-small-2-512 report built = 14/114/4
 case structures-small-2-512 report mines = 19/37/37/2010
-case structures-small-2-512 report caverns = 66/31
-case structures-small-2-512 report crypts = 11/14/8/2
+case structures-small-2-512 report caverns = 74/31
+case structures-small-2-512 report crypts = 117/14/8/2
 case structures-small-2-512 report catacombs = 0/0
-case structures-small-2-512 report room_states = 398/38/14/4
-case structures-small-2-512 report links = 38/156/97/23/8/4/153/3
-case structures-small-2-512 report link_states = 452/5/8/17/0
+case structures-small-2-512 report room_states = 563/53/14/4
+case structures-small-2-512 report links = 38/214/97/49/16/4/245/3
+case structures-small-2-512 report link_states = 636/5/8/17/0
 case structures-small-2-512 report burrows = 0/1/2/0/1
 case structures-small-2-512 report items = 3/7/7/5/0/2/14/5
 case structures-small-2-512 report at_plots = 3
 case structures-small-2-512 report on_roads = 3
 case structures-small-2-512 report great = 22/29/30
-case structures-small-2-512 report rooms_dropped = 0
+case structures-small-2-512 report rooms_dropped = 4
 case structures-small-2-512 report frontier = 0
 case structures-small-2-512 report ground = 0/0/0/0
 case structures-small-2-512 report unplanned = 3
-case structures-small-2-512 report point_bytes = 1403/1105
+case structures-small-2-512 report point_bytes = 1679/1233
 greatrule case structures-small-2-512 chosen 22 stored 27 candidates 22 29 30 24 20 23 25 21 28 tried 22:27 29:25 30:22 worthy 22 29 30 24 20 25 also 29 30
 case structures-small-2-512 floor families 4 great_rooms 29 levels 5 structures 38 types 9 vault_items 8
 case structures-small-3-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -5908,9 +6139,9 @@ case structures-small-3-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a6
 case structures-small-3-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
 case structures-small-3-512 table structure 97 502291980b61582d53d416f1ebc0704bdeaf765e023afbb83a7975966c865489
 case structures-small-3-512 table structure_site 150 4355fbff7d9e83431c182db25fc6180a7f978914445553e56901274cd6616a2d
-case structures-small-3-512 table structure_level 139 ae8d69b3fd85c2466fb6603448914b69681264fc1438f0e37193680f67ba6f38
-case structures-small-3-512 table structure_room 604 2f0ea1f5cbcf59260c6451cd92980143a96a397fdd2b410358b95bfe8d16da97
-case structures-small-3-512 table structure_link 616 db05d7eb3238d39c27efc81c244702d0cc14fd139a12731955380cf6f06acab7
+case structures-small-3-512 table structure_level 149 5abac4c4b641c651c48ff430a790f42bfb41b7017835dda461432f9d98d3f18f
+case structures-small-3-512 table structure_room 1050 526d87a14dc754ce7a0ed86ae80d272052c869281f4ef90cc699d01497eae911
+case structures-small-3-512 table structure_link 1068 719370191303bcd5efc294a4e6fcc1f1d148cc3d961ed58757edf65e7b63ad4a
 case structures-small-3-512 table structure_item 107 3164e84ca640fadc6876cb41aace725091ba1522e79103fbd7b29a111a0ad87f
 case structures-small-3-512 meta structures.attempts 8
 case structures-small-3-512 meta structures.burrow_cross 1
@@ -5948,6 +6179,18 @@ case structures-small-3-512 meta structures.great_count 3
 case structures-small-3-512 meta structures.great_min 12
 case structures-small-3-512 meta structures.great_rank 1
 case structures-small-3-512 meta structures.ground_relaxed 0
+case structures-small-3-512 meta structures.hold_bare 0
+case structures-small-3-512 meta structures.hold_floor 1
+case structures-small-3-512 meta structures.hold_floored 0
+case structures-small-3-512 meta structures.hold_hub_permille 600
+case structures-small-3-512 meta structures.hold_hub_search 16
+case structures-small-3-512 meta structures.hold_rich 1
+case structures-small-3-512 meta structures.hold_room_people 1000
+case structures-small-3-512 meta structures.hold_rooms_max 10
+case structures-small-3-512 meta structures.hold_rooms_min 4
+case structures-small-3-512 meta structures.hold_sunk 25
+case structures-small-3-512 meta structures.hold_unroomed 2
+case structures-small-3-512 meta structures.hold_wear 1
 case structures-small-3-512 meta structures.necropolis_spine 4
 case structures-small-3-512 meta structures.niche_permille 400
 case structures-small-3-512 meta structures.ore_sample_m 64
@@ -5955,7 +6198,7 @@ case structures-small-3-512 meta structures.quarter_levels_max 3
 case structures-small-3-512 meta structures.quarter_pop_2 1000
 case structures-small-3-512 meta structures.quarter_pop_3 3000
 case structures-small-3-512 meta structures.road_reach_cells 3
-case structures-small-3-512 meta structures.rooms_dropped 0
+case structures-small-3-512 meta structures.rooms_dropped 1
 case structures-small-3-512 meta structures.split_depth 4
 case structures-small-3-512 meta structures.split_permille 350
 case structures-small-3-512 meta structures.storeys_lost_2 1
@@ -5971,32 +6214,37 @@ case structures-small-3-512 report by_type = 4/4/0/1/0/10/6/0/3/5/11/19/34
 case structures-small-3-512 report by_family = 21/0/6/36/34
 case structures-small-3-512 report by_state = 33/13/10/28/13
 case structures-small-3-512 report sites = 63/44/20/19/4
-case structures-small-3-512 report holds = 34/32/19/0
+case structures-small-3-512 report holds = 34/29/20/0
 case structures-small-3-512 report child_mines = 0
-case structures-small-3-512 report levels = 139/68/7
-case structures-small-3-512 report rooms = 604/169
-case structures-small-3-512 report rooms_by_family = 191/0/29/181/203
-case structures-small-3-512 report rooms_p50_by_family = 8/0/4/1/5
+case structures-small-3-512 report hold_rooms = 388/221/23/55/149
+case structures-small-3-512 report hold_levels = 67/57/0
+case structures-small-3-512 report hold_fit = 25/2/0
+case structures-small-3-512 report hold_rooms_p50 = 20/4/51
+case structures-small-3-512 report hold_wear = 66/23
+case structures-small-3-512 report levels = 149/68/7
+case structures-small-3-512 report rooms = 1050/388
+case structures-small-3-512 report rooms_by_family = 191/0/29/181/649
+case structures-small-3-512 report rooms_p50_by_family = 8/0/4/1/20
 case structures-small-3-512 report rooms_p50 = 7
-case structures-small-3-512 report rooms_max = 36
+case structures-small-3-512 report rooms_max = 51
 case structures-small-3-512 report built = 35/191/5
 case structures-small-3-512 report mines = 0/0/0/0
-case structures-small-3-512 report caverns = 125/14
-case structures-small-3-512 report crypts = 44/71/16/25
+case structures-small-3-512 report caverns = 345/14
+case structures-small-3-512 report crypts = 240/71/16/25
 case structures-small-3-512 report catacombs = 1/2
-case structures-small-3-512 report room_states = 467/93/34/10
-case structures-small-3-512 report links = 97/310/17/17/38/3/130/4
-case structures-small-3-512 report link_states = 545/5/28/37/1
+case structures-small-3-512 report room_states = 806/177/57/10
+case structures-small-3-512 report links = 97/520/17/29/35/3/363/4
+case structures-small-3-512 report link_states = 973/5/28/61/1
 case structures-small-3-512 report burrows = 0/0/4/0/2
 case structures-small-3-512 report items = 2/14/15/12/1/0/58/5
 case structures-small-3-512 report at_plots = 5
 case structures-small-3-512 report on_roads = 18
 case structures-small-3-512 report great = 53
-case structures-small-3-512 report rooms_dropped = 0
+case structures-small-3-512 report rooms_dropped = 1
 case structures-small-3-512 report frontier = 2
 case structures-small-3-512 report ground = 0/0/0/0
 case structures-small-3-512 report unplanned = 4
-case structures-small-3-512 report point_bytes = 1709/1939
+case structures-small-3-512 report point_bytes = 2369/5468
 greatrule case structures-small-3-512 chosen 53 stored 22 candidates 53 40 41 45 70 38 39 44 47 54 tried 53:22 40:11 41:11 45:7 70:9 44:10 47:10 54:10 worthy 53 40 41 45 70 44 47 54 also -
 case structures-small-3-512 floor families 3 great_rooms 22 levels 7 structures 97 types 10 vault_items 8
 case structures-small-4-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -6004,9 +6252,9 @@ case structures-small-4-512 table structure_style 7 3b91c41b4cc516a621f4a9cb07a6
 case structures-small-4-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
 case structures-small-4-512 table structure 188 a5e488d68aeec64febd0c8096fba38fbd2a55c75335f48c0b940b049c6b8e9fb
 case structures-small-4-512 table structure_site 270 474b664710e5bb03b972a5322be8c0d5e3b6c5574213a2b4f6af98b415418f06
-case structures-small-4-512 table structure_level 250 4d3ac31b1f243b48061be6301334a4a952002f7b98133fd306872a11fbccb2b9
-case structures-small-4-512 table structure_room 1009 6854384757d6095c07acf721698a740fca8ceab4c5c5040958687c52383e249c
-case structures-small-4-512 table structure_link 1033 739ba23b958c246f9fdc6a50cfb8675d917155e10250ef1390fa890068f32100
+case structures-small-4-512 table structure_level 251 c37236c3724793c632e53fbf7ff89a39c2f69175bd67ab07a7b26b8147c0af0d
+case structures-small-4-512 table structure_room 1599 f22e14ff8d2c2ae8c21d78b48ad3191256f221176ea8a1c7618194c9716315a1
+case structures-small-4-512 table structure_link 1633 aa1dfd612a3a3c187d2bac20f90eb914bcb568824232fa3b0acfab68a1b03ea6
 case structures-small-4-512 table structure_item 154 a612b3c5a10abf3b5f422835e55956a83698131000790011615121978b32f7c4
 case structures-small-4-512 meta structures.attempts 8
 case structures-small-4-512 meta structures.burrow_cross 1
@@ -6044,6 +6292,18 @@ case structures-small-4-512 meta structures.great_count 3
 case structures-small-4-512 meta structures.great_min 12
 case structures-small-4-512 meta structures.great_rank 1
 case structures-small-4-512 meta structures.ground_relaxed 1
+case structures-small-4-512 meta structures.hold_bare 0
+case structures-small-4-512 meta structures.hold_floor 1
+case structures-small-4-512 meta structures.hold_floored 0
+case structures-small-4-512 meta structures.hold_hub_permille 600
+case structures-small-4-512 meta structures.hold_hub_search 16
+case structures-small-4-512 meta structures.hold_rich 1
+case structures-small-4-512 meta structures.hold_room_people 1000
+case structures-small-4-512 meta structures.hold_rooms_max 10
+case structures-small-4-512 meta structures.hold_rooms_min 4
+case structures-small-4-512 meta structures.hold_sunk 19
+case structures-small-4-512 meta structures.hold_unroomed 0
+case structures-small-4-512 meta structures.hold_wear 1
 case structures-small-4-512 meta structures.necropolis_spine 4
 case structures-small-4-512 meta structures.niche_permille 400
 case structures-small-4-512 meta structures.ore_sample_m 64
@@ -6051,7 +6311,7 @@ case structures-small-4-512 meta structures.quarter_levels_max 3
 case structures-small-4-512 meta structures.quarter_pop_2 1000
 case structures-small-4-512 meta structures.quarter_pop_3 3000
 case structures-small-4-512 meta structures.road_reach_cells 3
-case structures-small-4-512 meta structures.rooms_dropped 1
+case structures-small-4-512 meta structures.rooms_dropped 11
 case structures-small-4-512 meta structures.split_depth 4
 case structures-small-4-512 meta structures.split_permille 350
 case structures-small-4-512 meta structures.storeys_lost_2 1
@@ -6067,32 +6327,37 @@ case structures-small-4-512 report by_type = 7/2/0/0/0/21/3/2/4/7/14/88/40
 case structures-small-4-512 report by_family = 34/2/3/109/40
 case structures-small-4-512 report by_state = 36/12/25/93/22
 case structures-small-4-512 report sites = 148/76/20/21/5
-case structures-small-4-512 report holds = 40/39/26/1
+case structures-small-4-512 report holds = 40/35/26/1
 case structures-small-4-512 report child_mines = 2
-case structures-small-4-512 report levels = 250/163/7
-case structures-small-4-512 report rooms = 1009/199
-case structures-small-4-512 report rooms_by_family = 343/39/42/339/246
-case structures-small-4-512 report rooms_p50_by_family = 9/5/7/1/5
+case structures-small-4-512 report hold_rooms = 494/295/30/70/195
+case structures-small-4-512 report hold_levels = 71/69/0
+case structures-small-4-512 report hold_fit = 19/0/0
+case structures-small-4-512 report hold_rooms_p50 = 21/4/48
+case structures-small-4-512 report hold_wear = 98/22
+case structures-small-4-512 report levels = 251/163/7
+case structures-small-4-512 report rooms = 1599/494
+case structures-small-4-512 report rooms_by_family = 343/39/42/339/836
+case structures-small-4-512 report rooms_p50_by_family = 9/5/7/1/21
 case structures-small-4-512 report rooms_p50 = 8
-case structures-small-4-512 report rooms_max = 47
+case structures-small-4-512 report rooms_max = 48
 case structures-small-4-512 report built = 52/343/14
 case structures-small-4-512 report mines = 14/26/26/1566
-case structures-small-4-512 report caverns = 173/27
-case structures-small-4-512 report crypts = 61/175/36/90
+case structures-small-4-512 report caverns = 427/27
+case structures-small-4-512 report crypts = 301/175/36/90
 case structures-small-4-512 report catacombs = 2/2
-case structures-small-4-512 report room_states = 663/231/93/22
-case structures-small-4-512 report links = 188/537/69/34/51/5/141/8
-case structures-small-4-512 report link_states = 834/1/98/100/0
+case structures-small-4-512 report room_states = 1099/363/115/22
+case structures-small-4-512 report links = 188/812/69/44/32/5/475/8
+case structures-small-4-512 report link_states = 1411/1/98/123/0
 case structures-small-4-512 report burrows = 5/1/2/0/6
 case structures-small-4-512 report items = 4/20/15/18/0/0/96/1
 case structures-small-4-512 report at_plots = 6
 case structures-small-4-512 report on_roads = 36
 case structures-small-4-512 report great = 135/64/188
-case structures-small-4-512 report rooms_dropped = 1
+case structures-small-4-512 report rooms_dropped = 11
 case structures-small-4-512 report frontier = 3
 case structures-small-4-512 report ground = 0/0/1/0
 case structures-small-4-512 report unplanned = 5
-case structures-small-4-512 report point_bytes = 3355/2681
+case structures-small-4-512 report point_bytes = 4176/6787
 greatrule case structures-small-4-512 chosen 135 stored 13 candidates 135 64 188 110 132 50 46 49 71 tried 135:13 64:35 188:31 worthy 135 64 188 110 132 46 also 64 188
 case structures-small-4-512 floor families 4 great_rooms 14 levels 7 structures 188 types 10 vault_items 11
 case structures-deep-0-512 table structure_kit 13 7ce2e58fc778d5fbd1c6d8ee9f86949063b47346d04b246aba51557c715b1173
@@ -6140,6 +6405,18 @@ case structures-deep-0-512 meta structures.great_count 3
 case structures-deep-0-512 meta structures.great_min 12
 case structures-deep-0-512 meta structures.great_rank 1
 case structures-deep-0-512 meta structures.ground_relaxed 1
+case structures-deep-0-512 meta structures.hold_bare 0
+case structures-deep-0-512 meta structures.hold_floor 0
+case structures-deep-0-512 meta structures.hold_floored 0
+case structures-deep-0-512 meta structures.hold_hub_permille 600
+case structures-deep-0-512 meta structures.hold_hub_search 16
+case structures-deep-0-512 meta structures.hold_rich 0
+case structures-deep-0-512 meta structures.hold_room_people 1000
+case structures-deep-0-512 meta structures.hold_rooms_max 10
+case structures-deep-0-512 meta structures.hold_rooms_min 4
+case structures-deep-0-512 meta structures.hold_sunk 0
+case structures-deep-0-512 meta structures.hold_unroomed 0
+case structures-deep-0-512 meta structures.hold_wear 0
 case structures-deep-0-512 meta structures.necropolis_spine 4
 case structures-deep-0-512 meta structures.niche_permille 400
 case structures-deep-0-512 meta structures.ore_sample_m 64
@@ -6165,6 +6442,11 @@ case structures-deep-0-512 report by_state = 16/8/4/7/9
 case structures-deep-0-512 report sites = 25/18/15/14/3
 case structures-deep-0-512 report holds = 19/19/19/1
 case structures-deep-0-512 report child_mines = 1
+case structures-deep-0-512 report hold_rooms = 138/0/0/0/0
+case structures-deep-0-512 report hold_levels = 57/10/0
+case structures-deep-0-512 report hold_fit = 0/0/0
+case structures-deep-0-512 report hold_rooms_p50 = 8/4/18
+case structures-deep-0-512 report hold_wear = 0/0
 case structures-deep-0-512 report levels = 108/41/6
 case structures-deep-0-512 report rooms = 591/138
 case structures-deep-0-512 report rooms_by_family = 149/55/13/207/167
@@ -6236,6 +6518,18 @@ case structures-dug-0-512 meta structures.great_count 3
 case structures-dug-0-512 meta structures.great_min 12
 case structures-dug-0-512 meta structures.great_rank 1
 case structures-dug-0-512 meta structures.ground_relaxed 1
+case structures-dug-0-512 meta structures.hold_bare 0
+case structures-dug-0-512 meta structures.hold_floor 0
+case structures-dug-0-512 meta structures.hold_floored 0
+case structures-dug-0-512 meta structures.hold_hub_permille 600
+case structures-dug-0-512 meta structures.hold_hub_search 16
+case structures-dug-0-512 meta structures.hold_rich 0
+case structures-dug-0-512 meta structures.hold_room_people 1000
+case structures-dug-0-512 meta structures.hold_rooms_max 10
+case structures-dug-0-512 meta structures.hold_rooms_min 4
+case structures-dug-0-512 meta structures.hold_sunk 0
+case structures-dug-0-512 meta structures.hold_unroomed 0
+case structures-dug-0-512 meta structures.hold_wear 0
 case structures-dug-0-512 meta structures.necropolis_spine 4
 case structures-dug-0-512 meta structures.niche_permille 400
 case structures-dug-0-512 meta structures.ore_sample_m 64
@@ -6261,6 +6555,11 @@ case structures-dug-0-512 report by_state = 16/8/4/7/9
 case structures-dug-0-512 report sites = 25/18/15/14/3
 case structures-dug-0-512 report holds = 19/19/10/1
 case structures-dug-0-512 report child_mines = 1
+case structures-dug-0-512 report hold_rooms = 138/0/0/0/0
+case structures-dug-0-512 report hold_levels = 33/13/0
+case structures-dug-0-512 report hold_fit = 0/0/0
+case structures-dug-0-512 report hold_rooms_p50 = 8/4/18
+case structures-dug-0-512 report hold_wear = 0/0
 case structures-dug-0-512 report levels = 83/34/6
 case structures-dug-0-512 report rooms = 457/138
 case structures-dug-0-512 report rooms_by_family = 135/33/25/97/167
@@ -6292,10 +6591,10 @@ case shipped-0-1024 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c29
 case shipped-0-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
 case shipped-0-1024 table structure 111 e71a10df19e388e1ef5260ce807f9975a31afb144a65e07c74dbc23e6b37f6b5
 case shipped-0-1024 table structure_site 128 c2510bae96f6700e6d8928809d88091e37ba3ccca2913d845b65c6e932a24188
-case shipped-0-1024 table structure_level 192 0aa69619d443de99caf320bfbd104d0a96ba4ae2c35374bb0b70142e7d802a72
-case shipped-0-1024 table structure_room 948 703383bccbfb7ac5c0936a2be06f19b8b1b11e735bf1649cc3bf9f6b2ec9d3f7
-case shipped-0-1024 table structure_link 974 4fce87329ebf9898d88d8c438f405c3a7bccdc34f9113fee5a3e9f64fe3eb067
-case shipped-0-1024 table structure_item 93 363720c384d3b298d6e8b845b85dea4a21996dc99cd308e1a605b2d885a8442c
+case shipped-0-1024 table structure_level 198 5d2cc1d46a78f95c3793eca3ab6be75e45a96918bf141845d25a0d56461ce731
+case shipped-0-1024 table structure_room 1615 d45b4752779f7e506d2fde5b8d101aa23704e96836d47e6f7c5b82be689b7495
+case shipped-0-1024 table structure_link 1651 112d8b13bfe2feb87fa9348bec99d3a672a2ed3df587fb6088a305413265c752
+case shipped-0-1024 table structure_item 93 9b94c59e3fe6d91a60f27bb8a8a44e87d79907dc91a3f53401890a823f08e47d
 case shipped-0-1024 meta structures.attempts 8
 case shipped-0-1024 meta structures.burrow_cross 1
 case shipped-0-1024 meta structures.burrow_joins 2
@@ -6332,6 +6631,18 @@ case shipped-0-1024 meta structures.great_count 3
 case shipped-0-1024 meta structures.great_min 12
 case shipped-0-1024 meta structures.great_rank 1
 case shipped-0-1024 meta structures.ground_relaxed 0
+case shipped-0-1024 meta structures.hold_bare 0
+case shipped-0-1024 meta structures.hold_floor 1
+case shipped-0-1024 meta structures.hold_floored 0
+case shipped-0-1024 meta structures.hold_hub_permille 600
+case shipped-0-1024 meta structures.hold_hub_search 16
+case shipped-0-1024 meta structures.hold_rich 1
+case shipped-0-1024 meta structures.hold_room_people 1000
+case shipped-0-1024 meta structures.hold_rooms_max 10
+case shipped-0-1024 meta structures.hold_rooms_min 4
+case shipped-0-1024 meta structures.hold_sunk 78
+case shipped-0-1024 meta structures.hold_unroomed 0
+case shipped-0-1024 meta structures.hold_wear 1
 case shipped-0-1024 meta structures.necropolis_spine 4
 case shipped-0-1024 meta structures.niche_permille 400
 case shipped-0-1024 meta structures.ore_sample_m 64
@@ -6339,7 +6650,7 @@ case shipped-0-1024 meta structures.quarter_levels_max 3
 case shipped-0-1024 meta structures.quarter_pop_2 1000
 case shipped-0-1024 meta structures.quarter_pop_3 3000
 case shipped-0-1024 meta structures.road_reach_cells 3
-case shipped-0-1024 meta structures.rooms_dropped 1
+case shipped-0-1024 meta structures.rooms_dropped 43
 case shipped-0-1024 meta structures.split_depth 4
 case shipped-0-1024 meta structures.split_permille 350
 case shipped-0-1024 meta structures.storeys_lost_2 1
@@ -6355,32 +6666,37 @@ case shipped-0-1024 report by_type = 8/3/0/0/0/3/15/5/6/7/8/17/39
 case shipped-0-1024 report by_family = 20/5/15/32/39
 case shipped-0-1024 report by_state = 56/14/1/23/17
 case shipped-0-1024 report sites = 72/16/20/17/3
-case shipped-0-1024 report holds = 39/39/37/1
+case shipped-0-1024 report holds = 39/26/38/1
 case shipped-0-1024 report child_mines = 5
-case shipped-0-1024 report levels = 192/90/6
-case shipped-0-1024 report rooms = 948/286
-case shipped-0-1024 report rooms_by_family = 256/143/89/121/339
-case shipped-0-1024 report rooms_p50_by_family = 11/19/5/1/5
+case shipped-0-1024 report hold_rooms = 596/310/43/85/229
+case shipped-0-1024 report hold_levels = 88/83/0
+case shipped-0-1024 report hold_fit = 78/0/0
+case shipped-0-1024 report hold_rooms_p50 = 21/7/49
+case shipped-0-1024 report hold_wear = 10/0
+case shipped-0-1024 report levels = 198/90/6
+case shipped-0-1024 report rooms = 1615/596
+case shipped-0-1024 report rooms_by_family = 256/143/89/121/1006
+case shipped-0-1024 report rooms_p50_by_family = 11/19/5/1/21
 case shipped-0-1024 report rooms_p50 = 7
-case shipped-0-1024 report rooms_max = 27
+case shipped-0-1024 report rooms_max = 49
 case shipped-0-1024 report built = 42/256/12
 case shipped-0-1024 report mines = 45/94/94/5652
-case shipped-0-1024 report caverns = 118/55
-case shipped-0-1024 report crypts = 20/47/19/22
+case shipped-0-1024 report caverns = 312/55
+case shipped-0-1024 report crypts = 312/47/19/22
 case shipped-0-1024 report catacombs = 0/0
-case shipped-0-1024 report room_states = 736/118/68/26
-case shipped-0-1024 report links = 111/334/198/70/65/2/187/7
-case shipped-0-1024 report link_states = 850/10/25/89/0
+case shipped-0-1024 report room_states = 1392/129/68/26
+case shipped-0-1024 report links = 111/658/198/113/44/2/518/7
+case shipped-0-1024 report link_states = 1527/10/25/89/0
 case shipped-0-1024 report burrows = 2/1/4/0/4
 case shipped-0-1024 report items = 6/19/14/13/0/0/31/10
 case shipped-0-1024 report at_plots = 12
 case shipped-0-1024 report on_roads = 9
 case shipped-0-1024 report great = 94/48/59
-case shipped-0-1024 report rooms_dropped = 1
+case shipped-0-1024 report rooms_dropped = 43
 case shipped-0-1024 report frontier = 1
 case shipped-0-1024 report ground = 0/0/0/0
 case shipped-0-1024 report unplanned = 3
-case shipped-0-1024 report point_bytes = 3430/1952
+case shipped-0-1024 report point_bytes = 4472/5063
 greatrule case shipped-0-1024 chosen 94 stored 20 candidates 94 59 48 55 63 77 44 45 51 56 53 52 58 64 40 41 42 43 46 49 50 54 57 61 62 76 tried 94:20 59:19 48:22 worthy 94 59 48 55 63 77 44 45 51 56 40 43 50 54 57 61 62 also 59 48
 case shipped-0-1024 floor families 4 great_rooms 27 levels 6 structures 111 types 10 vault_items 16
 case shipped-1-1024 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -6388,9 +6704,9 @@ case shipped-1-1024 table structure_style 7 3b91c41b4cc516a621f4a9cb07a649ba9c29
 case shipped-1-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48f01e7dfc4631e5df2a69dfe16ad36
 case shipped-1-1024 table structure 242 ed29fe57653e2f02ceb10fcd8e287b01e9099fef7affdbd88411e41485c154dd
 case shipped-1-1024 table structure_site 293 e8567f35ff168a939e7aa8616b7bef71e4041743a51fd65ab5c69a11eafe6f8e
-case shipped-1-1024 table structure_level 362 e868e8f12790df592305fe9f33448ac826193df1adcd0eb61b5efe715600b79b
-case shipped-1-1024 table structure_room 1341 5e4daf070549c44ad20dc5d33bc6111054ce367c7c415861490dce7ec5c1f2b8
-case shipped-1-1024 table structure_link 1367 38400cbaec8e69e6a117bba2031b7aaa846bf9ace46a59159ad4c0581cac8b10
+case shipped-1-1024 table structure_level 370 65e16b5ce3388cea1c16e5bcacbb7b1057600198c5dcc1cd2ae61cd3deb1ef37
+case shipped-1-1024 table structure_room 2816 a53339be6c8ff9a8588eb3c80665b09d9d678c4bc6ca93ea38d28362dab9c659
+case shipped-1-1024 table structure_link 2871 49d4ddd0a3f2e4952ee87db187177b55f8d794f1ca9f02b2baabad5fcda6b9ce
 case shipped-1-1024 table structure_item 185 28b068444d52c48acb09725f34f8366fd5fd54e2b8c15aa45aaa3bd6f3faf25b
 case shipped-1-1024 meta structures.attempts 8
 case shipped-1-1024 meta structures.burrow_cross 1
@@ -6428,6 +6744,18 @@ case shipped-1-1024 meta structures.great_count 3
 case shipped-1-1024 meta structures.great_min 12
 case shipped-1-1024 meta structures.great_rank 1
 case shipped-1-1024 meta structures.ground_relaxed 0
+case shipped-1-1024 meta structures.hold_bare 0
+case shipped-1-1024 meta structures.hold_floor 1
+case shipped-1-1024 meta structures.hold_floored 0
+case shipped-1-1024 meta structures.hold_hub_permille 600
+case shipped-1-1024 meta structures.hold_hub_search 16
+case shipped-1-1024 meta structures.hold_rich 1
+case shipped-1-1024 meta structures.hold_room_people 1000
+case shipped-1-1024 meta structures.hold_rooms_max 10
+case shipped-1-1024 meta structures.hold_rooms_min 4
+case shipped-1-1024 meta structures.hold_sunk 39
+case shipped-1-1024 meta structures.hold_unroomed 0
+case shipped-1-1024 meta structures.hold_wear 1
 case shipped-1-1024 meta structures.necropolis_spine 4
 case shipped-1-1024 meta structures.niche_permille 400
 case shipped-1-1024 meta structures.ore_sample_m 64
@@ -6435,7 +6763,7 @@ case shipped-1-1024 meta structures.quarter_levels_max 3
 case shipped-1-1024 meta structures.quarter_pop_2 1000
 case shipped-1-1024 meta structures.quarter_pop_3 3000
 case shipped-1-1024 meta structures.road_reach_cells 3
-case shipped-1-1024 meta structures.rooms_dropped 0
+case shipped-1-1024 meta structures.rooms_dropped 9
 case shipped-1-1024 meta structures.split_depth 4
 case shipped-1-1024 meta structures.split_permille 350
 case shipped-1-1024 meta structures.storeys_lost_2 1
@@ -6451,31 +6779,36 @@ case shipped-1-1024 report by_type = 6/0/0/0/0/20/9/2/4/6/18/83/94
 case shipped-1-1024 report by_family = 30/2/9/107/94
 case shipped-1-1024 report by_state = 87/17/25/92/21
 case shipped-1-1024 report sites = 148/90/19/33/3
-case shipped-1-1024 report holds = 94/93/76/0
+case shipped-1-1024 report holds = 94/82/80/0
 case shipped-1-1024 report child_mines = 2
-case shipped-1-1024 report levels = 362/163/7
-case shipped-1-1024 report rooms = 1341/441
-case shipped-1-1024 report rooms_by_family = 332/32/79/363/535
-case shipped-1-1024 report rooms_p50_by_family = 9/9/6/1/5
+case shipped-1-1024 report hold_rooms = 1103/662/89/205/519
+case shipped-1-1024 report hold_levels = 191/185/0
+case shipped-1-1024 report hold_fit = 39/0/0
+case shipped-1-1024 report hold_rooms_p50 = 21/7/43
+case shipped-1-1024 report hold_wear = 114/41
+case shipped-1-1024 report levels = 370/163/7
+case shipped-1-1024 report rooms = 2816/1103
+case shipped-1-1024 report rooms_by_family = 332/32/79/363/2010
+case shipped-1-1024 report rooms_p50_by_family = 9/9/6/1/21
 case shipped-1-1024 report rooms_p50 = 8
-case shipped-1-1024 report rooms_max = 38
+case shipped-1-1024 report rooms_max = 43
 case shipped-1-1024 report built = 49/332/10
 case shipped-1-1024 report mines = 8/16/16/1000
-case shipped-1-1024 report caverns = 237/35
-case shipped-1-1024 report crypts = 60/185/29/87
+case shipped-1-1024 report caverns = 1013/35
+case shipped-1-1024 report crypts = 660/185/29/87
 case shipped-1-1024 report catacombs = 0/0
-case shipped-1-1024 report room_states = 1101/164/63/13
-case shipped-1-1024 report links = 242/564/76/32/150/9/284/10
-case shipped-1-1024 report link_states = 1192/8/98/69/0
+case shipped-1-1024 report room_states = 2360/339/104/13
+case shipped-1-1024 report links = 242/1317/76/49/101/9/1067/10
+case shipped-1-1024 report link_states = 2650/8/98/115/0
 case shipped-1-1024 report burrows = 4/1/5/0/7
 case shipped-1-1024 report items = 9/23/18/16/0/2/109/8
 case shipped-1-1024 report at_plots = 6
 case shipped-1-1024 report on_roads = 42
 case shipped-1-1024 report great = 100/107/134
-case shipped-1-1024 report rooms_dropped = 0
+case shipped-1-1024 report rooms_dropped = 9
 case shipped-1-1024 report frontier = 1
 case shipped-1-1024 report ground = 0/0/0/0
 case shipped-1-1024 report unplanned = 3
-case shipped-1-1024 report point_bytes = 3930/3751
+case shipped-1-1024 report point_bytes = 6149/16226
 greatrule case shipped-1-1024 chosen 100 stored 22 candidates 100 107 134 135 96 98 105 111 122 106 124 97 101 102 110 tried 100:22 107:22 134:24 worthy 100 107 134 135 96 98 105 111 122 106 124 also 107 134
 case shipped-1-1024 floor families 4 great_rooms 22 levels 7 structures 242 types 9 vault_items 14

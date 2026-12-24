@@ -30,7 +30,7 @@ namespace ps = p609_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P609_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.59.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.60.0");   // P6-09d: the golden is re-recorded at 0.60.0
 #else
     return false;
 #endif
@@ -38,7 +38,7 @@ bool integrated() {
 #define P609_CLI_REQUIRE_INTEGRATED()                                                              \
     do {                                                                                           \
         if (!integrated()) {                                                                       \
-            MESSAGE("P6-09 not integrated (UNMAPPED_P609_API, generator 0.59.0): case not run");   \
+            MESSAGE("P6-09 not integrated (UNMAPPED_P609_API, generator 0.60.0): case not run");   \
             return;                                                                                \
         }                                                                                          \
     } while (false)

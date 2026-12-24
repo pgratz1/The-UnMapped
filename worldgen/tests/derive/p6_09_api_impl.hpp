@@ -54,7 +54,14 @@ inline void set_record_fields(wd::ContentSet& c, const std::string& kind, const 
     }
 }
 inline wd::ContentSet with_fixture(const wd::ContentSet& base, const std::string& name) {
-    wd::ContentSet c = p607bapi::set_fields(base, "structures", p609_f::read_fields(p609_f::tuning_path(name)));
+    // P6-09d 10, 19: a fixture file without an optional field means its absent value, whatever the shipped record holds
+    p607bapi::Fields edits = p609_f::read_fields(p609_f::tuning_path(name));
+    for (const auto& [k, v] : p609_f::absent_060()) {
+        bool has = false;
+        for (const auto& e : edits) has = has || e.first == k;
+        if (!has) edits.emplace_back(k, v);
+    }
+    wd::ContentSet c = p607bapi::set_fields(base, "structures", edits);
     for (std::size_t ty = 1; ty < p609_f::type_words().size(); ++ty) {
         const std::string& word = p609_f::type_words()[ty];
         set_record_fields(c, "structure_kit", word, p609_f::read_fields(p609_f::kit_path(name, word)));
@@ -223,6 +230,13 @@ inline std::string hex_of(const std::vector<std::uint8_t>& bytes) {
 inline void fill_grid(GridWorld& g, const Grid& grid) {
     wr::StructureInputs& in = g.in;
     in.tuning = wr::StructuresTuning{};
+    // a hand grid starts from the shipped tuning (grids.txt, head), whatever StructuresTuning{} holds for the optional
+    // fields of P6-09d
+    for (std::size_t i = 0; i < wr::STRUCTURES_FIELD_COUNT; ++i) {
+        for (const p609_f::Field& f : p609_f::fields()) {
+            if (wr::structures_fields()[i].name == f.name) wr::set_structures_field(in.tuning, i, f.shipped);
+        }
+    }
     in.kits = wr::structure_kits_from(shipped());
     std::int64_t n = 0;
     const auto num = [](const std::string& s) { return static_cast<std::int64_t>(std::stoll(s)); };

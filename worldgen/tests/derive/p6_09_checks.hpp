@@ -38,10 +38,12 @@ using Pt = std::pair<I64, I64>;
 using Rect = std::array<I64, 4>;
 
 // --- constants (3, 16, 17, 21) ------------------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.59.0";
-inline constexpr const char* VERSION_BEFORE = "0.58.0";
+// P6-09d (docs/specs/p6-09d-richer-holds.md r1): generator 0.60.0, report v19, schema 35 unchanged. The golden
+// p6-09-structures.txt is re-recorded by the reference at 0.60.0, so the P6-09 tests run against 0.60.0.
+inline constexpr const char* VERSION = "0.60.0";
+inline constexpr const char* VERSION_BEFORE = "0.58.0";   // the identity golden p6-09-identity.txt
 inline constexpr I64 SCHEMA = 35;
-inline constexpr const char* REPORT_HEADER = "# worldgen report v18";
+inline constexpr const char* REPORT_HEADER = "# worldgen report v19";
 inline constexpr I64 STREAM_COUNT = 184;
 inline constexpr I64 COORD_MAX = 4096;
 inline const std::vector<std::pair<I64, std::string>>& streams() {
@@ -85,7 +87,10 @@ inline const std::vector<Field>& style_fields() {   // 14: 6 fields; shipped = t
     };
     return f;
 }
-inline const std::vector<Field>& fields() {   // 15: the 42 fields of derive.structures (39 of r2, great_min of ruling R2-1, great_rank of R3-2 and great_count of R4-2, last)
+// 15: the 42 fields of derive.structures at 0.59.0 (39 of r2, great_min of ruling R2-1, great_rank of R3-2 and great_count
+// of R4-2), then the eight optional fields of P6-09d 10 (50 fields).
+inline constexpr std::size_t FIELDS_059 = 42;
+inline const std::vector<Field>& fields() {
     static const std::vector<Field> f = {
         {"entry_search", 0, 64, 64}, {"road_reach_cells", 0, 8, 3}, {"threshold_m", 2, 16, 4},
         {"attempts", 1, 8, 8}, {"split_permille", 0, 1000, 350}, {"split_depth", 1, 5, 4},
@@ -104,14 +109,26 @@ inline const std::vector<Field>& fields() {   // 15: the 42 fields of derive.str
         {"great_min", 0, 64, 12},   // R2-1 (T-31: 0 switches the rule off)
         {"great_rank", 0, 1, 1},    // R3-2: 0 = the order (T, prizes, -owner id), 1 = (prizes, T, -owner id); R4-1: shipped 1
         {"great_count", 1, 8, 3},   // R4-2: the most great dungeons of a world
+        // P6-09d 10, in the file's order after great_count; each is optional (absent_060 below)
+        {"hold_rich", 0, 1, 1}, {"hold_floor", 0, 1, 1}, {"hold_room_people", 1, 1000000, 1000},
+        {"hold_rooms_min", 0, 16, 4}, {"hold_rooms_max", 0, 16, 10}, {"hold_hub_permille", 250, 1000, 600},
+        {"hold_hub_search", 0, 32, 16}, {"hold_wear", 0, 1, 1},
     };
     return f;
 }
-inline const std::vector<std::string>& counters() {   // 17.3
-    static const std::vector<std::string> c = {"count", "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped", "frontier", "great", "catacombs", "burrows", "burrow_unplaced"};
+// P6-09d 10: the value an absent optional field takes (the three switches 0, the others their shipped value).
+inline const Map& absent_060() {
+    static const Map m = {{"hold_rich", 0}, {"hold_floor", 0}, {"hold_room_people", 1000}, {"hold_rooms_min", 4}, {"hold_rooms_max", 10},
+                          {"hold_hub_permille", 600}, {"hold_hub_search", 16}, {"hold_wear", 0}};
+    return m;
+}
+inline constexpr std::size_t COUNTERS_059 = 11;
+inline const std::vector<std::string>& counters() {   // 17.3, then the four of P6-09d 12
+    static const std::vector<std::string> c = {"count", "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped", "frontier", "great", "catacombs", "burrows", "burrow_unplaced",
+                                               "hold_sunk", "hold_unroomed", "hold_bare", "hold_floored"};
     return c;
 }
-inline std::vector<std::string> meta_keys() {   // 17.3 with R2-1, R3-2 and R4-2: 53 keys in key order
+inline std::vector<std::string> meta_keys() {   // 17.3 with R2-1, R3-2 and R4-2 and P6-09d 12: 65 keys in key order
     std::vector<std::string> k;
     for (const Field& f : fields()) k.push_back("structures." + f.name);
     for (const std::string& c : counters()) k.push_back("structures." + c);
@@ -120,7 +137,10 @@ inline std::vector<std::string> meta_keys() {   // 17.3 with R2-1, R3-2 and R4-2
 }
 
 // --- fixtures (27.4): worldgen/tests/data/structures/<name>/ --------------------------------------------------------------------
-inline std::string fixture_dir(const std::string& name) { return source_path("worldgen/tests/data/structures/" + name); }
+// The P6-09d fixtures (holds-off, holds-nowear, holds-tight) lie under worldgen/tests/data/holds/.
+inline std::string fixture_dir(const std::string& name) {
+    return source_path((name.rfind("holds-", 0) == 0 ? "worldgen/tests/data/holds/" : "worldgen/tests/data/structures/") + name);
+}
 inline std::string tuning_path(const std::string& name) { return fixture_dir(name) + "/derive/structures.toml"; }
 inline std::string kit_path(const std::string& name, const std::string& word) { return fixture_dir(name) + "/structure_kits/" + word + ".toml"; }
 inline Map fields_of(const std::string& path) {
@@ -128,7 +148,13 @@ inline Map fields_of(const std::string& path) {
     for (const auto& [k, v] : read_fields(path)) m[k] = v;
     return m;
 }
-inline Map fixture_tuning(const std::string& name) { return fields_of(tuning_path(name)); }
+// A fixture's tuning: its file, and for an optional field of P6-09d the file lacks (structures-deep, -dug and -flat keep
+// their 42 lines, spec P6-09d 19) the absent value.
+inline Map fixture_tuning(const std::string& name) {
+    Map m = fields_of(tuning_path(name));
+    for (const auto& [k, v] : absent_060()) m.emplace(k, v);
+    return m;
+}
 inline Map fixture_kit(const std::string& name, const std::string& word) { return fields_of(kit_path(name, word)); }
 inline Map shipped_tuning() { return fixture_tuning("structures-small"); }
 inline Map shipped_kit(const std::string& word) { return fixture_kit("structures-small", word); }
@@ -187,6 +213,7 @@ inline std::vector<std::string> structures_order(const Map& t) {
         if (!(t.at(n + "_2") <= t.at(n + "_3") && t.at(n + "_3") <= t.at(n + "_4"))) m.push_back("structures: " + w + " descend");
     }
     if (t.at("burrow_mouth_min") > t.at("burrow_mouth_max")) m.emplace_back("structures: burrow_mouth_min is above burrow_mouth_max");
+    if (t.at("hold_rooms_min") > t.at("hold_rooms_max")) m.emplace_back("structures: hold_rooms_min is above hold_rooms_max");   // P6-09d 10, last
     return m;
 }
 

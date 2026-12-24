@@ -309,7 +309,7 @@ TEST_CASE("P6-09 27.4: grids.txt holds the nineteen hand grids and the four of r
     for (std::size_t i = 0; i < gs.size(); ++i) {
         CHECK(gs[i].name == names[i]);
         CHECK_FALSE(golden_with("grid " + gs[i].name + " table structure ").empty());
-        CHECK(golden_with("grid " + gs[i].name + " meta ").size() == 11U);
+        CHECK(golden_with("grid " + gs[i].name + " meta ").size() == 15U);   // P6-09d 12: the four hold counters too
     }
     std::string text;
     for (const std::string& l : file_lines(grids_path(), true)) text += l + "\n";
