@@ -330,3 +330,7 @@ Head before: merge f68cadf6 (engine fd5684d5, tests and reference 46fb1939; no m
 - Not run, by the brief: other presets, MSVC, the viewer checks, `world-hashes.sh`, the slow suites other than `structures` and `sky`, calibration of RH12 to RH18.
 
 Logs: `~/.cache/the-unmapped/out/p6-09d/r3-int/` (`build.status`, `gate.status`, `lint.log`, `ctest-sub.log`, `ctest-slow.log`, `ctest-full.log`, `ref.log`, `cw/`, `worlds/`, `r2id/`).
+
+### P6-09d r3 integration: lead confirmation (2026-12-24)
+
+The lead confirms the rulings proposed above as written: L-42 (the horror-chamber predicate for the strongroom is read before the delving levels are laid; the as-built spec states it), L-43 (the wear floor covers the whole hold, delving levels included), L-44 (the shared readings stand as built) and L-45 (the seed 42 witness asks for a damaged room, as spec 9.1 does). Left for P6-10: a hand grid for L-42's dropped-gate edge, golden lines for the seed 42 and seed 25 witnesses, and a stored form so that invariants 11 and 16 can be tested outside the reference scan.
