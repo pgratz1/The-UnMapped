@@ -389,3 +389,5 @@ The engineer's ten readings against T-20 to T-34: no disagreement found. T-21 = 
 Logs: `~/.cache/the-unmapped/out/p6-09d/r4-int/` (`build.status`, `gate.status`, `lint.log`, `ctest-sub.log`, `ctest-slow.log`, `ctest-full.log`, `ctest-cli-other.log`, `ref.log`, `cw/`, `worlds/`, `r2id/`).
 
 Lead, 2026-12-24: L-49 and L-50 are confirmed as proposed.
+
+Lead, 2026-12-24, on L-49: "whatever `hold_den_deep_min`" is to be read with T-27: the lesser side of a den is at least min(2, `hold_den_deep_min`) steps. The engine bounds the depth by the field itself (`structures_hold_rich.cpp`, the r4 7.4 line), which is 2 as shipped and 1 when absent; spec r5 7.4 says so.
