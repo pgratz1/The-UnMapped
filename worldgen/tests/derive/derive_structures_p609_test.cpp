@@ -78,16 +78,16 @@ TEST_SUITE("derive") {
 TEST_CASE("P6-09 13 to 15, 17.3, R2-1, R3-2, R4-2: 30 kit fields, 6 style fields, 63 tuning fields and 82 meta keys, as the golden has them") {
     CHECK(kit_fields().size() == 30U);
     CHECK(style_fields().size() == 6U);
-    CHECK(fields().size() == 63U);                        // P6-09d 10 (r3): the 42 of 0.59.0 and 21 optional fields
+    CHECK(fields().size() == 65U);                        // P6-09d 10 (r4): the 42 of 0.59.0 and 23 optional fields
     REQUIRE(FIELDS_059 == 42U);
     CHECK(fields()[41].name == "great_count");            // R4-2: after great_rank, the last field of 0.59.0
     CHECK(fields()[40].name == "great_rank");             // R3-2: after great_min
     CHECK(fields()[39].name == "great_min");              // R2-1 (T-31)
     CHECK(fields()[42].name == "hold_rich");              // P6-09d 10: appended after great_count
     CHECK(fields()[49].name == "hold_wear");
-    CHECK(fields().back().name == "hold_items");          // P6-09d 10 (r3)
+    CHECK(fields().back().name == "hold_den_deep_min");   // P6-09d 10 (r4)
     CHECK(counters().size() == 19U);                      // P6-09d 12: four hold counters of r2 and four of r3
-    CHECK(meta_keys().size() == 82U);
+    CHECK(meta_keys().size() == 84U);
     CHECK(type_words().size() == 14U);
     std::vector<std::string> kf, sf, ff;
     for (const Field& f : kit_fields()) kf.push_back("kit_field " + f.name + " " + d(f.lo) + " " + d(f.hi));
@@ -99,7 +99,7 @@ TEST_CASE("P6-09 13 to 15, 17.3, R2-1, R3-2, R4-2: 30 kit fields, 6 style fields
     const auto mk = golden_with("meta_keys ");
     REQUIRE(mk.size() == 1U);
     const auto w = words(mk[0]);
-    CHECK(std::stoll(w.at(1)) == 82);
+    CHECK(std::stoll(w.at(1)) == 84);
     CHECK(std::vector<std::string>(w.begin() + 2, w.end()) == meta_keys());
     CHECK(golden_with("constant generator_version ") == std::vector<std::string>{std::string("constant generator_version ") + VERSION});
     CHECK(golden_with("constant schema ") == std::vector<std::string>{"constant schema " + d(SCHEMA)});
@@ -246,7 +246,7 @@ TEST_CASE("P6-09 15, rulings R3-2 and R4-1: great_rank is the last field but one
     without.erase("great_rank");
     CHECK(without.size() + 1 == fields().size());
     const auto keys = meta_keys();
-    CHECK(keys.size() == 82U);
+    CHECK(keys.size() == 84U);
     CHECK(std::find(keys.begin(), keys.end(), "structures.great_rank") != keys.end());
     CHECK(golden_with("meta_keys 82 ").size() == 1U);
     // every world case of the golden echoes the shipped 1
@@ -424,7 +424,7 @@ TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures
         const auto f = t.find(k.substr(11));
         if (f != t.end()) CHECK(std::stoll(v) == f->second);
     }
-    CHECK(n == 82U);
+    CHECK(n == 84U);
     for (const std::string& k : meta_keys()) CHECK_MESSAGE(w.meta.count(k) == 1U, k);
     CHECK(w.meta_int("structures.count") == static_cast<I64>(w.st.size()));
     I64 burrows = 0, catacombs = 0;

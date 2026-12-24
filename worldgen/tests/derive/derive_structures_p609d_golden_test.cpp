@@ -47,7 +47,7 @@ void check_golden_case(const Case& c) {
     const auto got = table_lines(path);   // the nine tables, in new_tables() order
     for (const std::string& l : tables) CHECK_MESSAGE(std::find(got.begin(), got.end(), l) != got.end(), l);
     const HoldWorld h = load_hold_world(path);
-    REQUIRE(meta.size() == 30U);
+    REQUIRE(meta.size() == 32U);   // (r4) 23 fields, eight counters, rooms_dropped
     for (const std::string& l : meta) {
         const auto kv = words(l);
         CAPTURE(l);
@@ -55,6 +55,24 @@ void check_golden_case(const Case& c) {
     }
     // (r3) what RH12 to RH17 count for every hold: the reference's `hold3` line against the rows
     for (const std::string& p : hold3_problems(h, c.name)) FAIL_CHECK(p);
+    {   // (r4) the reference's `joins4` line against the scan of the rows; the forced joins are the reference's alone
+        const Map t = case_tuning(c);
+        const auto want4 = golden_joins4(c.name);
+        JoinStats js;
+        for (const std::string& p : hold_invariants_r4(h, t, &js)) FAIL_CHECK(p);
+        CHECK(js.joins == want4.at("joins"));
+        CHECK(js.from_hub == want4.at("from_hub"));
+        CHECK(js.passing == want4.at("passing"));
+        CHECK(js.joins_hewn == want4.at("joins_hewn"));
+        CHECK(js.longest == want4.at("longest"));
+        CHECK(js.hub_most == want4.at("hub_most"));
+        if (t.at("hold_rich") == 1 && t.at("hold_forms") == 1) {   // the reference counts dens where the forms of r3 lay them
+            const DenStats dn = den_stats(h);
+            CHECK(dn.dens == want4.at("dens"));
+            CHECK(dn.shallow == want4.at("dens_two_steps_or_less"));
+            CHECK(dn.strip == want4.at("dens_under_two"));
+        }
+    }
     CHECK(kept_report_lines(structures_block(p609api::world_report(path))) == report);
     // one line for every hold: the reference's count of its rows
     const auto want = golden_hold_facts(c.name);
@@ -90,7 +108,7 @@ std::string history_text(const worldgen::db::WorldReader& r, worldgen::inspect::
 TEST_SUITE("structures-golden") {
 
 TEST_CASE("P6-09d 19 (r3): the golden holds 21 world cases, each with six tables, thirty meta lines, fourteen report lines and its holds") {
-    REQUIRE(all_cases().size() == 21U);
+    REQUIRE(all_cases().size() == 29U);   // (r4) with the eight `holds-r3-*` cases
     for (const Case& c : all_cases()) {
         CAPTURE(c.name);
         const auto tables = hcase_lines(c.name, "table");
@@ -99,7 +117,7 @@ TEST_CASE("P6-09d 19 (r3): the golden holds 21 world cases, each with six tables
         std::vector<std::string> keys, want_keys;
         for (const std::string& l : hcase_lines(c.name, "meta")) keys.push_back(words(l).at(0));
         want_keys = kept_meta_keys();   // the 21 fields, the eight hold counters, rooms_dropped
-        REQUIRE(want_keys.size() == 30U);
+        REQUIRE(want_keys.size() == 32U);   // (r4) 23 fields
         CHECK(keys == want_keys);
         // the echoed fields are the case's tuning
         const Map t = case_tuning(c);
@@ -239,6 +257,11 @@ TEST_CASE("P6-09d 17 invariant 8 (r3), 19.1: holds-r2 seeds 0 to 4 at 512 (the t
     for (const Case& c : cases_r2_512()) check_golden_case(c);
 }
 
+TEST_CASE("P6-09d 17 invariant 8 (r4), 19.2: holds-r3 seeds 0 to 4 at 512 (hold_join_chain 0, hold_den_deep_min 1, hold_row_deep_max 6) give the r3 table hashes the golden keeps") {
+    P609D_REQUIRE_INTEGRATED();
+    for (const Case& c : cases_r3_512()) check_golden_case(c);
+}
+
 TEST_CASE("P6-09d 19: shipped seeds 0 to 4 at 512 give the golden's tables, counters, report lines and holds") {
     P609D_REQUIRE_INTEGRATED();
     const auto cs = cases_512();
@@ -260,6 +283,11 @@ TEST_CASE("P6-09d 19 (slow): shipped seeds 0 to 2 at 1024 give the golden's tabl
     for (const Case& c : cases_1024()) check_golden_case(c);
 }
 
+TEST_CASE("P6-09d 17 invariant 8 (r4) (slow): holds-r3 seeds 0 to 2 at 1024 give the r3 table hashes the golden keeps") {
+    P609D_REQUIRE_INTEGRATED();
+    for (const Case& c : cases_r3_1024()) check_golden_case(c);
+}
+
 TEST_CASE("P6-09d 17 invariant 8 (r3) (slow): holds-r2 seeds 0 to 2 at 1024 give the r2 table hashes the golden keeps") {
     P609D_REQUIRE_INTEGRATED();
     for (const Case& c : cases_r2_1024()) check_golden_case(c);
@@ -267,7 +295,7 @@ TEST_CASE("P6-09d 17 invariant 8 (r3) (slow): holds-r2 seeds 0 to 2 at 1024 give
 
 // The two witnesses of spec 19.1. The reference had no world of seed 42 or 25 at 1024 at hand when these were written
 // (tests notes, "P6-09d r3"), so they assert what the spec says of each hold, from the rows alone.
-TEST_CASE("P6-09d 18.1 RH16 (slow): the witness, seed 42 settlement 55 at 1024: a damaged great hall and a collapsed room or a blocked way") {
+TEST_CASE("P6-09d 18.2 RH16 (slow, r4): the witness, seed 42 settlement 55 at 1024: damaged and collapsed rooms (no great-hall requirement)") {
     P609D_REQUIRE_INTEGRATED();
     using namespace col;
     const Case c{"shipped-42-1024", "", 42, 1024};
@@ -277,16 +305,54 @@ TEST_CASE("P6-09d 18.1 RH16 (slow): the witness, seed 42 settlement 55 at 1024: 
         if ((*H.s)[S_OWNER] != 55) continue;
         seen = true;
         CHECK((*H.s)[S_DECAY] >= 2);
-        I64 great_damaged = 0, collapsed = 0;
+        I64 damaged = 0, collapsed = 0;
         for (const IRow* r : H.rm) {
-            great_damaged += (*r)[R_STATE] == 1 ? 1 : 0;   // integration: 9.1 asks for a damaged room; the great hall only by the floor
+            damaged += (*r)[R_STATE] == 1 ? 1 : 0;
             collapsed += (*r)[R_STATE] == 2 ? 1 : 0;
         }
-        CHECK(great_damaged >= 1);
-        CHECK(collapsed + H.blocked_ways() >= 1);
+        // 18.2 (r4, L-45): the wording is "damaged and collapsed rooms"; the counts differ from r3's, since the wear
+        // draws are keyed by room and link seq, which move. Should this fail, validation names another fallen hold of
+        // the world (18.2) and this case follows it.
+        CHECK(damaged >= 1);
+        CHECK(collapsed >= 1);
     }
     CHECK(seen);
     check_hold_world(world_of(c), shipped_tuning(), c.name);
+}
+
+TEST_CASE("P6-09d 19.2 (slow, r4): seed 18 settlement 23 at 1024 (the critic's fan of seven joins): no diagonal leg, every a before its b, invariant 18") {
+    P609D_REQUIRE_INTEGRATED();
+    using namespace col;
+    const Case c{"shipped-18-1024", "", 18, 1024};
+    const std::string path = world_of(c);
+    const HoldWorld h = load_hold_world(path);
+    JoinStats js;
+    for (const std::string& p : hold_invariants_r4(h, shipped_tuning(), &js)) FAIL_CHECK(p);   // 17: axis-parallel legs, a before b
+    CHECK(p609api::verify_problem(path).empty());   // 18 for every join: ST14 replays the rounds of 8.2
+    const auto lkind = level_kinds_of(h.w);
+    bool seen = false;
+    for (const auto& [sid, H] : hold_rows(h.w)) {
+        if ((*H.s)[S_OWNER] != 23) continue;
+        seen = true;
+        I64 hub = 0, joins = 0, from_hub = 0;   // on level -2
+        for (const IRow* r : H.rm) {
+            const auto k = lkind.find({sid, (*r)[R_LEVEL]});
+            if ((*r)[R_LEVEL] == -2 && (*r)[R_PART] == 0 && (*r)[R_ROLE] == 5 && k != lkind.end() && k->second == 8) hub = (*r)[R_SEQ];
+        }
+        for (const IRow* r : H.rm) {
+            if ((*r)[R_LEVEL] != -2 || (*r)[R_PART] <= 0) continue;
+            const IRow* x = H.tree((*r)[R_SEQ]);
+            if (x == nullptr || (*x)[L_KIND] != 3) continue;
+            ++joins;
+            from_hub += (*x)[L_A] == hub ? 1 : 0;
+            CHECK((*x)[L_A] < (*r)[R_SEQ]);
+        }
+        CHECK(joins >= 1);
+        // reported, not asserted (19.2): at most two of its joins with the hub as a on level -2
+        WARN_MESSAGE(from_hub <= 2, "seed 18 settlement 23: " << from_hub << " of " << joins << " joins of level -2 leave the hub");
+    }
+    CHECK(seen);
+    WARN_MESSAGE(js.passing == 0, "seed 18 at 1024: " << js.passing << " joins pass a room");
 }
 
 TEST_CASE("P6-09d 18.1 RH14 (slow): the witness, seed 25 settlement 7 at 1024: two population levels that are not alike") {

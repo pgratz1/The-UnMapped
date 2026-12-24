@@ -32,8 +32,16 @@ using T4 = std::array<I64, 4>;
 constexpr std::size_t RM_SEQ = 1, RM_LEVEL = 2, RM_ROLE = 3, RM_STATE = 4, RM_U0 = 5, RM_V0 = 6, RM_U1 = 7, RM_V1 = 8, RM_PART = 10, RM_LOTS = 11;
 constexpr std::size_t LK_SEQ = 1, LK_KIND = 2, LK_STATE = 3, LK_A = 6, LK_B = 7, LK_PART = 11;
 
-std::vector<IRow> rooms(const std::string& grid) { return grid_rows(grid, "structure_room"); }   // every r3 grid has one structure, the hold
-std::vector<IRow> links(const std::string& grid) { return grid_rows(grid, "structure_link"); }
+// (r4) Fourteen r3 grids move under the r4 tuning (19.2). The golden keeps their r3 rows under the name r3_<name>_r3 (the
+// same lines with hold_join_chain 0, hold_den_deep_min 1 and hold_row_deep_max 6), and this file, which states the r3
+// rules, reads those: g3 maps a grid's name to its r3 twin when the golden has one.
+std::string g3(const std::string& grid) {
+    if (grid.rfind("r3_", 0) != 0) return grid;
+    return hgolden_with("grid " + grid + "_r3 table structure ").empty() ? grid : grid + "_r3";
+}
+I64 gmeta(const std::string& grid, const std::string& counter) { return grid_meta(g3(grid), counter); }
+std::vector<IRow> rooms(const std::string& grid) { return grid_rows(g3(grid), "structure_room"); }   // every r3 grid has one structure, the hold
+std::vector<IRow> links(const std::string& grid) { return grid_rows(g3(grid), "structure_link"); }
 const IRow& room(const std::vector<IRow>& rm, I64 seq) {
     for (const IRow& r : rm) {
         if (r.at(RM_SEQ) == seq) return r;
@@ -79,10 +87,10 @@ std::array<I64, 6> link_of(const std::vector<IRow>& lk, I64 seq) {
 }
 std::vector<T4> items(const std::string& grid) {   // (seq, room, kind, ref)
     std::vector<T4> out;
-    for (const IRow& i : grid_rows(grid, "structure_item")) out.push_back({i.at(1), i.at(2), i.at(3), i.at(4)});
+    for (const IRow& i : grid_rows(g3(grid), "structure_item")) out.push_back({i.at(1), i.at(2), i.at(3), i.at(4)});
     return out;
 }
-std::vector<std::string> report(const std::string& grid) { return hgolden_after("grid " + grid + " report "); }
+std::vector<std::string> report(const std::string& grid) { return hgolden_after("grid " + g3(grid) + " report "); }
 std::vector<I64> states(const std::vector<IRow>& rows, std::size_t column) {
     std::vector<I64> out;
     for (const IRow& r : rows) out.push_back(r.at(column));
@@ -230,7 +238,7 @@ TEST_CASE("P6-09d 11 (r3): the new draws are P3-02's draw on free keys of stream
 TEST_CASE("P6-09d 19.1 (r3): every r3 grid has a twin with the r3 rules off: the same structure, sites and items of P6-09, no r3 counter") {
     I64 seen = 0;
     for (const Grid& g : holds_grids()) {
-        if (g.name.rfind("r3_", 0) != 0 || (g.name.size() > 3U && g.name.compare(g.name.size() - 3, 3, "_r2") == 0)) continue;
+        if (g.name.rfind("r3_", 0) != 0 || g.name.compare(g.name.size() - 3, 3, "_r2") == 0 || g.name.compare(g.name.size() - 3, 3, "_r3") == 0) continue;
         ++seen;
         const std::string twin = g.name + "_r2";
         CAPTURE(g.name);
@@ -248,7 +256,7 @@ TEST_CASE("P6-09d 19.1 (r3): every r3 grid has a twin with the r3 rules off: the
         }
         REQUIRE(found);
         for (const char* sw : {"hold_forms=0", "hold_cellars=0", "hold_sink_levels=0", "hold_items=0", "hold_wear=1"}) CHECK_MESSAGE(off.count(sw) == 1U, sw);
-        for (const char* c : {"hold_joined", "hold_cellar_levels", "hold_wear_floor", "hold_strongrooms"}) CHECK_MESSAGE(grid_meta(twin, c) == 0, c);
+        for (const char* c : {"hold_joined", "hold_cellar_levels", "hold_wear_floor", "hold_strongrooms"}) CHECK_MESSAGE(gmeta(twin, c) == 0, c);
         // the hold itself and its member sites do not depend on the r3 rules
         for (const char* tname : {"structure ", "structure_site "}) {
             CHECK(hgolden_after("grid " + twin + " table " + tname) == hgolden_after("grid " + g.name + " table " + tname));
@@ -287,7 +295,7 @@ TEST_CASE("P6-09d H7, 7.4 (r3): a hewn hold's levels are a cross and a spine, ne
                 if (r.at(RM_LEVEL) == lv && r.at(RM_ROLE) == 6 && r.at(RM_PART) == 0) CHECK(r.at(RM_LOTS) >= 1);
             }
         }
-        CHECK(grid_meta(g, "rooms_dropped") == 0);
+        CHECK(gmeta(g, "rooms_dropped") == 0);
         CHECK(report(g).at(0) == "hold_rooms = 7/3/2/6/14");
         CHECK(report(g).at(5) == "hold_shape = 2/1/0");   // two hubbed levels, one with a turn (the spine)
     }
@@ -344,17 +352,17 @@ TEST_CASE("P6-09d 7.4 (r3): legs that are cut or dropped, the second round of qu
         const IRow& leg = room(rm, 12);
         CHECK(leg.at(RM_ROLE) == 16);
         CHECK(std::max(leg.at(RM_U1) - leg.at(RM_U0), leg.at(RM_V1) - leg.at(RM_V0)) == 4);
-        CHECK(grid_meta("r3_leg_quarter", "rooms_dropped") == 0);
+        CHECK(gmeta("r3_leg_quarter", "rooms_dropped") == 0);
         CHECK(count_role(rm, -2, 6) == 5);
     }
     // r3_arm_drops: legs that find no place are dropped, each counted once with the legs that hung from it (T-5)
-    CHECK(grid_meta("r3_arm_drops", "rooms_dropped") == 5);
-    CHECK(grid_meta("r3_arm_drops_r2", "rooms_dropped") == 0);
+    CHECK(gmeta("r3_arm_drops", "rooms_dropped") == 5);
+    CHECK(gmeta("r3_arm_drops_r2", "rooms_dropped") == 0);
     CHECK(report("r3_arm_drops").at(0) == "hold_rooms = 8/0/2/9/13");
     // r3_quarter_second_round: all five quarter rooms are laid, where r2 dropped one
     CHECK(count_role(rooms("r3_quarter_second_round"), -2, 6) == 5);
-    CHECK(grid_meta("r3_quarter_second_round", "rooms_dropped") == 0);
-    CHECK(grid_meta("r3_quarter_second_round_r2", "rooms_dropped") == 1);
+    CHECK(gmeta("r3_quarter_second_round", "rooms_dropped") == 0);
+    CHECK(gmeta("r3_quarter_second_round_r2", "rooms_dropped") == 1);
     // r3_no_lot_row: no roomed lot row, so the quarter rooms take the kit's sizes; a hewn cross of two legs
     CHECK(leg_tree("r3_no_lot_row", -2) == std::vector<Pt>{{2, 5}, {2, 6}});
     CHECK(count_role(rooms("r3_no_lot_row"), -2, 6) == 5);
@@ -367,10 +375,10 @@ TEST_CASE("P6-09d H8, 8.1 (r3): a sunk group hangs from its level's hub by a joi
     {
         const auto lk = links("r3_leg_quarter");
         for (I64 i = 0; i < 4; ++i) CHECK(link_of(lk, 7 + i) == L6{7 + i, 3, 2, 7 + i, 14 + i, 0});
-        CHECK(grid_meta("r3_leg_quarter", "hold_sunk") == 4);
-        CHECK(grid_meta("r3_leg_quarter", "hold_joined") == 4);
-        CHECK(report("r3_leg_quarter").at(6) == "hold_joins = 4/0");
-        CHECK(report("r3_leg_quarter_r2").at(6) == "hold_joins = 0/4");   // r2: each hangs from room 1 by a shaft
+        CHECK(gmeta("r3_leg_quarter", "hold_sunk") == 4);
+        CHECK(gmeta("r3_leg_quarter", "hold_joined") == 4);
+        CHECK(report("r3_leg_quarter").at(6) == "hold_joins = 4/0/0");
+        CHECK(report("r3_leg_quarter_r2").at(6) == "hold_joins = 0/4/0");   // r2: each hangs from room 1 by a shaft
     }
     // a sunk gallery is joined by a link with no part; its two lot rows hang from it by their plan tunnels (kind 7)
     {
@@ -378,7 +386,7 @@ TEST_CASE("P6-09d H8, 8.1 (r3): a sunk group hangs from its level's hub by a joi
         CHECK(link_of(lk, 4) == L6{4, 3, 2, 4, 0, 0});
         CHECK(link_of(lk, 5) == L6{5, 7, 4, 5, 5, 0});
         CHECK(link_of(lk, 6) == L6{6, 7, 4, 6, 6, 0});
-        CHECK(grid_meta("r3_sunk_gallery_joined", "hold_joined") == 1);   // one group, one join
+        CHECK(gmeta("r3_sunk_gallery_joined", "hold_joined") == 1);   // one group, one join
         const auto rm = rooms("r3_sunk_gallery_joined");
         CHECK(T4{room(rm, 4).at(RM_LEVEL), room(rm, 4).at(RM_ROLE), room(rm, 4).at(RM_PART), room(rm, 5).at(RM_LEVEL)} == T4{-2, 16, 4, -2});
     }
@@ -388,15 +396,15 @@ TEST_CASE("P6-09d H8, 8.1 (r3): a sunk group hangs from its level's hub by a joi
         CHECK(link_of(lk, 4) == L6{4, 3, 2, 4, 6, 0});
         CHECK(link_of(lk, 6) == L6{6, 3, 2, 4, 8, 0});
         CHECK(link_of(lk, 7) == L6{7, 7, 4, 4, 9, 0});
-        CHECK(grid_meta("r3_sunk_hall_two_tunnels", "hold_sunk") == 1);
-        CHECK(grid_meta("r3_sunk_hall_two_tunnels", "hold_joined") == 1);
+        CHECK(gmeta("r3_sunk_hall_two_tunnels", "hold_sunk") == 1);
+        CHECK(gmeta("r3_sunk_hall_two_tunnels", "hold_joined") == 1);
     }
     // two sunk halls in line with the hub: the far one's join crosses the near hall, which is allowed (8.1)
     {
         const auto lk = links("r3_join_crosses_plan_room");
         CHECK(link_of(lk, 5) == L6{5, 3, 2, 5, 8, 0});
         CHECK(link_of(lk, 6) == L6{6, 3, 2, 6, 9, 0});
-        CHECK(grid_meta("r3_join_crosses_plan_room", "hold_joined") == 2);
+        CHECK(gmeta("r3_join_crosses_plan_room", "hold_joined") == 2);
         const auto rm = rooms("r3_join_crosses_plan_room");
         // the hub at (0, 0), the halls at u 26..34 and 44..52 on the same v: the line to the far hall passes the near one
         CHECK(middle(room(rm, 2)) == Pt{0, 0});
@@ -405,7 +413,7 @@ TEST_CASE("P6-09d H8, 8.1 (r3): a sunk group hangs from its level's hub by a joi
     }
     // one way down: on every r3 grid, a level's first room is reached from the level above by exactly one link
     for (const Grid& g : holds_grids()) {
-        if (g.name.rfind("r3_", 0) != 0 || g.name.compare(g.name.size() - 3, 3, "_r2") == 0 || grid_meta(g.name, "hold_bare") != 0) continue;
+        if (g.name.rfind("r3_", 0) != 0 || g.name.compare(g.name.size() - 3, 3, "_r2") == 0 || gmeta(g.name, "hold_bare") != 0) continue;
         CAPTURE(g.name);
         std::map<I64, I64> down;   // to_level -> links that change level into a level of the hold's own (kind 4 or 5)
         for (const IRow& l : links(g.name)) {
@@ -430,13 +438,13 @@ TEST_CASE("P6-09d H8, 5, 7.5 (r3): cellar levels: a hub, two legs and chambers u
             CHECK(room(rm, q).at(RM_LOTS) == 0);
         }
         CHECK(link_of(links("r3_cellar_400"), 4) == L6{4, 3, 2, 4, 6, 0});
-        CHECK(grid_meta("r3_cellar_400", "hold_cellar_levels") == 1);
-        CHECK(grid_meta("r3_cellar_400", "hold_joined") == 1);
+        CHECK(gmeta("r3_cellar_400", "hold_cellar_levels") == 1);
+        CHECK(gmeta("r3_cellar_400", "hold_joined") == 1);
         CHECK(report("r3_cellar_400").at(5) == "hold_shape = 1/0/1");
-        CHECK(report("r3_cellar_400").at(6) == "hold_joins = 1/0");
+        CHECK(report("r3_cellar_400").at(6) == "hold_joins = 1/0/0");
         // r2: the level is the sunk hall alone (four rooms in the hold)
         CHECK(report("r3_cellar_400_r2").at(3) == "hold_rooms_p50 = 4/4/4");
-        CHECK(report("r3_cellar_400_r2").at(6) == "hold_joins = 0/1");
+        CHECK(report("r3_cellar_400_r2").at(6) == "hold_joins = 0/1/0");
     }
     // the sink bound: three stacked plots find levels -2, -3 and -4 with hold_sink_levels 5; with the bound absent the
     // third finds none (quarter_levels_max 3) and is unroomed
@@ -446,12 +454,12 @@ TEST_CASE("P6-09d H8, 5, 7.5 (r3): cellar levels: a hub, two legs and chambers u
         for (const IRow& r : grid_rows("r3_sink_level_4_off", "structure_level")) lv_off.push_back(r.at(1));
         CHECK(lv == std::vector<I64>{-4, -3, -2, -1});
         CHECK(lv_off == std::vector<I64>{-3, -2, -1});
-        CHECK(grid_meta("r3_sink_level_4", "hold_unroomed") == 0);
-        CHECK(grid_meta("r3_sink_level_4", "hold_sunk") == 3);
-        CHECK(grid_meta("r3_sink_level_4", "hold_joined") == 3);
-        CHECK(grid_meta("r3_sink_level_4", "hold_cellar_levels") == 3);
-        CHECK(grid_meta("r3_sink_level_4_off", "hold_unroomed") == 1);
-        CHECK(grid_meta("r3_sink_level_4_off", "hold_cellar_levels") == 2);
+        CHECK(gmeta("r3_sink_level_4", "hold_unroomed") == 0);
+        CHECK(gmeta("r3_sink_level_4", "hold_sunk") == 3);
+        CHECK(gmeta("r3_sink_level_4", "hold_joined") == 3);
+        CHECK(gmeta("r3_sink_level_4", "hold_cellar_levels") == 3);
+        CHECK(gmeta("r3_sink_level_4_off", "hold_unroomed") == 1);
+        CHECK(gmeta("r3_sink_level_4_off", "hold_cellar_levels") == 2);
         const auto rm = rooms("r3_sink_level_4");
         for (const I64 k : {I64{2}, I64{3}, I64{4}}) {
             CHECK(count_role(rm, -k, 2) == 3);
@@ -471,10 +479,10 @@ TEST_CASE("P6-09d H8, 5, 7.5 (r3): cellar levels: a hub, two legs and chambers u
     {
         CHECK(rooms("r3_cellar_bare").size() == 3U);
         CHECK(link_of(links("r3_cellar_bare"), 2) == L6{2, 4, 1, 2, 4, 0});
-        CHECK(grid_meta("r3_cellar_bare", "hold_bare") == 1);
-        CHECK(grid_meta("r3_cellar_bare", "hold_joined") == 0);
-        CHECK(grid_meta("r3_cellar_bare", "hold_cellar_levels") == 0);
-        CHECK(report("r3_cellar_bare").at(6) == "hold_joins = 0/1");
+        CHECK(gmeta("r3_cellar_bare", "hold_bare") == 1);
+        CHECK(gmeta("r3_cellar_bare", "hold_joined") == 0);
+        CHECK(gmeta("r3_cellar_bare", "hold_cellar_levels") == 0);
+        CHECK(report("r3_cellar_bare").at(6) == "hold_joins = 0/1/0");
         CHECK(hgolden_after("grid r3_cellar_bare table structure_room ") == hgolden_after("grid r3_cellar_bare_r2 table structure_room "));
     }
 }
@@ -488,7 +496,7 @@ TEST_CASE("P6-09d H9, 9.1 (r3): wear at hold_wear 2: the floor, a collapsed gall
         CHECK(room(rm, 1).at(RM_ROLE) == 3);
         CHECK(T4{room(rm, 7).at(RM_ROLE), room(rm, 7).at(RM_PART), room(rm, 7).at(RM_LOTS), 0} == T4{6, 8, 7, 0});
         CHECK(states(links("r3_fallen_floor"), LK_STATE) == std::vector<I64>{0, 0, 0, 0, 0, 0, 3});
-        CHECK(grid_meta("r3_fallen_floor", "hold_wear_floor") == 1);
+        CHECK(gmeta("r3_fallen_floor", "hold_wear_floor") == 1);
         CHECK(report("r3_fallen_floor").at(4) == "hold_wear = 0/0/1/0");
         CHECK(report("r3_fallen_floor").at(7) == "hold_breaks = 1/1/1");
         // r2 (hold_wear 1): the same hold shows nothing broken
@@ -501,7 +509,7 @@ TEST_CASE("P6-09d H9, 9.1 (r3): wear at hold_wear 2: the floor, a collapsed gall
         CHECK(states(rm, RM_STATE) == std::vector<I64>{1, 0, 0, 2, 1, 2, 2});
         CHECK(T4{room(rm, 6).at(RM_ROLE), room(rm, 6).at(RM_PART), room(rm, 7).at(RM_ROLE), room(rm, 4).at(RM_ROLE)} == T4{16, 7, 6, 6});
         CHECK(states(links("r3_fallen_gallery"), LK_STATE) == std::vector<I64>{0, 0, 0, 3, 0, 3, 3});
-        CHECK(grid_meta("r3_fallen_gallery", "hold_wear_floor") == 0);   // chance did it
+        CHECK(gmeta("r3_fallen_gallery", "hold_wear_floor") == 0);   // chance did it
         CHECK(report("r3_fallen_gallery").at(4) == "hold_wear = 1/0/3/0");
     }
     // r3_fallen_tunnel (decay 4): a gallery's tunnel caves in though the gallery stands: a blocked way and no collapse
@@ -510,7 +518,7 @@ TEST_CASE("P6-09d H9, 9.1 (r3): wear at hold_wear 2: the floor, a collapsed gall
         for (const IRow& r : rm) CHECK(r.at(RM_STATE) != 2);
         CHECK(states(links("r3_fallen_tunnel"), LK_STATE) == std::vector<I64>{0, 0, 0, 0, 0, 3, 0});
         CHECK(link_of(links("r3_fallen_tunnel"), 6) == std::array<I64, 6>{6, 7, 1, 6, 7, 3});
-        CHECK(grid_meta("r3_fallen_tunnel", "hold_wear_floor") == 0);
+        CHECK(gmeta("r3_fallen_tunnel", "hold_wear_floor") == 0);
         CHECK(report("r3_fallen_tunnel").at(4) == "hold_wear = 4/0/0/1");
         CHECK(report("r3_fallen_tunnel").at(7) == "hold_breaks = 1/1/0");
     }
@@ -537,7 +545,7 @@ TEST_CASE("P6-09d 9.1, invariant 13 (r3): where nothing may collapse the floor l
         REQUIRE(rm.size() == 2U);
         CHECK(T4{room(rm, 1).at(RM_ROLE), room(rm, 1).at(RM_STATE), room(rm, 2).at(RM_ROLE), room(rm, 2).at(RM_STATE)} == T4{3, 1, 4, 0});
         CHECK(states(links("r3_fallen_gate_and_seat"), LK_STATE) == std::vector<I64>{0, 0});
-        CHECK(grid_meta("r3_fallen_gate_and_seat", "hold_wear_floor") == 1);
+        CHECK(gmeta("r3_fallen_gate_and_seat", "hold_wear_floor") == 1);
         CHECK(report("r3_fallen_gate_and_seat").at(7) == "hold_breaks = 1/0/1");
     }
     // r3_fallen_all_kept (decay 4): four sunk halls around a hub, an item in each: no room collapses and no join is
@@ -548,8 +556,8 @@ TEST_CASE("P6-09d 9.1, invariant 13 (r3): where nothing may collapse the floor l
         for (const IRow& r : rm) CHECK(r.at(RM_STATE) != 2);
         CHECK(states(links("r3_fallen_all_kept"), LK_STATE) == std::vector<I64>{0, 0, 0, 0, 0, 0});
         CHECK(items("r3_fallen_all_kept") == std::vector<T4>{{1, 3, 4, 1}, {2, 4, 5, 2}, {3, 5, 4, 3}, {4, 6, 5, 4}});
-        CHECK(grid_meta("r3_fallen_all_kept", "hold_joined") == 4);
-        CHECK(grid_meta("r3_fallen_all_kept", "hold_wear_floor") == 0);   // the golden's count: the floor did not act here
+        CHECK(gmeta("r3_fallen_all_kept", "hold_joined") == 4);
+        CHECK(gmeta("r3_fallen_all_kept", "hold_wear_floor") == 0);   // the golden's count: the floor did not act here
         CHECK(report("r3_fallen_all_kept").at(7) == "hold_breaks = 1/0/0");
         CHECK(report("r3_fallen_all_kept").at(8) == "hold_items = 1/4/0");
     }
@@ -601,7 +609,7 @@ TEST_CASE("P6-09d H10, 9.2 (r3): the strongroom: one added room off the deepest 
         CHECK(steps == 4);   // 18 from 14 from 3 from 2 from 1
         // the site's marker stays in room 1 (P6-09 12); its two prizes lie in the strongroom
         CHECK(items("r3_strongroom") == std::vector<T4>{{1, 1, 1, 1}, {2, 18, 3, 61}, {3, 18, 3, 62}});
-        CHECK(grid_meta("r3_strongroom", "hold_strongrooms") == 1);
+        CHECK(gmeta("r3_strongroom", "hold_strongrooms") == 1);
         CHECK(report("r3_strongroom").at(8) == "hold_items = 1/0/1");
         // r2: the prizes lie where P6-09 put them, and there is no strongroom
         CHECK(report("r3_strongroom_r2").at(8) == "hold_items = 1/0/0");
@@ -611,7 +619,7 @@ TEST_CASE("P6-09d H10, 9.2 (r3): the strongroom: one added room off the deepest 
         const auto rm = rooms("r3_strongroom_no_hub");
         for (const IRow& r : rm) CHECK(r.at(RM_ROLE) != 8);
         CHECK(items("r3_strongroom_no_hub") == std::vector<T4>{{1, 1, 1, 1}, {2, 3, 3, 61}, {3, 3, 3, 62}});
-        CHECK(grid_meta("r3_strongroom_no_hub", "hold_strongrooms") == 0);
+        CHECK(gmeta("r3_strongroom_no_hub", "hold_strongrooms") == 0);
         CHECK(hgolden_after("grid r3_strongroom_no_hub table structure_item ") == hgolden_after("grid r3_strongroom_no_hub_r2 table structure_item "));
     }
     // prizes bound for a sealed horror's chamber stay there (room 42, role 7): no strongroom though the hold has a hub
@@ -622,7 +630,7 @@ TEST_CASE("P6-09d H10, 9.2 (r3): the strongroom: one added room off the deepest 
         CHECK(room(rm, 42).at(RM_ROLE) == 7);
         CHECK(room(rm, 2).at(RM_ROLE) == 5);
         CHECK(items("r3_strongroom_sealed_horror") == std::vector<T4>{{1, 41, 6, 830}, {2, 42, 1, 1}, {3, 42, 3, 61}, {4, 42, 3, 62}});
-        CHECK(grid_meta("r3_strongroom_sealed_horror", "hold_strongrooms") == 0);
+        CHECK(gmeta("r3_strongroom_sealed_horror", "hold_strongrooms") == 0);
     }
 }
 
