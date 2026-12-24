@@ -240,6 +240,40 @@ COUNTERS = ("count", "unplanned", "entry_unplaced", "threshold_wet", "ground_rel
             "great", "catacombs", "burrows", "burrow_unplaced")
 
 
+# --- P6-09d (docs/specs/p6-09d-richer-holds.md r1): generator 0.60.0, world report v19 --------------------------------------
+V060 = False
+FIELDS_059 = 42
+COUNTERS_059 = COUNTERS
+FIELDS_060 = [   # 10: eight optional fields after great_count, in this order (name, lo, hi, shipped)
+    ("hold_rich", 0, 1, 1), ("hold_floor", 0, 1, 1), ("hold_room_people", 1, 1000000, 1000), ("hold_rooms_min", 0, 16, 4),
+    ("hold_rooms_max", 0, 16, 10), ("hold_hub_permille", 250, 1000, 600), ("hold_hub_search", 0, 32, 16),
+    ("hold_wear", 0, 1, 1)]
+ABSENT_060 = dict(hold_rich=0, hold_floor=0, hold_room_people=1000, hold_rooms_min=4, hold_rooms_max=10,
+                  hold_hub_permille=600, hold_hub_search=16, hold_wear=0)     # 10: a file without the line
+COUNTERS_060 = ("hold_sunk", "hold_unroomed", "hold_bare", "hold_floored")       # 12
+HOLD_LOT_STEPS = 4                                                             # 7.3 step 3: a constant
+HOLDS_GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-09d-holds.txt")
+HOLDS_IDENTITY = os.path.join(REPO, "worldgen", "tests", "golden", "p6-09d-identity.txt")
+HOLDS_DIR = os.path.join(REPO, "worldgen", "tests", "data", "holds")
+HOLDS_GRIDS = os.path.join(HOLDS_DIR, "grids.txt")
+HOLDS_OUT = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-09d", "tests")
+CLI_059 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "build", "p6-09", "linux-gcc-release",
+                       "tools", "worldgen-cli", "worldgen-cli")
+
+
+def use_060():
+    """Switches the module to generator 0.60.0 (P6-09d). The 0.59.0 rules stay runnable: without this call the module is
+    the P6-09 reference as it was, and under it a tuning with hold_rich 0 and hold_wear 0 gives the 0.59.0 rows."""
+    global V060, VERSION, VERSION_BEFORE, REPORT_HEADER, COUNTERS
+    if V060:
+        return
+    V060 = True
+    VERSION, VERSION_BEFORE, REPORT_HEADER = "0.60.0", "0.59.0", "# worldgen report v19"
+    FIELDS.extend(FIELDS_060)
+    FIELD_NAMES.extend(f[0] for f in FIELDS_060)
+    COUNTERS = COUNTERS_059 + COUNTERS_060
+
+
 def shipped_tuning():
     return {f[0]: f[3] for f in FIELDS}
 
@@ -259,6 +293,8 @@ def structures_order(t):
             m.append("%s descend" % word)
     if t["burrow_mouth_min"] > t["burrow_mouth_max"]:
         m.append("burrow_mouth_min is above burrow_mouth_max")
+    if V060 and t["hold_rooms_min"] > t["hold_rooms_max"]:
+        m.append("hold_rooms_min is above hold_rooms_max")     # P6-09d 10: last
     return ["structures: " + x for x in m]
 
 
@@ -2042,6 +2078,8 @@ def lay_items(inp, st):
     if hold:
         great = [r for r in st.rooms if r.role == 3][0]
         seats = [r for r in st.rooms if r.role == 4]
+        if inp.t.get("hold_rich", 0) == 1:     # P6-09d 6: the plot room of a seat use, whatever its role
+            seats = [r for r in st.rooms if getattr(r, "seat", False)]
         gu = st.site_rooms.get(0)
         if inp.wseal.get(st.owner_id):
             items.append(Item(gu["gate"] if gu else great, 6, max(inp.wseal[st.owner_id]), 0))   # T-17: first
@@ -2101,6 +2139,10 @@ def wear(inp, st):
 
     def fixed(r):
         return hold and (r.part > 0 or r.seq == 1)
+    hold_wear = t.get("hold_wear", 0) == 1     # P6-09d 9 (H6): plan rooms and room 1 never collapse, but may be damaged
+
+    def undamaged(r):
+        return fixed(r) and not hold_wear
     kept = {rooms[0]}
     for it in st.items:
         kept.update(tree_path(it.room))
@@ -2140,7 +2182,7 @@ def wear(inp, st):
             r.state = 2
         elif r in opened:
             r.state = 3
-        elif not fixed(r) and chance(D.W(w + 1, kap, r.seq, 2), t["damage_%d" % d]):
+        elif not undamaged(r) and chance(D.W(w + 1, kap, r.seq, 2), t["damage_%d" % d]):
             r.state = 1
 
 
@@ -2318,9 +2360,14 @@ def derive(inp):
     if structures_order(inp.t) or not tuning_in_range(inp.t):
         raise Fatal((structures_order(inp.t) or ["structures: a field out of range"])[0])
     S, cls, cnt, holds, cands = prepass(inp)
+    rich = inp.t.get("hold_rich", 0) == 1
+    fh = floor_hold(inp, holds) if rich and inp.t["hold_floor"] == 1 else None
     for st in S:           # the holds first (they have the lowest ids): a child mine's trial needs its hold
         if st.owner_type == 4:
-            build_hold(inp, st, cnt)
+            if rich:
+                build_hold_rich(inp, st, cnt, st is fh)
+            else:
+                build_hold(inp, st, cnt)
             lay_items(inp, st)
             wear(inp, st)
     greats, tried = choose_great(inp, cands)
@@ -2408,6 +2455,7 @@ def tables(inp, S, cls, cnt):
     res["meta"] = dict(sorted(meta.items()))
     res["S"] = S
     res["cls"] = cls
+    res["part_kind"] = {(st.id, p["seq"]): p["kind"] for st in S if st.owner_type == 4 for p in st.pl.parts}
     return res
 
 
@@ -2447,7 +2495,7 @@ def structures_block(res, dungeon_sites):
          "holds = " + J([len(holds), sum(1 for h in holds if rooms_of[h[0]][0][3] == 3),
                          sum(1 for h in holds if len({r[2] for r in rooms_of[h[0]] if r[3] == 6}) >= 2),
                          sum(1 for h in holds if any(x[2] == 9 for x in levels_of[h[0]]))]),
-         "child_mines = %d" % sum(1 for r in st if r[5] > 0),
+         "child_mines = %d" % sum(1 for r in st if r[5] > 0)] + hold_report_lines(res) + [
          "levels = " + J([len(lv), sum(1 for x in lv if x[3] > 0), max([len(v) for v in levels_of.values()] + [0])]),
          "rooms = " + J([len(rm), sum(1 for r in rm if r[10] > 0)]),
          "rooms_by_family = " + J(sum(1 for r in rm if fam[r[0]] == f) for f in range(1, 6)),
@@ -2513,15 +2561,25 @@ def fixture(name):
         no_dig = True
         t.update(quarter_levels_max=1, attempts=1, veil=0, burrow_cross=0, catacomb_tombs=64, catacomb_pop=1000000,
                  catacomb_years=12000)
+    elif name == "holds-off":             # P6-09d invariant 8: the three switches written as 0; the rows of 0.59.0
+        t.update(hold_rich=0, hold_floor=0, hold_wear=0)
+    elif name == "holds-nowear":          # P6-09d: the shipped file with hold_wear 0 (H6 off alone)
+        t.update(hold_wear=0)
+    elif name == "holds-tight":           # P6-09d: one quarter level for every hold, no hub search, few attempts, many rooms
+        t.update(quarter_levels_max=2, quarter_pop_2=0, quarter_pop_3=0, hold_hub_search=0, hold_hub_permille=1000,
+                 attempts=2, hold_rooms_min=12, hold_rooms_max=16, hold_room_people=500, hold_floor=0)
     elif name not in (None, "shipped", "structures-small"):
         raise Fatal("no fixture %s" % name)
+    if V060 and name in ("structures-deep", "structures-dug", "structures-flat"):
+        t.update(ABSENT_060)              # 19: their tuning files keep 42 lines, so the eight fields take the absent values
     return t, kits, all_dig, no_dig
 
 
 def fixture_files(name):
     """The fixture's files as {relative path: text} (derive/structures.toml, structure_kits/<word>.toml, digs.txt)."""
     t, kits, all_dig, no_dig = fixture(name)
-    out = {"derive/structures.toml": "".join("%s = %d\n" % (n, t[n]) for n in FIELD_NAMES)}
+    names = FIELD_NAMES[:FIELDS_059] if name in ("structures-deep", "structures-dug", "structures-flat") else FIELD_NAMES
+    out = {"derive/structures.toml": "".join("%s = %d\n" % (n, t[n]) for n in names)}
     for ty in range(1, 14):
         out["structure_kits/%s.toml" % TYPE_WORDS[ty]] = "".join("%s = %d\n" % (n, kits[ty][n]) for n in KIT_NAMES)
     out["digs.txt"] = "all\n" if all_dig else ("none\n" if no_dig else "shipped\n")
@@ -2678,7 +2736,14 @@ def grid_defs():
             (11, 2, 3, 3, 0, [(28, 0), (0, 30)]), (11, 3, 3, 0, 0, [(10, -10), (40, -40)]), (11, 3, 3, 0, 0, [(-10, -10), (-40, -40)]),
             (11, 3, 3, 0, 0, [(0, -12), (0, -50)]), (11, 3, 3, 0, 0, [(-12, 14), (-44, 40)]),
             (12, 4, 0, 9, 0, _sq(26, -30, 3)), (12, 3, 0, 9, 0, _sq(34, -26, 3)), (12, 5, 0, 11, 0, _sq(4, -30, 3))]))
+    if V060:    # P6-09d, P6-09d reading T-1: the P6-09 hold grids stay tests of P6-09 10.1 to 10.5, so they set the switch off
+        for name in OLD_HOLD_GRIDS:
+            G[name] = G[name] + ["tuning hold_rich 0", "tuning hold_wear 0"]
     return G
+
+
+OLD_HOLD_GRIDS = ("child_mine_seal", "mountain_hold", "hill_hold", "goblin_warren_sealed", "hold_pop_999", "hold_pop_1000",
+                  "hold_pop_2999", "hold_pop_3000")
 
 
 def grids_text():
@@ -3051,14 +3116,14 @@ def case_lines(name, res, dungeon_sites):
     return L
 
 
-def grid_lines(name, res):
+def grid_lines(name, res, holds=False):
     """A hand grid in the golden: counts, hashes and every row (so a difference names the row)."""
     L = []
     for tn in ("structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"):
         L.append("grid %s table %s %d %s" % (name, tn, len(res[tn]), table_hash(res[tn])))
         for r in res[tn]:
             L.append("grid %s row %s %s" % (name, tn, row_text(r)))
-    for c_ in COUNTERS:
+    for c_ in COUNTERS:      # at 0.60.0 the fifteen counters, for the P6-09 grids too (the engine's grid seam gives them all)
         L.append("grid %s meta structures.%s %d" % (name, c_, res["meta"]["structures." + c_]))
     return L
 
@@ -3271,6 +3336,8 @@ def invariants(inp, res):
         for k in range(1, 8):
             if got[k] != want[k]:
                 P.append("6: x%d items of kind %d: %d against %d" % (sid, k, got[k], want[k]))
+    if V060:
+        P += hold_invariants(inp, res)
     return P
 
 
@@ -3750,8 +3817,8 @@ def census(directory):
 
 
 def selfcheck():
-    assert len(KIT_FIELDS) == 30 and len(FIELDS) == 42 and len(meta_keys()) == 53
-    assert FIELDS[-1] == ("great_count", 1, 8, 3) and shipped_tuning()["great_rank"] == 1
+    assert len(KIT_FIELDS) == 30 and len(FIELDS) == (50 if V060 else 42) and len(meta_keys()) == (65 if V060 else 53)
+    assert FIELDS[FIELDS_059 - 1] == ("great_count", 1, 8, 3) and shipped_tuning()["great_rank"] == 1
     for ty, k in shipped_kits().items():
         assert kit_in_range(k) and not kit_messages(TYPE_WORDS[ty], k), ty
     assert not structures_order(shipped_tuning()) and tuning_in_range(shipped_tuning())
@@ -3788,6 +3855,8 @@ def selfcheck():
             assert len(al) == most or set(wy) == set(tried), (name, al, tried)     # short only when every worthy one was tried
         res2 = derive(grid_inp_again(name))
         assert all(res[t] == res2[t] for t in NEW_TABLES), name
+    if V060:
+        holds_selfcheck()
     print("selfcheck ok")
 
 
@@ -3811,11 +3880,32 @@ def write_or_check(path, text, check):
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
     check = "--check" in argv
+    if "--059" not in argv:      # the default is the current generator; --059 runs the P6-09 reference as it was
+        use_060()
 
     def opt(name, default=None):
         return argv[argv.index(name) + 1] if name in argv else default
     if cmd == "golden":
+        if not V060:    # the 0.59.0 golden is no longer the file in the tree: write it beside the logs, or compare with FILE
+            path = opt("--against", os.path.join(HOLDS_OUT, "p6-09-structures-059.txt"))
+            return write_or_check(path, golden_text(), check)
         return write_or_check(GOLDEN, golden_text(), check)
+    if cmd == "holds-golden":
+        return write_or_check(HOLDS_GOLDEN, holds_golden_text(), check)
+    if cmd == "holds-grids":
+        rc = write_or_check(HOLDS_GRIDS, holds_grids_text(), check)
+        for name in HOLDS_FIXTURES:
+            for rel, text in sorted(fixture_files(name).items()):
+                rc |= write_or_check(os.path.join(HOLDS_DIR, name, rel), text, check)
+        return rc
+    if cmd == "holds-identity":
+        return write_or_check(HOLDS_IDENTITY, holds_identity_text(opt("--cli", CLI_059)), check)
+    if cmd == "holds-vectors":
+        print("\n".join(holds_vectors()))
+        return 0
+    if cmd == "holds-census":
+        holds_census(argv[2], opt("--tuning"))
+        return 0
     if cmd == "identity":
         return write_or_check(IDENTITY, identity_text(opt("--cli", CLI_058)), check)
     if cmd == "grids":
@@ -3848,6 +3938,1108 @@ def main(argv):
         return 0
     print(__doc__)
     return 2
+
+
+# --- P6-09d: richer holds (docs/specs/p6-09d-richer-holds.md r1). Readings are T-1.. of the notes' section "P6-09d" --------
+def rect_cover(rc):
+    """2: the cells of a stored rectangle [u0, u1) x [v0, v1)."""
+    return {(x, y) for x in range(rc[0], rc[2]) for y in range(rc[1], rc[3])}
+
+
+def poly_cover(pts):
+    """2: the cells whose centre (2x + 1, 2y + 1) is strictly inside the polygon: inside by the even-odd rule over its
+    edges in doubled coordinates and on no edge. A centre has odd doubled coordinates and a vertex even ones, so no
+    centre lies level with a vertex and the crossing count needs no tie rule."""
+    if not pts:
+        return set()
+    P2 = [(2 * x, 2 * y) for x, y in pts]
+    n = len(P2)
+    out = set()
+    for y in range(min(p[1] for p in pts), max(p[1] for p in pts)):
+        cy = 2 * y + 1
+        for x in range(min(p[0] for p in pts), max(p[0] for p in pts)):
+            cx = 2 * x + 1
+            inside, on = False, False
+            for i in range(n):
+                ax, ay = P2[i]
+                bx, by = P2[(i + 1) % n]
+                cr_ = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+                if cr_ == 0 and min(ax, bx) <= cx <= max(ax, bx) and min(ay, by) <= cy <= max(ay, by):
+                    on = True
+                    break
+                if (ay > cy) != (by > cy) and (cr_ > 0) == (by > ay):
+                    inside = not inside
+            if inside and not on:
+                out.add((x, y))
+    return out
+
+
+def gallery_cover(A, B, wd):
+    """2: the cells with dist(c, A'B') < wd in doubled units (a band wd metres wide with round ends), by integers."""
+    ax, ay, bx, by = 2 * A[0], 2 * A[1], 2 * B[0], 2 * B[1]
+    dx, dy = bx - ax, by - ay
+    dd = dx * dx + dy * dy
+    m = wd // 2 + 1
+    out = set()
+    for y in range(min(A[1], B[1]) - m, max(A[1], B[1]) + m + 1):
+        cy = 2 * y + 1
+        for x in range(min(A[0], B[0]) - m, max(A[0], B[0]) + m + 1):
+            cx = 2 * x + 1
+            ex, ey = cx - ax, cy - ay
+            s = ex * dx + ey * dy
+            if s <= 0:
+                ok = ex * ex + ey * ey < wd * wd
+            elif s >= dd:
+                ok = (cx - bx) ** 2 + (cy - by) ** 2 < wd * wd
+            else:
+                c_ = dx * ey - dy * ex
+                ok = c_ * c_ < wd * wd * dd
+            if ok:
+                out.add((x, y))
+    return out
+
+
+def part_cover(p):
+    """The cover of a plan room by its part (kind 7 or 12 a polygon, kind 11 a band; T-13: a gallery has two points)."""
+    if p["kind"] == 11:
+        if len(p["pts"]) != 2:
+            raise Fatal("a gallery part with %d points" % len(p["pts"]))
+        return gallery_cover(p["pts"][0], p["pts"][1], p["width"])
+    return poly_cover(p["pts"])
+
+
+def hall_class(use):
+    """5 step 1."""
+    return 0 if use == 10 else (1 if use in (11, 27, 30, 31) else 2)
+
+
+def hold_levels_pop(t, pop):
+    """7.1: Q_P before the floor."""
+    return min(t["quarter_levels_max"], 1 + (1 if pop >= t["quarter_pop_2"] else 0) + (1 if pop >= t["quarter_pop_3"] else 0))
+
+
+def hold_room_counts(t, pop):
+    """7.2: (n_r, n_g)."""
+    nr = min(t["hold_rooms_max"], t["hold_rooms_min"] + pop // t["hold_room_people"])
+    return nr, (0 if nr == 0 else min(4, max(2, (nr + 2) // 3)))
+
+
+def hub_half(a, permille):
+    """7.3 step 1: hs in steps."""
+    return max(1, (a * permille) // 2000)
+
+
+def hub_candidates(search):
+    """7.3 step 1: (i, j) in the order (max(|i|, |j|), j, i)."""
+    return [(i, j) for _, j, i in sorted((max(abs(i), abs(j)), j, i) for i in range(-search, search + 1)
+                                         for j in range(-search, search + 1))]
+
+
+def great_hall_order(halls):
+    """6: halls as (area, named 0/1, seq); the index of the great hall: larger area, the as-built name, smaller seq."""
+    return min(range(len(halls)), key=lambda i: (-halls[i][0], 0 if halls[i][1] else 1, halls[i][2]))
+
+
+def floor_hold(inp, holds):
+    """7.1: the hold first in the order (its settlement stands at E, first; larger P; smaller settlement id). T-10: over
+    every hold of the world, whatever its levels."""
+    if not holds:
+        return None
+    s = min(holds, key=lambda s_: (0 if inp.sett[s_]["ruined"] is None else 1, -inp.sett[s_]["pop"], s_))
+    return holds[s]
+
+
+def lay_added(B, L, a, plan_cells, st, n_r, n_g, cnt):
+    """7.3: the added rooms of level L; returns the hub or None (a bare level)."""
+    t = B.t
+
+    def fit(rc):
+        if any(overlap(rc, r.rc) for r in L.rooms):
+            return False
+        u0, v0, u1, v1 = room_rect((st.eu, st.ev), st.facing, rc)
+        return not any((x, y) in plan_cells for x in range(u0, u1) for y in range(v0, v1))
+    L.take(1 + n_g + n_r)
+    hs = hub_half(a, t["hold_hub_permille"])
+    hub = None
+    for i, j in hub_candidates(t["hold_hub_search"]):
+        rc = (i - hs, j - hs, i + hs, j + hs)
+        if fit(rc):
+            hub = B.add_room(L, 0, rc, 5)
+            break
+    if hub is None:
+        cnt["hold_bare"] += 1          # T-5: a bare level counts here alone, not in rooms_dropped
+        return None
+    rho = pick(B.S(4096 * L.lam + 4092, 0), 4)
+    gals = []
+    for j in range(n_g):
+        i = 1 + j
+        sigma = (j + rho) % 4
+        l0 = B.sc(B.span("span_min", "span_max", B.S(L.b(i), 0)))
+        for ln_ in (l0, l0 // 2, l0 // 4):
+            if ln_ < 2:
+                continue
+            size = (ln_, 1) if sigma in (0, 2) else (1, ln_)
+            rc, _, m = attach(hub.rc, size, sigma, 0, centred(hub, size, sigma))
+            if fit(rc):
+                g = B.add_room(L, i, rc, 16, hub, sigma, 0, m)
+                g.side, g.l0 = sigma, l0
+                gals.append(g)
+                break
+        else:
+            cnt["rooms_dropped"] += 1
+    for q in range(n_r):
+        i = 1 + n_g + q
+        b = L.b(i)
+        size = B.size_ord(L, i)
+        for tt in range(t["attempts"]):
+            if gals:
+                p = gals[pick(B.G(b, 8 * tt + 1), len(gals))]
+                sigma = (1 if p.side in (0, 2) else 0) + 2 * pick(B.G(b, 8 * tt + 2), 2)
+            else:
+                p = hub
+                sigma = pick(B.G(b, 8 * tt + 2), 4)
+            lo, hi = slide_range(p, size, sigma)
+            s = lo + pick(B.G(b, 8 * tt + 4), hi - lo + 1)
+            rc, _, m = attach(p.rc, size, sigma, 0, s)
+            if fit(rc):
+                r = B.add_room(L, i, rc, 6, p, sigma, 0, m)
+                r.lots = max(1, (size[0] * size[1]) // HOLD_LOT_STEPS)
+                break
+        else:
+            cnt["rooms_dropped"] += 1
+    B.loops(L)
+    return hub
+
+
+def build_hold_rich(inp, st, cnt, floored):
+    """P6-09d 4 to 8 (H1 to H5) with P6-09 10.1, 10.2, 10.4 and 10.5."""
+    t, pl, k = inp.t, st.pl, st.k
+    s = st.owner_id
+    C, O = pl.C, pl.O
+    st.ax, st.ay, st.plan_id, st.part = pl.ax, pl.ay, pl.id, 0
+    st.eu, st.ev = C
+    st.facing = downhill(inp, (O[0] + C[0], O[1] + C[1]))
+    st.road, st.entry, st.hidden = 0, 7, st.kit0["hidden"]
+    B = Builder(k, st.style, t, inp.D, st.w, st.kap, cnt, 0)
+    st.B = B
+    width = 2 * B.sc(1)
+    dk = DESCENT_KIND[k["descent"]]
+    surf = [p for p in pl.parts if p["kind"] == 2]
+    W = surf[0]["pts"] if surf else pl.foot
+    m2 = min((p[0] - C[0]) ** 2 + (p[1] - C[1]) ** 2 for p in W)
+    a = gate_hall_half(st.style["hall_m"], m2)
+    st.a = a
+    Lmax = t["quarter_levels_max"]
+    P = inp.sett[s]["pop"]
+    rough = level_rough(5, k["shape"])
+    levels = {}
+
+    def level(idx):
+        if idx not in levels:
+            levels[idx] = Level(idx, 7 if idx == -1 else 8, 0)
+            levels[idx].fam = 5
+        return levels[idx]
+    L1 = level(-1)
+    below = [p for p in pl.parts if p["kind"] == 7 and p["below"]]
+    r1 = Room(L1, 0, (0, 0, 0, 0), 1)
+    r1.plan_rc = (C[0] - a, C[1] - a, C[0] + a, C[1] + a)
+    r1.named = not any(p["use"] == 10 for p in below)
+    served = {p["ref"] for p in pl.parts if p["kind"] == 11 and p["use"] == 1}
+    halls = [p for p in below if p["seq"] in served]      # T-3: an unserved plot is no group (no room, as built)
+    gal = [p for p in pl.parts if p["kind"] == 11 and p["use"] == 3]
+    rows_of = {g["seq"]: [x for x in pl.parts if x["kind"] == 12 and x["ref"] == g["seq"]] for g in gal}   # T-2
+    # H2: a level for every group
+    cells = {kk: set() for kk in range(1, Lmax + 1)}
+    cells[1] |= rect_cover(r1.plan_rc)
+    took = {}
+    groups = [(p, []) for p in sorted(halls, key=lambda p: (hall_class(p["use"]), p["seq"]))] + \
+        [(g, rows_of[g["seq"]]) for g in gal]
+    for p, rows in groups:
+        cov = set()
+        for x in [p] + rows:
+            cov |= part_cover(x)
+        for kk in range(1, Lmax + 1):
+            if not (cov & cells[kk]):
+                took[p["seq"]] = kk
+                cells[kk] |= cov
+                if kk > 1:
+                    cnt["hold_sunk"] += 1
+                break
+        else:
+            cnt["hold_unroomed"] += 1 + len(rows)     # T-12: its number of parts
+    # H1: the rooms of the plan, in the order of 8
+    rooms = [r1]
+    by_part = {}
+    for p in halls:
+        if p["seq"] not in took:
+            continue
+        r = Room(level(-took[p["seq"]]), len(rooms), (0, 0, 0, 0), 4 if p["use"] in (11, 27, 30, 31) else 5)
+        r.plan_rc, r.part = bbox(p["pts"]), p["seq"]
+        r.named, r.seat = p["use"] == 10, p["use"] in (11, 27, 30, 31)
+        rooms.append(r)
+        by_part[p["seq"]] = r
+    hall_rooms = list(rooms)
+    # H3: the great hall
+    gi = great_hall_order([((r.plan_rc[2] - r.plan_rc[0]) * (r.plan_rc[3] - r.plan_rc[1]), r.named, i)
+                           for i, r in enumerate(hall_rooms)])
+    hall_rooms[gi].role = 3
+    ent = Link(1, 0, -1, None, r1, [C], 0, width, plan_pts=True)
+    r1.tlink = ent
+    links = [ent]
+    for p in pl.parts:           # 8: the links of halls in tunnel seq order
+        if p["kind"] == 11 and p["use"] in (1, 2):
+            b = by_part.get(p["ref"])
+            if b is None:
+                continue
+            lv = b.level.index
+            if p["use"] == 2:
+                ln = Link(7, lv, lv, b, b, [], 0, p["width"], p["seq"])
+            elif lv == -1:
+                ln = Link(7, -1, -1, r1, b, [], 0, p["width"], p["seq"])
+            else:                # a sunk hall: T-6, the width of a descent link, as a gallery's
+                ln = Link(dk if lv == -2 else 5, -1, lv, r1, b, [centroid(pl.part(p["ref"])["pts"])], 0, width, p["seq"],
+                          plan_pts=True)
+            links.append(ln)
+            if p["use"] == 1 and b.tlink is None:
+                b.tlink, b.up = ln, r1
+    for g in gal:
+        if g["seq"] not in took:
+            continue
+        lv = -took[g["seq"]]
+        r = Room(level(lv), len(rooms), (0, 0, 0, 0), 16)
+        r.plan_rc, r.part = bbox(g["pts"]), g["seq"]
+        rooms.append(r)
+        if lv == -1:
+            ln = Link(7, -1, -1, r1, r, [], 0, g["width"], g["seq"])
+        else:
+            ln = Link(dk if lv == -2 else 5, -1, lv, r1, r, [g["pts"][0]], 0, width, plan_pts=True)
+        r.tlink, r.up = ln, r1
+        links.append(ln)
+        for x in rows_of[g["seq"]]:
+            rr = Room(level(lv), len(rooms), (0, 0, 0, 0), 6)
+            rr.plan_rc, rr.part, rr.lots = bbox(x["pts"]), x["seq"], x["use"]
+            rooms.append(rr)
+            ln = Link(7, lv, lv, r, rr, [], 0, x["width"], x["seq"])     # T-6: the row part's width
+            rr.tlink, rr.up = ln, r
+            links.append(ln)
+    plan_rooms = list(rooms)
+    # H4: the added levels
+    qp = hold_levels_pop(t, P)
+    if floored and qp < min(2, Lmax):
+        qp = min(2, Lmax)
+        cnt["hold_floored"] = 1
+    Q = max([qp] + list(took.values()))
+    st.q, st.qp = Q, qp
+    n_r, n_g = hold_room_counts(t, P)
+    st.n_r, st.n_g = n_r, n_g
+    deepest_hub = None
+    for kk in range(2, qp + 1):
+        L = level(-kk)
+        L.rough = rough
+        hub = lay_added(B, L, a, cells[kk], st, n_r, n_g, cnt)
+        if hub is None:
+            continue
+        src = deepest_hub if deepest_hub is not None else r1
+        ln = Link(dk if src.level.index + kk == 1 else 5, src.level.index, -kk, src, hub, [hub.middle()], 0, width)
+        hub.tlink, hub.up = ln, src
+        links.append(ln)
+        for r in L.rooms:
+            rooms.append(r)
+            if r is not hub:
+                links.append(r.tlink)
+        links += L.loops
+        deepest_hub = hub
+    for kk in range(1, Q + 1):
+        level(-kk)
+    for idx, L in levels.items():      # a level's rooms: its plan rooms, then its added rooms
+        L.rooms = [r for r in plan_rooms if r.level is L] + L.rooms
+    # 10.5 the deep warren, below the quarter levels
+    depth = max([d for _, d in inp.warren.get(s, [])] + [0])
+    sealed = bool(inp.wseal.get(s))
+
+    def ore_at(a_, b_):
+        X, Y = st.to_map((a_, b_))
+        return inp.ore(X, Y)
+    prev_room, at = (deepest_hub if deepest_hub is not None else r1), (0, 0)
+    prev_idx = prev_room.level.index
+    delv = []
+    for kk in range(1, depth + 1):
+        idx = -max(Q, 1) - kk
+        ev = [e for e, d in sorted(inp.warren.get(s, [])) if d >= kk]
+        L = Level(idx, 9, 0, ev[0] if ev else 0)
+        L.rough = rough
+        sps = []
+        if sealed and kk == depth:
+            sps = [dict(role=10, size="main", rule="end", far=(7, "main"), lock=2, gate=0)]
+        got = lay_mine(B, L, at, sps, ore_at)
+        for sp, (g, f) in zip(sps, got):
+            st.site_rooms[0] = dict(gate=g, horror=f, inh=f)
+        if kk == 1:      # T-18: the link at C leaves the level of its room a
+            ln = Link(dk if prev_idx - idx == 1 else 5, prev_idx, idx, prev_room, L.entry, [C], 0, width, plan_pts=True)
+        else:
+            ln = Link(dk if prev_idx - idx == 1 else 5, prev_idx, idx, prev_room, L.entry, [at], 0, width)
+        L.entry.tlink, L.entry.up = ln, prev_room
+        L.in_link = ln
+        prev_room, at, prev_idx = L.station, L.station.middle(), idx
+        delv.append(L)
+        levels[idx] = L
+    for L in delv:
+        links.append(L.in_link)
+        for r in L.rooms:
+            rooms.append(r)
+            if r.tlink is not None and r.tlink.kind in (2, 3) and r.tlink.a is not None and r.tlink.a.level is L:
+                links.append(r.tlink)
+        links += L.loops
+    for i, r in enumerate(rooms):
+        r.seq = i + 1
+    for i, ln in enumerate(links):
+        ln.seq = i + 1
+    st.rooms, st.links = rooms, links
+    st.levels = [levels[i] for i in sorted(levels, reverse=True)]
+    st.delv = delv
+
+
+# --- 15: the five report lines of v19 ----------------------------------------------------------------------------------------
+def hold_report_lines(res):
+    """After child_mines; from the stored rows and the plan parts' kinds (res["part_kind"]: (structure, seq) -> kind).
+    T-9: an added room is a room with part 0 other than room 1 on a hall or quarter level (level kinds 7 and 8)."""
+    if not V060:
+        return []
+    J = lambda xs: "/".join(str(x) for x in xs)  # noqa: E731
+    meta = res["meta"]
+    holds = {r[0] for r in res["structure"] if r[1] == 13}
+    lk = {(x[0], x[1]): x[2] for x in res["structure_level"]}
+    rm = [r for r in res["structure_room"] if r[0] in holds]
+    pk = res.get("part_kind", {})
+    plan = [r for r in rm if r[10] > 0]
+    added = [r for r in rm if r[10] == 0 and r[1] != 1 and lk[(r[0], r[2])] in (7, 8)]
+    used = [x for x in res["structure_level"] if x[0] in holds and x[2] in (7, 8)]
+    per = {}
+    for r in rm:
+        per[(r[0], r[2])] = per.get((r[0], r[2]), 0) + 1
+    rc = sorted(sum(1 for r in rm if r[0] == h and r[3] != 15) for h in holds)
+    return ["hold_rooms = " + J([len(plan), sum(1 for r in plan if pk.get((r[0], r[10])) == 12),
+                                 sum(1 for r in added if r[3] == 5), sum(1 for r in added if r[3] == 16),
+                                 sum(1 for r in added if r[3] == 6)]),
+            "hold_levels = " + J([len(used), sum(1 for x in used if per.get((x[0], x[1]), 0) >= 5),
+                                  meta["structures.hold_bare"]]),
+            "hold_fit = " + J(meta["structures." + c] for c in ("hold_sunk", "hold_unroomed", "hold_floored")),
+            "hold_rooms_p50 = " + J([lower_median(rc), rc[0] if rc else 0, rc[-1] if rc else 0]),
+            "hold_wear = " + J([sum(1 for r in plan if r[4] == 1), sum(1 for r in added if r[4] == 2)])]
+
+
+# --- 17: the invariants of a hold by an independent scan of the rows ---------------------------------------------------------
+def hold_room_groups(rm, lk, kind_of):
+    """13 ST6: the group of each plan room of a hold: a gallery, and the rows joined to it by kind-7 links."""
+    grp = {}
+    for r in rm:
+        if r[10] > 0 and kind_of(r[10]) == 11:
+            grp[r[1]] = r[1]
+    for x in lk:
+        if x[2] == 7 and x[6] != x[7] and x[6] in grp and grp[x[6]] == x[6]:
+            grp.setdefault(x[7], x[6])
+    return grp
+
+
+def hold_overlaps(parts, rm, lk):
+    """The pairs (a, b), a < b, of rooms of one level of a hold whose covers share a cell, the exemption of ST6 apart."""
+    kind_of = lambda seq: parts[seq - 1]["kind"] if 1 <= seq <= len(parts) else 0  # noqa: E731
+    grp = hold_room_groups(rm, lk, kind_of)
+    cov = {}
+    for r in rm:
+        cov[r[1]] = rect_cover(r[5:9]) if r[10] == 0 or not 1 <= r[10] <= len(parts) else part_cover(parts[r[10] - 1])
+    out = []
+    for i, x in enumerate(rm):
+        for y in rm[i + 1:]:
+            if x[2] != y[2] or (x[1] in grp and y[1] in grp and grp[x[1]] == grp[y[1]]):
+                continue
+            if cov[x[1]] & cov[y[1]]:
+                out.append((x[1], y[1]))
+    return sorted(out)
+
+
+def hold_invariants(inp, res):
+    """Problems of P6-09d 17 invariants 2 to 7 (with hold_rich 1) and 6's hold_wear 0 clause, on the rows."""
+    P = []
+    t = inp.t
+    rich = t.get("hold_rich", 0) == 1
+    lkind = {(x[0], x[1]): x[2] for x in res["structure_level"]}
+    for s in res["structure"]:
+        if s[1] != 13:
+            continue
+        sid = s[0]
+        parts = inp.plan[s[4]].parts
+        rm = [r for r in res["structure_room"] if r[0] == sid]
+        lk = [x for x in res["structure_link"] if x[0] == sid]
+        plan = [r for r in rm if r[10] > 0]
+        for r in plan:
+            if r[4] == 2:
+                P.append("d6: x%d plan room %d is collapsed" % (sid, r[1]))
+            if r[4] != 0 and (t.get("hold_wear", 0) == 0 or s[20] < 2):
+                P.append("d6: x%d plan room %d is not intact" % (sid, r[1]))
+        if len({r[10] for r in plan}) != len(plan):
+            P.append("d7: x%d a plan part gives two rooms" % sid)
+        if not rich:
+            continue
+        for a_, b_ in hold_overlaps(parts, rm, lk):
+            P.append("d2: x%d rooms %d and %d overlap" % (sid, a_, b_))
+        great = [r for r in rm if r[3] == 3]
+        halls = [r for r in rm if r[1] == 1 or (r[10] > 0 and parts[r[10] - 1]["kind"] == 7)]
+        area = lambda r: (r[7] - r[5]) * (r[8] - r[6])  # noqa: E731
+        if len(great) != 1 or great[0] not in halls or any(area(h) > area(great[0]) for h in halls):
+            P.append("d3: x%d great hall" % sid)
+        rows = [r for r in plan if parts[r[10] - 1]["kind"] == 12]
+        gseqs = {r[10] for r in plan if parts[r[10] - 1]["kind"] == 11}
+        if any(parts[r[10] - 1]["ref"] not in gseqs for r in rows):
+            P.append("d4: x%d a lot row without its gallery's room" % sid)
+        want = sum(p["use"] for p in parts if p["kind"] == 12 and p["ref"] in gseqs)
+        if sum(r[11] for r in plan) != want or any(r[11] != parts[r[10] - 1]["use"] for r in rows):
+            P.append("d4: x%d dwellings of plan rooms %d against %d" % (sid, sum(r[11] for r in plan), want))
+        byseq = {r[1]: r for r in rm}
+        for lv in sorted({r[2] for r in rm}):
+            if lkind[(sid, lv)] != 8:
+                continue
+            add = [r for r in rm if r[2] == lv and r[10] == 0]
+            if not add:
+                continue
+            hubs = [r for r in add if r[3] == 5]
+            gals = [r for r in add if r[3] == 16]
+            qs = [r for r in add if r[3] == 6]
+            if len(hubs) != 1 or len(gals) > 4 or len(qs) > t["hold_rooms_max"] or len(add) != 1 + len(gals) + len(qs):
+                P.append("d5: x%d level %d: %d hubs, %d galleries, %d quarter rooms" % (sid, lv, len(hubs), len(gals), len(qs)))
+                continue
+            a = (byseq[1][7] - byseq[1][5]) // 2
+            if (hubs[0][7] - hubs[0][5]) > 2 * a or (hubs[0][8] - hubs[0][6]) > 2 * a:
+                P.append("d3: x%d hub %d is larger than room 1" % (sid, hubs[0][1]))
+            for r in gals + qs:
+                door = [x for x in lk if x[2] == 2 and x[7] == r[1] and x[4] == lv and x[5] == lv]
+                src = byseq.get(door[0][6]) if door else None
+                ok = src is not None and src[2] == lv and src[10] == 0 and \
+                    (src[3] == 5 if r[3] == 16 else src[3] in (5, 16)) and src[1] < r[1]
+                if not ok:
+                    P.append("d5: x%d room %d opens off no gallery or hub" % (sid, r[1]))
+                if r[3] == 6 and r[11] < 1:
+                    P.append("d4: x%d added quarter room %d has no dwelling" % (sid, r[1]))
+            down = [x for x in lk if x[2] in (4, 5, 6) and x[7] == hubs[0][1]]
+            if len(down) != 1 or byseq[down[0][6]][2] <= lv or (down[0][2] == 5) != (byseq[down[0][6]][2] - lv != 1 or s[23] == 2):
+                P.append("d5: x%d hub %d has a bad way down" % (sid, hubs[0][1]))
+    return P
+
+
+# --- 19: unit vectors --------------------------------------------------------------------------------------------------------
+def _cells_text(cs):
+    return " ".join("%d,%d" % c for c in sorted(cs, key=lambda c: (c[1], c[0]))) or "-"
+
+
+COVER_CASES = (
+    ("rect", "rect", (-2, 3, 1, 5)),
+    ("square_plot", "poly", ((0, 0), (4, 0), (4, 4), (0, 4))),
+    ("rotated_plot_edge_centres", "poly", ((0, 3), (3, 0), (6, 3), (3, 6))),     # centres on its four slanted edges
+    ("triangle_edge_centres", "poly", ((0, 0), (5, 0), (0, 5))),
+    ("sliver_empty", "poly", ((0, 0), (9, 0), (9, 0), (0, 0))),
+    ("line_empty", "poly", ((0, 0), (7, 3))),
+    ("gallery_axis_w2", "gallery", ((0, 0), (6, 0), 2)),
+    ("gallery_axis_w3", "gallery", ((0, 0), (6, 0), 3)),
+    ("gallery_axis_y_w3", "gallery", ((2, -1), (2, 4), 3)),
+    ("gallery_45_w2", "gallery", ((0, 0), (5, 5), 2)),
+    ("gallery_45_w3", "gallery", ((0, 0), (5, 5), 3)),
+    ("gallery_exact_wd", "gallery", ((0, 0), (0, 8), 5)),       # centres at 2x + 1 = +-5: distance exactly wd, not covered
+    ("gallery_zero_length_w3", "gallery", ((4, 4), (4, 4), 3)),
+    ("gallery_zero_length_w1", "gallery", ((4, 4), (4, 4), 1)),
+    ("gallery_w0_empty", "gallery", ((0, 0), (6, 0), 0)),
+    ("gallery_skew_w4", "gallery", ((-3, 1), (4, 3), 4)))
+
+
+def cover_case(kind, arg):
+    if kind == "rect":
+        return rect_cover(arg)
+    if kind == "poly":
+        return poly_cover(list(arg))
+    return gallery_cover(arg[0], arg[1], arg[2])
+
+
+def holds_vectors():
+    L = []
+    for name, kind, arg in COVER_CASES:
+        flat = arg if kind == "rect" else ([v for p in arg for v in p] if kind == "poly" else list(arg[0]) + list(arg[1]) + [arg[2]])
+        cs = cover_case(kind, arg)
+        L.append("cover %s %s %s : %d %s" % (name, kind, " ".join(map(str, flat)), len(cs), _cells_text(cs)))
+    t = dict(ABSENT_060, quarter_levels_max=3, quarter_pop_2=1000, quarter_pop_3=3000)
+    for pop in (0, 999, 1000, 2999, 3000, 4959, 6000, 1000000):
+        nr, ng = hold_room_counts(t, pop)
+        L.append("hold_rooms pop %d people 1000 min 4 max 10 : %d %d levels %d" % (pop, nr, ng, hold_levels_pop(t, pop)))
+    for mn, mx, people in ((0, 0, 1000), (0, 16, 1), (16, 16, 1000), (1, 1, 1000), (0, 3, 500), (2, 12, 250)):
+        tt = dict(t, hold_rooms_min=mn, hold_rooms_max=mx, hold_room_people=people)
+        for pop in (0, 999, 1000, 6000, 1000000):
+            nr, ng = hold_room_counts(tt, pop)
+            L.append("hold_rooms pop %d people %d min %d max %d : %d %d" % (pop, people, mn, mx, nr, ng))
+    for lm in (1, 2, 3):
+        for pop in (0, 999, 1000, 2999, 3000):
+            L.append("hold_levels pop %d levels_max %d : %d" % (pop, lm, hold_levels_pop(dict(t, quarter_levels_max=lm), pop)))
+    for a in (2, 10, 14, 32):
+        for pm in (250, 600, 1000):
+            L.append("hub_half a %d permille %d : %d" % (a, pm, hub_half(a, pm)))
+    for search in (0, 1, 2):
+        L.append("hub_candidates search %d : %s" % (search, " ".join("%d,%d" % c for c in hub_candidates(search))))
+    for name, halls in (("largest_wins", ((100, 1, 1), (400, 0, 2), (144, 0, 3))),
+                        ("equal_named_first", ((196, 0, 1), (196, 1, 3), (196, 0, 2))),
+                        ("equal_unnamed_seq", ((196, 0, 4), (196, 0, 2), (100, 1, 1))),
+                        ("room1_named_tie", ((784, 1, 1), (784, 0, 2))),
+                        ("room1_unnamed_tie", ((784, 0, 1), (784, 1, 5), (784, 1, 3))),
+                        ("alone", ((16, 1, 1),))):
+        L.append("great_hall %s halls %s : %d" % (name, " ".join("%d:%d:%d" % h for h in halls), great_hall_order(list(halls))))
+    for use in (10, 11, 27, 30, 31, 12, 20, 28):
+        L.append("hall_class use %d : %d" % (use, hall_class(use)))
+    for wf, wr in ((1, 1), (2, 2), (2, 3), (3, 3), (4, 5), (5, 5), (1, 3)):
+        L.append("lots steps %d %d : %d" % (wf, wr, max(1, (wf * wr) // HOLD_LOT_STEPS)))
+    for seed in (0, 42):       # 11: the keys of a quarter level (w = 101), in the form of the P6-09 `vector draw` lines
+        D = Draws(seed)
+        for kap, k_ in ((1, 2), (12, 3)):
+            lam = LAMBDA_OFF - k_
+            u = D.S(101, kap, 4096 * lam + 4092, 0)     # 7.4: the turn of the gallery sides
+            L.append("draw shape seed %d w 101 kappa %d b %d k 0 : %d pick4 %d pick17 %d" % (
+                seed, kap, 4096 * lam + 4092, u, pick(u, 4), pick(u, 17)))
+            for i in (1, 5):
+                for sub in (0, 1, 2, 4, 9, 10, 12):     # 7.4, 7.5: the length of gallery i, and the draws of attempts 0 and 1
+                    u = D.G(101, kap, 4096 * lam + i, sub)
+                    L.append("draw grow seed %d w 101 kappa %d b %d k %d : %d pick2 %d pick4 %d" % (
+                        seed, kap, 4096 * lam + i, sub, u, pick(u, 2), pick(u, 4)))
+    return L
+
+
+# --- 19: hand grids of P6-09d (worldgen/tests/data/holds/grids.txt; the line format of the P6-09 grids) ---------------------
+HOLDS_FIXTURES = ("holds-off", "holds-nowear", "holds-tight")
+
+
+def _hold(sid, race, pop, parts, cell=(12, 12), founded=2000, ruined=None, ending=0, E=6000):
+    """A below settlement with plan `sid` centred on its anchor cell; parts: (kind, use, width, ref, below, pts), seq 2.."""
+    L = ["settlement %d %d %d %d %s %d %d %d" % (sid, cell[0], cell[1], founded, "-" if ruined is None else ruined, ending,
+                                              pop, E if ruined is None else ruined - 1),
+         "plan %d %d %d 0 0" % (sid, sid, race), _part(sid, 1, 1, 0, 0, 0, 0, _ring((0, 0), 60))]
+    for i, p in enumerate(parts):
+        L.append(_part(sid, i + 2, *p))
+    return L
+
+
+def _bars(i, o):
+    """Four plots around a square hole of half side i, out to o: north, south, west, east."""
+    return ([(-o, -o), (o, -o), (o, -i), (-o, -i)], [(-o, i), (o, i), (o, o), (-o, o)],
+            [(-o, -i), (-i, -i), (-i, i), (-o, i)], [(i, -i), (o, -i), (o, i), (i, i)])
+
+
+def holds_grid_defs():
+    def base(seed=7, extra=(), floor=False):
+        """T-20: a grid with one hold would always be the floor hold (7.1), so every grid but the floor grids sets
+        hold_floor 0; spec 19's "a warren of 400 people (rows as rooms, one level)" needs it."""
+        L = ["seed %d" % seed, "end_year 6000", "map 24", "decay_years 300 1000 2500"]
+        L += ["race %d %s %d %d %d %d" % r for r in GRID_RACES]
+        L += ["civ %d %d" % (i, i) for i in range(1, 7)]
+        return L + list(extra) + ([] if floor else ["tuning hold_floor 0"])
+    # a goblin warren: a seat hall, two galleries with three lot rows (18 dwellings); room 1 is 20 m square
+    warren = [(7, 11, 0, 0, 1, _sq(26, 0, 6)), (11, 1, 2, 2, 0, [(0, 0), (26, 0)]),
+              (11, 3, 2, 0, 0, [(0, -12), (0, -44)]), (12, 6, 0, 4, 0, [(1, -40), (7, -40), (7, -14), (1, -14)]),
+              (12, 5, 0, 4, 0, [(-7, -40), (-1, -40), (-1, -14), (-7, -14)]),
+              (11, 3, 2, 0, 0, [(-12, 0), (-44, 0)]), (12, 7, 0, 7, 0, [(-40, 1), (-14, 1), (-14, 7), (-40, 7)])]
+    # a dwarven hold: a below square, a seat hall, two galleries with three lot rows (20 dwellings); room 1 is 28 m square
+    dwarf = [(7, 10, 0, 0, 1, _sq(30, 0, 9)), (7, 11, 0, 0, 1, _sq(0, 32, 7)), (11, 1, 3, 2, 0, [(0, 0), (30, 0)]),
+             (11, 1, 3, 3, 0, [(0, 0), (0, 32)]), (11, 3, 3, 0, 0, [(0, -18), (0, -50)]),
+             (12, 6, 0, 6, 0, [(2, -48), (9, -48), (9, -20), (2, -20)]),
+             (12, 6, 0, 6, 0, [(-9, -48), (-2, -48), (-2, -20), (-9, -20)]),
+             (11, 3, 3, 0, 0, [(-18, 0), (-50, 0)]), (12, 8, 0, 9, 0, [(-48, 2), (-20, 2), (-20, 9), (-48, 9)])]
+    G = {}
+    G["warren_400"] = base(extra=_hold(1, 2, 400, warren))            # rows as rooms, one level
+    G["warren_1000"] = base(extra=_hold(1, 2, 1000, warren))          # a hub, 2 galleries, 5 rooms on level -2
+    G["warren_4959"] = base(extra=_hold(1, 2, 4959, warren))          # three levels: 3 galleries and 8 rooms on each added one
+    G["gallery_crosses_hall"] = base(extra=_hold(1, 3, 800, [
+        (7, 11, 0, 0, 1, _sq(30, 0, 8)), (11, 1, 3, 2, 0, [(0, 0), (30, 0)]), (11, 3, 3, 0, 0, [(30, -30), (30, 30)]),
+        (12, 4, 0, 4, 0, [(32, -28), (38, -28), (38, -12), (32, -12)]),
+        (12, 3, 0, 4, 0, [(32, 12), (38, 12), (38, 28), (32, 28)])]))
+    G["halls_stacked"] = base(extra=_hold(1, 3, 800, [
+        (7, 10, 0, 0, 1, _sq(30, 0, 9)), (7, 20, 0, 0, 1, _sq(34, 4, 6)), (7, 11, 0, 0, 1, _sq(-30, 0, 7)),
+        (11, 1, 3, 2, 0, [(0, 0), (30, 0)]), (11, 1, 3, 3, 0, [(0, 0), (34, 4)]), (11, 1, 3, 4, 0, [(0, 0), (-30, 0)]),
+        (11, 2, 3, 3, 0, [(30, 0), (34, 4)])]))
+    G["square_under_gate"] = base(extra=_hold(1, 3, 1500, [
+        (7, 10, 0, 0, 1, _sq(6, 0, 10)), (11, 1, 3, 2, 0, [(0, 0), (6, 0)]), (11, 3, 3, 0, 0, [(0, -16), (0, -46)]),
+        (12, 4, 0, 4, 0, [(2, -44), (8, -44), (8, -18), (2, -18)])]))
+    head = [(7, 11, 0, 0, 1, _sq(30, 0, 8)), (7, 28, 0, 1, 1, _sq(34, 4, 6)), (11, 1, 3, 2, 0, [(0, 0), (30, 0)]),
+            (11, 1, 3, 3, 0, [(0, 0), (34, 4)])]
+    mine = ["site 1 3 14 12 1 3 4000 - 0 171", "dungeon 1 0 0 0 0 2", "deepened 901 1 1"]
+    G["unroomed_levels_max_1"] = base(extra=_hold(1, 3, 800, head) + mine + ["tuning quarter_levels_max 1"])
+    G["mine_head_sunk"] = base(extra=_hold(1, 3, 800, head) + mine)
+    G["seat_larger_than_square"] = base(extra=_hold(1, 3, 800, [
+        (7, 10, 0, 0, 1, _sq(30, 0, 5)), (7, 11, 0, 0, 1, _sq(-34, 0, 16)), (11, 1, 3, 2, 0, [(0, 0), (30, 0)]),
+        (11, 1, 3, 3, 0, [(0, 0), (-34, 0)])]) + ["site 1 1 12 12 1 0 5600 - 0 172", "dungeon 1 1 7 2 61 1", "prize 61 1 2 7"])
+    G["hub_no_place"] = base(extra=_hold(1, 3, 3000, [
+        (7, 10, 0, 0, 1, _sq(0, 0, 10)), (11, 1, 3, 2, 0, [(0, 0), (4, 0)])]) + ["tuning hold_hub_search 0"])
+    a_, b_ = _bars(22, 40), _bars(22, 40)
+    G["gallery_quarter_length"] = base(extra=_hold(1, 3, 1500, [
+        (7, u, 0, 0, 1, p) for u, p in zip((10, 11, 27, 30), a_)] + [(7, u, 0, 0, 1, p) for u, p in zip((20, 21, 22, 23), b_)] + [
+        (11, 1, 3, 2 + i, 0, [(0, 0), (0, 1)]) for i in range(8)]))
+    G["level_rooms_drop"] = base(extra=_hold(1, 3, 1500, [
+        (7, u, 0, 0, 1, p) for u, p in zip((20, 21, 22, 23), _bars(10, 40))] + [
+        (11, 1, 3, 2 + i, 0, [(0, 0), (0, 1)]) for i in range(4)]))
+    G["warren_delving_2"] = base(extra=_hold(1, 2, 1200, warren) + ["delved 800 1 1", "delved 820 1 2"])
+    ruin = ["site 1 15 12 12 1 3 3000 - 0 181", "dungeon 1 0 0 6 91 1", "prize 91 1 4 0"]
+    G["fallen_hold_decay4"] = base(extra=_hold(1, 3, 3500, dwarf, founded=1000, ruined=3000, ending=1) + ruin)
+    G["fallen_hold_nowear"] = base(extra=_hold(1, 3, 3500, dwarf, founded=1000, ruined=3000, ending=1) + ruin + [
+        "tuning hold_wear 0"])
+    three = _hold(1, 2, 300, warren, cell=(6, 6)) + _hold(2, 2, 700, warren) + _hold(3, 2, 500, warren, cell=(18, 18))
+    G["warren_400_floored"] = base(extra=_hold(1, 2, 400, warren), floor=True)   # the world's only hold: a second level
+    G["floor_three_holds"] = base(extra=three, floor=True)                         # the largest of three under 1,000 gets a second level
+    G["floor_off"] = base(extra=three)
+    G["floor_ruined_larger"] = base(extra=_hold(1, 2, 900, warren, cell=(6, 6), ruined=5000, ending=3) +
+                                    _hold(2, 2, 300, warren), floor=True)          # a standing hold comes before a larger ruin
+    G["no_gallery_hold"] = base(extra=_hold(1, 3, 400, [(7, 10, 0, 0, 1, _sq(30, 0, 9)), (11, 1, 3, 2, 0, [(0, 0), (30, 0)])]))
+    G["rooms_zero"] = base(extra=_hold(1, 2, 1500, warren) + ["tuning hold_rooms_min 0", "tuning hold_rooms_max 0"])
+    G["dwarf_3500"] = base(extra=_hold(1, 3, 3500, dwarf))
+    old = grid_defs()["mountain_hold"]
+    G["rich_0_mountain_hold"] = list(old)                              # hold_rich 0: the rows of the P6-09 grid mountain_hold
+    G["mountain_hold_rich"] = [ln for ln in old if not ln.startswith("tuning hold_")] + ["tuning hold_floor 0"]
+    return G
+
+
+def holds_grids_text():
+    L = ["# P6-09d hand grids (docs/specs/p6-09d-richer-holds.md 19), written by",
+         "# worldgen/tests/reference/p6_09_structures_reference.py holds-grids. One block per grid, `grid <name>` to `end`;",
+         "# the lines are those of worldgen/tests/data/structures/grids.txt (see its header). Kits, styles and tuning are",
+         "# the shipped ones of generator 0.60.0 (hold_rich 1, hold_floor 1, hold_wear 1) unless a line changes them."]
+    for name, lines in holds_grid_defs().items():
+        L += ["grid " + name] + lines + ["end"]
+    return "\n".join(L) + "\n"
+
+
+def _hold_view(res, sid=1):
+    """Rows of structure sid as dicts, for the checks below."""
+    rm = [r for r in res["structure_room"] if r[0] == sid]
+    lk = [x for x in res["structure_link"] if x[0] == sid]
+    lv = [x for x in res["structure_level"] if x[0] == sid]
+    return rm, lk, lv
+
+
+def holds_selfcheck():
+    """What spec 19 says of each hand grid, asserted on the reference's rows (the C++ unit file asserts the same by hand)."""
+    assert [f[0] for f in FIELDS[FIELDS_059:]] == list(ABSENT_060) and len(COUNTERS) == 15
+    t = shipped_tuning()
+    assert (t["hold_rich"], t["hold_floor"], t["hold_wear"]) == (1, 1, 1)
+    assert structures_order(dict(t, hold_rooms_min=11))[-1] == "structures: hold_rooms_min is above hold_rooms_max"
+    assert [hold_room_counts(t, p) for p in (999, 1000, 2000, 3000, 4959, 6000)] == [(4, 2), (5, 2), (6, 2), (7, 3), (8, 3), (10, 4)]
+    G = parse_grids(holds_grids_text())
+    R = {}
+    for name, inp in G.items():
+        res = derive(inp)
+        bad = invariants(inp, res)
+        assert not bad, (name, bad[:3])
+        res2 = derive(parse_grids(holds_grids_text())[name])
+        assert all(res[tn] == res2[tn] for tn in NEW_TABLES), name
+        R[name] = res
+    m = lambda n, c: R[n]["meta"]["structures." + c]  # noqa: E731
+    role = lambda rm: [r[3] for r in rm]  # noqa: E731
+    # a warren of 400: one level; room 1, the seat hall, two galleries and three rows; 18 dwellings
+    rm, lk, lv = _hold_view(R["warren_400"])
+    assert [x[1:3] for x in lv] == [(-1, 7)] and role(rm) == [3, 4, 16, 6, 6, 16, 6], role(rm)
+    assert [r[11] for r in rm] == [0, 0, 0, 6, 5, 0, 7] and [r[10] for r in rm] == [0, 2, 4, 5, 6, 7, 8]
+    assert [(x[2], x[6], x[7], x[11]) for x in lk] == [(1, 0, 1, 0), (7, 1, 2, 3), (7, 1, 3, 4), (7, 3, 4, 5), (7, 3, 5, 6),
+                                                        (7, 1, 6, 7), (7, 6, 7, 8)]
+    # 1,000: a second level with a hub, two galleries and five quarter rooms tried
+    rm, lk, lv = _hold_view(R["warren_1000"])
+    add = [r for r in rm if r[2] == -2]
+    assert [x[1:3] for x in lv] == [(-2, 8), (-1, 7)] and add[0][3] == 5 and all(r[10] == 0 for r in add)
+    assert sum(1 for r in add if r[3] == 16) + sum(1 for r in add if r[3] == 6) + m("warren_1000", "rooms_dropped") == 7
+    assert add[0][5:9] == (-6, -6, 6, 6), add[0]       # hs = max(1, 10 * 600 div 2000) = 3 steps under the gate hall
+    hub_link = [x for x in lk if x[7] == add[0][1]][0]
+    assert (hub_link[2], hub_link[4], hub_link[5], hub_link[6]) == (5, -1, -2, 1) and decode_points(hub_link[12]) == [(0, 0)]
+    assert all(r[12] for r in add) and not any(r[12] for r in rm if r[10] > 0 or r[1] == 1)     # outlines in a warren
+    # 4,959: three levels, 1 + 3 + 8 tried on each added level
+    rm, lk, lv = _hold_view(R["warren_4959"])
+    assert [x[1] for x in lv] == [-3, -2, -1]
+    for k_ in (-2, -3):
+        add = [r for r in rm if r[2] == k_]
+        assert add[0][3] == 5 and sum(1 for r in add if r[3] == 16) <= 3 and sum(1 for r in add if r[3] == 6) <= 8
+    hubs = [r for r in rm if r[3] == 5 and r[10] == 0 and r[2] < -1]
+    l3 = [x for x in lk if x[7] == hubs[1][1]][0]
+    assert (l3[2], l3[4], l3[5], l3[6]) == (5, -2, -3, hubs[0][1])      # hub to hub; a goblin's descent is a shaft
+    # a gallery whose band crosses a hall sinks with its rows
+    rm, lk, lv = _hold_view(R["gallery_crosses_hall"])
+    assert [(r[10], r[2], r[3]) for r in rm] == [(0, -1, 3), (2, -1, 4), (4, -2, 16), (5, -2, 6), (6, -2, 6)]
+    assert m("gallery_crosses_hall", "hold_sunk") == 1 and [x[1:3] for x in lv] == [(-2, 8), (-1, 7)]
+    g = [x for x in lk if x[7] == 3][0]
+    assert (g[2], g[4], g[5], g[6], g[11]) == (4, -1, -2, 1, 0) and decode_points(g[12]) == [(30, -30)]
+    assert [(x[2], x[4], x[5], x[6], x[7], x[11]) for x in lk[3:]] == [(7, -2, -2, 3, 4, 5), (7, -2, -2, 3, 5, 6)]
+    # two halls one over another: the later class sinks; its hall tunnel is a stair from room 1, its loop stays a tunnel
+    rm, lk, lv = _hold_view(R["halls_stacked"])
+    assert [(r[10], r[2], r[3]) for r in rm] == [(0, -1, 3), (2, -1, 5), (3, -2, 5), (4, -1, 4)]
+    assert [(x[2], x[4], x[5], x[6], x[7], x[11]) for x in lk] == [
+        (1, 0, -1, 0, 1, 0), (7, -1, -1, 1, 2, 5), (4, -1, -2, 1, 3, 6), (7, -1, -1, 1, 4, 7), (7, -2, -2, 3, 3, 8)]
+    assert decode_points(lk[2][12]) == [(34, 4)] and m("halls_stacked", "hold_sunk") == 1
+    # a below square under room 1 sinks; the hub of level -2 moves off centre
+    rm, lk, lv = _hold_view(R["square_under_gate"])
+    assert (rm[1][10], rm[1][2], rm[1][3]) == (2, -2, 5) and rm[0][3] == 3
+    hub = [r for r in rm if r[2] == -2 and r[10] == 0][0]
+    assert hub[3] == 5 and hub[5:9] != (-8, -8, 8, 8) and not (rect_cover(hub[5:9]) & poly_cover(_sq(6, 0, 10)))
+    # no free level at quarter_levels_max 1: unroomed, and the mine head gives parent_room 1
+    res = R["unroomed_levels_max_1"]
+    rm, lk, lv = _hold_view(res)
+    assert [(r[10], r[2]) for r in rm] == [(0, -1), (2, -1)] and m("unroomed_levels_max_1", "hold_unroomed") == 1
+    assert [x[6] for x in res["structure"] if x[5] == 1] == [1] and len(lk) == 2
+    res = R["mine_head_sunk"]
+    rm, lk, lv = _hold_view(res)
+    assert [(r[10], r[2]) for r in rm] == [(0, -1), (2, -1), (3, -2)] and [x[6] for x in res["structure"] if x[5] == 1] == [3]
+    assert min(x[1] for x in res["structure_level"] if x[0] == 2) == -4      # the child's two levels hang below level -2
+    # a seat hall larger than the below square: roles 3 and 5, and the gate hall 1
+    res = R["seat_larger_than_square"]
+    rm, lk, lv = _hold_view(res)
+    assert [(r[10], r[3]) for r in rm] == [(0, 1), (2, 5), (3, 3)]
+    assert sorted((x[3], x[2]) for x in res["structure_item"] if x[0] == 1) == [(1, 3), (3, 3)]
+    # no place for the hub: a bare level, and the next hub hangs from room 1 by a shaft
+    rm, lk, lv = _hold_view(R["hub_no_place"])
+    assert m("hub_no_place", "hold_bare") == 1 and [r[1] for r in rm if r[2] == -2] == [2]
+    hub = [r for r in rm if r[2] == -3][0]
+    hl = [x for x in lk if x[7] == hub[1]][0]
+    assert hub[3] == 5 and (hl[2], hl[4], hl[5], hl[6]) == (5, -1, -3, 1)
+    # a gallery that fits only at a quarter of its length
+    S = R["gallery_quarter_length"]["S"][0]
+    gs = [r for r in S.rooms if r.role == 16 and r.part == 0]
+    assert gs and all(max(r.wf, r.wr) <= 7 for r in gs), [(r.wf, r.wr) for r in gs]
+    assert any(r.l0 >= 16 and max(r.wf, r.wr) == r.l0 // 4 for r in gs), [(r.l0, r.wf, r.wr) for r in gs]
+    assert m("gallery_quarter_length", "hold_sunk") == 4
+    # a level where every gallery and quarter room drops
+    rm, lk, lv = _hold_view(R["level_rooms_drop"])
+    assert [(r[3], r[10]) for r in rm if r[2] == -2 and r[10] == 0] == [(5, 0)] and m("level_rooms_drop", "rooms_dropped") == 7
+    assert m("level_rooms_drop", "hold_sunk") == 4 and m("level_rooms_drop", "hold_bare") == 0
+    # delving depth 2: the delving link leaves the deepest hub; the delving levels lie below the quarter levels
+    rm, lk, lv = _hold_view(R["warren_delving_2"])
+    assert [x[1:3] for x in lv] == [(-4, 9), (-3, 9), (-2, 8), (-1, 7)]
+    hub = [r for r in rm if r[2] == -2][0]
+    first = [r for r in rm if r[2] == -3][0]
+    dl = [x for x in lk if x[7] == first[1]][0]
+    assert (dl[2], dl[4], dl[5], dl[6]) == (5, -2, -3, hub[1]) and decode_points(dl[12]) == [(0, 0)]
+    # a fallen hold of decay 4: damaged plan rooms, collapsed added rooms, no plan room collapsed, the item reachable
+    res = R["fallen_hold_decay4"]
+    rm, lk, lv = _hold_view(res)
+    assert res["structure"][0][19:21] == (3, 4)
+    assert any(r[4] == 1 for r in rm if r[10] > 0) and any(r[4] == 2 for r in rm if r[10] == 0)
+    assert not any(r[4] == 2 for r in rm if r[10] > 0 or r[1] == 1)
+    res0 = R["fallen_hold_nowear"]
+    rm0 = _hold_view(res0)[0]
+    assert all(r[4] == 0 for r in rm0 if r[10] > 0 or r[1] == 1) and any(r[4] == 2 for r in rm0 if r[10] == 0)
+    assert [r[:4] + r[5:] for r in rm] == [r[:4] + r[5:] for r in rm0]          # hold_wear changes states alone
+    assert [r[4] == 2 for r in rm] == [r[4] == 2 for r in rm0]                   # ... and never a collapse
+    # the floor hold: the largest of three under 1,000
+    res = R["floor_three_holds"]
+    assert m("floor_three_holds", "hold_floored") == 1
+    assert [sum(1 for x in res["structure_level"] if x[0] == h) for h in (1, 2, 3)] == [1, 2, 1]
+    assert m("floor_off", "hold_floored") == 0 and len(R["floor_off"]["structure_level"]) == 3
+    res = R["floor_ruined_larger"]
+    assert [sum(1 for x in res["structure_level"] if x[0] == h) for h in (1, 2)] == [1, 2]
+    # no gallery; no quarter rooms (the hub alone, T-4)
+    rm, lk, lv = _hold_view(R["no_gallery_hold"])
+    assert [(r[10], r[2], r[3]) for r in rm] == [(0, -1, 3), (2, -1, 5)]
+    rm, lk, lv = _hold_view(R["rooms_zero"])
+    assert [(r[3], r[10]) for r in rm if r[2] == -2] == [(5, 0)] and m("rooms_zero", "rooms_dropped") == 0
+    # hold_rich 0: equal to the P6-09 grid of the same plan
+    old = derive(parse_grids(grids_text())["mountain_hold"])
+    assert all(old[tn] == R["rich_0_mountain_hold"][tn] for tn in NEW_TABLES)
+    rm, lk, lv = _hold_view(R["mountain_hold_rich"])
+    assert len(rm) > len(_hold_view(old)[0]) and [x[1] for x in lv] == [-3, -2, -1]
+
+
+# --- 13: reader corruptions on structures-small seed 0 at 512 ------------------------------------------------------------------
+def holds_reader_cases(small):
+    """(name, world, sql, first error), as reader_cases. The base world is the shipped tuning at 0.60.0."""
+    S = small["S"]
+    holds = [st for st in S if st.owner_type == 4]
+    own = [st for st in S if st.owner_type == 9]
+
+    def first(gen):
+        for x in gen:
+            return x
+        return None
+    C = [("d_st0_meta_order", "small", "UPDATE meta SET value = '11' WHERE key = 'structures.hold_rooms_min'",
+          "structure: meta differs"),
+         ("d_st0_meta_range", "small", "UPDATE meta SET value = '249' WHERE key = 'structures.hold_hub_permille'",
+          "structure: meta differs"),
+         ("d_st0_meta_switch", "small", "UPDATE meta SET value = '2' WHERE key = 'structures.hold_rich'",
+          "structure: meta differs"),
+         ("d_st0_meta_missing", "small", "DELETE FROM meta WHERE key = 'structures.hold_sunk'", "code meta_value_invalid"),
+         ("d_st0_meta_missing_field", "small", "DELETE FROM meta WHERE key = 'structures.hold_wear'",
+          "code meta_value_invalid"),
+         ("d_st14_counter", "small", "UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'structures.hold_sunk'",
+          "structure: meta differs")]
+    kind = lambda st, r: st.pl.part(r.part)["kind"] if r.part > 0 else 0  # noqa: E731
+    upd = "UPDATE structure_room SET %s WHERE structure = %d AND seq = %d"
+    bad_room = "structure: x%d room %d is malformed"
+    pick_ = first((st, r) for st in own if st.family in (1, 3) for r in st.rooms if r.role == 2 and r.part == 0)
+    if pick_:
+        C.append(("d_st5_gallery_family", "small", upd % ("role = 16", pick_[0].id, pick_[1].seq),
+                  bad_room % (pick_[0].id, pick_[1].seq)))
+    pick_ = first((st, r) for st in holds for r in st.rooms if kind(st, r) == 12)
+    if pick_:
+        C.append(("d_st5_row_role", "small", upd % ("role = 16", pick_[0].id, pick_[1].seq),
+                  bad_room % (pick_[0].id, pick_[1].seq)))
+    pick_ = first((st, r) for st in holds for r in st.rooms if kind(st, r) == 11)
+    if pick_:
+        C.append(("d_st5_gallery_role", "small", upd % ("role = 6", pick_[0].id, pick_[1].seq),
+                  bad_room % (pick_[0].id, pick_[1].seq)))
+    pick_ = first((st, r) for st in holds if st.decay < 2 for r in st.rooms if r.part > 0)
+    if pick_:
+        C.append(("d_st5_plan_state", "small", upd % ("state = 1", pick_[0].id, pick_[1].seq),
+                  bad_room % (pick_[0].id, pick_[1].seq)))
+    pick_ = first((st, r) for st in holds for r in st.rooms if r.part > 0)
+    if pick_:
+        C.append(("d_st5_plan_collapsed", "small", upd % ("state = 2", pick_[0].id, pick_[1].seq),
+                  bad_room % (pick_[0].id, pick_[1].seq)))
+
+    def rows_of(st):
+        return ([r for r in small["structure_room"] if r[0] == st.id], [x for x in small["structure_link"] if x[0] == st.id])
+
+    def pairs_after(st, room_change=None, link_change=None):
+        rm, lk = rows_of(st)
+        if room_change:
+            rm = [room_change(r) for r in rm]
+        if link_change:
+            lk = [link_change(x) for x in lk]
+        return hold_overlaps(st.pl.parts, rm, lk)
+    # ST6 on added rooms: a quarter room laid over its hub
+    pick_ = first((st, h, q) for st in holds for h in st.rooms if h.role == 5 and h.part == 0 and h.seq > 1
+                  for q in st.rooms if q.level is h.level and q.role == 6 and q.part == 0)
+    if pick_:
+        st, h, q = pick_
+        rc = stored_rect(st, h)
+        ps = pairs_after(st, lambda r: r[:5] + rc + r[9:] if r[1] == q.seq else r)
+        C.append(("d_st6_added_overlap", "small", upd % ("u0 = %d, v0 = %d, u1 = %d, v1 = %d" % rc, st.id, q.seq),
+                  "structure: x%d rooms %d and %d overlap" % ((st.id,) + ps[0])))
+    # ST6 by covers: a sunk plan room put back on the hall level
+    pick_ = first((st, r) for st in holds for r in st.rooms if r.part > 0 and r.level.index < -1
+                  and pairs_after(st, lambda x, r=r: x[:2] + (-1,) + x[3:] if x[1] == r.seq else x))
+    if pick_:
+        st, r = pick_
+        ps = pairs_after(st, lambda x: x[:2] + (-1,) + x[3:] if x[1] == r.seq else x)
+        C.append(("d_st6_cover_overlap", "small", upd % ("level = -1", st.id, r.seq),
+                  "structure: x%d rooms %d and %d overlap" % ((st.id,) + ps[0])))
+    # ST7: a gallery's plan tunnel that names a plot; a row's link that leaves room 1 instead of its gallery
+    updl = "UPDATE structure_link SET %s WHERE structure = %d AND seq = %d"
+    bad_link = "structure: x%d link %d is malformed"
+    pick_ = first((st, ln, p) for st in holds for ln in st.links if ln.kind == 7 and ln.a is st.rooms[0] and kind(st, ln.b) == 11
+                  for p in st.pl.parts if p["kind"] == 7)
+    if pick_:
+        st, ln, p = pick_
+        C.append(("d_st7_tunnel_part", "small", updl % ("part = %d" % p["seq"], st.id, ln.seq), bad_link % (st.id, ln.seq)))
+    pick_ = first((st, ln) for st in holds for ln in st.links if ln.kind == 7 and ln.b is not ln.a and kind(st, ln.b) == 12
+                  and ln.level == -1 and not pairs_after(st, None, lambda x, ln=ln: x[:6] + (1,) + x[7:] if x[1] == ln.seq else x))
+    if pick_:
+        st, ln = pick_
+        C.append(("d_st7_row_from_room1", "small", updl % ("a = 1", st.id, ln.seq), bad_link % (st.id, ln.seq)))
+    # ST14: the dwellings of an added quarter room; the state of a plan room of a worn hold
+    pick_ = first((st, r) for st in holds for r in st.rooms if r.role == 6 and r.part == 0)
+    if pick_:
+        C.append(("d_st14_lots", "small", upd % ("lots = lots + 1", pick_[0].id, pick_[1].seq),
+                  "structure: x%d differs from the rules" % pick_[0].id))
+    if small["meta"]["structures.hold_wear"] == 1:
+        pick_ = first((st, r) for st in holds if st.decay >= 2 for r in st.rooms if r.part > 0 and r.state in (0, 1))
+        if pick_:
+            C.append(("d_st14_plan_damage", "small", upd % ("state = %d" % (1 - pick_[1].state), pick_[0].id, pick_[1].seq),
+                      "structure: x%d differs from the rules" % pick_[0].id))
+    return C
+
+
+# --- 19: the golden file p6-09d-holds.txt, the identity golden, the census ----------------------------------------------------
+HOLDS_WORLD_CASES = [("shipped-%d-512" % s, "s%d-512.db" % s, None) for s in range(5)] + \
+    [("shipped-%d-1024" % s, "s%d-1024.db" % s, None) for s in range(3)] + \
+    [("holds-off-0-512", "s0-512.db", "holds-off"), ("holds-off-1-512", "s1-512.db", "holds-off"),
+     ("holds-nowear-0-512", "s0-512.db", "holds-nowear"), ("holds-tight-0-512", "s0-512.db", "holds-tight"),
+     ("holds-tight-1-512", "s1-512.db", "holds-tight")]
+_WORLD_CACHE = {}
+
+
+def world_result(db, fix):
+    """derive() of an input world under a fixture, once per process."""
+    key = (db, fix)
+    if key not in _WORLD_CACHE:
+        path = os.path.join(INPUTS, db)
+        if not os.path.exists(path):
+            path = os.path.join(HOLDS_OUT, "worlds", db)
+        if not os.path.exists(path):
+            raise Fatal("no input world %s" % db)
+        inp = load_world(path, fix)
+        res = derive(inp)
+        bad = invariants(inp, res)
+        if bad:
+            raise Fatal("%s %s: %s" % (db, fix, bad[0]))
+        _WORLD_CACHE[key] = (inp, res)
+    return _WORLD_CACHE[key]
+
+
+def hold_lines(name, inp, res):
+    """One line per hold: what RH2 to RH5 count."""
+    L = []
+    pk = res["part_kind"]
+    for st in res["S"]:
+        if st.owner_type != 4:
+            continue
+        rm = [r for r in res["structure_room"] if r[0] == st.id]
+        used = sorted({x[1] for x in res["structure_level"] if x[0] == st.id and x[2] in (7, 8)}, reverse=True)
+        add = [r for r in rm if r[10] == 0 and r[1] != 1 and r[2] in used]
+        L.append("case %s hold x%d settlement %d pop %d decay %d levels %d rooms %d per_level %s plan %d rows %d hubs %d "
+                 "galleries %d quarters %d lots %d great %d damaged %d collapsed %d" % (
+                     name, st.id, st.owner_id, inp.sett[st.owner_id]["pop"], st.decay, len(used), len(rm),
+                     "/".join(str(sum(1 for r in rm if r[2] == lv)) for lv in used),
+                     sum(1 for r in rm if r[10] > 0), sum(1 for r in rm if r[10] > 0 and pk[(st.id, r[10])] == 12),
+                     sum(1 for r in add if r[3] == 5), sum(1 for r in add if r[3] == 16), sum(1 for r in add if r[3] == 6),
+                     sum(r[11] for r in rm), [r[1] for r in rm if r[3] == 3][0],
+                     sum(1 for r in rm if r[4] == 1), sum(1 for r in rm if r[4] == 2)))
+    return L
+
+
+def holds_golden_lines():
+    L = ["# P6-09d richer holds: golden vectors (docs/specs/p6-09d-richer-holds.md r1, section 19).",
+         "# Written by worldgen/tests/reference/p6_09_structures_reference.py holds-golden; never from C++ output.",
+         "constant generator_version %s" % VERSION, "constant schema %d" % SCHEMA,
+         "constant report_header %s" % REPORT_HEADER, "constant streams %d" % STREAM_COUNT,
+         "constant hold_lot_steps %d" % HOLD_LOT_STEPS, "constant fields %d" % len(FIELDS)]
+    for (n, lo, hi, v) in FIELDS[FIELDS_059:]:
+        L.append("field %s %d %d %d absent %d" % (n, lo, hi, v, ABSENT_060[n]))
+    mk = meta_keys()
+    L.append("meta_keys %d %s" % (len(mk), " ".join(mk)))
+    L.append("counters %s" % " ".join(COUNTERS_060))
+    for ch in ({}, {"hold_rooms_min": 11}, {"hold_rooms_min": 10}, {"hold_rooms_min": 1, "hold_rooms_max": 0},
+               {"hold_rooms_min": 0, "hold_rooms_max": 0}, {"burrow_mouth_min": 9, "burrow_mouth_max": 8, "hold_rooms_min": 16},
+               {"hold_rich": 0, "hold_rooms_min": 16}):
+        t = shipped_tuning()
+        t.update(ch)
+        msgs = structures_order(t)
+        L.append("order %s : %s" % (" ".join("%s=%d" % kv for kv in sorted(ch.items())) or "-", msgs[0] if msgs else "ok"))
+        L.append("order_last %s : %s" % (" ".join("%s=%d" % kv for kv in sorted(ch.items())) or "-", msgs[-1] if msgs else "ok"))
+    for name in HOLDS_FIXTURES + ("structures-small", "structures-deep", "structures-dug", "structures-flat"):
+        files = fixture_files(name)
+        L.append("fixture %s derive/structures.toml %d %s" % (name, files["derive/structures.toml"].count("\n"),
+                                                           hashlib.sha256(files["derive/structures.toml"].encode()).hexdigest()))
+        t = fixture(name)[0]
+        L.append("fixture_tuning %s %s" % (name, " ".join("%s=%d" % (n, t[n]) for n in FIELD_NAMES[FIELDS_059:])))
+    L += ["vector " + v for v in holds_vectors()]
+    with open(HOLDS_GRIDS, encoding="utf-8") as f:
+        text = f.read()
+    if text != holds_grids_text():
+        raise Fatal("worldgen/tests/data/holds/grids.txt is stale: run holds-grids first")
+    L.append("grids_sha256 %s" % hashlib.sha256(text.encode()).hexdigest())
+    for name, inp in parse_grids(text).items():
+        res = derive(inp)
+        bad = invariants(inp, res)
+        if bad:
+            raise Fatal("grid %s: %s" % (name, bad[0]))
+        L += grid_lines(name, res, holds=True)
+        L += ["grid %s report %s" % (name, ln) for ln in hold_report_lines(res)]
+    keep = {}
+    for name, db, fix in HOLDS_WORLD_CASES:
+        inp, res = world_result(db, fix)
+        keep[name] = res
+        for tn in ("structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"):
+            L.append("case %s table %s %d %s" % (name, tn, len(res[tn]), table_hash(res[tn])))
+        for k_ in FIELD_NAMES[FIELDS_059:]:
+            L.append("case %s meta structures.%s %d" % (name, k_, res["meta"]["structures." + k_]))
+        for c_ in COUNTERS_060 + ("rooms_dropped",):
+            L.append("case %s meta structures.%s %d" % (name, c_, res["meta"]["structures." + c_]))
+        blk = structures_block(res, set(inp.dung))
+        for ln in blk:
+            if ln.startswith(("holds = ", "child_mines = ", "hold_", "rooms = ", "room_states = ", "rooms_dropped = ")):
+                L.append("case %s report %s" % (name, ln))
+        L += hold_lines(name, inp, res)
+    for name, world, sql, msg in holds_reader_cases(keep["shipped-0-512"]):
+        L.append("reader_sql %s %s %s" % (name, world, sql))
+        L.append("reader %s : %s" % (name, msg))
+    return L
+
+
+def holds_golden_text():
+    return "\n".join(holds_golden_lines()) + "\n"
+
+
+HOLDS_MOVING = ("structure", "structure_level", "structure_room", "structure_link", "structure_item")     # 12
+
+
+def holds_identity_text(cli=CLI_059):
+    """19: recorded from 0.59.0 (shipped seeds 0 and 1 at 1024): every `hash --detail` line but those of section 12, and
+    both history reports without the generator_version line."""
+    L = ["# P6-09d identity golden (spec 12, 19): recorded from generator 0.59.0; it must not move.",
+         "# Lines: <case> <hash --detail line> (without file, table meta and the tables structure, structure_level,",
+         "# structure_room, structure_link and structure_item), and",
+         "# <case> history <level> <sha256 of report --history without the generator_version line>."]
+    for case, db in IDENTITY_CASES:
+        path = os.path.join(HOLDS_OUT, "worlds", db)
+        out = subprocess.run([cli, "hash", "--db", path, "--detail"], check=True, capture_output=True, text=True).stdout
+        for ln in out.splitlines():
+            if ln.startswith(("file ", "table meta ")) or any(ln.startswith("table %s " % tn) for tn in HOLDS_MOVING):
+                continue
+            L.append("%s %s" % (case, ln))
+        for level_ in ("summary", "full"):
+            tmp = os.path.join(HOLDS_OUT, "identity-%s-%s.txt" % (case, level_))
+            subprocess.run([cli, "report", "--db", path, "--history", "--level", level_, "--out", tmp, "--force"],
+                           check=True, capture_output=True)
+            with open(tmp, "rb") as f:
+                body = b"".join(x for x in f.read().splitlines(keepends=True) if not x.startswith(b"generator_version"))
+            os.remove(tmp)
+            L.append("%s history %s %s" % (case, level_, hashlib.sha256(body).hexdigest()))
+    return "\n".join(L) + "\n"
+
+
+def holds_census(directory, fix=None):
+    """RH2 to RH9 over the worlds of a directory (the reference's own rows; check-world compares a stored world)."""
+    import glob
+    bands = {0: [], 1: [], 2: []}
+    used = five = three = 0
+    worlds = bare_worlds = unroomed_worlds = 0
+    unroomed = below_parts = tried = dropped0 = 0
+    worn = worn_marked = plan_fallen = plan_damaged = 0
+    poorest = None
+    for path in sorted(glob.glob(os.path.join(directory, "*.db"))):
+        inp = load_world(path, None if fix in (None, "shipped") else fix)
+        res = derive(inp)
+        bad = invariants(inp, res)
+        worlds += 1
+        meta = res["meta"]
+        bare_worlds += 1 if meta["structures.hold_bare"] else 0
+        unroomed_worlds += 1 if meta["structures.hold_unroomed"] else 0
+        unroomed += meta["structures.hold_unroomed"]
+        best = (0, 0, 0)
+        for st in res["S"]:
+            if st.owner_type != 4:
+                continue
+            pop = inp.sett[st.owner_id]["pop"]
+            rm = [r for r in st.rooms if r.role != 15]
+            bands[0 if pop < 1000 else (1 if pop < 3000 else 2)].append(len(rm))
+            below_parts += sum(1 for p in st.pl.parts if p["kind"] in (11, 12) and (p["kind"] == 12 or p["use"] == 3)) + \
+                sum(1 for p in st.pl.parts if p["kind"] == 7 and p["below"])
+            per = {}
+            for L in st.levels:
+                if L.kind in (7, 8):
+                    n = sum(1 for r in st.rooms if r.level is L)
+                    per[L.index] = n
+                    used += 1
+                    five += 1 if n >= 5 else 0
+                    three += 1 if n >= 3 else 0
+            tried += (st.qp - 1) * (1 + st.n_g + st.n_r) if hasattr(st, "qp") else 0
+            good = sum(1 for n in per.values() if n >= 6)
+            best = max(best, (min(good, 2), len(st.rooms), st.owner_id))
+            if st.decay >= 2:
+                worn += 1
+                worn_marked += 1 if any(r.state in (1, 2) for r in st.rooms) else 0
+                plan_fallen += sum(1 for r in st.rooms if r.part > 0)
+                plan_damaged += sum(1 for r in st.rooms if r.part > 0 and r.state == 1)
+        if poorest is None or best < poorest[0]:
+            poorest = (best, os.path.basename(path))
+        print("%s holds %d sunk %d unroomed %d bare %d floored %d dropped %d best_hold levels6 %d rooms %d s%d problems %d%s" % (
+            os.path.basename(path), sum(1 for st in res["S"] if st.owner_type == 4), meta["structures.hold_sunk"],
+            meta["structures.hold_unroomed"], meta["structures.hold_bare"], meta["structures.hold_floored"],
+            meta["structures.rooms_dropped"], best[0], best[1], best[2], len(bad), (" first: " + bad[0]) if bad else ""))
+    for b, nm in ((0, "under 1,000"), (1, "1,000 to 2,999"), (2, "3,000 and more")):
+        xs = bands[b]
+        print("RH2 %s: holds %d median %d min %d max %d" % (nm, len(xs), lower_median(xs), min(xs or [0]), max(xs or [0])))
+    print("RH3 used levels %d, with 5 or more rooms %d, with 3 or more %d; worlds with a bare level %d of %d" % (
+        used, five, three, bare_worlds, worlds))
+    print("RH5 unroomed parts %d of %d below parts; worlds with one %d of %d" % (unroomed, below_parts, unroomed_worlds, worlds))
+    print("RH7 poorest world %s: levels of 6 or more rooms %d, rooms %d (settlement %d)" % (
+        (poorest[1],) + poorest[0] if poorest else ("-", 0, 0, 0)))
+    print("RH8 holds of decay 2 or more %d, with a damaged or collapsed room %d; plan rooms %d, damaged %d" % (
+        worn, worn_marked, plan_fallen, plan_damaged))
 
 
 if __name__ == "__main__":

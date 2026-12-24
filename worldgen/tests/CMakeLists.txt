@@ -801,6 +801,10 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_structures_p609_golden_test.cpp
     derive/derive_structures_p609_property_test.cpp
     derive/derive_structures_p609_property_b_test.cpp
+    derive/derive_structures_p609d_test.cpp
+    derive/derive_structures_p609d_unit_test.cpp
+    derive/derive_structures_p609d_golden_test.cpp
+    derive/derive_structures_p609d_property_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -1131,6 +1135,10 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD structures-golden 80 "*derive_structures_p609_golden_test.cpp"
     SHARD structures-property-a 80 "*derive_structures_p609_property_test.cpp"
     SHARD structures-property-b 80 "*derive_structures_p609_property_b_test.cpp"
+    SHARD structures-p609d 80 "*derive_structures_p609d_test.cpp"
+    SHARD structures-p609d-unit 20 "*derive_structures_p609d_unit_test.cpp"
+    SHARD structures-p609d-golden 80 "*derive_structures_p609d_golden_test.cpp"
+    SHARD structures-p609d-property 80 "*derive_structures_p609d_property_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -1186,5 +1194,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-creatures 1800 "creatures-slow" "*derive_creatures_p608a_golden_test.cpp,*derive_creatures_p608a_property_b_test.cpp"
     SLOW slow-sky 1800 "sky-slow" "*derive_sky_p608d_golden_test.cpp,*derive_sky_p608d_property_test.cpp"
     SLOW slow-structures 1800 "structures-slow" "*derive_structures_p609_golden_test.cpp,*derive_structures_p609_property_b_test.cpp"
+    SLOW slow-structures-p609d 1800 "structures-p609d-slow" "*derive_structures_p609d_golden_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )

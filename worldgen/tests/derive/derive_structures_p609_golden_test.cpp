@@ -23,8 +23,8 @@ void check_golden_case(const std::string& name, const std::string& path) {
     CAPTURE(name);
     const std::vector<std::string> tables = case_lines(name, "table"), report = case_lines(name, "report"), meta = case_lines(name, "meta");
     REQUIRE(tables.size() == 9U);
-    REQUIRE(meta.size() == 53U);
-    REQUIRE(report.size() == 32U);
+    REQUIRE(meta.size() == 65U);     // P6-09d 12
+    REQUIRE(report.size() == 37U);   // P6-09d 14
     const auto got = table_lines(path);
     REQUIRE(got.size() == 9U);
     for (std::size_t i = 0; i < 9; ++i) CHECK(got[i] == tables[i]);
@@ -59,7 +59,7 @@ void check_golden_case(const std::string& name, const std::string& path) {
 
 TEST_SUITE("structures-golden") {
 
-TEST_CASE("P6-09 27.3: the golden holds nine world cases, each with nine tables, 53 meta keys, the report block and the floor") {
+TEST_CASE("P6-09 27.3: the golden holds nine world cases, each with nine tables, 65 meta keys, the report block and the floor") {
     const std::vector<std::string> names = {"structures-small-0-512", "structures-small-1-512", "structures-small-2-512",
                                             "structures-small-3-512", "structures-small-4-512", "structures-deep-0-512",
                                             "structures-dug-0-512",   "shipped-0-1024",         "shipped-1-1024"};
@@ -69,12 +69,12 @@ TEST_CASE("P6-09 27.3: the golden holds nine world cases, each with nine tables,
         REQUIRE(tables.size() == 9U);
         for (std::size_t i = 0; i < 9; ++i) CHECK(words(tables[i]).at(0) == new_tables()[i]);
         const auto meta = case_lines(n, "meta");
-        REQUIRE(meta.size() == 53U);
+        REQUIRE(meta.size() == 65U);
         std::vector<std::string> keys;
         for (const std::string& l : meta) keys.push_back(words(l).at(0));
         CHECK(keys == meta_keys());
         const auto report = case_lines(n, "report");
-        REQUIRE(report.size() == 32U);
+        REQUIRE(report.size() == 37U);
         CHECK(report[0] == "[structures]");
         CHECK(report[1] == "structures = " + words(tables[3]).at(1));   // the structure table's rows
         CHECK(case_lines(n, "floor").size() == 1U);

@@ -44,15 +44,16 @@ using p609_f::Map;
 using p609_f::Pt;
 using p609_f::Rect;
 
-inline constexpr const char* GENERATOR_SPEC = "0.59.0";
+// P6-09d: the stage at 0.60.0 (the P6-09 golden is re-recorded there; see p6_09_checks.hpp).
+inline constexpr const char* GENERATOR_SPEC = "0.60.0";
 
 #if defined(UNMAPPED_P609_API)
 inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline bool engine_is_059() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
-inline bool live() { return INTEGRATED && engine_is_059(); }
+inline bool engine_is_spec() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
+inline bool live() { return INTEGRATED && engine_is_spec(); }
 
 // --- Integration: the functions p6_09_api_impl.hpp defines ------------------------------------------------------------------
 //
@@ -73,7 +74,7 @@ inline bool live() { return INTEGRATED && engine_is_059(); }
 //   engine_catacomb: structure_catacomb (9.3) as (flag, T_c).
 //   engine_grid: derive_structure_on_grid on a hand grid of grids.txt, as the golden's lines without `grid <name> `:
 //     `table <t> <rows> <hash>` and `row <t> <cells joined by |>` for structure, structure_site, structure_level,
-//     structure_room, structure_link and structure_item, then `meta structures.<counter> <value>` for the eleven counters.
+//     structure_room, structure_link and structure_item, then `meta structures.<counter> <value>` for the fifteen counters.
 // Reader (18, 19), each on a world file, the index loaded once per file state:
 //   index_problem: StructureIndex::load's first error message ("" = loads); index_code: its error code's name.
 //   report_problem: the first error of the world report on the file (the second reader: structure_tables_problem).
@@ -203,7 +204,7 @@ inline std::string world_report(const std::string&) { return ""; }
 #define P609_REQUIRE_INTEGRATED()                                                                       \
     do {                                                                                                \
         if (!p609api::live()) {                                                                         \
-            MESSAGE("P6-09 not integrated (define UNMAPPED_P609_API, generator 0.59.0): case not run"); \
+            MESSAGE("P6-09 not integrated (define UNMAPPED_P609_API, generator 0.60.0): case not run"); \
             return;                                                                                     \
         }                                                                                               \
     } while (false)
