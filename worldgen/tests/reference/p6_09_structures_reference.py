@@ -307,6 +307,29 @@ def use_060_r3():
     COUNTERS = COUNTERS + COUNTERS_R3
 
 
+# --- P6-09d r4 (the same spec at r4; lead rulings L-46, L-47): chained orthogonal joins (8.2), the den's least depth (7.4) ---
+R4 = False
+FIELDS_R4 = [("hold_join_chain", 0, 1, 1), ("hold_den_deep_min", 1, 4, 2)]     # 10 (r4): after hold_items, in this order
+ABSENT_R4 = dict(hold_join_chain=0, hold_den_deep_min=1)
+FIELDS_R3N = 63
+ROW_DEEP_MAX_R4 = 7                                                             # 10 (r4): the shipped value; absent stays 6
+
+
+def use_060_r4():
+    """Switches the module to the r4 rules of P6-09d. The r3 rules stay runnable: `use_060_r3()` alone gives the module
+    as it was at r3, and under r4 a tuning with the two r4 fields absent and hold_row_deep_max 6 gives r3's rows."""
+    global R4, HOLDS_FIXTURES
+    use_060_r3()
+    if R4:
+        return
+    R4 = True
+    i = FIELD_NAMES.index("hold_row_deep_max")
+    FIELDS[i] = ("hold_row_deep_max", 1, 16, ROW_DEEP_MAX_R4)
+    FIELDS.extend(FIELDS_R4)
+    FIELD_NAMES.extend(f[0] for f in FIELDS_R4)
+    HOLDS_FIXTURES = HOLDS_FIXTURES + ("holds-r3",)
+
+
 def shipped_tuning():
     return {f[0]: f[3] for f in FIELDS}
 
@@ -2121,6 +2144,8 @@ def lay_items(inp, st):
         seats = [r for r in st.rooms if r.role == 4]
         if inp.t.get("hold_rich", 0) == 1:     # P6-09d 6: the plot room of a seat use, whatever its role
             seats = [r for r in st.rooms if getattr(r, "seat", False)]
+            if hasattr(st, "halls_r3"):       # P6-09d 8.2 (r4): "the first seat hall" is taken in the r3 order of the halls
+                seats = [r for r in st.halls_r3 if getattr(r, "seat", False)]
         gu = st.site_rooms.get(0)
         if inp.wseal.get(st.owner_id):
             items.append(Item(gu["gate"] if gu else great, 6, max(inp.wseal[st.owner_id]), 0))   # T-17: first
@@ -2660,12 +2685,17 @@ def fixture(name):
                  attempts=2, hold_rooms_min=12, hold_rooms_max=16, hold_room_people=500, hold_floor=0)
     elif name == "holds-r2":              # P6-09d r3 19.1: the shipped tuning of r2 (a 50-line file, hold_wear 1)
         pass
+    elif name == "holds-r3" and R4:       # P6-09d r4 19.2: the shipped tuning of r3 (a 63-line file, hold_row_deep_max 6)
+        t.update(ABSENT_R4)
+        t["hold_row_deep_max"] = ABSENT_R3["hold_row_deep_max"]
     elif name not in (None, "shipped", "structures-small"):
         raise Fatal("no fixture %s" % name)
     if V060 and name in ("structures-deep", "structures-dug", "structures-flat"):
         t.update(ABSENT_060)              # 19: their tuning files keep 42 lines, so the eight fields take the absent values
-    if R3 and name in ("structures-deep", "structures-dug", "structures-flat") + HOLDS_FIXTURES:
-        t.update(ABSENT_R3)               # 19.1: 42-line and 50-line files: the thirteen r3 fields take the absent values
+    if R3 and name in ("structures-deep", "structures-dug", "structures-flat") + HOLDS_FIXTURES and name != "holds-r3":
+        t.update(ABSENT_R3)
+        if R4:
+            t.update(ABSENT_R4)           # 19.2: files without the two r4 lines               # 19.1: 42-line and 50-line files: the thirteen r3 fields take the absent values
         if name in ("holds-tight", "holds-r2"):
             t["hold_wear"] = 1            # their files say hold_wear = 1 (r2's shipped value)
     return t, kits, all_dig, no_dig
@@ -2676,7 +2706,7 @@ def fixture_files(name):
     t, kits, all_dig, no_dig = fixture(name)
     names = FIELD_NAMES[:FIELDS_059] if name in ("structures-deep", "structures-dug", "structures-flat") else FIELD_NAMES
     if R3 and name in HOLDS_FIXTURES:
-        names = FIELD_NAMES[:FIELDS_R2]
+        names = FIELD_NAMES[:FIELDS_R3N] if name == "holds-r3" else FIELD_NAMES[:FIELDS_R2]
     out = {"derive/structures.toml": "".join("%s = %d\n" % (n, t[n]) for n in names)}
     for ty in range(1, 14):
         out["structure_kits/%s.toml" % TYPE_WORDS[ty]] = "".join("%s = %d\n" % (n, kits[ty][n]) for n in KIT_NAMES)
@@ -3881,7 +3911,7 @@ def stored_tables(path):
     return out
 
 
-def check_world(path, fix=None, cli=None, r2_world=False):
+def check_world(path, fix=None, cli=None, r2_world=False, r3_world=False):
     """Compares a stored world with the recomputation (the nine tables row by row, the meta keys, the invariants of
     P6-09 25 and P6-09d 17 with 10 to 16 on the stored rows, and with a CLI the [structures] block line by line);
     returns the number of differences. r2_world: the world was written by the r2 engine, so the seventeen r3 meta keys
@@ -3899,13 +3929,17 @@ def check_world(path, fix=None, cli=None, r2_world=False):
             print("  reference: %s" % (a[first] if first < len(a) else "-"))
             print("  stored:    %s" % (b[first] if first < len(b) else "-"))
     r3_keys = {"structures." + n for n in list(ABSENT_R3) + list(COUNTERS_R3)}
+    r4_keys = {"structures." + n for n in ABSENT_R4}      # --r3-world: a world of the r3 engine (run with --tuning holds-r3)
     for k, v in res["meta"].items():
         if r2_world and k in r3_keys and k not in got["meta"]:
+            continue
+        if (r2_world or r3_world) and k in r4_keys and k not in got["meta"]:
             continue
         if got["meta"].get(k) != str(v):
             diffs += 1
             print("meta %s: %s against stored %s" % (k, v, got["meta"].get(k)))
-    for p in invariants(inp, dict(got, meta=res["meta"])) + floor_problems(got, res["meta"]):
+    for p in invariants(inp, dict(got, meta=res["meta"])) + floor_problems(got, res["meta"]) + \
+            (hold_invariants_built_r4(res) if R4 else []):
         diffs += 1
         print("invariant " + p)
     if cli:
@@ -3942,8 +3976,8 @@ def census(directory):
 
 
 def selfcheck():
-    assert len(KIT_FIELDS) == 30 and len(FIELDS) == (63 if R3 else 50 if V060 else 42)
-    assert len(meta_keys()) == (82 if R3 else 65 if V060 else 53)
+    assert len(KIT_FIELDS) == 30 and len(FIELDS) == (65 if R4 else 63 if R3 else 50 if V060 else 42)
+    assert len(meta_keys()) == (84 if R4 else 82 if R3 else 65 if V060 else 53)
     assert FIELDS[FIELDS_059 - 1] == ("great_count", 1, 8, 3) and shipped_tuning()["great_rank"] == 1
     for ty, k in shipped_kits().items():
         assert kit_in_range(k) and not kit_messages(TYPE_WORDS[ty], k), ty
@@ -3983,7 +4017,9 @@ def selfcheck():
         assert all(res[t] == res2[t] for t in NEW_TABLES), name
     if V060 and not R3:
         holds_selfcheck()
-    if R3:
+    if R4:
+        r4_selfcheck()
+    elif R3:
         r3_selfcheck()
     print("selfcheck ok")
 
@@ -4010,8 +4046,10 @@ def main(argv):
     check = "--check" in argv
     if "--r2" in argv:           # P6-09d r2 as built (50 fields, 15 counters, five hold report lines)
         use_060()
-    elif "--059" not in argv:    # the default is the current generator (P6-09d r3); --059 runs the P6-09 reference as it was
+    elif "--r3" in argv:         # P6-09d r3 as built (63 fields, 82 meta keys, the joins of 8.1)
         use_060_r3()
+    elif "--059" not in argv:    # the default is the current generator (P6-09d r4); --059 runs the P6-09 reference as it was
+        use_060_r4()
 
     def opt(name, default=None):
         return argv[argv.index(name) + 1] if name in argv else default
@@ -4022,7 +4060,18 @@ def main(argv):
         return write_or_check(GOLDEN, golden_text(), check)
     if cmd == "holds-golden":
         text = holds_golden_text()
-        if R3 and "--no-gate" not in argv:       # 19.1: the r2 lines must not move; the r2 golden is the committed r2 file
+        if R4 and "--no-gate" not in argv:       # 19.2: the r2 and r3 lines must not move; the r3 golden is the committed r3 file
+            old = opt("--r3-golden")
+            if old is None:
+                raise Fatal("holds-golden needs --r3-golden FILE (the golden file as r3 recorded it) or --no-gate")
+            with open(old, encoding="utf-8") as f:
+                moved = r4_gate(f.read(), text)
+            print("gate: %d r2 and r3 lines moved" % len(moved))
+            for m in moved[:12]:
+                print("  moved: " + m)
+            if moved:
+                return 1
+        elif R3 and "--no-gate" not in argv:     # 19.1: the r2 lines must not move; the r2 golden is the committed r2 file
             old = opt("--r2-golden")
             if old is None:
                 raise Fatal("holds-golden needs --r2-golden FILE (the golden file as r2 recorded it) or --no-gate")
@@ -4049,6 +4098,8 @@ def main(argv):
         holds_census(argv[2], opt("--tuning"))
         if R3:
             holds_census_r3(argv[2], opt("--tuning"))
+        if R4:
+            holds_census_r4(argv[2], opt("--tuning"))
         return 0
     if cmd == "holds-facts":       # a debug aid: what each hand grid of data/holds lays, one line a level
         r3_grid_facts(argv[2:] if len(argv) > 2 and not argv[2].startswith("--") else None)
@@ -4066,7 +4117,8 @@ def main(argv):
         return 0
     if cmd == "check-world":
         fix = opt("--tuning")
-        return 1 if check_world(argv[2], None if fix in (None, "shipped") else fix, opt("--cli"), "--r2-world" in argv) else 0
+        return 1 if check_world(argv[2], None if fix in (None, "shipped") else fix, opt("--cli"), "--r2-world" in argv,
+                                "--r3-world" in argv) else 0
     if cmd == "dump":
         inp = load_world(argv[2], opt("--tuning"))
         res = derive(inp)
@@ -4764,6 +4816,13 @@ def holds_grid_defs():
         for name, lines in r3_grid_defs().items():
             G[name] = lines
             G[name + "_r2"] = r3_twin(lines)
+    if R4:
+        for name, lines in r4_grid_defs().items():
+            G[name] = lines
+            G[name + "_r3"] = r4_twin(lines)
+        r3g = r3_grid_defs()
+        for name in R3_MOVED:      # the r3 grids that move under the r4 tuning: their r3 rows stay, under the name <name>_r3
+            G[name + "_r3"] = r4_twin(r3g[name])
     return G
 
 
@@ -4778,6 +4837,11 @@ def holds_grids_text():
               "# rows are r2's; every grid r3_<name> is followed by its twin r3_<name>_r2 with r2's rules (hash lines only in",
               "# the golden). New lines (9.2): kept_book <spellbook id> <settlement> (a copy with site 0);",
               "# kept_chronicle <chronicle id> <settlement> <site> (site 0, or a site of the settlement)."]
+    if R4:
+        L += ["# r4 (spec 19.2): the shipped tuning is r4's (hold_join_chain 1, hold_den_deep_min 2, hold_row_deep_max 7); the",
+              "# r3 grids run under it. Every grid r4_<name> is followed by its twin r4_<name>_r3 with r3's rules (hold_join_chain",
+              "# 0, hold_den_deep_min 1, hold_row_deep_max 6; hash lines only in the golden). Last come the twins r3_<name>_r3",
+              "# of the fourteen r3 grids that move under the r4 tuning: their rows are the r3 golden's rows of r3_<name>."]
     for name, lines in holds_grid_defs().items():
         L += ["grid " + name] + lines + ["end"]
     return "\n".join(L) + "\n"
@@ -5083,13 +5147,18 @@ def holds_golden_lines():
          "constant report_header %s" % REPORT_HEADER, "constant streams %d" % STREAM_COUNT,
          "constant hold_lot_steps %d" % HOLD_LOT_STEPS, "constant fields %d" % len(FIELDS)]
     absent = dict(ABSENT_060, **ABSENT_R3)
+    absent.update(ABSENT_R4)
     for (n, lo, hi, v) in FIELDS[FIELDS_059:]:
         L.append("field %s %d %d %d absent %d" % (n, lo, hi, v, absent[n]))
     mk = meta_keys()
     L.append("meta_keys %d %s" % (len(mk), " ".join(mk)))
     L.append("counters %s" % " ".join(COUNTERS_060 + (COUNTERS_R3 if R3 else ())))
+    if R4:
+        L.insert(2, "# r4: written with use_060_r4(). Besides the r2 lines, the r3 lines that must not move are the cases")
+        L.insert(3, "# holds-r3-* (r3's shipped-* cases; fixture holds-r3, a 63-line file) (r4_gate).")
     if R3:
-        L[0] = "# P6-09d richer holds: golden vectors (docs/specs/p6-09d-richer-holds.md r3, sections 19 and 19.1)."
+        L[0] = "# P6-09d richer holds: golden vectors (docs/specs/p6-09d-richer-holds.md r%d, sections 19 to 19.%d)." % (
+            (4, 2) if R4 else (3, 1))
         L.insert(2, "# r3: written with use_060_r3(). The r2 lines that must not move are the rows of the 24 r2 grids, the")
         L.insert(3, "# cases holds-r2-* (r2's shipped-* cases) and the cases of the three 50-line fixtures (r3_gate).")
         for ch in ({"hold_hub_shift_min": 11}, {"hold_hub_shift_min": 10}, {"hold_sink_levels": 2}, {"hold_sink_levels": 3},
@@ -5117,6 +5186,8 @@ def holds_golden_lines():
     L += ["vector " + v for v in holds_vectors()]
     if R3:
         L += ["vector3 " + v for v in r3_vectors()]
+    if R4:
+        L += ["vector4 " + v for v in r4_vectors()]
     with open(HOLDS_GRIDS, encoding="utf-8") as f:
         text = f.read()
     if text != holds_grids_text():
@@ -5130,10 +5201,14 @@ def holds_golden_lines():
         gl = grid_lines(name, res, holds=True)
         if R3 and name.endswith("_r2") and name[:-3] in r3_grid_defs():     # a twin: hash and counter lines only
             gl = [x for x in gl if x.split(" ")[2] != "row"]
+        if R4 and name.endswith("_r3") and name[:-3] in r4_grid_defs():
+            gl = [x for x in gl if x.split(" ")[2] != "row"]
+        if R4 and name.startswith("r4_") and not name.endswith("_r3"):
+            L += r4_join_lines(name, res)
         L += gl
         L += ["grid %s report %s" % (name, ln) for ln in hold_report_lines_all(res)]
     keep = {}
-    for name, db, fix in HOLDS_WORLD_CASES + (R2_WORLD_CASES if R3 else []):
+    for name, db, fix in HOLDS_WORLD_CASES + (R2_WORLD_CASES if R3 else []) + (R3_WORLD_CASES if R4 else []):
         inp, res = world_result(db, fix)
         keep[name] = res
         for tn in ("structure", "structure_site", "structure_level", "structure_room", "structure_link", "structure_item"):
@@ -5149,9 +5224,13 @@ def holds_golden_lines():
         L += hold_lines(name, inp, res)
         if R3:
             L += hold_lines_r3(name, inp, res)
+        if R4:
+            L += hold_lines_r4(name, inp, res)
     cases = holds_reader_cases(keep["shipped-0-512"])
     if R3:
         cases = r3_reader_cases(keep["shipped-0-512"])
+        if R4:
+            cases = r4_reader_cases(keep["shipped-0-512"], cases)
         L.append("reader_count %d" % len(cases))
     for name, world, sql, msg in cases:
         L.append("reader_sql %s %s %s" % (name, world, sql))
@@ -5324,9 +5403,10 @@ def row_refs(t, rows, kit_long, kit_deep):
     return min(t["hold_row_long_max"], max(2, (lg + 1) // 2)), min(t["hold_row_deep_max"], max(1, (sh + 1) // 2))
 
 
-def quarter_size(ref_long, ref_deep, u0, u1):
-    """7.4 step 6: (a, d) with u0 = pick(draw, 701) and u1 = pick(draw, 601)."""
-    return max(2, (ref_long * (500 + u0)) // 1000), max(1, (ref_deep * (600 + u1)) // 1000)
+def quarter_size(ref_long, ref_deep, u0, u1, deep_min=1):
+    """7.4 step 6: (a, d) with u0 = pick(draw, 701) and u1 = pick(draw, 601); (r4) deep_min is hold_den_deep_min in a
+    rough hold and 1 in a hewn one (not capped by hold_row_deep_max: the bound wins)."""
+    return max(2, (ref_long * (500 + u0)) // 1000), max(deep_min, (ref_deep * (600 + u1)) // 1000)
 
 
 def join_point(Z, rc):
@@ -5499,7 +5579,10 @@ def _lay_quarters(B, L, hub, legs, fit, refs, n_r, cnt, stats):
     for n in range(n_r):
         i = 16 + n
         b = L.b(i)
-        a_, d_ = quarter_size(refs[0], refs[1], pick(B.S(b, 0), 701), pick(B.S(b, 1), 601))
+        dmin = t.get("hold_den_deep_min", 1) if (R4 and L.rough) else 1          # 7.4 (r4): a den's least depth
+        a_, d_ = quarter_size(refs[0], refs[1], pick(B.S(b, 0), 701), pick(B.S(b, 1), 601), dmin)
+        if d_ != quarter_size(refs[0], refs[1], pick(B.S(b, 0), 701), pick(B.S(b, 1), 601))[1]:
+            stats["den_raised"] = stats.get("den_raised", 0) + 1
         done = False
         for rnd_, a_try in enumerate((a_, max(2, a_ // 2))):
             for tt in range(t["attempts"]):
@@ -5694,16 +5777,47 @@ def build_hold_r3(inp, st, cnt, floored):
     joincov = {}
     plan_links = []
     joined = set()
+    # 8.2 (r4): the chained joins of every hubbed level, before any link or leg
+    chain_on = cellars and R4 and t.get("hold_join_chain", 0) == 1
+    chained, join_order = {}, {}
+    st.joins = []
+    if chain_on:
+        for kk in sorted(hubs):
+            heads = []
+            for r in plan_halls:
+                if r.level.index == -kk:
+                    part = pl.part(r.part)
+                    heads.append(dict(kind="hall", room=r, pts=(centroid(part["pts"]),), cover=part_cover(part), rows=[],
+                                      row_rooms=[]))
+            for g, r, rws in gal_rooms:
+                if r.level.index == -kk:
+                    heads.append(dict(kind="gal", room=r, pts=(tuple(g["pts"][0]), tuple(g["pts"][-1])), cover=part_cover(g),
+                                      rows=[part_cover(x) for x, _ in rws], row_rooms=[rr for _, rr in rws]))
+            if not heads:
+                continue
+            tok_room = lambda tok, heads=heads, kk=kk: (hubs[kk] if tok[0] == "hub" else  # noqa: E731
+                                                        heads[tok[1]]["room"] if tok[0] == "head" else
+                                                        heads[tok[1]]["row_rooms"][tok[2]])
+            join_order[kk] = []
+            for j in chain_level(stored_rect(st, hubs[kk]), heads):
+                b = heads[j["h"]]["room"]
+                chained[b] = (tok_room(j["a"]), j["pts"])
+                joincov.setdefault(kk, set()).update(j["cover"])
+                join_order[kk].append(heads[j["h"]])
+                st.joins.append(dict(j, level=-kk, b=b, a_room=tok_room(j["a"])))
 
     def join(b, Z, part):
         kk = -b.level.index
         H = hubs[kk]
-        N = join_point(Z, stored_rect(st, H))
-        joincov.setdefault(kk, set()).update(join_cover(N, Z))
         if b not in joined:
             joined.add(b)
             cnt["hold_joined"] += 1
-        return Link(3, -kk, -kk, H, b, [N, Z], 0, width, part, plan_pts=True)
+        if chain_on:
+            a_, pts_ = chained[b]
+            return Link(3, -kk, -kk, a_, b, list(pts_), 0, width, part, plan_pts=True), a_
+        N = join_point(Z, stored_rect(st, H))
+        joincov.setdefault(kk, set()).update(join_cover(N, Z))
+        return Link(3, -kk, -kk, H, b, [N, Z], 0, width, part, plan_pts=True), H
     for p in pl.parts:
         if p["kind"] == 11 and p["use"] in (1, 2):
             b = by_part.get(p["ref"])
@@ -5716,8 +5830,7 @@ def build_hold_r3(inp, st, cnt, floored):
             elif lv == -1:
                 ln = Link(7, -1, -1, r1, b, [], 0, p["width"], p["seq"])
             elif cellars and -lv in hubs:
-                ln = join(b, centroid(pl.part(p["ref"])["pts"]), p["seq"])
-                src = hubs[-lv]
+                ln, src = join(b, centroid(pl.part(p["ref"])["pts"]), p["seq"])
             else:
                 ln = Link(dk if lv == -2 else 5, -1, lv, r1, b, [centroid(pl.part(p["ref"])["pts"])], 0, width, p["seq"],
                           plan_pts=True)
@@ -5731,8 +5844,7 @@ def build_hold_r3(inp, st, cnt, floored):
         if lv == -1:
             ln = Link(7, -1, -1, r1, r, [], 0, g["width"], g["seq"])
         elif cellars and -lv in hubs:
-            ln = join(r, g["pts"][0], 0)
-            src = hubs[-lv]
+            ln, src = join(r, g["pts"][0], 0)
         else:
             ln = Link(dk if lv == -2 else 5, -1, lv, r1, r, [g["pts"][0]], 0, width, plan_pts=True)
         r.tlink, r.up = ln, src
@@ -5743,7 +5855,19 @@ def build_hold_r3(inp, st, cnt, floored):
             rr.tlink, rr.up = ln, r
             plan_links.append(ln)
             gal_order.append(rr)
-    plan_rooms = [r1] + plan_halls + gal_order
+    plan_order = plan_halls + gal_order
+    if chain_on:      # 8.2 room order: the plan rooms of level -1 and of levels with no hub as r3; then the sunk groups
+        stay = lambda r: -r.level.index not in join_order  # noqa: E731   (a hubbed level with a head is a key of join_order)
+        plan_order = [r for r in plan_halls if stay(r)]
+        for g, r, rws in gal_rooms:
+            if stay(r):
+                plan_order += [r] + [rr for _, rr in rws]
+        for kk in sorted(join_order):
+            for h_ in join_order[kk]:
+                plan_order += [h_["room"]] + h_["row_rooms"]
+        assert len(plan_order) == len(plan_halls) + len(gal_order) and len(set(plan_order)) == len(plan_order)
+    st.halls_r3 = hall_rooms                  # 8.2: the great hall's tie and the first seat hall keep the r3 order
+    plan_rooms = [r1] + plan_order
     # 7.4 to 7.5: the levels, downward
     T = reach_box((st.eu, st.ev), st.facing, [r.plan_rc for r in plan_rooms if r.level is L1])
     refs = row_refs(t, [rr.plan_rc for _, _, rws in gal_rooms for _, rr in rws], B.sc(k["room_max"]), B.sc(k["room_min"]))
@@ -5799,7 +5923,7 @@ def build_hold_r3(inp, st, cnt, floored):
     if cellars:
         rooms += [hubs[kk] for kk in sorted(hubs)]
         links += [hub_link[kk] for kk in sorted(hubs)]
-    rooms += plan_halls + gal_order
+    rooms += plan_order
     links += plan_links
     for kk in sorted(hubs):
         L = levels[-kk]
@@ -5927,7 +6051,7 @@ def hold_report_lines_r3(res, lines):
         if x[0] in hold:
             lk_of[x[0]].append(x)
     lkind = {(x[0], x[1]): x[2] for x in res["structure_level"]}
-    plan_c = added_c = blocked = hubbed = turned = from1 = fallen = broken = 0
+    plan_c = added_c = blocked = hubbed = turned = from1 = fallen = broken = nothub = 0
     legs = others = 0
     for h in sorted(hold):
         rm, lk = rm_of[h], lk_of[h]
@@ -5946,6 +6070,11 @@ def hold_report_lines_r3(res, lines):
                    for r in added):
                 turned += 1
         from1 += sum(1 for r in rm if r[10] > 0 and r[2] < -1 and r[1] in tl and tl[r[1]][6] == 1)
+        for r in rm:          # 15 (r4): joined heads whose join's a is not a hub
+            if r[10] > 0 and r[1] in tl and tl[r[1]][2] == 3:
+                a_ = by[tl[r[1]][6]]
+                if not (a_[3] == 5 and a_[10] == 0 and lkind[(h, a_[2])] == 8):
+                    nothub += 1
         if hold[h][20] >= 2:
             fallen += 1
             broken += 1 if (ways or any(r[4] == 2 for r in rm)) else 0
@@ -5955,7 +6084,7 @@ def hold_report_lines_r3(res, lines):
     out[0] = "hold_rooms = " + J(parts[:3] + [legs, others])
     out[4] = out[4] + "/" + J([plan_c, blocked])
     out += ["hold_shape = " + J([hubbed, turned, meta["structures.hold_cellar_levels"]]),
-            "hold_joins = " + J([meta["structures.hold_joined"], from1]),
+            "hold_joins = " + J([meta["structures.hold_joined"], from1] + ([nothub] if R4 else [])),
             "hold_breaks = " + J([fallen, broken, meta["structures.hold_wear_floor"]]),
             "hold_items = " + J([len({x[0] for x in items}), sum(1 for x in items if x[3] in (4, 5)),
                                  meta["structures.hold_strongrooms"]])]
@@ -5963,13 +6092,18 @@ def hold_report_lines_r3(res, lines):
 
 
 # --- 17 (r3): invariants 10 to 16 by an independent scan of the rows ---------------------------------------------------------
-def hold_invariants_r3(inp, res):
-    """Problems of invariants 10, 12 to 16 (and what the rows show of 11) under the tuning of inp; `d<n>: ...`."""
+def hold_invariants_r3(inp, res, stats=None):
+    """Problems of invariants 10, 12 to 16 (and what the rows show of 11) under the tuning of inp; `d<n>: ...`. (r4) With
+    hold_join_chain 1 also 17 to 19 and the amended 10 and 12; `stats` (a dict) then gains what RH15 counts of the joins."""
     P = []
     t = inp.t
     if t.get("hold_rich", 0) != 1:
         return P
     cellars, forms, hitems, wear2 = (t["hold_cellars"] == 1, t["hold_forms"] == 1, t["hold_items"] == 1, t["hold_wear"] == 2)
+    chain = R4 and cellars and t.get("hold_join_chain", 0) == 1
+    den_min = t.get("hold_den_deep_min", 1) if R4 else 1
+    if stats is None:
+        stats = {}
     S = t["hold_sink_levels"] if t["hold_sink_levels"] > 0 else t["quarter_levels_max"]
     lkind = {(x[0], x[1]): x[2] for x in res["structure_level"]}
     bare_seen = joined_seen = strong_seen = 0
@@ -6027,12 +6161,16 @@ def hold_invariants_r3(inp, res):
                     continue
                 joined_seen += 1
                 pts = decode_points(x[12]) if x is not None else []
+                if chain:
+                    continue      # 8.2: the joins of this level are scanned below (invariants 10 as amended, 17, 18)
                 if x is None or x[2] != 3 or x[6] != H[1] or x[4] != r[2] or x[5] != r[2] or len(pts) != 2:
                     P.append("d10: x%d sunk room %d does not hang from the hub of its level by a passage" % (sid, r[1]))
                     continue
                 Z = centroid(parts[r[10] - 1]["pts"]) if kind_of(r[10]) == 7 else parts[r[10] - 1]["pts"][0]
                 if pts != [join_point(Z, H[5:9]), Z]:
                     P.append("d10: x%d the join of room %d has other points" % (sid, r[1]))
+            if chain:
+                P += chain_scan(sid, parts, rm, lk, tl, hub_of, s[22] in (2, 4), stats)
             down = [x for x in lk if x[2] in (4, 5, 6) and x[6] == 1 and x[5] in hub_of]
             if len(down) > 1:
                 P.append("d10: x%d room 1 has %d ways down to hubbed levels" % (sid, len(down)))
@@ -6042,7 +6180,11 @@ def hold_invariants_r3(inp, res):
             for x in lk:
                 if x[2] == 3 and x[4] == lv and x[7] in by and by[x[7]][10] > 0:
                     pts = decode_points(x[12])
-                    if len(pts) == 2:
+                    if chain:
+                        if chain_straight(pts):
+                            for q in polyline_walk(pts):
+                                jc.update(chain_block(q))
+                    elif len(pts) == 2:
                         jc |= join_cover(pts[0], pts[1])
             for r in rm:
                 if r[2] != lv or r[10] != 0 or r is H:
@@ -6055,8 +6197,15 @@ def hold_invariants_r3(inp, res):
                 if r[3] == 16 and min(w_, h_) != 1:
                     P.append("d12: x%d leg %d is not one step wide" % (sid, r[1]))
                 A, D = (t["hold_row_long_max"] * 12) // 10, (t["hold_row_deep_max"] * 12) // 10
+                D = max(D, den_min)           # 17 (r4), invariant 12 as amended: the den bound may win
                 if forms and r[3] == 6 and not ((w_ <= A and h_ <= D) or (h_ <= A and w_ <= D)):
                     P.append("d12: x%d quarter room %d is %d by %d steps" % (sid, r[1], w_, h_))
+                if R4 and forms and r[3] == 6 and s[22] in (2, 4):       # 19: a den's least depth (and RH13's hard floor)
+                    stats["dens"] = stats.get("dens", 0) + 1
+                    stats["dens_shallow"] = stats.get("dens_shallow", 0) + (1 if min(w_, h_) <= 2 else 0)
+                    stats["dens_strip"] = stats.get("dens_strip", 0) + (1 if min(w_, h_) < 2 else 0)
+                    if den_min <= 2 and min(w_, h_) < den_min:
+                        P.append("d19: x%d den %d is %d by %d steps, under %d" % (sid, r[1], w_, h_, den_min))
                 if (r[3] == 6) != (r[11] >= 1) or (r[3] in (2, 8) and r[11] != 0):
                     P.append("d12: x%d room %d of role %d holds %d dwellings" % (sid, r[1], r[3], r[11]))
         # 13, 14: wear
@@ -6249,6 +6398,11 @@ def hold_facts_text(inp, res):
                                ("(%dx%d%s)" % (r.wf, r.wr, "" if not hasattr(r, "l0") else "/l0=%d a%d.%d" % (r.l0, getattr(r, "arm", -1), getattr(r, "leg", 0))))
                                if r.part == 0 and r.seq != 1 else "(p%d)" % r.part, "" if r.state == 0 else "!%d" % r.state) for r in rs)))
             out.append("     stats %s second_round %d" % (getattr(st, "level_stats", {}).get(-L.index), sum(getattr(r, "round", 0) for r in rs)))
+        for j in getattr(st, "joins", []):
+            out.append("   join level %d b %d a %d e %d p %d c %d D %d i %d pts %s%s%s" % (
+                j["level"], j["b"].seq, j["a_room"].seq, j["e"], j["p"], j["c"], j["D"], j["i"],
+                " ".join("%d,%d" % q for q in j["pts"]), " FORCED" if j["forced"] else "",
+                (" passed %s" % (j["passed"],)) if j["passed"] else ""))
         out.append("   links " + " ".join("%d:k%d %s>%s%s%s" % (ln.seq, ln.kind, ln.a.seq if ln.a else 0, ln.b.seq if ln.b else 0,
                                                              "" if ln.state == 0 else "!%d" % ln.state, "" if not ln.part else "p%d" % ln.part)
                                          for ln in st.links))
@@ -6263,7 +6417,7 @@ def r3_grid_facts(names=None):
         res = derive(inp)
         print("grid %s" % name)
         print(hold_facts_text(inp, res))
-        bad = invariants(inp, res) + hold_invariants_built(res)
+        bad = invariants(inp, res) + hold_invariants_built(res) + (hold_invariants_built_r4(res) if R4 else [])
         for b in bad[:5]:
             print("  PROBLEM " + b)
 
@@ -6852,6 +7006,748 @@ def hold_lines_r3(name, inp, res):
                      "/".join(map(str, m["kinds"])) or "-", 1 if m["strong"] else 0))
     return L
 
+
+
+# === P6-09d r4: 8.2 chained joins, the den's least depth (docs/specs/p6-09d-richer-holds.md r4). Written from the spec alone.
+# Readings are T-21.. of the notes' section "P6-09d r4" (marked `r4 T-n` below). ==================================================
+def chain_block(q):
+    """8.2 block(q): the four cells that touch the lattice point q."""
+    return ((q[0] - 1, q[1] - 1), (q[0], q[1] - 1), (q[0] - 1, q[1]), (q[0], q[1]))
+
+
+def chain_route(n, z, c):
+    """8.2 route (n, z, c): (D, the corner K_c or None, the walk q_0 = z .. q_D = n in unit steps)."""
+    dx, dy = z[0] - n[0], z[1] - n[1]
+    K = None
+    if dx != 0 and dy != 0:
+        k0, k1 = ((z[0], n[1]), (n[0], z[1])) if abs(dx) >= abs(dy) else ((n[0], z[1]), (z[0], n[1]))
+        K = k1 if c else k0
+    walk = [tuple(z)]
+    for goal in ([K] if K is not None else []) + [tuple(n)]:
+        x, y = walk[-1]
+        while (x, y) != goal:
+            x += (goal[0] > x) - (goal[0] < x)
+            y += (goal[1] > y) - (goal[1] < y)
+            walk.append((x, y))
+    return abs(dx) + abs(dy), K, walk
+
+
+def chain_anchor(p, z):
+    """8.2 anchor n(p, z); p is ("hub", rect), ("gal", first, last) or ("hall", centroid)."""
+    if p[0] == "hub":
+        return join_point(z, p[1])
+    if p[0] == "hall":
+        return tuple(p[1])
+    d0 = abs(z[0] - p[1][0]) + abs(z[1] - p[1][1])
+    d1 = abs(z[0] - p[2][0]) + abs(z[1] - p[2][1])
+    return tuple(p[1]) if d0 <= d1 else tuple(p[2])
+
+
+def chain_points(walk, K, i):
+    """8.2 the stored points of a join that ended at i: q_i; the corner when it lies strictly between; z."""
+    pts = [walk[i]]
+    if K is not None and 0 < walk.index(K) < i:
+        pts.append(K)
+    pts.append(walk[0])
+    return pts
+
+
+def chain_ends(h):
+    """8.2 the ends of a head: a hall's centroid; a gallery's first and last point (one end when they are equal)."""
+    return [h["pts"][0]] if len(h["pts"]) == 1 or h["pts"][0] == h["pts"][-1] else [h["pts"][0], h["pts"][-1]]
+
+
+def chain_candidates(hub_rect, heads, P, unjoined):
+    """8.2 the candidates of a round in key order: (D, o(h), e, the position of p in P, c)."""
+    out = []
+    for o in unjoined:
+        for e, z in enumerate(chain_ends(heads[o])):
+            for pos, p in enumerate(P):
+                n = chain_anchor(_chain_target(hub_rect, heads, p), z)
+                dx, dy = z[0] - n[0], z[1] - n[1]
+                for c in ((0, 1) if dx != 0 and dy != 0 else (0,)):
+                    out.append((abs(dx) + abs(dy), o, e, pos, c))
+    return sorted(out)
+
+
+def _chain_target(hub_rect, heads, tok):
+    if tok[0] == "hub":
+        return ("hub", hub_rect)
+    h = heads[tok[1]]
+    return ("hall", h["pts"][0]) if h["kind"] == "hall" else ("gal", h["pts"][0], h["pts"][-1])
+
+
+def chain_level(hub_rect, heads):
+    """8.2 the rounds of one hubbed level. heads, in the r3 order (o(h) is the index): dict(kind "hall" or "gal", pts (the
+    centroid,) or (first, last), cover (a set of cells), rows [covers]). Returns the joins in join order, each a dict:
+    h, e, p (position in P), c, D, i, a (("hub",), ("head", o) or ("row", o, n)), pts, forced, cover, passed (the rooms a
+    forced join touches at a walk point strictly between its ends)."""
+    HUB = ("hub",)
+    cellmap, group = {}, {}
+
+    def put(tok, cov, o):
+        group[tok] = o
+        for cl in cov:
+            cellmap.setdefault(cl, []).append(tok)
+    put(HUB, rect_cover(hub_rect), None)
+    for o, h in enumerate(heads):
+        put(("head", o), h["cover"], o)
+        for n_, cv in enumerate(h["rows"]):
+            put(("row", o, n_), cv, o)
+    P, conn = [HUB], [HUB]
+    unjoined = list(range(len(heads)))
+
+    def met(q, o):
+        m = []
+        for cl in chain_block(q):
+            for tok in cellmap.get(cl, ()):
+                if group[tok] != o and tok not in m:
+                    m.append(tok)
+        return m
+
+    def trial(cd, forced):
+        _, o, e, pos, c = cd
+        z = chain_ends(heads[o])[e]
+        D, K, walk = chain_route(chain_anchor(_chain_target(hub_rect, heads, P[pos]), z), z, c)
+        seen = []
+        for i, q in enumerate(walk):
+            m = met(q, o)
+            if forced:
+                seen += [(i, x) for x in m if x not in conn]
+                m = [x for x in m if x in conn]
+            if m:
+                if any(x not in conn for x in m):
+                    return None                                   # blocked (reading 4: not cut at the connected one)
+                return i, min(m, key=conn.index), K, walk, seen
+        return D, P[pos], K, walk, seen                           # no such i: ends at D, a = p
+    out = []
+    while unjoined:
+        cands = chain_candidates(hub_rect, heads, P, unjoined)
+        got, forced = None, False
+        for cd in cands:
+            got = trial(cd, False)
+            if got is not None:
+                break
+        if got is None:
+            cd, forced = cands[0], True
+            got = trial(cd, True)
+        i, a, K, walk, seen = got
+        cover = set()
+        for q in walk[:i + 1]:
+            cover.update(chain_block(q))
+        passed = []
+        for j, x in seen:
+            if 0 < j < i and x not in passed:
+                passed.append(x)
+        o = cd[1]
+        out.append(dict(h=o, e=cd[2], p=cd[3], c=cd[4], D=cd[0], i=i, a=a, pts=chain_points(walk, K, i), forced=forced,
+                        cover=cover, passed=passed, round_cands=len(cands)))
+        unjoined.remove(o)
+        P.append(("head", o))
+        conn += [("head", o)] + [("row", o, n_) for n_ in range(len(heads[o]["rows"]))]
+    return out
+
+
+# --- 19.2: the r4 hand grids --------------------------------------------------------------------------------------------------
+R3_MOVED = ("r3_arm_drops", "r3_burrow_two_arms", "r3_cellar_400", "r3_form_burrow", "r3_form_run", "r3_join_crosses_plan_room",
+            "r3_leg_quarter", "r3_quarter_second_round", "r3_sink_level_4", "r3_sink_level_4_off", "r3_strongroom",
+            "r3_sunk_gallery_joined", "r3_sunk_hall_two_tunnels", "r3_warren_4959")
+R4_OFF = ["tuning hold_join_chain 0", "tuning hold_den_deep_min 1", "tuning hold_row_deep_max 6"]
+R4_SEEDS = dict(fallen_row_carries=1, den_two_steps=1, den_second_round=180, den_dropped=25)     # by search
+
+
+def r4_grid_defs(seeds=None):
+    """name -> lines, with the shipped r4 tuning unless a `tuning` line says otherwise. The join grids are dwarven holds
+    of 400 people (one cellar level) whose hall level is one gallery with four huge rows around a hole of 28 m about
+    room 1, so that everything beyond the hole sinks to level -2; the hub of level -2 is sought at the centre."""
+    sd = dict(R4_SEEDS, **(seeds or {}))
+
+    def base(key=None, extra=()):
+        L = ["seed %d" % sd.get(key, 7), "end_year 6000", "map 24", "decay_years 300 1000 2500"]
+        L += ["race %d %s %d %d %d %d" % r for r in GRID_RACES]
+        L += ["civ %d %d" % (i, i) for i in range(1, 7)]
+        return L + list(extra) + ["tuning hold_floor 0"]
+    frame = [(7, 10, 0, 0, 1, bar) for bar in _bars(14, 90)] + [(11, 1, 3, 2 + i, 0, [(0, 0), (0, 1)]) for i in range(4)]
+    centre = ["tuning hold_hub_shift_min 0", "tuning hold_hub_shift_max 0"]     # the hub: 16 m square about the centre
+    tun = lambda ref, to: (11, 1, 3, ref, 0, [(0, 0), to])  # noqa: E731
+
+    def hold(parts, pop=400, **kw):      # the frame is parts 2 to 9; a grid's own parts start at seq 10
+        return _hold(1, 3, pop, frame + parts, **kw) + centre
+    G = {}
+    # three sunk galleries side by side, the middle one (the last by seq) nearest the hub: it joins the hub, the others chain
+    G["r4_three_galleries"] = base(None, hold([
+        (11, 3, 3, 0, 0, [(20, -20), (60, -20)]), (11, 3, 3, 0, 0, [(20, 20), (60, 20)]), (11, 3, 3, 0, 0, [(20, 0), (60, 0)]),
+        (12, 4, 0, 10, 0, [(24, -28), (56, -28), (56, -22), (24, -22)]), (12, 4, 0, 11, 0, [(24, 22), (56, 22), (56, 28), (24, 28)])]))
+    # the first end of the gallery is nearest the hub, its far end nearer the joined hall: it joins the hall by two legs
+    G["r4_far_end_hall"] = base(None, hold([
+        (7, 20, 0, 0, 1, _sq(24, 0, 4)), tun(10, (24, 0)), (11, 3, 3, 0, 0, [(-24, -20), (22, -20)])]))
+    # a hall whose way to the gallery's end runs into a dwelling row first: a is the row, the corner is cut away
+    G["r4_join_ends_at_row"] = base(None, hold([
+        (11, 3, 3, 0, 0, [(-10, -20), (48, -20)]), (12, 6, 0, 10, 0, [(10, -28), (46, -28), (46, -22), (10, -22)]),
+        (7, 20, 0, 0, 1, _sq(24, -40, 4)), tun(12, (24, -40))]))
+    # a gallery of width 1 (no cover) that starts at the corner of a joined hall: a doorway, two equal points
+    G["r4_doorway"] = base(None, hold([
+        (7, 20, 0, 0, 1, _sq(24, 0, 4)), tun(10, (24, 0)), (11, 3, 1, 0, 0, [(28, 4), (50, 4)]),
+        (12, 3, 0, 12, 0, [(32, 6), (48, 6), (48, 12), (32, 12)])]))
+    # the corner K0 is blocked by a long hall that is still unjoined (its centroid is farther), K1 is clear
+    G["r4_both_corners"] = base(None, hold([
+        (7, 20, 0, 0, 1, _sq(40, -30, 4)), tun(10, (40, -30)),
+        (7, 21, 0, 0, 1, [(36, -16), (90, -16), (90, -10), (36, -10)]), tun(12, (63, -13))]))
+    # the nearest head is blocked in round 1 by a hall that is joined in that round; in round 2 it ends at that hall
+    G["r4_waits"] = base(None, hold([
+        (7, 20, 0, 0, 1, _sq(30, 0, 4)), tun(10, (30, 0)),
+        (7, 21, 0, 0, 1, [(15, -2), (21, -2), (21, 70), (15, 70)]), tun(12, (18, 34))]))
+    # a hall and a gallery group each across the other's every route: the hall (shorter) is forced past the gallery's row
+    G["r4_forced"] = base(None, hold([
+        (7, 20, 0, 0, 1, _sq(30, 0, 4)), tun(10, (30, 0)), (11, 3, 3, 0, 0, [(44, 0), (70, 0)]),
+        (12, 2, 0, 12, 0, [(15, -3), (21, -3), (21, 3), (15, 3)])]))
+    # a sunk hall with two hall tunnels chained to a gallery: two links, one geometry
+    G["r4_hall_two_tunnels_chained"] = base(None, hold([
+        (11, 3, 3, 0, 0, [(-10, -20), (40, -20)]), (7, 20, 0, 0, 1, _sq(48, -36, 4)), tun(11, (48, -36)), tun(11, (48, -30))]))
+    # the target is a chevron hall whose centroid lies in its notch: the join ends at D with a the hall
+    G["r4_hall_centroid_outside"] = base(None, hold([
+        (7, 20, 0, 0, 1, [(50, -10), (30, 0), (50, 10), (36, 0)]), tun(10, (42, 0)), (7, 21, 0, 0, 1, _sq(47, 0, 2)),
+        tun(12, (47, 0))]))
+    # two sunk halls of equal area, larger than room 1 (the great hall's tie), and two sunk seat halls, each pair joined
+    # against its r3 order; four small plots of use 10 sink them (no frame: its bars would be the largest halls)
+    G["r4_great_tie"] = base(None, _hold(1, 3, 400, [
+        (7, 10, 0, 0, 1, _sq(76, 14, 1)), (7, 10, 0, 0, 1, _sq(44, 14, 1)), (7, 10, 0, 0, 1, _sq(4, 54, 1)),
+        (7, 10, 0, 0, 1, _sq(4, 32, 1)), tun(2, (76, 14)), tun(3, (44, 14)), tun(4, (4, 54)), tun(5, (4, 32)),
+        (7, 20, 0, 0, 1, _sq(62, 0, 15)), (7, 21, 0, 0, 1, _sq(30, 0, 15)), (7, 11, 0, 0, 1, _sq(0, 50, 5)),
+        (7, 27, 0, 0, 1, _sq(0, 28, 5)), tun(10, (62, 0)), tun(11, (30, 0)), tun(12, (0, 50)), tun(13, (0, 28))]) +
+        centre + ["kept_book 9 1"])
+    # a fallen hold: the middle row carries a chained hall and stays, its neighbours collapse
+    G["r4_fallen_row_carries"] = base("fallen_row_carries", hold([
+        (11, 3, 3, 0, 0, [(-10, -20), (56, -20)]), (12, 3, 0, 10, 0, [(0, -28), (16, -28), (16, -22), (0, -22)]),
+        (12, 3, 0, 10, 0, [(18, -28), (34, -28), (34, -22), (18, -22)]), (12, 3, 0, 10, 0, [(36, -28), (52, -28), (52, -22), (36, -22)]),
+        (7, 20, 0, 0, 1, _sq(28, -40, 4)), tun(14, (28, -40))], founded=1000, ruined=3000, ending=1))
+    # 7.4 (r4): a warren whose r3 draw gives a den 1 step deep
+    warren = [(7, 11, 0, 0, 1, _sq(26, 0, 6)), (11, 1, 2, 2, 0, [(0, 0), (26, 0)]),
+              (11, 3, 2, 0, 0, [(0, -12), (0, -44)]), (12, 6, 0, 4, 0, [(1, -40), (7, -40), (7, -14), (1, -14)]),
+              (12, 5, 0, 4, 0, [(-7, -40), (-1, -40), (-1, -14), (-7, -14)]),
+              (11, 3, 2, 0, 0, [(-12, 0), (-44, 0)]), (12, 7, 0, 7, 0, [(-40, 1), (-14, 1), (-14, 7), (-40, 7)])]
+    G["r4_den_two_steps"] = base("den_two_steps", _hold(1, 2, 3000, warren))
+    # the deeper den no longer fits where r3 laid it: it is placed in the second round; in the next grid it is dropped
+    G["r4_den_second_round"] = base("den_second_round", _hold(1, 2, 3000, warren))
+    G["r4_den_dropped"] = base("den_dropped", _hold(1, 2, 3000, warren))
+    return G
+
+
+def r4_twin(lines):
+    """19.2: an r4 grid again with r3's rules."""
+    return list(lines) + R4_OFF
+
+
+# --- 19.2: unit vectors ---------------------------------------------------------------------------------------------------------
+CHAIN_HUB = (-8, -8, 8, 8)
+CHAIN_SCENES = (     # name, heads in the r3 order: ("hall", cover rectangle, centroid) or ("gal", A, B, width, row rectangles)
+    ("tie_order", (("hall", (20, -4, 28, 4), (24, 0)), ("hall", (-28, -4, -20, 4), (-24, 0)), ("gal", (0, 20), (0, 40), 3, ()))),
+    ("ends_at_row", (("gal", (-10, -20), (48, -20), 3, ((10, -28, 46, -22),)), ("hall", (20, -44, 28, -36), (24, -40)))),
+    ("forced", (("hall", (26, -4, 34, 4), (30, 0)), ("gal", (44, 0), (70, 0), 3, ((15, -3, 21, 3),)))),
+    ("waits", (("hall", (26, -4, 34, 4), (30, 0)), ("hall", (15, -2, 21, 70), (18, 34)))),
+    ("both_corners", (("hall", (36, -34, 44, -26), (40, -30)), ("hall", (36, -16, 90, -10), (63, -13)))),
+    ("doorway", (("hall", (20, -4, 28, 4), (24, 0)), ("gal", (28, 4), (50, 4), 1, ((32, 6, 48, 12),)))),
+    ("centroid_outside", (("hall", (30, -10, 36, 10), (42, 0)), ("hall", (45, -2, 49, 2), (47, 0)))),
+    ("far_end", (("hall", (20, -4, 28, 4), (24, 0)), ("gal", (-24, -20), (22, -20), 3, ()))),
+    ("three_side_by_side", (("gal", (20, -20), (60, -20), 3, ((24, -28, 56, -22),)), ("gal", (20, 20), (60, 20), 3, ()),
+                            ("gal", (20, 0), (60, 0), 3, ()))),
+    ("zero_length_gallery", (("gal", (30, 0), (30, 0), 2, ()), ("hall", (40, -3, 46, 3), (43, 0)))),
+    ("no_heads", ()))
+
+
+def chain_scene_heads(spec):
+    out = []
+    for h in spec:
+        if h[0] == "hall":
+            out.append(dict(kind="hall", pts=(h[2],), cover=rect_cover(h[1]), rows=[]))
+        else:
+            out.append(dict(kind="gal", pts=(h[1], h[2]), cover=gallery_cover(h[1], h[2], h[3]), rows=[rect_cover(r) for r in h[4]]))
+    return out
+
+
+def chain_tok_text(tok):
+    return "hub" if tok[0] == "hub" else ("h%d" % tok[1] if tok[0] == "head" else "r%d.%d" % (tok[1], tok[2]))
+
+
+def chain_join_text(j):
+    return "h=%d e=%d p=%d c=%d D=%d i=%d a=%s pts=%s forced=%d passed=%d" % (
+        j["h"], j["e"], j["p"], j["c"], j["D"], j["i"], chain_tok_text(j["a"]), "/".join("%d,%d" % q for q in j["pts"]),
+        1 if j["forced"] else 0, len(j["passed"]))
+
+
+def r4_vectors():
+    L = []
+    for name, A, B, z in (("nearer_first", (0, 0), (10, 0), (2, 3)), ("nearer_last", (0, 0), (10, 0), (9, -4)),
+                          ("tie_first", (0, 0), (10, 0), (5, 7)), ("tie_first_swapped", (10, 0), (0, 0), (5, 7)),
+                          ("zero_length", (4, 4), (4, 4), (0, 0)), ("negative", (-7, -3), (-7, 12), (-9, 5))):
+        L.append("anchor_gallery %s A %d %d B %d %d z %d %d : %d %d" % ((name,) + A + B + z + chain_anchor(("gal", A, B), z)))
+    L.append("anchor_hall c 7 -3 z 0 0 : %d %d" % chain_anchor(("hall", (7, -3)), (0, 0)))
+    for z in ((20, 3), (-20, -30), (0, 0), (8, 8), (9, -9)):
+        L.append("anchor_hub rect %d %d %d %d z %d %d : %d %d" % (CHAIN_HUB + z + chain_anchor(("hub", CHAIN_HUB), z)))
+    kt = lambda K: "-" if K is None else "%d,%d" % K  # noqa: E731
+    for n in ((0, 0), (10, -7)):
+        for d in ((5, 3), (5, -3), (-5, 3), (-5, -3), (3, 5), (3, -5), (-3, 5), (-3, -5), (4, 4), (4, -4), (-4, 4), (-4, -4),
+                  (6, 0), (0, -6), (0, 0)):
+            z = (n[0] + d[0], n[1] + d[1])
+            D, K0, _ = chain_route(n, z, 0)
+            _, K1, _ = chain_route(n, z, 1)
+            L.append("corner n %d %d z %d %d : D %d K0 %s K1 %s" % (n + z + (D, kt(K0), kt(K1))))
+    for name, n, z, c in (("one_leg", (2, 5), (7, 5), 0), ("two_leg_k0", (0, 0), (3, -2), 0), ("two_leg_k1", (0, 0), (3, -2), 1),
+                          ("zero_length", (4, 4), (4, 4), 0), ("tall_k0", (1, 1), (-1, 4), 0), ("tall_k1", (1, 1), (-1, 4), 1),
+                          ("square_k0", (-2, -2), (0, 0), 0)):
+        D, K, walk = chain_route(n, z, c)
+        L.append("walk %s n %d %d z %d %d c %d : %s" % ((name,) + n + z + (c, " ".join("%d,%d" % q for q in walk))))
+    for q in ((0, 0), (-3, 2), (5, -1)):
+        L.append("block %d %d : %s" % (q + (" ".join("%d,%d" % c_ for c_ in chain_block(q)),)))
+    for name, pts in (("two_leg", ((0, 0), (4, 0), (4, 3))), ("one_leg", ((2, -3), (2, 1))), ("zero_length", ((4, 4), (4, 4))),
+                      ("negative", ((-5, -2), (-5, -6), (-1, -6))), ("corner_only", ((3, 3), (3, 3), (6, 3)))):
+        cov = set()
+        for q in polyline_walk(pts):
+            cov.update(chain_block(q))
+        un = set()
+        for a_, b_ in zip(pts, pts[1:]):
+            un |= gallery_cover(a_, b_, JOIN_WIDTH)
+        L.append("join_cover4 %s %s : %d %s union_of_galleries %d" % (name, "/".join("%d,%d" % q for q in pts), len(cov),
+                                                                    _cells_text(cov), 1 if cov == un else 0))
+    for n, z, c in (((0, 0), (6, -4), 0), ((0, 0), (6, -4), 1), ((0, 0), (0, 5), 0)):
+        D, K, walk = chain_route(n, z, c)
+        for i in sorted({0, 1, 2, 4, 5, 6, 7, D} & set(range(D + 1))):
+            L.append("points n %d %d z %d %d c %d i %d : %s" % (n + z + (c, i, "/".join("%d,%d" % q for q in chain_points(walk, K, i)))))
+    for dmin in (1, 2, 4):
+        for ref in (1, 2, 7):
+            for u1 in (0, 67, 600):
+                L.append("den_depth min %d ref_deep %d u1 %d : %d" % (dmin, ref, u1, quarter_size(16, ref, 0, u1, dmin)[1]))
+    for name, spec in CHAIN_SCENES:
+        heads = chain_scene_heads(spec)
+        L.append("candidates %s round1 : %s" % (name, " ".join("%d,%d,%d,%d,%d" % cd for cd in chain_candidates(
+            CHAIN_HUB, heads, [("hub",)], list(range(len(heads))))) or "-"))
+        if len(heads) >= 2:
+            L.append("candidates %s after_head0 : %s" % (name, " ".join("%d,%d,%d,%d,%d" % cd for cd in chain_candidates(
+                CHAIN_HUB, heads, [("hub",), ("head", 0)], list(range(1, len(heads)))))))
+        L.append("chain %s : %s" % (name, " ; ".join(chain_join_text(j) for j in chain_level(CHAIN_HUB, heads)) or "-"))
+    return L
+
+
+def r4_join_lines(name, res):
+    """`grid <name> join ...`: what 8.2 decided for each join of a hand grid (the reference's own rounds), in join order."""
+    L = []
+    for st in res["S"]:
+        for j in getattr(st, "joins", []) if st.owner_type == 4 else []:
+            L.append("grid %s join x%d level %d b %d a %d e %d p %d c %d D %d i %d forced %d passed %d pts %s" % (
+                name, st.id, j["level"], j["b"].seq, j["a_room"].seq, j["e"], j["p"], j["c"], j["D"], j["i"],
+                1 if j["forced"] else 0, len(j["passed"]), "/".join("%d,%d" % q for q in j["pts"])))
+    return L
+
+
+def hold_lines_r4(name, inp, res):
+    """One `joins4` line per world case: what RH15 (r4) and RH13's hard floor count, from the rows (chain_scan) and, for
+    the forced joins, from the reference's own rounds."""
+    stats = {}
+    bad = hold_invariants_r3(inp, res, stats)
+    if bad:
+        raise Fatal("%s: %s" % (name, bad[0]))
+    forced = sum(1 for st in res["S"] if st.owner_type == 4 for j in getattr(st, "joins", []) if j["forced"])
+    return ["case %s joins4 joins %d from_hub %d passing %d passing_hewn %d joins_hewn %d forced %d longest %d hub_most %d "
+            "dens %d dens_two_steps_or_less %d dens_under_two %d" % (
+                name, stats.get("joins", 0), stats.get("from_hub", 0), stats.get("passing", 0), stats.get("passing_hewn", 0),
+                stats.get("joins_hewn", 0), forced, stats.get("longest", 0), stats.get("hub_most", 0), stats.get("dens", 0),
+                stats.get("dens_shallow", 0), stats.get("dens_strip", 0))]
+
+
+R3_WORLD_CASES = [("holds-r3-%d-512" % s, "s%d-512.db" % s, "holds-r3") for s in range(5)] + \
+    [("holds-r3-%d-1024" % s, "s%d-1024.db" % s, "holds-r3") for s in range(3)]
+
+
+def r4_gate(old_text, new_text):
+    """19.2: the lines of the r3 golden that must not move. (a) every `grid <name> table` and `row` line of the 24 r2
+    grids and of the 29 r3 twins; (b) the table lines of r3's world cases `shipped-*`, now named `holds-r3-*`, and of
+    every other world case of r3 (holds-r2-*, holds-off-*, holds-nowear-*, holds-tight-*); (c) the fixture file hashes
+    of the four hold fixtures; (d) the table lines of the 29 r3 grids, derived again here with the three r4 values of
+    r3 (hold_join_chain 0, hold_den_deep_min 1, hold_row_deep_max 6): these are not in the new golden, whose r3 grids
+    run under the r4 tuning."""
+    new = set(new_text.splitlines())
+    r3g = r3_grid_defs()
+    P = []
+    again = {}
+    for name, lines in r3g.items():
+        inp, res = _derive_lines(r4_twin(lines))
+        again[name] = {"grid %s table %s %d %s" % (name, tn, len(res[tn]), table_hash(res[tn])) for tn in _R3_TABLES}
+    n_grid = 0
+    for ln in old_text.splitlines():
+        w = ln.split(" ")
+        want = None
+        if w[0] == "grid" and w[2] in ("table", "row"):
+            if w[1] in r3g:
+                if w[2] == "table" and w[3] in _R3_TABLES:
+                    n_grid += 1
+                    if ln not in again[w[1]]:
+                        P.append("(r3 rules again) " + ln[:120])
+                continue
+            want = ln
+        elif w[0] == "case" and w[2] == "table":
+            want = ln.replace("case shipped-", "case holds-r3-", 1) if w[1].startswith("shipped-") else ln
+        elif w[0] == "fixture" and w[1] in ("holds-off", "holds-nowear", "holds-tight", "holds-r2"):
+            want = ln
+        if want is not None and want not in new:
+            P.append(ln[:120])
+    print("gate: %d table lines of the r3 grids derived again with r3's values" % n_grid)
+    moved = set()
+    for ln in old_text.splitlines():
+        w = ln.split(" ")
+        if w[0] == "grid" and w[1] in r3g and w[2] in ("table", "row", "meta", "report"):
+            if ln not in new and w[2] in ("table", "row"):
+                moved.add(w[1])
+            if w[1] in R3_MOVED:
+                twin = "grid %s_r3 %s" % (w[1], ln.split(" ", 2)[2])
+                if w[2] == "report" and w[3] == "hold_joins":
+                    twin += "/0"      # 15 (r4): the third count is printed whatever the switch; with it off no join leaves a non-hub
+                if twin not in new:
+                    P.append("(twin) " + ln[:120])
+    if moved != set(R3_MOVED):
+        P.append("R3_MOVED is not the set of r3 grids that move: %s" % sorted(moved ^ set(R3_MOVED)))
+    return P
+
+
+def r4_reader_cases(small, cases):
+    """The 23 cases: the 22 of r3 (d_st7_join_from_room names an added room, part 0 of role 6 or 2, as spec 13 r4 asks)
+    and d_st7_join_diagonal: the middle point of a three-point join moved off both axes."""
+    C = list(cases)
+    for st in small["S"]:
+        if st.owner_type != 4:
+            continue
+        for ln in st.links:
+            if ln.kind == 3 and ln.b is not None and ln.b.part > 0 and len(ln.pts) == 3:
+                a_, m_, z_ = ln.pts
+                bad = [a_, (m_[0] + (1 if m_[0] == a_[0] else 0) + (1 if m_[0] == z_[0] else 0),
+                            m_[1] + (1 if m_[1] == a_[1] else 0) + (1 if m_[1] == z_[1] else 0)), z_]
+                assert not chain_straight(bad) and bad[1][0] not in (a_[0], z_[0]) and bad[1][1] not in (a_[1], z_[1])
+                C.append(("d_st7_join_diagonal", "small", "UPDATE structure_link SET points = X'%s' WHERE structure = %d AND seq = %d" % (
+                    encode_points(bad).hex(), st.id, ln.seq), "structure: x%d link %d is malformed" % (st.id, ln.seq)))
+                return C
+    return C
+
+
+def holds_census_r4(directory, fix=None):
+    """RH15 as restated at r4 and RH13's hard floor over the worlds of a directory, from the reference's own rows."""
+    import glob
+    tot = {}
+    worlds = bad_worlds = 0
+    for path in sorted(glob.glob(os.path.join(directory, "*.db"))):
+        inp = load_world(path, fix)
+        res = derive(inp)
+        stats = {}
+        bad = hold_invariants_r3(inp, res, stats) + hold_invariants_built_r4(res)
+        worlds += 1
+        bad_worlds += 1 if bad else 0
+        forced = sum(1 for st in res["S"] if st.owner_type == 4 for j in getattr(st, "joins", []) if j["forced"])
+        stats["forced"] = forced
+        print("%s: joins %d from_hub %d forced %d passing %d longest %d hub_most %d dens %d (4 m or less %d, under 2 steps %d)%s" % (
+            os.path.basename(path), stats.get("joins", 0), stats.get("from_hub", 0), forced, stats.get("passing", 0),
+            stats.get("longest", 0), stats.get("hub_most", 0), stats.get("dens", 0), stats.get("dens_shallow", 0),
+            stats.get("dens_strip", 0), (" PROBLEM " + bad[0]) if bad else ""))
+        for k in ("joins", "joins_hewn", "from_hub", "forced", "passing", "passing_hewn", "dens", "dens_shallow", "dens_strip"):
+            tot[k] = tot.get(k, 0) + stats.get(k, 0)
+        for k in ("longest", "hub_most"):
+            tot[k] = max(tot.get(k, 0), stats.get(k, 0))
+    pc = lambda a, b: "%d/%d (%.1f%%)" % (a, b, 100.0 * a / b) if b else "0/0"  # noqa: E731
+    print("RH15 (r4) passing joins: %s pooled, %s of hewn holds; forced joins: %s; joins from a hub: %s; most joins on one hub %d; "
+          "longest join %d m; diagonal legs 0 (invariant 17) in %d of %d worlds" % (
+              pc(tot.get("passing", 0), tot.get("joins", 0)), pc(tot.get("passing_hewn", 0), tot.get("joins_hewn", 0)),
+              pc(tot.get("forced", 0), tot.get("joins", 0)), pc(tot.get("from_hub", 0), tot.get("joins", 0)),
+              tot.get("hub_most", 0), tot.get("longest", 0), worlds - bad_worlds, worlds))
+    print("RH13 (r4) dens of rough holds under 2 steps on a side: %s (hard floor: 0); 4 m deep or less: %s" % (
+        pc(tot.get("dens_strip", 0), tot.get("dens", 0)), pc(tot.get("dens_shallow", 0), tot.get("dens", 0))))
+
+
+def r4_selfcheck():
+    """What spec 19.2 says of each r4 hand grid, asserted on the reference's own rounds and rows; the small rules by hand;
+    planted faults against the scan of invariants 17 to 19. (The r3 rules: `selfcheck --r3`.)"""
+    assert len(FIELDS) == 65 and FIELD_NAMES[FIELDS_R3N:] == list(ABSENT_R4) and len(COUNTERS) == 19 and len(meta_keys()) == 84
+    t = shipped_tuning()
+    assert (t["hold_join_chain"], t["hold_den_deep_min"], t["hold_row_deep_max"]) == (1, 2, 7) and not structures_order(t)
+    assert tuning_in_range(t) and not structures_order(dict(t, hold_den_deep_min=4, hold_row_deep_max=1))
+    for name in ("holds-off", "holds-nowear", "holds-tight", "holds-r2", "holds-r3", "structures-deep"):
+        ft = fixture(name)[0]
+        assert all(ft[k] == v for k, v in ABSENT_R4.items()) and ft["hold_row_deep_max"] == 6, name
+    assert fixture("holds-r3")[0]["hold_forms"] == 1 and fixture("holds-r3")[0]["hold_wear"] == 2
+    assert fixture_files("holds-r3")["derive/structures.toml"].count("\n") == 63
+    assert fixture_files("holds-r2")["derive/structures.toml"].count("\n") == 50
+    assert fixture_files("structures-small")["derive/structures.toml"].count("\n") == 65
+    assert fixture("structures-small")[0] == t
+    # the small rules, by hand (8.2)
+    assert chain_block((0, 0)) == ((-1, -1), (0, -1), (-1, 0), (0, 0))
+    assert chain_route((0, 0), (5, 3), 0)[:2] == (8, (5, 0)) and chain_route((0, 0), (5, 3), 1)[1] == (0, 3)
+    assert chain_route((0, 0), (3, 5), 0)[1] == (0, 5) and chain_route((0, 0), (4, -4), 0)[1] == (4, 0)
+    assert chain_route((0, 0), (6, 0), 1)[1] is None and chain_route((4, 4), (4, 4), 0) == (0, None, [(4, 4)])
+    assert chain_route((0, 0), (3, -2), 0)[2] == [(3, -2), (3, -1), (3, 0), (2, 0), (1, 0), (0, 0)]
+    assert chain_anchor(("gal", (0, 0), (10, 0)), (5, 7)) == (0, 0) and chain_anchor(("gal", (0, 0), (10, 0)), (9, -4)) == (10, 0)
+    assert chain_anchor(("hub", CHAIN_HUB), (20, 3)) == (8, 3) and chain_anchor(("hall", (7, -3)), (0, 0)) == (7, -3)
+    D, K, walk = chain_route((0, 0), (6, -4), 0)
+    assert K == (6, 0) and walk.index(K) == 4
+    assert chain_points(walk, K, 2) == [(6, -2), (6, -4)] and chain_points(walk, K, 4) == [(6, 0), (6, -4)]
+    assert chain_points(walk, K, 5) == [(5, 0), (6, 0), (6, -4)] and chain_points(walk, K, 0) == [(6, -4), (6, -4)]
+    for pts in (((0, 0), (4, 0), (4, 3)), ((2, -3), (2, 1)), ((4, 4), (4, 4))):
+        cov = set()
+        for q in polyline_walk(pts):
+            cov.update(chain_block(q))
+        un = set()
+        for a_, b_ in zip(pts, pts[1:]):
+            un |= gallery_cover(a_, b_, JOIN_WIDTH)
+        assert cov == un, pts
+    assert not gallery_cover((28, 4), (50, 4), 1)         # a gallery of width 1 has no cover (2: dist < wd in doubled units)
+    assert quarter_size(16, 3, 0, 0, 1) == (8, 1) and quarter_size(16, 3, 0, 0, 2) == (8, 2) and quarter_size(16, 1, 0, 600, 4)[1] == 4
+    assert quarter_size(16, 7, 0, 600, 2)[1] == 8 and quarter_size(16, 7, 0, 0, 2)[1] == 4
+    J = {name: {j["h"]: j for j in chain_level(CHAIN_HUB, chain_scene_heads(spec))} for name, spec in CHAIN_SCENES}
+    order = {name: [j["h"] for j in chain_level(CHAIN_HUB, chain_scene_heads(spec))] for name, spec in CHAIN_SCENES}
+    assert order["tie_order"] == [2, 0, 1] and order["three_side_by_side"] == [2, 0, 1] and order["no_heads"] == []
+    assert J["ends_at_row"][1]["a"] == ("row", 0, 0) and len(J["ends_at_row"][1]["pts"]) == 2 and J["ends_at_row"][1]["i"] < 20
+    assert J["forced"][0]["forced"] and J["forced"][0]["passed"] == [("row", 1, 0)] and J["forced"][1]["a"] == ("head", 0)
+    assert not J["forced"][1]["forced"] and order["waits"] == [1, 0] and J["waits"][0]["a"] == ("head", 1) and J["waits"][0]["p"] == 0
+    assert J["both_corners"][0]["c"] == 1 and J["both_corners"][0]["a"] == ("hub",)
+    assert J["doorway"][1]["i"] == 0 and J["doorway"][1]["pts"] == [(28, 4), (28, 4)] and J["doorway"][1]["a"] == ("head", 0)
+    assert J["centroid_outside"][1]["i"] == J["centroid_outside"][1]["D"] == 5 and J["centroid_outside"][1]["a"] == ("head", 0)
+    assert J["far_end"][1]["e"] == 1 and J["far_end"][1]["a"] == ("head", 0) and len(J["far_end"][1]["pts"]) == 3
+    # the hand grids
+    G = holds_grid_defs()
+    I, RES = {}, {}
+
+    def H(name):
+        if name not in RES:
+            I[name], RES[name] = _derive_lines(G[name])
+            bad = invariants(I[name], RES[name]) + hold_invariants_built(RES[name]) + hold_invariants_built_r4(RES[name])
+            assert not bad, (name, bad[0])
+        return _hold_of(RES[name])
+
+    def room(st, part):
+        return [r for r in st.rooms if r.part == part][0]
+
+    def jn(st, part):
+        return [j for j in st.joins if j["b"].part == part][0]
+    for name in G:
+        if name.startswith(("r3_", "r4_")):
+            H(name)
+    st = H("r4_three_galleries")
+    assert [j["b"].part for j in st.joins] == [12, 10, 11] and [j["a_room"].part for j in st.joins] == [0, 12, 12]
+    assert room(st, 12).seq < room(st, 10).seq < room(st, 13).seq < room(st, 11).seq < room(st, 14).seq
+    assert room(st, 13).up is room(st, 10) and all(len(j["pts"]) == 2 for j in st.joins)
+    assert sum(1 for j in st.joins if j["a_room"].role == 16 and j["a_room"].part > 0) == 2
+    lines = dict(x.split(" = ") for x in hold_report_lines_all(RES["r4_three_galleries"]))
+    assert lines["hold_joins"] == "3/0/2", lines["hold_joins"]
+    st = H("r4_far_end_hall")
+    j = jn(st, 12)
+    assert j["e"] == 1 and j["a_room"] is room(st, 10) and len(j["pts"]) == 3 and j["pts"][-1] == (22, -20)
+    st = H("r4_join_ends_at_row")
+    j = jn(st, 12)
+    assert j["a_room"] is room(st, 11) and j["a_room"].role == 6 and j["pts"] == [(24, -28), (24, -40)] and j["i"] < j["D"]
+    st = H("r4_doorway")
+    j = jn(st, 12)
+    assert j["i"] == 0 and j["pts"] == [(28, 4), (28, 4)] and j["a_room"] is room(st, 10)
+    st = H("r4_both_corners")
+    assert jn(st, 10)["c"] == 1 and jn(st, 10)["a_room"].role == 5 and len(jn(st, 10)["pts"]) == 3
+    st = H("r4_waits")
+    assert [j["b"].part for j in st.joins] == [12, 10] and jn(st, 10)["a_room"] is room(st, 12) and jn(st, 10)["p"] == 0
+    assert room(st, 12).seq < room(st, 10).seq
+    st = H("r4_forced")
+    assert jn(st, 10)["forced"] and jn(st, 10)["passed"] and not jn(st, 12)["forced"] and jn(st, 12)["a_room"] is room(st, 10)
+    stats = {}
+    assert not hold_invariants_r3(I["r4_forced"], RES["r4_forced"], stats) and stats["passing"] == 1 and stats["joins"] == 2
+    st = H("r4_hall_two_tunnels_chained")
+    js = [ln for ln in st.links if ln.kind == 3 and ln.b is room(st, 11)]
+    assert len(js) == 2 and js[0].a is js[1].a is room(st, 10) and js[0].pts == js[1].pts and len(js[0].pts) == 3
+    assert room(st, 11).tlink is js[0] and [ln.part for ln in js] == [12, 13] and RES["r4_hall_two_tunnels_chained"]["meta"][
+        "structures.hold_joined"] == 2
+    st = H("r4_hall_centroid_outside")
+    j = jn(st, 12)
+    assert j["i"] == j["D"] == 5 and j["a_room"] is room(st, 10) and j["pts"] == [(42, 0), (47, 0)]
+    assert not any(c_ in part_cover(st.pl.part(10)) for c_ in chain_block((42, 0)))
+    st = H("r4_great_tie")
+    assert room(st, 10).role == 3 and room(st, 11).seq < room(st, 10).seq             # the r3 order decides the tie
+    assert [(i.room.part, i.kind, i.ref) for i in st.items] == [(12, 4, 9)] and room(st, 13).seq < room(st, 12).seq
+    st = H("r4_fallen_row_carries")
+    assert [room(st, p_).state for p_ in (11, 12, 13)] == [2, 0, 2] or (room(st, 11).state, room(st, 13).state) == (2, 2)
+    assert room(st, 12).state != 2 and room(st, 14).up is room(st, 12) and room(st, 14).state != 2
+    for name in ("r4_den_two_steps", "r4_den_second_round", "r4_den_dropped"):
+        a, b = H(name), H(name + "_r3")
+        da = [min(r.wf, r.wr) for r in a.rooms if r.part == 0 and r.role == 6]
+        db = [min(r.wf, r.wr) for r in b.rooms if r.part == 0 and r.role == 6]
+        assert min(da) >= 2 and min(db) == 1, (name, da, db)
+        ka = [(k_, v.get("round2", 0), v.get("q_dropped", 0)) for k_, v in sorted(a.level_stats.items())]
+        kb = [(k_, v.get("round2", 0), v.get("q_dropped", 0)) for k_, v in sorted(b.level_stats.items())]
+        if name == "r4_den_two_steps":
+            assert ka == kb and len(da) == len(db)
+        elif name == "r4_den_second_round":
+            assert sum(x[1] for x in ka) > sum(x[1] for x in kb) and len(da) == len(db)
+        else:
+            assert sum(x[2] for x in ka) > sum(x[2] for x in kb) and len(da) < len(db)
+    for name in r4_grid_defs():      # the twins: r3's joins (from the hub, two points)
+        st = H(name + "_r3")
+        hubs_ = {r for r in st.rooms if r.role == 5 and r.part == 0}
+        assert not st.joins and all(ln.a in hubs_ and len(ln.pts) == 2 for ln in st.links if ln.kind == 3 and ln.b.part > 0), name
+    stats = {}
+    assert not hold_invariants_r3(I["r3_join_crosses_plan_room"], RES["r3_join_crosses_plan_room"], stats)
+    assert stats.get("passing", 0) == 0 and stats["joins"] >= 2          # no longer the crossing witness (19.2)
+    # planted faults against the scan
+
+    def planted(name, table, change, want):
+        res = dict(RES[name])
+        rows = [list(r) for r in res[table]]
+        change(rows)
+        res[table] = [tuple(r) for r in rows]
+        bad = hold_invariants_r3(I[name], res)
+        assert any(b.startswith(want) for b in bad), (name, want, bad[:3])
+    H("r4_far_end_hall")
+    lk3 = [x for x in RES["r4_far_end_hall"]["structure_link"] if x[2] == 3 and len(decode_points(x[12])) == 3][0]
+
+    def skew(rows):
+        for r in rows:
+            if r[1] == lk3[1]:
+                pts = decode_points(r[12])
+                r[12] = encode_points([pts[0], (pts[1][0] + 1, pts[1][1] + 1), pts[2]])
+    planted("r4_far_end_hall", "structure_link", skew, "d17:")
+    leg = [r for r in RES["r4_far_end_hall"]["structure_room"] if r[3] == 16 and r[10] == 0][0]
+
+    def from_leg(rows):
+        for r in rows:
+            if r[1] == lk3[1]:
+                r[6] = leg[1]
+    planted("r4_far_end_hall", "structure_link", from_leg, "d17:")
+
+    def from_hub(rows):      # the join that ends at the hall named from the hub instead: it does not start at its a
+        for r in rows:
+            if r[1] == lk3[1]:
+                r[6] = 2
+    planted("r4_far_end_hall", "structure_link", from_hub, "d17:")
+    H("r4_den_two_steps")
+    den = [r for r in RES["r4_den_two_steps"]["structure_room"] if r[3] == 6 and r[10] == 0][0]
+
+    def strip(rows):
+        for r in rows:
+            if r[1] == den[1]:
+                if r[7] - r[5] <= r[8] - r[6]:
+                    r[7] = r[5] + STEP
+                else:
+                    r[8] = r[6] + STEP
+    planted("r4_den_two_steps", "structure_room", strip, "d19:")
+    # the reader cases and the gate's inputs exist
+    assert len(r4_vectors()) > 100
+
+
+def chain_straight(pts):
+    """17: two or three points and no diagonal leg (consecutive points differ in at most one coordinate)."""
+    return len(pts) in (2, 3) and all(a[0] == b[0] or a[1] == b[1] for a, b in zip(pts, pts[1:]))
+
+
+def polyline_walk(pts):
+    """The lattice points of an axis-parallel polyline, from its first point to its last."""
+    walk = [tuple(pts[0])]
+    for goal in pts[1:]:
+        x, y = walk[-1]
+        while (x, y) != tuple(goal):
+            x += (goal[0] > x) - (goal[0] < x)
+            y += (goal[1] > y) - (goal[1] < y)
+            walk.append((x, y))
+    return walk
+
+
+def chain_scan(sid, parts, rm, lk, tl, hub_of, rough, stats):
+    """Invariants 10 (as amended), 17 and 18 of one hold on the stored rows, with hold_join_chain 1; counts into stats:
+    joins, joins_hewn, passing, passing_hewn (RH15: a join that, at a walk point strictly between its two end points,
+    has a block cell in the cover of a room that is neither its a nor of its b's group), from_hub, longest, hub_most."""
+    P = []
+    by = {r[1]: r for r in rm}
+    kind_of = lambda seq: parts[seq - 1]["kind"] if 1 <= seq <= len(parts) else 0  # noqa: E731
+    cov = {}
+
+    def cover(r):
+        if r[1] not in cov:
+            cov[r[1]] = rect_cover(r[5:9]) if r[10] == 0 else part_cover(parts[r[10] - 1])
+        return cov[r[1]]
+
+    def group(r):      # the plan rooms of r's group: a hall alone; a gallery with its rows; a row with its gallery's group
+        if kind_of(r[10]) == 12:
+            g = parts[r[10] - 1]["ref"]
+        elif kind_of(r[10]) == 11:
+            g = r[10]
+        else:
+            return {r[1]}
+        return {x[1] for x in rm if x[10] == g or (kind_of(x[10]) == 12 and parts[x[10] - 1]["ref"] == g)}
+    per_hub = {}
+    for lv, H in sorted(hub_of.items()):
+        level_rooms = [r for r in rm if r[2] == lv and (r is H or r[10] > 0)]
+        heads = [r for r in level_rooms if kind_of(r[10]) in (7, 11)]
+        for r in heads:
+            x = tl.get(r[1])
+            pts = decode_points(x[12]) if x is not None else []
+            if x is None or x[2] != 3 or x[4] != lv or x[5] != lv:
+                P.append("d10: x%d sunk room %d of a hubbed level has no join" % (sid, r[1]))
+                continue
+            stats["joins"] = stats.get("joins", 0) + 1
+            stats["joins_hewn"] = stats.get("joins_hewn", 0) + (0 if rough else 1)
+            a = by.get(x[6])
+            grp = group(r)
+            if a is None or a[2] != lv or a[1] >= r[1] or not (a is H or a[10] > 0) or a[1] in grp:
+                P.append("d17: x%d the join of room %d names room %d as its a" % (sid, r[1], x[6]))
+                continue
+            if not chain_straight(pts):
+                P.append("d17: x%d the join of room %d has %d points or a diagonal leg" % (sid, r[1], len(pts)))
+                continue
+            part = parts[r[10] - 1]
+            ends = [centroid(part["pts"])] if part["kind"] == 7 else [tuple(part["pts"][0]), tuple(part["pts"][-1])]
+            if tuple(pts[-1]) not in ends:
+                P.append("d17: x%d the join of room %d does not end at an end of the room" % (sid, r[1]))
+            if not any(cl in cover(a) for cl in chain_block(pts[0])):
+                apart = parts[a[10] - 1] if a[10] > 0 else None
+                anchors = [] if apart is None else ([centroid(apart["pts"])] if apart["kind"] == 7 else
+                                                    [tuple(apart["pts"][0]), tuple(apart["pts"][-1])] if apart["kind"] == 11 else [])
+                if tuple(pts[0]) not in anchors:      # the "no such i" case of 8.2 (r4 T-23: also a gallery with no cover there)
+                    P.append("d17: x%d the join of room %d does not start at its a (room %d)" % (sid, r[1], a[1]))
+            for y in lk:      # a hall's tunnels: the same a and points
+                if y[2] == 3 and y[7] == r[1] and (y[6] != x[6] or y[12] != x[12] or y[4] != lv or y[5] != lv):
+                    P.append("d17: x%d the joins of room %d differ (links %d and %d)" % (sid, r[1], x[1], y[1]))
+            walk = polyline_walk(pts)
+            hit = set()
+            for q in walk[1:-1]:
+                for o in level_rooms:
+                    if o[1] not in grp and o[1] not in hit and any(cl in cover(o) for cl in chain_block(q)):
+                        hit.add(o[1])
+            if a[1] in hit:
+                P.append("d17: x%d the join of room %d runs on through its a (room %d)" % (sid, r[1], a[1]))
+            if hit - {a[1]}:
+                stats["passing"] = stats.get("passing", 0) + 1
+                stats["passing_hewn"] = stats.get("passing_hewn", 0) + (0 if rough else 1)
+                stats.setdefault("passing_list", []).append((sid, r[1]))
+            stats["longest"] = max(stats.get("longest", 0), len(walk) - 1)
+            if a is H:
+                stats["from_hub"] = stats.get("from_hub", 0) + 1
+                per_hub[(sid, lv)] = per_hub.get((sid, lv), 0) + 1
+            # 10 as amended: from the hub by the a rooms of joins and the tree links of rows, on the level
+            at, steps = r, 0
+            while at is not H and steps <= len(rm):
+                y = tl.get(at[1])
+                at = by.get(y[6]) if y is not None and y[4] == lv and y[5] == lv else None
+                steps += 1
+                if at is None or at[2] != lv:
+                    break
+            if at is not H:
+                P.append("d10: x%d sunk room %d is not reached from the hub of its level" % (sid, r[1]))
+    if per_hub:
+        stats["hub_most"] = max(stats.get("hub_most", 0), max(per_hub.values()))
+    return P
+
+
+def hold_invariants_built_r4(res):
+    """What only the reference's own structures show (ST14 proves it for the engine): invariant 18, no join made in an
+    ordinary round passes a room; the stored a is the room first met; a join's a precedes its b."""
+    P = []
+    for st in res["S"]:
+        if st.owner_type != 4:
+            continue
+        for j in getattr(st, "joins", []):
+            if j["passed"] and not j["forced"]:
+                P.append("d18: x%d the ordinary join of room %d passes a room" % (st.id, j["b"].seq))
+            if j["a_room"].seq >= j["b"].seq or j["b"].up is not j["a_room"]:
+                P.append("d17: x%d the join of room %d hangs from room %d" % (st.id, j["b"].seq, j["a_room"].seq))
+    return P
 
 
 if __name__ == "__main__":

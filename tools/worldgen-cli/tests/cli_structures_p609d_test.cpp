@@ -128,7 +128,7 @@ TEST_CASE("cli P6-09d 12, 15: a shipped world has report v19 with the nine hold 
     CHECK(w.meta.at("schema_version") == "35");
     std::size_t keys = 0;
     for (const auto& [k, v] : w.meta) keys += k.rfind("structures.", 0) == 0 ? 1U : 0U;
-    CHECK(keys == 82U);
+    CHECK(keys == 84U);
     for (const std::string& l : hs::hcase_lines("shipped-0-512", "meta")) {
         const auto kv = hs::words(l);
         CAPTURE(l);

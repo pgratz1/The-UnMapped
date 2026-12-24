@@ -23,7 +23,7 @@ void check_golden_case(const std::string& name, const std::string& path) {
     CAPTURE(name);
     const std::vector<std::string> tables = case_lines(name, "table"), report = case_lines(name, "report"), meta = case_lines(name, "meta");
     REQUIRE(tables.size() == 9U);
-    REQUIRE(meta.size() == 82U);     // P6-09d 12 (r3)
+    REQUIRE(meta.size() == 84U);     // P6-09d 12 (r3)
     REQUIRE(report.size() == 41U);   // P6-09d 15 (r3)
     const auto got = table_lines(path);
     REQUIRE(got.size() == 9U);
@@ -69,7 +69,7 @@ TEST_CASE("P6-09 27.3: the golden holds nine world cases, each with nine tables,
         REQUIRE(tables.size() == 9U);
         for (std::size_t i = 0; i < 9; ++i) CHECK(words(tables[i]).at(0) == new_tables()[i]);
         const auto meta = case_lines(n, "meta");
-        REQUIRE(meta.size() == 82U);
+        REQUIRE(meta.size() == 84U);
         std::vector<std::string> keys;
         for (const std::string& l : meta) keys.push_back(words(l).at(0));
         CHECK(keys == meta_keys());

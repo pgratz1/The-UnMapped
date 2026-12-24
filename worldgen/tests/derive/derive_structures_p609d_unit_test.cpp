@@ -264,8 +264,20 @@ TEST_CASE("P6-09d 19: grids.txt of data/holds holds the hand grids the golden wa
                                             "gallery_quarter_length", "level_rooms_drop", "warren_delving_2", "fallen_hold_decay4",
                                             "fallen_hold_nowear", "warren_400_floored", "floor_three_holds", "floor_off", "floor_ruined_larger",
                                             "no_gallery_hold", "rooms_zero", "dwarf_3500", "rich_0_mountain_hold", "mountain_hold_rich"};
-    REQUIRE(gs.size() == names.size() + 58U);   // (r3) then 29 grids r3_<name>, each followed by its twin r3_<name>_r2
-    for (std::size_t i = names.size(); i < gs.size(); i += 2) {
+    // (r3) then 29 grids r3_<name>, each followed by its twin r3_<name>_r2; (r4) then 14 grids r4_<name>, each followed by
+    // its twin r4_<name>_r3, and last the r3 twins r3_<name>_r3 of the 14 r3 grids that move under the r4 tuning
+    REQUIRE(gs.size() == names.size() + 58U + 28U + 14U);
+    for (std::size_t i = names.size() + 58U; i < names.size() + 86U; i += 2) {
+        CAPTURE(gs[i].name);
+        CHECK(gs[i].name.rfind("r4_", 0) == 0);
+        CHECK(gs[i + 1].name == gs[i].name + "_r3");
+    }
+    for (std::size_t i = names.size() + 86U; i < gs.size(); ++i) {
+        CAPTURE(gs[i].name);
+        CHECK(gs[i].name.rfind("r3_", 0) == 0);
+        CHECK(gs[i].name.compare(gs[i].name.size() - 3, 3, "_r3") == 0);
+    }
+    for (std::size_t i = names.size(); i < names.size() + 58U; i += 2) {
         CAPTURE(gs[i].name);
         CHECK(gs[i].name.rfind("r3_", 0) == 0);
         CHECK(gs[i + 1].name == gs[i].name + "_r2");
@@ -327,7 +339,7 @@ TEST_CASE("P6-09d H1: a warren of 400 by hand: room 1, the seat hall, two galler
     for (const char* c : {"hold_sunk", "hold_unroomed", "hold_bare", "hold_floored", "rooms_dropped"}) CHECK(grid_meta(g, c) == 0);
     CHECK(hgolden_after("grid " + g + " report ") == std::vector<std::string>{"hold_rooms = 6/3/0/0/0", "hold_levels = 1/1/0", "hold_fit = 0/0/0",
                                                                              "hold_rooms_p50 = 7/7/7", "hold_wear = 0/0/0/0", "hold_shape = 0/0/0",
-                                                                             "hold_joins = 0/0", "hold_breaks = 0/0/0", "hold_items = 0/0/0"});
+                                                                             "hold_joins = 0/0/0", "hold_breaks = 0/0/0", "hold_items = 0/0/0"});
     // the same warren as the only hold of a world with hold_floor 1 is the floor hold: a second level (7.1)
     CHECK(grid_meta("warren_400_floored", "hold_floored") == 1);
     CHECK(level_kinds("warren_400_floored") == std::vector<Pt>{{-2, 8}, {-1, 7}});
