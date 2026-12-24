@@ -1,6 +1,6 @@
 #pragma once
 
-// P6-09d richer holds (docs/specs/p6-09d-richer-holds.md r1): what the four test files share. The stage adds no public
+// P6-09d richer holds (docs/specs/p6-09d-richer-holds.md r3): what the test files share. The stage adds no public
 // function the tests need, so the seams are those of P6-09 (p6_09_api.hpp, bound in p6_09_api_impl.hpp): the fixtures by
 // name (the P6-09d ones lie under worldgen/tests/data/holds/), the hand-grid seam `engine_grid`, both readers and the
 // world report. A case that needs generator 0.60.0 starts with P609D_REQUIRE_INTEGRATED().
@@ -16,6 +16,7 @@
 
 #include "p6_09_api.hpp"
 #include "p6_09d_checks.hpp"
+#include "p6_09d_r3_checks.hpp"
 
 namespace p609dapi {
 
@@ -29,7 +30,9 @@ struct Case {
     std::uint64_t seed = 0;
     std::int64_t size = 512;
 };
-// The golden's world cases (the reference's HOLDS_WORLD_CASES).
+// The golden's world cases (the reference's HOLDS_WORLD_CASES). At r3 the shipped cases run the r3 rules (the shipped
+// switches), and the r2 rows of the same worlds are the cases `holds-r2-*` (cases_r2_512, cases_r2_1024: the fixture
+// holds-r2, a 50-line file with hold_wear 1, so the thirteen r3 fields are absent).
 inline std::vector<Case> cases_512() {
     std::vector<Case> out;
     for (std::uint64_t s = 0; s < 5; ++s) out.push_back({"shipped-" + std::to_string(s) + "-512", "", s, 512});
@@ -44,6 +47,36 @@ inline std::vector<Case> cases_1024() {
     std::vector<Case> out;
     for (std::uint64_t s = 0; s < 3; ++s) out.push_back({"shipped-" + std::to_string(s) + "-1024", "", s, 1024});
     return out;
+}
+inline std::vector<Case> cases_r2_512() {
+    std::vector<Case> out;
+    for (std::uint64_t s = 0; s < 5; ++s) out.push_back({"holds-r2-" + std::to_string(s) + "-512", "holds-r2", s, 512});
+    return out;
+}
+inline std::vector<Case> cases_r2_1024() {
+    std::vector<Case> out;
+    for (std::uint64_t s = 0; s < 3; ++s) out.push_back({"holds-r2-" + std::to_string(s) + "-1024", "holds-r2", s, 1024});
+    return out;
+}
+// Every world case of the golden: 13 of r2's names and the eight `holds-r2-*`.
+inline std::vector<Case> all_world_cases() {
+    std::vector<Case> all = cases_512();
+    for (const auto& more : {cases_1024(), cases_r2_512(), cases_r2_1024()}) all.insert(all.end(), more.begin(), more.end());
+    return all;
+}
+// The words that start a case's kept report lines at r3: nine hold lines after child_mines (spec 15 r3).
+inline const std::vector<std::string>& hold_line_heads() {
+    static const std::vector<std::string> h = {"hold_rooms = ", "hold_levels = ", "hold_fit = ", "hold_rooms_p50 = ", "hold_wear = ",
+                                               "hold_shape = ", "hold_joins = ", "hold_breaks = ", "hold_items = "};
+    return h;
+}
+// The meta lines the golden keeps for a case: the 21 echoed fields, the eight hold counters and rooms_dropped.
+inline std::vector<std::string> kept_meta_keys() {
+    std::vector<std::string> k;
+    for (std::size_t i = FIELDS_059; i < fields().size(); ++i) k.push_back("structures." + fields()[i].name);
+    for (std::size_t i = COUNTERS_059; i < counters().size(); ++i) k.push_back("structures." + counters()[i]);
+    k.emplace_back("structures.rooms_dropped");
+    return k;
 }
 // The tuning of a case: the fixture's file with the absent values filled in, or the shipped tuning.
 inline Map case_tuning(const Case& c) { return c.fixture.empty() ? shipped_tuning() : fixture_tuning(c.fixture); }
@@ -70,8 +103,9 @@ inline std::vector<std::string> kept_report_lines(const std::vector<std::string>
     return out;
 }
 
-// One world against everything the rows show: the invariants of P6-09 25 and P6-09d 17 by the two scans, both readers
-// (ST0 to ST13 in load, ST14 in verify: invariant 9), and the five report lines from the rows.
+// One world against everything the rows show: the invariants of P6-09 25 and P6-09d 17 (2 to 7 and, r3, 10 and 12 to
+// 16) by the scans, both readers (ST0 to ST13 in load, ST14 in verify: invariants 9 and 11), and the nine report lines
+// from the rows.
 inline void check_hold_world(const std::string& path, const Map& t, const std::string& name) {
     CAPTURE(name);
     CAPTURE(path);
@@ -81,26 +115,42 @@ inline void check_hold_world(const std::string& path, const Map& t, const std::s
     CHECK_MESSAGE(old.empty(), (old.empty() ? std::string() : old[0] + " (" + d(static_cast<I64>(old.size())) + " problems)"));
     const auto bad = hold_invariants(h, t);
     CHECK_MESSAGE(bad.empty(), (bad.empty() ? std::string() : bad[0] + " (" + d(static_cast<I64>(bad.size())) + " problems)"));
+    const HoldKeep keep = load_hold_keep(path);
+    const auto bad3 = hold_invariants_r3(h, t, &keep);
+    CHECK_MESSAGE(bad3.empty(), (bad3.empty() ? std::string() : bad3[0] + " (" + d(static_cast<I64>(bad3.size())) + " problems)"));
     CHECK(p609api::index_problem(path).empty());
     CHECK(p609api::verify_problem(path).empty());
     // the echoed fields and the counters' plain bounds
     for (std::size_t i = FIELDS_059; i < fields().size(); ++i) CHECK_MESSAGE(h.w.meta_int("structures." + fields()[i].name) == t.at(fields()[i].name), fields()[i].name);
     I64 holds = 0;
     for (const IRow& s : h.w.st) holds += s[col::S_TYPE] == 13 ? 1 : 0;
-    for (const char* c : {"hold_sunk", "hold_unroomed", "hold_bare", "hold_floored"}) CHECK(h.w.meta_int(std::string("structures.") + c) >= 0);
+    for (std::size_t i = COUNTERS_059; i < counters().size(); ++i) CHECK_MESSAGE(h.w.meta_int("structures." + counters()[i]) >= 0, counters()[i]);
     CHECK(h.w.meta_int("structures.hold_floored") <= 1);                                         // 7.1: one floor hold
-    CHECK(h.w.meta_int("structures.hold_bare") <= 2 * holds);                                    // at most two added levels a hold
+    // a bare level is an added level: at most two a hold at r2, at most S - 1 with cellar levels (5 r3: the sink bound)
+    const I64 sink = t.at("hold_sink_levels") > 0 ? t.at("hold_sink_levels") : t.at("quarter_levels_max");
+    CHECK(h.w.meta_int("structures.hold_bare") <= std::max<I64>(2, sink - 1) * holds);
     if (t.at("hold_rich") == 0) {
-        for (const char* c : {"hold_sunk", "hold_unroomed", "hold_bare", "hold_floored"}) CHECK(h.w.meta_int(std::string("structures.") + c) == 0);
+        for (std::size_t i = COUNTERS_059; i < counters().size(); ++i) CHECK_MESSAGE(h.w.meta_int("structures." + counters()[i]) == 0, counters()[i]);
     }
     if (t.at("hold_floor") == 0) CHECK(h.w.meta_int("structures.hold_floored") == 0);
-    // 15: the five lines after child_mines, equal to the count from the rows
+    // (r3) 12: a counter of a rule that is switched off is 0
+    if (t.at("hold_cellars") == 0) {
+        CHECK(h.w.meta_int("structures.hold_joined") == 0);
+        CHECK(h.w.meta_int("structures.hold_cellar_levels") == 0);
+    }
+    if (t.at("hold_wear") < 2) CHECK(h.w.meta_int("structures.hold_wear_floor") == 0);
+    if (t.at("hold_items") == 0) CHECK(h.w.meta_int("structures.hold_strongrooms") == 0);
+    CHECK(h.w.meta_int("structures.hold_strongrooms") <= holds);
+    CHECK(h.w.meta_int("structures.hold_wear_floor") <= holds);
+    CHECK(h.w.meta_int("structures.hold_joined") <= h.w.meta_int("structures.hold_sunk"));   // a join is a sunk head's
+    // 15 (r3): the nine lines after child_mines, equal to the count from the rows
     const auto block = structures_block(p609api::world_report(path));
     std::size_t at = 0;
     while (at < block.size() && block[at].rfind("child_mines = ", 0) != 0) ++at;
-    REQUIRE(at + 5 < block.size());
-    const auto want = hold_report_lines(h);
-    for (std::size_t i = 0; i < 5; ++i) CHECK(block[at + 1 + i] == want[i]);
+    const auto want = hold_report_lines_r3(h);
+    REQUIRE(want.size() == hold_line_heads().size());
+    REQUIRE(at + want.size() < block.size());
+    for (std::size_t i = 0; i < want.size(); ++i) CHECK(block[at + 1 + i] == want[i]);
 }
 
 }  // namespace p609dapi

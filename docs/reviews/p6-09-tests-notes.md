@@ -382,3 +382,58 @@ RH3 and RH5 are 1024 targets for validation; the 512 figures above are a warning
 3. `worldgen-tests-structures-p609d-unit` first (grids), then `-golden`. A grid difference is a reading: T-6, T-7, T-14 and T-15 are the likely ones.
 4. `worldgen-tests-partition`: the new slow suite name.
 5. The rulings on T-1, T-6, T-7, T-11 and T-21.
+
+## 13. P6-09d r3 (spec `p6-09d-richer-holds.md` r3: H7 to H10, RH12 to RH18; lead rulings L-38 to L-41)
+
+Written from the spec alone, beside the engineer and without reading `structures_hold_rich.cpp` for the r3 rules. **No C++ was compiled or run** (the machine rule of this task): every C++ file below is uncompiled, and every assertion that "runs now" was checked against the golden by a Python mirror instead.
+
+### 13.1 Files
+
+- Reference `worldgen/tests/reference/p6_09_structures_reference.py`: `use_060_r3()` beside `use_060()` (the thirteen fields absent = r2), H7 to H10, the four counters, the nine report lines, invariants 10 to 16 in `check-world` (with `--r2-world` for a world made with the r3 fields absent), `holds-census` with RH12 to RH17 and the poorest hold, `holds-facts` (a debug dump of the hand grids), `selfcheck` (r3), `selfcheck --r2`.
+- Golden `worldgen/tests/golden/p6-09d-holds.txt` (8,386 lines) and `p6-09-structures.txt`, both from the reference only. New line kinds: `order3`, `vector3` (212 lines and 252 draws), `case <name> hold3`, `reader_count`. 21 world cases: the thirteen names of r2 and `holds-r2-<seed>-512|1024` (eight), which keep r2's rows. The gate `holds-golden --r2-golden`: 0 r2 lines moved in the `holds-r2`, `holds-off`, `holds-nowear` and `holds-tight` cases; the `shipped-*` cases are re-recorded (no r2 line survives with the switches on).
+- Hand grids `worldgen/tests/data/holds/grids.txt`: the 24 of r2, each now with the lines that switch r3 off, then 29 grids `r3_<name>`, each followed by its twin `r3_<name>_r2` (hash lines only in the golden). Fixture `worldgen/tests/data/holds/holds-r2/` (a 50-line tuning file with `hold_wear` 1). `structures-small/derive/structures.toml` has 63 lines.
+- C++: new `p6_09d_r3_checks.hpp` (the port of the small rules, `vectors3`, the r3 scan `hold_invariants_r3`, `hold_report_lines_r3`, `hold3_facts`, `levels_alike`), `derive_structures_p609d_r3_unit_test.cpp` (15 cases, in the entry `-structures-p609d-unit`), `derive_structures_p609d_r3_property_test.cpp` (8 cases, the entry `-structures-p609d-property-b`); amended `p6_09_checks.hpp` (63 fields, 19 counters, two order messages), `p6_09_api_impl.hpp` (`fill_grid` binds `kept_book` and `kept_chronicle`), `p6_09d_checks.hpp`, `p6_09d_api.hpp`, the four P6-09d test files, the counts in four P6-09 test files and the CLI test. CMake: two sources, `SHARD structures-p609d-property-a` and `-property-b`; the slow entry is unchanged (its new cases are in the golden test file's slow suite).
+
+### 13.2 Readings (the integrator compares each with the engine's; an asterisk: the lead should rule)
+
+- **T-1*** The den's half sizes of a rough hold are drawn at key (4096λ + 4089, k = 0 and 1); 4090 is the form, 4091 the hub shift, 4092 the side as at r2.
+- **T-2*** The reach box T: the four corners of each stored rectangle of level −1 are carried into the entrance's frame; the least local metre is halved downwards and the greatest upwards.
+- **T-3** B, the base of the hub shift, is the placed centre of the hub above (room 1's centre for level −2), not the wanted one.
+- **T-4** A quarter room's long side `a` is not cut to its parent when the parent is the hub.
+- **T-5*** A leg that finds no place is dropped with every leg that would hang from it; each counts 1 in `rooms_dropped` and takes no further draw.
+- **T-6** In a burrow, arms j ≥ 2 have two legs; three only when the hold has two arms.
+- **T-7*** A cellar level's two legs use the arm indices 1 and 4 with no drawn length (e = 0, the base), and its chambers the keys 16 + n, also when `hold_forms` is 0.
+- **T-8*** The strongroom is laid after the quarter rooms, off the latest leg of the deepest hubbed level, also when `hold_cellars` is 0.
+- **T-9** Whether a hold gets a strongroom is decided before laying: it has a member-site prize that is not bound for a sealed horror's chamber, and a hub below level −1.
+- **T-10** "Largest tree depth, ties the larger seq" picks the leg laid last among the deepest.
+- **T-11** The hub is not tested against join covers (it is laid before them); every room after it is.
+- **T-12*** The wear floor's "no room of the hold is collapsed" covers the whole hold, delving levels included.
+- **T-13** A room collapsed by the floor overrides its drawn damage state; the floor counts in `hold_wear_floor` only when it changes a row (`r3_fallen_all_kept`: 0). The floor takes the last room in seq order that may collapse and has no room behind it, else the last gallery tunnel that may cave in; a great hall is damaged when no room of the hold is.
+- **T-14** "A site of u" in 9.2 is a site whose settlement is u with role 4.
+- **T-15** `hold_joined` counts a sunk hall with two plan tunnels once (two join links, one head).
+- **T-16*** The item rows of 9.2 are appended after all P6-09 items of the structure, skipping a (kind, ref) already there.
+- **T-17** Report header: `# worldgen report v19` (L-38), though spec 15 says v20.
+- **T-18** The grid "an item behind every gallery" is four sunk plot halls around a cellar hub (`r3_fallen_all_kept`).
+- **T-19** Grid lines `kept_book <id> <settlement>` and `kept_chronicle <id> <settlement> <site>` are bound in `fill_grid` through `SpellbookTableRow.settlement` and `ChronicleRow.settlement`, `.site`; the engine's input structs may name them otherwise.
+- **T-20** The C++ census takes a population level to be a hubbed level down to `quarter_levels_max` with a quarter room; the spec's "−2 … −Q_P" is the same wherever no level lost all its rooms.
+
+### 13.3 Measured by the reference (its own rows, not the engine's)
+
+Seeds 0 to 9 at 512 (and seeds 0 to 2 at 1024): RH12 levels reaching 700 per mille 96.3% (97.1%), rough 96.6% (96.4%), above 1,500 per mille 0.5%; RH13 quarter rooms median 104 m² against rows 187 m² (96 against 168), holds with half the hall level's dwellings on each level 93.1% (90.8%); RH14 alike 0 of 40 (0 of 35), turns rough 100%, hewn 13.9% (20.5%); RH15 thin levels 0 of 277 (0 of 226); RH16 every fallen hold marked and broken, by the floor 3.8% (10.3%), collapsed plan rooms 29.0% (28.2%); RH17 holds with an item 29.4% (15.6%), 33 (11) strongrooms, every world with a kept item. Every floor holds in all thirteen worlds. `rooms_dropped` about doubles against r2 (seed 0 at 512: 28 against 13), which RH18 bounds through RH6: validation's to measure. A fault found on the way: the census's rough and hewn split read the descent column for the shape; fixed before these figures.
+
+`check-world --tuning holds-r2 --r2-world` on three r2 worlds made by the 0.60.0 r2 engine: 0 differences each.
+
+### 13.4 Not covered
+
+- Invariant 11, invariant 16's free-level test and the per-hold `alike` word of the `hold3` lines are in the reference's scan only, not in the C++ port.
+- The witnesses seed 42 settlement 55 and seed 25 settlement 7 at 1024 have no golden line (no world of those seeds was at hand); their slow cases assert the spec's words on the rows.
+- `hold_wear` 2 against 1 on one world with the other r3 rules on (no fixture for it); RH13 and RH18 as C++ cases (the tried-room count is not in the tables).
+- No `--hold-plan` picture case for a join or a collapsed plan row; the reference draws no picture.
+- `p3_data_reference.py` is not extended; `game/data/derive/structures.toml` still has 50 lines in this worktree (the engineer's file), so `p3-01-data.txt` and the world hash pins are the integrator's.
+
+### 13.5 What integration must check first
+
+1. Compile the three new files and the amended headers; expect small faults.
+2. `-structures-p609d-unit`: `vector3` lines first (a difference is one small rule), then the grids: T-1, T-2, T-5, T-7, T-8, T-12 and T-16 are the likely readings.
+3. `fill_grid` (T-19) and the counter order of `structures_counter_keys` (19 names).
+4. `check-world --tuning shipped --cli` on r3 worlds before any pin is recorded.

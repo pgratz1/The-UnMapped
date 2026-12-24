@@ -8,6 +8,10 @@
 // Runs now: every vector through the port (p609d_f), the draws through the library's P3-02 draw, the grid file and the
 // hand-checked facts of the golden's grid rows. Needs generator 0.60.0: derive on each grid against the golden's rows.
 // Written without a compiler at hand (tests notes, section "P6-09d").
+//
+// r3: the 24 grids of r2 carry the lines that switch the r3 rules off (hold_forms, hold_cellars, hold_sink_levels and
+// hold_items 0, hold_wear 1), so their rows are r2's and the cases below stand; their counters and report lines gain
+// the r3 entries, all 0. The r3 grids and their twins are in derive_structures_p609d_r3_unit_test.cpp.
 
 #include <algorithm>
 #include <array>
@@ -260,13 +264,33 @@ TEST_CASE("P6-09d 19: grids.txt of data/holds holds the hand grids the golden wa
                                             "gallery_quarter_length", "level_rooms_drop", "warren_delving_2", "fallen_hold_decay4",
                                             "fallen_hold_nowear", "warren_400_floored", "floor_three_holds", "floor_off", "floor_ruined_larger",
                                             "no_gallery_hold", "rooms_zero", "dwarf_3500", "rich_0_mountain_hold", "mountain_hold_rich"};
-    REQUIRE(gs.size() == names.size());
+    REQUIRE(gs.size() == names.size() + 58U);   // (r3) then 29 grids r3_<name>, each followed by its twin r3_<name>_r2
+    for (std::size_t i = names.size(); i < gs.size(); i += 2) {
+        CAPTURE(gs[i].name);
+        CHECK(gs[i].name.rfind("r3_", 0) == 0);
+        CHECK(gs[i + 1].name == gs[i].name + "_r2");
+    }
     for (std::size_t i = 0; i < gs.size(); ++i) {
+        CAPTURE(gs[i].name);
+        CHECK_FALSE(hgolden_with("grid " + gs[i].name + " table structure ").empty());
+        CHECK(hgolden_with("grid " + gs[i].name + " table ").size() == 6U);
+        CHECK(hgolden_with("grid " + gs[i].name + " meta ").size() == 19U);    // the eleven counters of 0.59.0, four of r2, four of r3
+        CHECK(hgolden_with("grid " + gs[i].name + " report ").size() == 9U);
+    }
+    for (std::size_t i = 0; i < names.size(); ++i) {
         CAPTURE(names[i]);
         CHECK(gs[i].name == names[i]);
-        CHECK_FALSE(hgolden_with("grid " + gs[i].name + " table structure ").empty());
-        CHECK(hgolden_with("grid " + gs[i].name + " meta ").size() == 15U);
-        CHECK(hgolden_with("grid " + gs[i].name + " report ").size() == 5U);
+        // (r3) an r2 grid switches the r3 rules off, so its rows are r2's
+        std::set<std::string> off;
+        for (const auto& w : gs[i].lines) {
+            if (w.size() == 3U && w[0] == "tuning") off.insert(w[1] + "=" + w[2]);
+        }
+        if (names[i] != "rich_0_mountain_hold") {
+            for (const char* sw : {"hold_forms=0", "hold_cellars=0", "hold_sink_levels=0", "hold_items=0", "hold_wear=1"}) CHECK_MESSAGE(off.count(sw) == 1U, sw);
+        }
+        if (names[i] != "rich_0_mountain_hold") {
+            for (const char* c : {"hold_joined", "hold_cellar_levels", "hold_wear_floor", "hold_strongrooms"}) CHECK_MESSAGE(grid_meta(names[i], c) == 0, c);
+        }
         // T-20: a grid with one hold would always hold the floor hold, so every grid but the four floor grids switches
         // the floor off
         bool floor_off = false;
@@ -300,7 +324,8 @@ TEST_CASE("P6-09d H1: a warren of 400 by hand: room 1, the seat hall, two galler
                                            {7, -1, -1, 3, 5, 6}, {7, -1, -1, 1, 6, 7}, {7, -1, -1, 6, 7, 8}});
     for (const char* c : {"hold_sunk", "hold_unroomed", "hold_bare", "hold_floored", "rooms_dropped"}) CHECK(grid_meta(g, c) == 0);
     CHECK(hgolden_after("grid " + g + " report ") == std::vector<std::string>{"hold_rooms = 6/3/0/0/0", "hold_levels = 1/1/0", "hold_fit = 0/0/0",
-                                                                             "hold_rooms_p50 = 7/7/7", "hold_wear = 0/0"});
+                                                                             "hold_rooms_p50 = 7/7/7", "hold_wear = 0/0/0/0", "hold_shape = 0/0/0",
+                                                                             "hold_joins = 0/0", "hold_breaks = 0/0/0", "hold_items = 0/0/0"});
     // the same warren as the only hold of a world with hold_floor 1 is the floor hold: a second level (7.1)
     CHECK(grid_meta("warren_400_floored", "hold_floored") == 1);
     CHECK(level_kinds("warren_400_floored") == std::vector<Pt>{{-2, 8}, {-1, 7}});
@@ -659,7 +684,12 @@ TEST_CASE("P6-09d 19: derive on every hand grid of data/holds gives the golden's
         for (const std::string& l : hgolden_after("grid " + g.name + " ")) {
             if (l.rfind("report ", 0) != 0) want.push_back(l);   // the report lines are the reference's count of the rows
         }
-        const auto got = p609api::engine_grid(g);
+        bool rows = false;
+        for (const std::string& l : want) rows = rows || l.rfind("row ", 0) == 0;
+        std::vector<std::string> got;
+        for (const std::string& l : p609api::engine_grid(g)) {
+            if (rows || l.rfind("row ", 0) != 0) got.push_back(l);   // (r3) a twin r3_<name>_r2 has hash lines only
+        }
         REQUIRE(got.size() == want.size());
         for (std::size_t i = 0; i < got.size(); ++i) CHECK(got[i] == want[i]);
     }

@@ -410,6 +410,17 @@ inline void fill_grid(GridWorld& g, const Grid& grid) {
             r.id = a(0);
             r.site = a(1);
             g.chronicles.push_back(r);
+        } else if (c == "kept_book") {   // P6-09d r3 9.2: a copy with site 0 kept at a settlement: id settlement
+            worldgen::db::SpellbookTableRow b;
+            b.id = a(0);
+            b.settlement = a(1);
+            g.books.push_back(b);
+        } else if (c == "kept_chronicle") {   // a chronicle of a settlement: id settlement site (0, or a site of it)
+            worldgen::db::ChronicleRow r;
+            r.id = a(0);
+            r.settlement = a(1);
+            r.site = a(2);
+            g.chronicles.push_back(r);
         } else if (c == "deepened" || c == "delved" || c == "warren_sealed") {
             worldgen::db::EventRow e;
             e.id = a(0);

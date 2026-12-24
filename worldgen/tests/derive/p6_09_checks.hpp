@@ -88,8 +88,9 @@ inline const std::vector<Field>& style_fields() {   // 14: 6 fields; shipped = t
     return f;
 }
 // 15: the 42 fields of derive.structures at 0.59.0 (39 of r2, great_min of ruling R2-1, great_rank of R3-2 and great_count
-// of R4-2), then the eight optional fields of P6-09d 10 (50 fields).
+// of R4-2), then the eight optional fields of P6-09d 10 (50 fields at r2) and the thirteen of P6-09d r3 10 (63 fields).
 inline constexpr std::size_t FIELDS_059 = 42;
+inline constexpr std::size_t FIELDS_060 = 50;   // P6-09d r2: a 50-line file is the first 50 fields
 inline const std::vector<Field>& fields() {
     static const std::vector<Field> f = {
         {"entry_search", 0, 64, 64}, {"road_reach_cells", 0, 8, 3}, {"threshold_m", 2, 16, 4},
@@ -112,23 +113,35 @@ inline const std::vector<Field>& fields() {
         // P6-09d 10, in the file's order after great_count; each is optional (absent_060 below)
         {"hold_rich", 0, 1, 1}, {"hold_floor", 0, 1, 1}, {"hold_room_people", 1, 1000000, 1000},
         {"hold_rooms_min", 0, 16, 4}, {"hold_rooms_max", 0, 16, 10}, {"hold_hub_permille", 250, 1000, 600},
-        {"hold_hub_search", 0, 32, 16}, {"hold_wear", 0, 1, 1},
+        {"hold_hub_search", 0, 32, 16}, {"hold_wear", 0, 2, 2},   // r3 9.1: 2 = plan rows and galleries may collapse
+        // P6-09d r3 10, in the file's order after hold_wear; each is optional
+        {"hold_forms", 0, 1, 1}, {"hold_reach_permille", 500, 1500, 1000}, {"hold_leg_max", 8, 64, 40},
+        {"hold_hub_shift_min", 0, 16, 5}, {"hold_hub_shift_max", 0, 16, 10}, {"hold_rough_loops", 0, 4, 3},
+        {"hold_rough_loop_permille", 0, 1000, 600}, {"hold_row_long_max", 2, 32, 16}, {"hold_row_deep_max", 1, 16, 6},
+        {"hold_cellars", 0, 1, 1}, {"hold_cellar_rooms", 0, 16, 3}, {"hold_sink_levels", 0, 6, 5}, {"hold_items", 0, 1, 1},
     };
     return f;
 }
-// P6-09d 10: the value an absent optional field takes (the three switches 0, the others their shipped value).
+// P6-09d 10: the value an absent optional field takes (the switches 0, the others their shipped value): the eight
+// fields of r2 and the thirteen of r3 (hold_forms, hold_cellars, hold_sink_levels and hold_items are the switches).
 inline const Map& absent_060() {
     static const Map m = {{"hold_rich", 0}, {"hold_floor", 0}, {"hold_room_people", 1000}, {"hold_rooms_min", 4}, {"hold_rooms_max", 10},
-                          {"hold_hub_permille", 600}, {"hold_hub_search", 16}, {"hold_wear", 0}};
+                          {"hold_hub_permille", 600}, {"hold_hub_search", 16}, {"hold_wear", 0},
+                          {"hold_forms", 0}, {"hold_reach_permille", 1000}, {"hold_leg_max", 40}, {"hold_hub_shift_min", 5},
+                          {"hold_hub_shift_max", 10}, {"hold_rough_loops", 3}, {"hold_rough_loop_permille", 600},
+                          {"hold_row_long_max", 16}, {"hold_row_deep_max", 6}, {"hold_cellars", 0}, {"hold_cellar_rooms", 3},
+                          {"hold_sink_levels", 0}, {"hold_items", 0}};
     return m;
 }
 inline constexpr std::size_t COUNTERS_059 = 11;
-inline const std::vector<std::string>& counters() {   // 17.3, then the four of P6-09d 12
+inline constexpr std::size_t COUNTERS_060 = 15;
+inline const std::vector<std::string>& counters() {   // 17.3, then the four of P6-09d 12 and the four of P6-09d r3 12
     static const std::vector<std::string> c = {"count", "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped", "frontier", "great", "catacombs", "burrows", "burrow_unplaced",
-                                               "hold_sunk", "hold_unroomed", "hold_bare", "hold_floored"};
+                                               "hold_sunk", "hold_unroomed", "hold_bare", "hold_floored",
+                                               "hold_joined", "hold_cellar_levels", "hold_wear_floor", "hold_strongrooms"};
     return c;
 }
-inline std::vector<std::string> meta_keys() {   // 17.3 with R2-1, R3-2 and R4-2 and P6-09d 12: 65 keys in key order
+inline std::vector<std::string> meta_keys() {   // 17.3 with R2-1, R3-2 and R4-2 and P6-09d 12 (r3): 63 + 19 = 82 keys in key order
     std::vector<std::string> k;
     for (const Field& f : fields()) k.push_back("structures." + f.name);
     for (const std::string& c : counters()) k.push_back("structures." + c);
@@ -213,7 +226,10 @@ inline std::vector<std::string> structures_order(const Map& t) {
         if (!(t.at(n + "_2") <= t.at(n + "_3") && t.at(n + "_3") <= t.at(n + "_4"))) m.push_back("structures: " + w + " descend");
     }
     if (t.at("burrow_mouth_min") > t.at("burrow_mouth_max")) m.emplace_back("structures: burrow_mouth_min is above burrow_mouth_max");
-    if (t.at("hold_rooms_min") > t.at("hold_rooms_max")) m.emplace_back("structures: hold_rooms_min is above hold_rooms_max");   // P6-09d 10, last
+    if (t.at("hold_rooms_min") > t.at("hold_rooms_max")) m.emplace_back("structures: hold_rooms_min is above hold_rooms_max");   // P6-09d 10
+    // P6-09d r3 10: the two new messages, after it and in this order; the sink bound is tested only when it is not 0
+    if (t.at("hold_hub_shift_min") > t.at("hold_hub_shift_max")) m.emplace_back("structures: hold_hub_shift_min is above hold_hub_shift_max");
+    if (t.at("hold_sink_levels") > 0 && t.at("hold_sink_levels") < t.at("quarter_levels_max")) m.emplace_back("structures: hold_sink_levels is below quarter_levels_max");
     return m;
 }
 
