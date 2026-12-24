@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 512, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 518, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -45,6 +45,17 @@ None.
 | Q-P6-09-8 | Peoples differ by scale, shape, way down and height within one method? | Yes for now | "Agreed" |
 | Q-P6-09-9 | Which creatures dig (ghouls, deep crawlers, giant spiders, trolls, the three horrors of the deep)? | This list | "Agreed on both" |
 | Q-P6-09-10 | How common is a major catacomb (at least one in about half of worlds, at most six in one; thresholds set from the first census)? | This share | "Agreed on both" |
+
+### V3D-16 frame cost (answered by Paul on 2026-12-20: "Yes to all recommendations"; spec `docs/specs/v3d-16-frame-cost.md` section 13)
+
+| Id | Question | Recommendation | Decision |
+| --- | --- | --- | --- |
+| Q-V3D-16-1 | The frame targets: over the tour GPU median at most 4.5 ms and p95 at most 6.5 ms, heavy places p95 at most 8.5 ms, the hitch and desktop bounds? | Accept as the goal | Yes; a target that needs a change to an accepted look comes back to Paul with its cost. Jump hitches are reported only (2026-12-21) |
+| Q-V3D-16-2 | The desktop (RTX 2080 Ti) as the flat-screen reference and the laptop for VR? | Yes | Yes |
+| Q-V3D-16-3 | Lower detail while flying faster than 20 m/s? | Yes | Yes |
+| Q-V3D-16-4 | A vegetation budget per view at the `vr` level? | Yes at `vr` only, with pictures first | Yes; the lean set is the headset default after Paul's headset review of 2026-12-23 |
+| Q-V3D-16-5 | A third quality level `low` for weaker machines? | Only if the desktop misses its bounds after the other parts | Yes, as recommended |
+| Q-V3D-16-6 | May the white water at fens look slightly different if its layers dominate the cost? | Decide on side-by-side pictures | Yes, as recommended |
 
 ### Outlaw camps, life in the wild and what stays cleared (decided by Paul in the design conversation, 2026-12-22 and 2026-12-23; design doc at e9fe6e9a)
 

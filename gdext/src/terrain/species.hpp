@@ -67,6 +67,12 @@ extern const std::array<SpeciesInfo, SPECIES_SLOTS> SPECIES;
 // 6.3 far tier: the Terrain3D mesh id of each far slot, in id order: slots
 // 0 to 4, 13, 8, 9 (eight ids).
 inline constexpr std::array<int, 8> FAR_SLOTS = {0, 1, 2, 3, 4, 13, 8, 9};
+// V3D-16 r13 (--small-plant-shadows): a small plant is a shrub or a stump
+// whose target height is under `max_height_m`: juniper (6), low shrub (7),
+// dwarf pine (14), snowberry (15) and the stump (22) under 2 m; the broadleaf
+// bush (5, 2.5 m) and the lilac (23, 3 m) are large bushes. Trees (the young
+// spruce and the small pine too), dead trees, snags and rocks never are.
+[[nodiscard]] bool small_plant_slot(int slot, float max_height_m) noexcept;
 // The far id of a slot, or -1.
 [[nodiscard]] int far_id_of_slot(int slot) noexcept;
 
@@ -263,6 +269,8 @@ struct TextureSource {
     std::string licence;
 };
 
+inline constexpr int MODEL_SHADE_MIN_PM = 300;
+inline constexpr int MODEL_SHADE_MAX_PM = 3000;
 struct ModelAsset {
     std::string name;
     int slot = -1;           // or
@@ -308,6 +316,12 @@ struct ModelAsset {
     // point at the slot's size, overriding model_ground_line; 0 no roots,
     // -1 (absent) derived from the mesh.
     int ground_line_cm = -1;
+    // V3D-16 part 9 (6.9): what the prepared model was measured to need, per
+    // mille, 1000 (absent) none. lod1_shade: LOD 1's leaves times this where
+    // LOD 1 casts no shadow and LOD 0 does (its crown is not shaded by itself
+    // as LOD 0's is). card_shade: the impostor card's colour times this.
+    int lod1_shade_pm = 1000;
+    int card_shade_pm = 1000;
     [[nodiscard]] const ModelFile* file(ModelRole role) const noexcept;
     // As built (licence note of 2026-12-17): WOODLAND is the source, not the
     // licence; the sets are CC0 since the author's confirmation.

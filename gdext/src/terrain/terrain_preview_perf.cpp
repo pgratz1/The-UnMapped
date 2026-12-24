@@ -108,6 +108,11 @@ void TerrainPreview::apply_quality_runtime() {
     // both are 1, Godot's and the shaders' defaults.
     godot::RenderingServer::get_singleton()->global_shader_parameter_set(LOD_SCALE_GLOBAL, static_cast<float>(lod_scale_pm_) / 1000.0f);
     godot::RenderingServer::get_singleton()->global_shader_parameter_set(IMPOSTOR_SCALE_GLOBAL, impostor_scale());
+    // V3D-16 part 9: LOD 1's measured shade where LOD 0 alone casts.
+    godot::RenderingServer::get_singleton()->global_shader_parameter_set(
+        LOD1_SHADE_GLOBAL, terrain::lod1_shade_share(!veg_shadows_on() ? terrain::VegShadows::off
+                                                     : veg_cards_      ? terrain::VegShadows::on
+                                                                       : terrain::VegShadows::cards));
     if (godot::Viewport* vp = get_viewport(); vp != nullptr && render_scale_pm_ != 1000) {
         vp->set_scaling_3d_mode(godot::Viewport::SCALING_3D_MODE_BILINEAR);
         vp->set_scaling_3d_scale(static_cast<float>(render_scale_pm_) / 1000.0f);
@@ -116,11 +121,82 @@ void TerrainPreview::apply_quality_runtime() {
     }
 }
 
+// --- V3D-16 r13 (part 7): --vr-lean switched while running ----------------------------------------
+
+void TerrainPreview::apply_shadow_range() {
+    // The shadow distance and the first split alone (apply_light sets them
+    // with everything else).
+    for (godot::DirectionalLight3D* light : {sun_, moon_}) {
+        if (light != nullptr) {
+            light->set_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE, static_cast<float>(shadow_distance_));
+            light->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, shadow_split1_now());
+        }
+    }
+    // The light's direction is the same: its roll (V3D-14 6.13) is kept, so
+    // the shadow grid does not move.
+}
+
+void TerrainPreview::lean_set(bool on) {
+    // Nothing is rebuilt: the shadow range on the lights, the LOD scales in
+    // the shaders' globals and on the live nodes' ranges (rerange_frame, over
+    // a few frames), the small plants' shadows by small_shadows_frame.
+    if (look_v3d09_ || !scene_.layout) {
+        return;
+    }
+    const std::uint64_t t0 = now_usec();
+    const int lod_before = lod_scale_pm_;
+    const int imp_before = impostor_scale_pm_;
+    lean_ = on;
+    terrain::lean_into(qover_, small_shadows_m_, on ? lean_on_set_ : lean_off_set_, on);
+    const terrain::ResolvedQuality rq = terrain::resolve_quality(quality_, qover_);
+    qover_names_ = rq.overrides;
+    apply_quality_settings(rq.settings);
+    apply_shadow_range();
+    const bool scales = lod_before != lod_scale_pm_ || imp_before != impostor_scale_pm_;
+    if (scales) {
+        ++rerange_epoch_;
+        rerange_pending_ = true;
+        cover_rerange();
+        if (terrain::lean_scale_grows(lod_before, imp_before, lod_scale_pm_, impostor_scale_pm_)) {
+            rerange_globals_ = true;  // the shaders' scales after the nodes' ranges
+        } else {
+            rerange_globals_ = false;
+            apply_quality_runtime();
+            water_apply_quality();
+        }
+    }
+    small_dirty_ = true;
+    const godot::String line = to_godot(quality_status_line());
+    for (godot::String& s : status_lines_) {
+        if (s.begins_with("quality: ")) {
+            s = line;
+        }
+    }
+    godot::UtilityFunctions::print("TerrainPreview: vr: lean ", on ? "on" : "off", ": lod scale ", lod_scale_pm_, ", impostor scale ", impostor_scale_pm_,
+                                   ", small plant shadows ", small_shadows_m_, " m, shadows to ", shadow_distance_, " m (first split ",
+                                   shadow_distance_ * shadow_split1_pm_ / 1000, " m); ", static_cast<int64_t>(node_live_.size()), " near nodes, ",
+                                   static_cast<int64_t>(now_usec() - t0), " us");
+    trace_state_event(on ? "lean on" : "lean off");
+}
+
 bool TerrainPreview::cycle_quality() {
     if (look_v3d09_ || !scene_.layout) {
         return false;
     }
     quality_ = quality_ == terrain::Quality::flat ? terrain::Quality::vr : terrain::Quality::flat;
+    // r17: the set that is the default of quality vr does not follow the
+    // run to flat; it comes back with vr if it was on.
+    if (lean_auto_) {
+        if (quality_ == terrain::Quality::flat && lean_) {
+            lean_parked_ = true;
+            lean_ = false;
+            terrain::lean_into(qover_, small_shadows_m_, lean_off_set_, false);
+        } else if (quality_ == terrain::Quality::vr && lean_parked_) {
+            lean_parked_ = false;
+            lean_ = true;
+            terrain::lean_into(qover_, small_shadows_m_, lean_on_set_, true);
+        }
+    }
     const terrain::ResolvedQuality rq = terrain::resolve_quality(quality_, qover_);
     qover_names_ = rq.overrides;
     apply_quality_settings(rq.settings);

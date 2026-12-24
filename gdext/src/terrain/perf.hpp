@@ -239,6 +239,10 @@ enum class Quality { flat, vr };
 // cards (as built: the cards past LOD 0 dropped, LOD 0 still casts; 8.2's
 // vr row), off (nothing casts).
 enum class VegShadows { on, cards, off };
+// V3D-16 part 9: a model's lod1_shade is in force (1) only with `cards`,
+// where LOD 0 casts on itself and LOD 1 has no shadow at all; with `on` LOD 1
+// stands in its class card's shadow, with `off` LOD 0 is not shaded either.
+[[nodiscard]] constexpr float lod1_shade_share(VegShadows v) noexcept { return v == VegShadows::cards ? 1.0f : 0.0f; }
 enum class AlphaEdge { scissor, a2c };
 
 struct QualitySettings {
@@ -291,7 +295,15 @@ struct QualityOverrides {
     std::optional<AlphaEdge> alpha_edge;
     std::optional<int> water_fade;
     std::optional<bool> water_glint_soft;
+    // V3D-16 r13 (--vr-lean): with a shadow distance other than the level's,
+    // the first split keeps the level's metres (its per mille is rescaled),
+    // so the shadows near the viewer keep their texel. Without it the split
+    // scales with the distance, as before.
+    bool keep_split1_m = false;
 };
+// The first split (per mille of `distance`) that ends where `level_pm` of
+// `level_distance` does, rounded to nearest and kept in 1 to 900.
+[[nodiscard]] int shadow_split1_keep(int level_pm, int level_distance, int distance) noexcept;
 struct ResolvedQuality {
     QualitySettings settings;
     std::vector<std::string> overrides;  // option names (without --) whose value differs from the level's, in 8.2's order

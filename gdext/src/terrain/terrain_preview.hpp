@@ -106,6 +106,8 @@
 #include <span>
 #include <string>
 #include <thread>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -113,6 +115,7 @@
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/directional_light3d.hpp>
+#include <godot_cpp/classes/geometry_instance3d.hpp>
 #include <godot_cpp/classes/file_dialog.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/input_event.hpp>
@@ -129,6 +132,7 @@
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
+#include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/xr_camera3d.hpp>
@@ -154,6 +158,7 @@
 #include "terrain/crags.hpp"
 #include "terrain/flat_walk.hpp"
 #include "terrain/fly_state.hpp"
+#include "terrain/frame_cost.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/look.hpp"
@@ -1003,6 +1008,7 @@ public:
     static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
     static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
     static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
+    static constexpr const char* LOD1_SHADE_GLOBAL = "unmapped_lod1_shade";  // V3D-16 part 9: 1 where lod1_shade is in force
     static constexpr const char* SUN_TOWARD_GLOBAL = "unmapped_sun_toward";  // V3D-13 13x: toward the sun (world, unit)
     static constexpr const char* SNOW_GLOBAL = "unmapped_snow_colour";  // V3D-13 13x: snow on the rock models (linear)
     static constexpr const char* WIND_TIME_GLOBAL = "unmapped_wind_time";  // V3D-14 R4: the stage clock (s)
@@ -1148,6 +1154,12 @@ private:
     // V3D-12 headset feedback 2: --sway <n>, n consecutive frames with a small
     // head sway (and, with --water-time, the water's clock at 90 Hz).
     void sway_frame();
+    // V3D-16 part 9: the LOD study (terrain_preview_study.cpp, UNMAPPED_LOD_STUDY).
+    struct LodStudyState;
+    std::shared_ptr<LodStudyState> lod_study_;
+    [[nodiscard]] bool lod_study_begin();
+    void lod_study_pose();
+    void lod_study_frame();
     godot::Ref<godot::Image> capture_image();
     void finish_screenshot(const godot::Ref<godot::Image>& image);
     void gpu_view_frame();  // V3D-08 9.3
@@ -1263,6 +1275,7 @@ private:
     float stone_scale_ = 1.0f;
     struct StoneNode {
         godot::MultiMeshInstance3D* node = nullptr;
+        float reach = 0.0f;  // V3D-16 r5: farthest instance origin from the box centre (m)
     };
     std::vector<StoneNode> stone_nodes_;
     std::vector<godot::Ref<godot::ShaderMaterial>> stone_mats_;  // lod_out = the range in force
@@ -1333,19 +1346,87 @@ private:
         godot::Ref<godot::ArrayMesh> mesh;
         godot::PackedFloat32Array buffer;
         std::uint32_t n = 0;
-        float begin = 0.0f;
-        float end = 0.0f;
+        // The range as given, before the LOD scales (node_range makes the
+        // node's from it when the node is made, and again when --vr-lean
+        // switches: V3D-16 r13).
+        float nb = 0.0f;
+        float ne = 0.0f;
+        bool imp_in = false;   // nb, ne is the model-to-impostor switch (--impostor-scale)
+        bool imp_out = false;
+        int mode = 0;          // 0 the range as it is, 1 widened for the dither, 2 the same for a tile
         float margin = 0.0f;
         bool fade = false;
         int cast = 0;
+        bool small = false;    // V3D-16 r13: a small plant's LOD 0 tile (--small-plant-shadows)
         godot::AABB bbox;
     };
+    // V3D-16 r13: what a live near node needs for its range to be set again
+    // and (small) its shadow casting switched, without a rebuild.
+    struct NodeLive {
+        float nb = 0.0f, ne = 0.0f;
+        bool imp_in = false, imp_out = false;
+        int mode = 0;
+        godot::AABB bbox;
+        float begin = 0.0f, end = 0.0f;  // as set on the node
+        std::uint32_t epoch = 0;
+        bool small = false;
+        bool casting = true;
+    };
+    std::unordered_map<godot::MultiMeshInstance3D*, NodeLive> node_live_;
+    std::unordered_set<godot::MultiMeshInstance3D*> small_nodes_;
+    [[nodiscard]] std::array<float, 2> node_range(float nb, float ne, bool imp_in, bool imp_out, int mode, const godot::AABB& bbox) const;
+    void node_live_drop(godot::MultiMeshInstance3D* node);
+    // --small-plant-shadows <m> (0 off) and its per-frame switch.
+    int small_shadows_m_ = 0;
+    bool small_dirty_ = false;
+    std::uint64_t small_switches_ = 0;
+    bool small_log_ = false;  // UNMAPPED_SMALL_SHADOWS_LOG=1 (an aid)
+    void small_shadows_frame();
+    void small_cast_set(godot::MultiMeshInstance3D* node, bool on);
+    // --vr-lean and its toggle: the two sets, the re-range sweep (at most
+    // RERANGE_PER_FRAME changed nodes a frame; the shaders' scales move after
+    // it when a scale grows, before it otherwise).
+    bool lean_ = false;
+    bool lean_seen_ = false;
+    bool lean_given_ = false;          // r17: --vr-lean [on|off] was given
+    bool lean_auto_ = false;           // r17: on at start without the option (quality vr, headset or stereo proxy)
+    bool lean_parked_ = false;         // r17: the default set put aside while the quality is flat (F3)
+    bool small_shadows_given_ = false;
+    terrain::LeanSet lean_on_set_;
+    terrain::LeanSet lean_off_set_;
+    std::uint32_t rerange_epoch_ = 0;
+    bool rerange_pending_ = false;
+    bool rerange_globals_ = false;
+    std::uint64_t rerange_set_ = 0;
+    static constexpr int RERANGE_PER_FRAME = 256;
+    static constexpr int RERANGE_CELLS_PER_FRAME = 4;
+    void rerange_frame();
+    void cover_rerange();
+    [[nodiscard]] std::array<float, 3> cover_node_ranges(int q) const;
+    void apply_shadow_range();
+    std::vector<int> vr_test_vrlean_frames_;  // UNMAPPED_VR_TEST_VRLEAN (test only): frames the right trigger is pulled
+    // --vr-lean-at <frame>[,<frame>...] (a measuring aid): a toggle at the
+    // first settled frame from each number on; the run is not settled before.
+    std::vector<int> lean_at_;
+    std::size_t lean_at_next_ = 0;
+    int lean_frames_ = 0;
+    void lean_at_frame();
+
+  public:
+    void lean_set(bool on);
+    [[nodiscard]] bool lean_on() const noexcept { return lean_; }
+    [[nodiscard]] int small_shadows_m() const noexcept { return small_shadows_m_; }
+    // Small-plant tiles alive and casting now (checks).
+    [[nodiscard]] std::array<int, 2> small_tiles_now() const;
+
+  private:
     void enqueue_node(int owner, int q, NodeSpec spec, std::vector<godot::MultiMeshInstance3D*>* out);
     // vr: the tile nodes (LOD 0 and 1) of a filled cell, made only near it
     // (owner 2 of the node ops).
     struct CellTiles {
         std::vector<NodeSpec> specs;
         double need = 0.0;  // the largest range end of its tiles
+        std::uint32_t epoch = 0;  // V3D-16 r13: the re-range epoch `need` was taken at
         bool present = false;
         std::vector<godot::MultiMeshInstance3D*> nodes;
     };
@@ -1516,6 +1597,7 @@ private:
     // stereo proxy has no tracked head): the view swings left and right
     // about the origin's yaw as a turning head would.
     double vr_test_look_amp_ = 0.0;
+    double vr_test_head_yaw_ = 0.0;  // V3D-16 r12, test only: UNMAPPED_VR_TEST_HEAD_YAW
     double vr_test_look_rate_ = 0.0;
     double vr_test_look_t_ = 0.0;
     std::string replay_path_;
@@ -1543,6 +1625,133 @@ private:
     void replay_sample(std::uint64_t interval_us);
     [[nodiscard]] terrain::ReplayCensus replay_census() const;
     void replay_finish();
+
+    // --- V3D-16 part 0: measurement and attribution (terrain_preview_cost.cpp) -----------------
+    // --hide <classes>: the classes hidden after they are built (layer mask
+    // 0, or casting off for casters-*), so streaming and node work stay as
+    // they are. cost_hidden_ is what is hidden now (--hide's, plus the class
+    // --attribute hides in its step).
+    terrain::CostMask hide_opt_ = 0;
+    terrain::CostMask cost_hidden_ = 0;
+    bool hide_given_ = false;
+    std::unordered_map<std::uint64_t, std::uint32_t> cost_masks_;  // instance id -> layer mask before hiding
+    std::unordered_map<std::uint64_t, int> cost_casts_;            // instance id -> cast setting before
+    std::optional<std::int64_t> cost_terrain_layers_, cost_terrain_cast_, cost_instancer_mode_;
+    struct CostSky {
+        bool saved = false;
+        int background = 0, ambient = 0, reflection = 0;
+    } cost_sky_;
+    int cost_sweep_frames_ = 0;
+    [[nodiscard]] bool cost_hides(terrain::CostClass c) const noexcept { return terrain::cost_has(cost_hidden_, c); }
+    void cost_set_hidden(terrain::CostMask mask);       // apply a new hidden set (a full sweep)
+    void cost_hide_node(godot::GeometryInstance3D* node, terrain::CostRoot root);  // a node just made
+    void cost_sweep(godot::Node* root, terrain::CostRoot kind, bool recurse);
+    void cost_apply_node(godot::GeometryInstance3D* node, const terrain::CostNodeClass& k, bool name_hidden = false);
+    // r12: --attribute-names. cost_name_hidden_ is the name class whose nodes are hidden now (-1: none).
+    std::vector<terrain::NameClass> attrib_names_;
+    int cost_name_hidden_ = -1;
+    [[nodiscard]] bool cost_name_hides(terrain::CostRoot root, const godot::StringName& name) const;
+    void attrib_kinds_census() const;
+    void cost_frame();  // end of near_frame: newly placed rocks while a hide is on
+    // One class's census: nodes drawn (in the tree, visible and on a layer),
+    // instances in them, and nodes casting; for the classes without nodes
+    // (shadows, sky, sway, ...) 1 when the class is on.
+    struct CostCensus {
+        std::uint64_t nodes = 0, instances = 0, casting = 0;
+        friend bool operator==(const CostCensus&, const CostCensus&) = default;
+    };
+    [[nodiscard]] CostCensus cost_census(terrain::CostClass c) const;
+    [[nodiscard]] std::string cost_census_text(const CostCensus& c) const;
+    // --attribute <label> (5.3): settle at the start pose, then the plan.
+    godot::String attrib_label_;
+    std::vector<terrain::CostClass> attrib_classes_;
+    std::vector<terrain::AttribStep> attrib_plan_;
+    std::vector<terrain::AttribClassResult> attrib_results_;
+    std::vector<terrain::AttribFrame> attrib_frames_;
+    std::array<CostCensus, terrain::COST_CLASS_COUNT> attrib_census_base_{};
+    std::size_t attrib_step_ = 0;
+    int attrib_count_ = 0;
+    int attrib_phase_ = 0;  // 0 none, 1 settle, 2 run, 3 done
+    std::uint64_t attrib_t0_ = 0;
+    std::uint64_t attrib_nodes_made_ = 0, attrib_nodes_freed_ = 0;
+    terrain::CostMask attrib_only_ = 0;  // r5: --attribute-only
+    bool attrib_only_given_ = false;
+    terrain::PassTally attrib_passes_;   // r5: every pass Godot names, base frames
+    // r6 (part 1b): --cost-ground and --attribute-ground, the ground's shading taken apart.
+    terrain::GroundMask cost_ground_ = 0;               // --cost-ground: parts off for the whole run
+    std::vector<terrain::GroundPart> attrib_ground_;    // --attribute-ground: parts measured one at a time
+    bool attrib_ground_given_ = false;
+    // r7 (part 2a): --ground-blend-far (0 off; 80 m by default since r11) and --attribute-ground-far.
+    float ground_blend_far_ = terrain::GROUND_BLEND_FAR_DEFAULT_M;  // r11: on at 80 m by default
+    terrain::GroundFarPick ground_far_pick_ = terrain::GroundFarPick::dither;  // --ground-blend-far-pick (dither by default)
+    float ground_far_applied_ = 0.0f;                    // the far blend in the code now set
+    std::vector<float> attrib_ground_far_;              // distances measured as classes ground:far<D>
+    // r8 (part 2b): --ground-equal-cells (off by default; on: the four-cell result read once where the cells are equal).
+    terrain::GroundEqualMode ground_equal_ = terrain::GROUND_EQUAL_CELLS_DEFAULT;
+    terrain::GroundEqualMode ground_equal_applied_ = terrain::GROUND_EQUAL_CELLS_DEFAULT;  // the mode in the code now set
+    bool attrib_ground_equal_ = false;                  // --attribute-ground-equal: the shortcut flipped as a class
+    // The shortcut on code (unchanged when off or an anchor is missing).
+    [[nodiscard]] std::string ground_equal_apply(std::string code, terrain::GroundEqualMode mode) const;
+    godot::Ref<godot::Shader> ground_shader_;           // the ground's override (install_rock_shader)
+    std::string ground_code_;                           // its code before any part is turned off
+    terrain::GroundMask ground_applied_ = 0;            // the parts off in the code now set
+    std::int64_t ground_mesh_size_ = 0;                 // Terrain3D's mesh_size before `mesh`
+    void cost_ground_apply(terrain::GroundMask m, float far_m = -1.0f, bool equal_flip = false);  // far_m < 0: --ground-blend-far's; equal_flip: the shortcut against the run's
+    void attrib_start();
+    void attrib_process();
+    void attrib_drawn();
+    void attrib_sample();
+    void attrib_finish();
+    // The renderer's pass stamps of the last frame, summed by kind (us).
+    void gpu_pass_sums(std::uint64_t& opaque, std::uint64_t& transparent, std::uint64_t& shadow,
+                       std::vector<std::pair<std::string, std::uint64_t>>* stamps = nullptr) const;
+    // 5.4: the main thread's spans of the frame in progress (on with a trace,
+    // a tour run or --attribute only).
+    terrain::MainSpans spans_;
+    bool spans_on_ = false;
+    std::uint64_t span_trace_us_ = 0;  // the last record's own time, added to the next frame's spans
+    struct CostSpan {
+        TerrainPreview* self;
+        terrain::Span span;
+        CostSpan(TerrainPreview* s, terrain::Span sp);
+        ~CostSpan();
+        CostSpan(const CostSpan&) = delete;
+        CostSpan& operator=(const CostSpan&) = delete;
+    };
+    std::uint64_t cost_pipelines_last_ = 0;
+    std::uint64_t cost_cells_main_last_ = 0;
+    // --tour-run <file> (5.5).
+    bool tour_run_ = false;
+    terrain::TourRunPlan tour_plan_;
+    std::vector<std::array<std::string, 2>> tour_pitch_opts_;
+    std::vector<std::array<std::string, 4>> tour_fly_opts_;
+    std::vector<std::array<std::string, 2>> tour_step_opts_;
+    int tour_run_place_ = -1;
+    terrain::TourPhase tour_run_phase_ = terrain::TourPhase::done;
+    int tour_run_k_ = 0;          // frame within the phase
+    int tour_run_since_jump_ = 0;  // frames since the jump to the place
+    bool tour_run_counted_ = false;
+    std::uint8_t tour_run_flags_ = 0;
+    // r7: the tour waits while no frame is drawn (a window that cannot draw:
+    // Godot then runs its loop every 6.9 ms without drawing, and a place's
+    // dwell would pass unseen, as at stop 9 of the desktop run of 2026-12-20).
+    std::uint64_t vr_draws_ = 0;                          // frames drawn (vr_drawn)
+    std::uint64_t tour_run_draws_seen_ = UINT64_MAX;      // vr_draws_ at the last tour step (MAX: none yet)
+    int tour_run_held_ = 0;                               // process frames held without a draw
+    std::uint64_t tour_run_held_us_ = 0;                  // when the hold began
+    bool tour_run_finished_ = false;
+    bool tour_run_vsync_ = true;
+    void tour_run_options_done();
+    void tour_run_start();
+    void tour_run_process();
+    void tour_run_jump(int place);
+    void tour_run_finish();
+    void tour_run_finish_lines(const terrain::TraceFile& file);
+    // --debug-draw overdraw with --screenshot (5.3): the overdraw picture and
+    // the share of pixels drawn four times or more (an estimate from the
+    // overdraw shader's additive colour).
+    bool debug_overdraw_ = false;
+    void overdraw_report(const godot::Ref<godot::Image>& image) const;
 
     // Bench additions (12).
     void bench_phases(float dt);
@@ -1753,6 +1962,7 @@ private:
     void apply_fog();
     // V3D-14 part 1.
     terrain::LookV3d13 look13_;
+    unsigned look15_ = 0;  // V3D-16 r5: --look-v3d15 (terrain::LOOK15_*)
     int time_minutes_ = terrain::TIME_DEFAULT_MINUTES;
     bool stars_opt_ = true;
     bool clouds_opt_ = true;
@@ -1808,6 +2018,9 @@ private:
     void water_set_corruption();
     godot::MeshInstance3D* low_fog_ = nullptr;
     godot::Ref<godot::ShaderMaterial> low_fog_mat_;
+    // V3D-16 r10 (part 4): the pass's text without the march, drawn instead of low_fog_ while no mist is in reach.
+    godot::MeshInstance3D* low_fog_lite_ = nullptr;
+    godot::Ref<godot::ShaderMaterial> low_fog_lite_mat_;
     struct LowGroundCell {
         int x = 0, y = 0;
         double level = 0.0;
@@ -1834,7 +2047,22 @@ public:
     [[nodiscard]] bool water_murk_on() const noexcept { return murk_on_set_ == 1; }
     [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& low_fog_material() const noexcept { return low_fog_mat_; }
     [[nodiscard]] int shadow_filter_sets() const noexcept { return shadow_filter_sets_; }
-    void low_fog_update(const godot::Vector3& head);
+    void low_fog_update(const godot::Vector3& head, bool jump = false);
+    // V3D-16 r9 (part 3): --sky-haze; the sky shader draws the haze (sky mode, and the atmosphere's sky in use).
+    [[nodiscard]] bool sky_haze_in_sky() const noexcept { return sky_haze_applied_ == terrain::SkyHazeMode::sky && sky_haze_patched_ && !look13_.sky; }
+    // Sets both shaders for a mode (the option's, or --attribute-sky-haze's flip); a change compiles in the background.
+    void sky_haze_apply(terrain::SkyHazeMode mode);
+    [[nodiscard]] std::string low_fog_code() const;  // the pass's shader text before --sky-haze
+    // The text with --sky-haze's patch in sky mode (patched: it applied).
+    [[nodiscard]] std::string low_fog_pass_code(std::string code, bool& patched) const;
+    [[nodiscard]] bool low_fog_lite_allowed() const;  // V3D-16 r10: the lite material is made
+    [[nodiscard]] terrain::SkyHazeMode sky_haze_mode() const noexcept { return sky_haze_mode_; }
+    // V3D-16 r10 (part 4): the lite material drawn now, and the switches between the two so far.
+    [[nodiscard]] bool low_fog_lite_visible() const { return low_fog_lite_ != nullptr && low_fog_lite_->is_visible(); }
+    [[nodiscard]] int low_fog_switches() const noexcept { return low_fog_switches_; }
+    // Sets the lite option (the run's, or --attribute-low-fog-lite's flip); the next update draws by it.
+    void low_fog_lite_apply(terrain::LowFogLite opt) noexcept { low_fog_lite_applied_ = opt; }
+    [[nodiscard]] double sky_haze_fade() const noexcept { return sky_haze_fade_; }
     // V3D-14 6.14 (r9): fairy motes (terrain_preview_motes.cpp). The check
     // calls motes_update with its own head positions.
     void motes_update(const godot::Vector3& head, bool force);
@@ -1907,7 +2135,20 @@ private:
     void mist_build_task();
     void mist_take_build();
     void mist_set_uniforms();
+    [[nodiscard]] bool mist_clear_now(const godot::Vector3& head) const;  // V3D-16 r10: terrain::mist_clear round the head
     double low_fog_top_ = 0.0;
+    terrain::SkyHazeMode sky_haze_mode_ = terrain::SKY_HAZE_DEFAULT;  // --sky-haze (V3D-16 r9)
+    terrain::SkyHazeMode sky_haze_applied_ = terrain::SKY_HAZE_DEFAULT;  // the mode the shaders hold now
+    bool attrib_sky_haze_ = false;  // --attribute-sky-haze: the mode flipped as a class
+    terrain::LowFogLite low_fog_lite_opt_ = terrain::LOW_FOG_LITE_DEFAULT;  // --low-fog-lite (V3D-16 r10)
+    terrain::LowFogLite low_fog_lite_applied_ = terrain::LOW_FOG_LITE_DEFAULT;  // what the pass draws by now
+    bool attrib_low_fog_lite_ = false;  // --attribute-low-fog-lite: the option flipped as a class
+    int low_fog_switches_ = 0;
+    int low_fog_lite_last_ = -1;  // 1: lite drawn at the last update, 0: full, -1: none yet
+    bool sky_haze_patched_ = false;  // the sky shader holds the haze
+    bool sky_haze_pass_patched_ = false;  // the low-fog pass holds pass_fade
+    double sky_haze_fade_ = 1.0;
+    godot::Color sky_haze_global_{0.0f, 0.0f, 0.0f, -1.0f};  // the last value set (a -1: none yet)
     bool fairy_motes_on_ = true;               // --fairy-motes
     std::optional<double> wind_time_opt_;      // --wind-time (R4)
     // r13: the mist's drift summed per frame (mist_set_uniforms).
@@ -2173,6 +2414,7 @@ private:
         std::uint32_t free_mm = 0;    // of which freeing the MultiMesh
         std::uint32_t pipelines = 0;  // round 2: pipeline compilations seen this frame (mesh, surface, draw, specialization)
         std::uint32_t pipe_draw = 0;  // of which at draw time
+        std::uint32_t cells_attached = 0;  // V3D-16 5.4: near and cover cells attached
     };
     std::uint64_t perf_pipelines_last_ = 0;
     std::uint64_t perf_pipe_draw_last_ = 0;

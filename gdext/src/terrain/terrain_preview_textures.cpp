@@ -383,6 +383,9 @@ void TerrainPreview::install_rock_shader() {
     ground_relief_status_ = terrain::GROUND_RELIEF_OFF_STATUS;
     steep_on_ = false;
     steep_on_crest_ = false;
+    ground_shader_.unref();
+    ground_code_.clear();
+    ground_applied_ = 0;
     const godot::Variant material = terrain_ != nullptr ? terrain_->get("material") : godot::Variant();
     godot::Object* m = material;
     if (m == nullptr) {
@@ -447,6 +450,41 @@ void TerrainPreview::install_rock_shader() {
             }
         }
         code = to_utf8(c);
+    }
+    // V3D-16 r6 (part 1b): --cost-ground turns parts of the ground's shading
+    // off (measuring only; with no part given the code is unchanged).
+    ground_shader_ = shader;
+    ground_code_ = code;
+    // V3D-16 r7 (part 2a): --ground-blend-far, one control cell past a
+    // distance (80 m by default since r11; 0: the code is untouched).
+    ground_far_applied_ = 0.0f;
+    if (ground_blend_far_ > 0.0f) {
+        const terrain::GroundFarPatch fp = terrain::patch_ground_blend_far(code, ground_blend_far_, ground_far_pick_);
+        if (fp.missing.empty()) {
+            code = fp.code;
+            ground_far_applied_ = ground_blend_far_;
+            godot::UtilityFunctions::print("TerrainPreview: ground blend far: one control cell past ", static_cast<double>(ground_blend_far_),
+                                           " m, faded in from ", static_cast<double>(ground_blend_far_ * terrain::GROUND_BLEND_FAR_BAND_START), " m; cell ",
+                                           ground_far_pick_ == terrain::GroundFarPick::dither ? "dither" : "floor");
+        } else {
+            godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: --ground-blend-far: not applied; anchors not found: " + fp.missing));
+        }
+    }
+    // V3D-16 r8 (part 2b): --ground-equal-cells, after the far blend.
+    ground_equal_applied_ = ground_equal_;
+    if (ground_equal_ != terrain::GroundEqualMode::off) {
+        const std::size_t before = code.size();
+        code = ground_equal_apply(code, ground_equal_);
+        if (code.size() != before) {
+            godot::UtilityFunctions::print("TerrainPreview: ground equal cells: ", ground_equal_ == terrain::GroundEqualMode::show ? "show" : "on");
+        }
+    }
+    if ((cost_ground_ & ~terrain::ground_bit(terrain::GroundPart::mesh)) != 0) {
+        const terrain::GroundPatch gp = terrain::patch_cost_ground(code, cost_ground_);
+        godot::UtilityFunctions::print("TerrainPreview: --cost-ground: ", static_cast<int64_t>(gp.replaced), " substitutions",
+                                       gp.missing.empty() ? godot::String() : to_godot("; not found: " + gp.missing));
+        code = gp.code;
+        ground_applied_ = cost_ground_ & ~terrain::ground_bit(terrain::GroundPart::mesh);
     }
     shader->set_code(to_godot(code));
     // Engineer's aid (V3D-14 4): UNMAPPED_SHADER_DUMP=<file> writes the override's code.

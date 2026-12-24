@@ -1,0 +1,11 @@
+# V3D-16 measured tour, seed 42 at 1024, generator 0.56.0. Launch with --time noon --weather clear. At each stop: stand still 30 s facing the heading, looking at the pitch given, then look around slowly for 30 s, then press B.
+1 Control, meadow: still, level: --at 572 246 --heading 200 --above 1.7
+2 Control, dense wood: still, level: --at 880 660 --heading 90 --above 1.7
+3 Fen stream, looking down 33 deg: --at 401 608 --heading 322 --above 5.3
+4 Fen stream, upstream, down 13 deg: --at 407 618 --heading 293 --above 4.4
+5 Fairy stream, down 19 deg: --at 278 859 --heading 54 --above 2.9
+6 Ridge forest, standing, up 26 deg: --at 393 438 --heading 3 --above 1.7
+7 Ridge forest from the air, level: --at 392 449 --heading 14 --above 21.6
+8 Mountain forest: after the still minute, fly east at full speed to cell 489 502: --at 459 502 --heading 90 --above 15
+9 Rocky slope, down 7 deg (many primitives, cheap): --at 519 501 --heading 52 --above 2.4
+10 Weather: still 20 s, then step the weather to storm (left trigger to storm), stand 30 s: --at 572 246 --heading 180 --above 1.7

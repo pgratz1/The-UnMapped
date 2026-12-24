@@ -553,3 +553,68 @@ TEST_CASE("U181 tour_start, tour_line and the panel's text") {
     CHECK(tour_line(0, 1, "A", 0, 0, -90.0) == "tour 1/1 A: cell 0 0, heading 270");
     CHECK(tour_panel_text(6, 7, "North cliffs") == "7/7 North cliffs");
 }
+
+TEST_CASE("U500 V3D-16 r12: a tour jump turns the origin so that the head faces the place's heading") {
+    const double deg = PI / 180.0;
+    const VrGround flat = [](double, double) { return 10.0; };
+    const VrConfig cfg;
+    // A head turned by `yaw` degrees to the right in the room and pitched by `pitch` (negative: down).
+    const auto head_turned = [deg](double yaw, double pitch) {
+        VrPose p;
+        p.position = {0.4, 1.6, -0.3};
+        const double cy = std::cos(yaw * deg), sy = std::sin(yaw * deg), cp = std::cos(pitch * deg), sp = std::sin(pitch * deg);
+        p.forward = {sy * cp, sp, -cy * cp};
+        p.up = {-sy * sp, cp, cy * sp};
+        return p;
+    };
+    const auto diff = [](double a, double b) {
+        double d = std::fmod(a - b, 360.0);
+        if (d > 180.0) {
+            d -= 360.0;
+        } else if (d < -180.0) {
+            d += 360.0;
+        }
+        return std::abs(d);
+    };
+    // The head at rest: the yaw is vr_start_state's.
+    CHECK(tour_origin_yaw(90.0, {0.0, 0.0, -1.0}, {0.0, 1.0, 0.0}) == doctest::Approx(-PI / 2.0));
+    for (const double heading : {0.0, 54.0, 179.5, 180.0, 249.0, 359.0}) {
+        for (const double yaw : {0.0, 35.0, 90.0, 179.0, 181.0, 249.0, 355.0, -120.0, 725.0}) {
+            for (const double pitch : {0.0, -25.0, 40.0, -89.9}) {
+                const VrPose head = head_turned(yaw, pitch);
+                VrStart st;
+                st.x = 100.0;
+                st.z = -50.0;
+                st.heading_deg = heading;
+                st.kind = VrStart::Kind::above;
+                st.value = 3.0;
+                const VrState s = tour_start_state(st, head, flat, cfg);
+                CHECK(s.origin.yaw > -PI - 1e-12);
+                CHECK(s.origin.yaw <= PI + 1e-12);
+                CHECK(s.origin.yaw == doctest::Approx(tour_origin_yaw(heading, head.forward, head.up)));
+                // The head faces the heading (looking nearly straight down, its level facing does).
+                const VrVec3 f = origin_direction(s.origin, walk_direction(head.forward, head.up));
+                CHECK(diff(vr_heading_deg(f), heading) < 1e-6);
+                if (std::abs(pitch) < 80.0) {
+                    const VrVec3 fw = origin_direction(s.origin, head.forward);
+                    CHECK(diff(vr_heading_deg(fw), heading) < 1e-6);
+                    CHECK(vr_pitch_deg(fw) == doctest::Approx(pitch));  // the pitch stays the player's
+                }
+                // The head over the place, the height as vr_start_state's.
+                const VrVec3 h = origin_point(s.origin, head.position);
+                CHECK(h.x == doctest::Approx(100.0));
+                CHECK(h.z == doctest::Approx(-50.0));
+                CHECK(s.origin.y == doctest::Approx(13.0));
+                CHECK(s.fly);
+            }
+        }
+    }
+    // Before r12 the origin alone faced the heading: a head turned 195 degrees faced 249 at a stop of 54.
+    VrStart st;
+    st.heading_deg = 54.0;
+    const VrPose turned = head_turned(195.0, 0.0);
+    const VrVec3 old_f = origin_direction(vr_start_state(st, turned, flat, cfg).origin, turned.forward);
+    CHECK(diff(vr_heading_deg(old_f), 249.0) < 1e-6);
+    const VrVec3 new_f = origin_direction(tour_start_state(st, turned, flat, cfg).origin, turned.forward);
+    CHECK(diff(vr_heading_deg(new_f), 54.0) < 1e-6);
+}

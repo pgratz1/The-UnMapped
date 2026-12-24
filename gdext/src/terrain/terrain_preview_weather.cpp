@@ -117,6 +117,12 @@ void TerrainPreview::weather_open() {
         low_fog_mat_->set_shader_parameter("sky_haze", 0.0f);
         low_fog_mat_->set_shader_parameter("mist_on", false);
         low_fog_->set_visible(true);
+        if (low_fog_lite_ != nullptr) {
+            // V3D-16 r10 (part 4): the lite material warms with it.
+            low_fog_lite_mat_->set_shader_parameter("density", 0.0f);
+            low_fog_lite_mat_->set_shader_parameter("sky_haze", 0.0f);
+            low_fog_lite_->set_visible(true);
+        }
         low_fog_warm_frames_ = PRECIP_WARM_FRAMES;
     }
     weather_apply_values();

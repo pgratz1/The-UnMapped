@@ -59,6 +59,8 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/vr_walk.cpp
     src/props/prop_room_core.cpp
     src/terrain/frame_trace.cpp
+    src/terrain/frame_cost.cpp
+    src/terrain/lod_study.cpp
 )
 target_include_directories(unmapped_terrain_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(unmapped_terrain_core PUBLIC worldgen::worldgen PRIVATE unmapped::tomlplusplus)
@@ -100,6 +102,8 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_motes.cpp
     src/terrain/terrain_preview_wind.cpp
     src/terrain/terrain_preview_trace.cpp
+    src/terrain/terrain_preview_cost.cpp
+    src/terrain/terrain_preview_study.cpp
     src/terrain/terrain_preview_water.cpp
     src/terrain/terrain_preview_crags.cpp
     src/terrain/terrain_preview_foot.cpp
@@ -373,6 +377,8 @@ if(UNMAPPED_BUILD_TESTS)
         tests/rock_fissures_test.cpp
         tests/crags_test.cpp
         tests/frame_trace_test.cpp
+        tests/frame_cost_test.cpp
+        tests/lod_study_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)
     # U70, U71 read terrain/ of UNMAPPED_ART_DIR (spec V3D-07 12.1); nothing is written there.

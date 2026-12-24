@@ -91,9 +91,10 @@ double foot_height(const VrConfig& cfg, double ground, double head_y) noexcept {
     return cfg.eye ? ground + *cfg.eye - head_y : ground + cfg.lift;
 }
 
-VrState vr_start_state(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg) {
+namespace {
+VrState start_state_at_yaw(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg, double yaw) {
     VrState s;
-    s.origin.yaw = wrap_angle(-start.heading_deg * DEG);
+    s.origin.yaw = yaw;
     const VrVec3 h = origin_direction(s.origin, {head.position.x, 0.0, head.position.z});
     s.origin.x = start.x - h.x;
     s.origin.z = start.z - h.z;
@@ -112,6 +113,24 @@ VrState vr_start_state(const VrStart& start, const VrPose& head, const VrGround&
             break;
     }
     return s;
+}
+}  // namespace
+
+VrState vr_start_state(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg) {
+    return start_state_at_yaw(start, head, ground, cfg, wrap_angle(-start.heading_deg * DEG));
+}
+
+double tour_origin_yaw(double heading_deg, const VrVec3& head_forward, const VrVec3& head_up) noexcept {
+    // The head's level facing in the origin's space, as a heading (0 along
+    // -Z, 90 along +X); a yaw turns a heading by -yaw, so the head's world
+    // heading is local - yaw / DEG.
+    const VrVec3 f = walk_direction(head_forward, head_up);
+    const double local = std::atan2(f.x, -f.z);
+    return wrap_angle(local - heading_deg * DEG);
+}
+
+VrState tour_start_state(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg) {
+    return start_state_at_yaw(start, head, ground, cfg, tour_origin_yaw(start.heading_deg, head.forward, head.up));
 }
 
 VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& ground, const VrConfig& cfg, const VrStart& start) {
@@ -168,6 +187,7 @@ VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& g
     state.b_was = in.b;
     state.x_was = in.x_left;
     ev.weather_step = trigger_step(state.trigger_armed, in.trigger_left, in.focused);  // V3D-14 10.3 (r17)
+    ev.lean_step = trigger_step(state.lean_armed, in.trigger_right, in.focused);  // V3D-16 r13
     // The height follows the ground under the head (also when the player
     // walks in the room without the sticks).
     const VrVec3 h = origin_point(o, in.head.position);
