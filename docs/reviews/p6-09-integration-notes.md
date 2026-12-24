@@ -275,3 +275,12 @@ Head before: merge cbfa0b06 (engine 9cf153d5 and d2cc6705, tests and reference 4
 - Not run, by the brief: debug and sanitizer presets, MSVC, the Godot extension and viewer checks, `world-hashes.sh`.
 
 Logs: `~/.cache/the-unmapped/out/p6-09d/int/` (`gcc.status`, `clang.status`, `lint.log`, `ctest-full-gcc.log`, `ctest-slow-gcc.log`, `ctest-clang.log`, `ctest3.log`, `other.log`, `cw/cw-<seed>.txt`, `worlds/`, `worlds-clang/`, `hashcmp.txt`).
+
+### P6-09d r3: lead rulings on the spec (2026-12-24)
+
+Paul, 2026-12-24 (Q-P6-09d-4): the world critic's hold findings are fixed in this stage before it merges. Rulings on spec r3, section 21 items 6 to 13:
+
+- **L-38** The world report stays format v19 with the new lines of r3. v19 never reached `main`, as with the generator version 0.60.0. Where spec r3 says v20, read v19.
+- **L-39** Schema stays 35 (items 1 and 8): no DDL and no new code value.
+- **L-40** Accepted as written: with `hold_wear` 2 a plan dwelling row and an emptied plan gallery may collapse (item 7); the room order changes with `hold_cellars` 1 and no r2 golden survives with the switches on (item 9); a join is a line by record and RH15 reports how often it passes a plan room (item 11); the things not taken go to P6-10 (item 12); the property entry splits into `-a` and `-b` (item 13).
+- **L-41** Q-P6-09d-5 and Q-P6-09d-6 are put to Paul; the stage is built on the recommendations (cellars allowed through `hold_sink_levels`; no hoard for empty fallen holds in this stage). Both are switches or omissions, so his answer changes tuning or a later stage, not the code.

@@ -1,8 +1,8 @@
 # P6-09d Richer holds
 
-Change spec, **r2, as built** (2026-12-24), with lead rulings L-30 to L-37 (section 24). Amends `docs/specs/p6-09-site-plans.md` (r4, as built; below "P6-09"). Generator **0.60.0**, schema **35 unchanged** (no DDL, no new code value; section 12), world report format **v19**, history report format v23 unchanged. No history byte changes.
+Change spec, **r3** (2026-12-24): r2 as built, with lead rulings L-30 to L-37 (section 24), plus the hold follow-ups that Paul asked to be fixed inside this stage before it merges (Q-P6-09d-4, 2026-12-24: "just fix it now in this track"). Amends `docs/specs/p6-09-site-plans.md` (r4, as built; below "P6-09"). Generator **0.60.0** (unchanged: the stage has not merged), schema **35 unchanged** (no DDL, no new table, column or code value; section 12), world report format **v20** (r3; v19 was r2's and never left the branch, section 21 item 6), history report format v23 unchanged. No history byte changes.
 
-Section numbers of P6-09 are written "P6-09 10.3"; plain numbers are this spec's.
+Section numbers of P6-09 are written "P6-09 10.3"; plain numbers are this spec's. Every rule that r3 adds or changes is marked **(r3)**; text without the mark is r2 as built. The r3 rules are H7 (forms and reach, 7.4), H8 (cellar levels and joins, 7.5 and 8.1), H9 (wear that reads, 9.1) and H10 (items, 9.2), each behind a tuning switch whose absent value gives r2 as built (10).
 
 ## 0. Scope and words
 
@@ -10,8 +10,13 @@ In scope: the hold structure (type 13, family 5) of every below settlement. Out 
 
 - **Plan room**: a room with `part` > 0 (its geometry is a part of the town plan). **Added room**: a room with `part` 0 on a hall or quarter level of a hold, laid by this spec.
 - **Hall level**: level −1. **Quarter levels**: −2 … −Q. **Delving levels**: below them (P6-09 10.5).
-- **Hub**: the added hall of a quarter level, under the gate hall; the way down arrives in it.
+- **Hub**: the added hall of a quarter level, under the gate hall; the way down arrives in it. (r3: under or near the gate hall, offset from the hub above, 7.4; cellar levels have one too, 7.5.)
 - **Lot row**: a below `plan_part` of kind 12 whose `ref` is a gallery (P6-08c 10.10).
+- **(r3) Population levels**: −2 … −Q_P (7.1). **Cellar level**: a level below −Q_P that exists because a plan group sank to it (7.5).
+- **(r3) Sunk head**: the hall room or gallery room of a group that H2 put below level −1.
+- **(r3) Leg**: an added gallery room, 1 step wide. **Arm**: a chain of one to three legs (7.4).
+- **(r3) Rough hold**: a hold whose resolved shape is 2 or 4 (a goblin warren; `structure.shape`). **Hewn hold**: any other (a dwarven hold).
+- **(r3) Strongroom**: the added vault (role 8) of 9.2.
 
 ## 1. Purpose
 
@@ -22,6 +27,14 @@ Paul, 2026-12-23: underground holds must be richer; "bigger underground areas ad
 3. names the largest hall the great hall (H3);
 4. **adds rooms the plan does not hold**: on each quarter level a hub, galleries and quarter rooms, their number growing with the population (H4), with ways down from hub to hub (H5);
 5. lets a fallen hold wear (H6).
+
+**(r3)** The world critic's review of r2 (`docs/reviews/p6-09d-richer-holds-world-critic.md`, F1 to F5 and F7) and the two missed targets are fixed here, not in a follow-up stage:
+
+6. an added level reaches about as far as the hall level, with dwelling rooms the size of the plan's own rows (H7; critic F2);
+7. each added level has a form, never the form of the level above, and its hub is offset from the one above; a warren's levels wind and turn, a dwarven hold's are straight and axial (H7; F1, F3);
+8. every level that holds a room has a hub, sunk halls and galleries hang from the hub of their own level, and a level that only sunk parts use is a furnished cellar level (H8; F4, RH3); a plan group may sink below the three population levels (H8; RH5);
+9. a fallen hold's dwelling rows and dead-end galleries may collapse, its tunnels may be blocked, and no fallen hold is left without a break and a damaged great hall (H9; F5);
+10. what history already keeps in a hold is stored as items: the annals, books and rolls of its settlement and of its plots, and the prizes of its member sites in a strongroom on the deepest hubbed level (H10; F7).
 
 **This reverses the answer to Q-P6-09-3** ("spread the halls the plan already laid over up to three depths, adding no dwellings"): H4 adds stored rooms, and dwellings, beyond the plan's parts (Q-P6-09d-1). The plan tables stay untouched; only the structure tables and `meta` move.
 
@@ -45,6 +58,8 @@ No new stage, stream or table. The rules are in `structures_hold.cpp` (new file 
 
 **The switch.** Tuning field `hold_rich` (10): 0 gives P6-09 10.1 to 10.5 exactly as built, and H1 to H5 are not applied; 1 (shipped) applies them. `hold_wear` switches H6 alone. With both 0 every structure row equals 0.59.0. At `hold_rich` 0 a hold's plot halls and galleries (part kinds 7 and 11) are rooms, as they were at 0.59.0; only lot rows (kind 12) never are (L-32).
 
+**(r3) The r3 switches.** `hold_forms` (H7), `hold_cellars` and `hold_sink_levels` (H8), `hold_wear` 2 (H9) and `hold_items` (H10) act only with `hold_rich` 1 (`hold_wear` 2 also needs it; with `hold_rich` 0 a `hold_wear` of 2 acts as 1). With the thirteen r3 fields absent and `hold_wear` 1, every structure row equals r2 as built (branch commit 60074437); the fixture roots that keep 50-line tuning files prove it (19). Suggested files: `structures_hold_forms.cpp` (H7), `structures_hold_rich.cpp` (H8), `structures_wear.cpp` (H9), `structures_items.cpp` (H10).
+
 ## 4. H1: the plan's rooms
 
 P6-09 10.1 (room 1) and 10.2 (plot halls) stand, with the roles of H3 and the levels of H2. P6-09 10.3 is replaced by:
@@ -57,7 +72,9 @@ A gallery with no lot row is still stored (a passage). A hold with no gallery ha
 
 ## 5. H2: a level for every plan room
 
-`quarter_levels_max` (L, shipped 3) bounds the levels a plan room may take. Room 1 lies on level −1.
+`quarter_levels_max` (L, shipped 3) bounds the population levels (7.1). Room 1 lies on level −1.
+
+**(r3) Sink bound.** A plan group may take the levels −1 … −S, with S = `hold_sink_levels` when that is above 0, else L (r2: S = L). Shipped S = 5. In steps 2 and 3 below read S for L. This is the fix for RH5: an unroomed group is one whose parts overlap something on each of the L levels, and the three knobs of r2 do not enter; two more levels give it a place. P6-09 5's cap "a hold has at most 3 quarter levels" reads: at most `quarter_levels_max` population levels and at most S hall and quarter levels in all (S ≤ 6); with 3 delving levels the deepest index is −9, inside −32 … 31.
 
 1. **Order of groups**: plot halls by (class, seq), class 0 for use 10, 1 for uses 11, 27, 30, 31, 2 otherwise; then galleries by seq, each with its rows.
 2. For each group in that order, for k = 1 … L: the group takes level −k when no room of it overlaps a room already placed on level −k (room 1 and the groups before it). The first such k wins.
@@ -77,6 +94,8 @@ P6-09 10.7 reads: "the first seat hall" is the stored plot room of smallest seq 
 
 Q_P = min(L, 1 + [P ≥ `quarter_pop_2`] + [P ≥ `quarter_pop_3`]); it is no longer cut by the number of galleries. **Floor**: with `hold_floor` 1, the hold first in the order (its settlement stands at E, first; larger P; smaller settlement id) has Q_P at least min(2, L); `structures.hold_floored` is 1 when that raised it, else 0. Levels −2 … −Q_P are the **added levels**. Q = max(Q_P, the deepest level H2 gave a group). Level rows −1 … −Q are written (kinds as P6-09 10.4), also for a level that ends with no room.
 
+**(r3)** Q_P ≤ L as before; Q ≤ S (5). With `hold_cellars` 1 the levels −(Q_P + 1) … −Q are **cellar levels** and are furnished by 7.5. Every one of them holds a sunk group: H2 is first-fit, so a group reaches level −k only when plan rooms block it on every level above, and each of those levels then holds a plan room.
+
 ### 7.2 How many rooms
 
 Per added level, the same for each level of a hold:
@@ -95,6 +114,8 @@ Per added level, the same for each level of a hold:
 
 So a hold stores at most L − 1 added levels of 1 + 4 + `hold_rooms_max` rooms: 30 added rooms as shipped, 42 at the field maxima.
 
+**(r3)** With `hold_forms` 1, n_g counts the **arms and side galleries** of a level, not its gallery rooms: an arm may have up to three legs (7.4), so a population level tries at most 1 hub + 12 legs + `hold_rooms_max` quarter rooms + 1 strongroom (24 as shipped), and a cellar level 1 + 2 + `hold_cellar_rooms` + 1. n_r is unchanged; the rooms themselves are larger (7.4 step 5).
+
 ### 7.3 Laying an added level −k (k = 2 … Q_P, downward)
 
 Local frame of the hold (En = C, φ of P6-09 10). λ = 64 − k. A room c of the level **fits** when P6-09 7.3 (a) and (b) hold among the added rooms of the level and no cell of c's rectangle is in the cover of a plan room of the level. (c) and (d) do not apply. **L-30:** a plan room has no stored local rectangle (it is "boxed"), so (a) and (b) are tested against the level's added rooms only, never against a plan room; a plan room is kept clear by the cover rule alone. This one fit test serves the hub, the galleries and the quarter rooms, and the loops of step 4 skip plan rooms before any draw. (The first build ran the general fit test over every room of the level, read a plan room as a rectangle at the origin, and so pushed the hub off centre and dropped quarter rooms on every level with a sunk plan room; fixed.) Room indices: the hub 0, galleries 1 … n_g, quarter rooms n_g + 1 … n_g + n_r; a dropped room keeps its index.
@@ -107,6 +128,52 @@ Local frame of the hold (En = C, φ of P6-09 10). λ = 64 − k. A room c of the
 
 Each added level thus has a hub the way down arrives in, two to four galleries leaving it on different sides, and quarter rooms opening off the galleries.
 
+### 7.4 (r3) H7: form, reach and rooms of an added level
+
+With `hold_forms` 1, steps 1 to 4 of 7.3 are replaced by steps 1 to 7 below on every population level −k (k = 2 … Q_P, downward). The fit test of 7.3 (with L-30), λ, step 5 of 7.3 (rough outlines) and the counting of dropped rooms stand; the fit test also keeps every added room clear of the join covers of 8.1. With `hold_forms` 0: 7.3 as built.
+
+**Why.** As built, an added level is a 12 m hub with two to four galleries of kit length (12 to 38 m in a warren) and rooms of 16 to 64 m², under a hall level 150 m across whose dwelling rows are 130 to 336 m². Nothing in the kit knows how wide the plan is. So the lengths are taken from the hold's own hall level and the room sizes from the hold's own rows. No kit or style field is added (they are columns of `structure_kit` and `structure_style`); the two peoples differ by the hold's resolved shape, which is already stored.
+
+**Indices.** The hub 0; leg m (1 to 3) of arm j (0 to 3): 3j + m (1 … 12); quarter room n (from 0): 16 + n; the strongroom (9.2): 60. b_i = 4096 λ + index. A room that is not laid keeps its index.
+
+**Directions** δ are the sides of P6-09 7.3: 0 +f, 1 +r, 2 −f, 3 −r. A **leg** running in direction δ with length ℓ steps is a room of role **16** of size (wf, wr) = (ℓ, 1) for δ 0 and 2, (1, ℓ) for δ 1 and 3. Every leg's link is the door of P6-09 7.3 (γ = 0). A leg is attached in one of three ways:
+
+- **from the hub**, on side δ: attach(hub, wf, wr, δ, 0, s) with the centred slide, or with a **drawn slide** s = pick(draw(K_S, w, κ, b_i, 3), n), n the hub's size in steps on the lateral axis (wr for δ 0 and 2, wf for 1 and 3);
+- **from the far end** of a leg p that runs in direction δ_p, turning to δ (δ ≠ δ_p and δ ≠ (δ_p + 2) mod 4): attach(p, wf, wr, δ, 0, s) with s = (p's length) − 1 when δ_p is 0 or 1, and s = 0 when δ_p is 2 or 3;
+- **from a drawn place** of a leg p, turning to δ: the same with s = pick(draw(K_S, w, κ, b_i, 3), p's length).
+
+**Reach box T** (once per hold): each room of level −1 (room 1 and the plan rooms H2 left there) has a stored rectangle in plan units; carried into the local frame (the inverse of the frame of P6-09 10, a quarter-turn about C, so a box stays a box) it is [F0, F1) × [R0, R1) in local metres. Tf0 = (min F0) div 2, Tf1 = (max F1 + 1) div 2, Tr0 and Tr1 likewise (floor division; steps). **reach**(p, δ) for a rectangle p in steps: δ 0: max(0, Tf1 − p.f1); 2: max(0, p.f0 − Tf0); 1: max(0, Tr1 − p.r1); 3: max(0, p.r0 − Tr0). It is how far the hall level runs on beyond p's wall.
+
+**len**(e, lo, hi, base) = min(`hold_leg_max`, max(base, (((e × `hold_reach_permille`) div 1000) × pm) div 1000)) with pm = lo + pick(draw(K_S, w, κ, b_i, 1), hi − lo + 1). base is **kit** = sc(`span_min` + pick(draw(K_S, w, κ, b_i, 0), `span_max` − `span_min` + 1)) (the draw of 7.3 step 2) or **short** = sc(`span_min`) (no draw). A leg is tried with ℓ, ℓ div 2, ℓ div 4, skipping a value below 2; the first that fits is laid. None: the leg is dropped (`structures.rooms_dropped` += 1), and so is every later leg of its arm and every side gallery that names it as parent, each counted.
+
+1. **Hub place.** The wanted centre W_k = B + s × D_g, in steps: B = the centre (i, j) at which the hub of the nearest hubbed level above was placed, and (0, 0) when no level above has a hub (always for k = 2); g = pick(draw(K_S, w, κ, 4096 λ + 4091, 0), 8) names D_g in the list (1, 0), (1, 1), (0, 1), (−1, 1), (−1, 0), (−1, −1), (0, −1), (1, −1); s = `hold_hub_shift_min` + pick(draw(K_S, w, κ, 4096 λ + 4091, 1), `hold_hub_shift_max` − `hold_hub_shift_min` + 1). So each hub lies 10 to 20 m (shipped) from the one above, on one or both axes, and the way down is a walk, not one stacked stair.
+2. **Hub size.** hs as 7.3 step 1; cap = max(1, a div 2) (room 1's half side in steps). Hewn hold: hf = hr = min(cap, hs + [P ≥ `quarter_pop_3`]). Rough hold: hf = min(cap, max(1, hs − 1 + pick(draw(K_S, w, κ, 4096 λ + 4089, 0), 3))) and hr the same with k = 1 (a den, not a square). Candidates f ∈ [i − hf, i + hf), r ∈ [j − hr, j + hr) for (i, j) = W_k + (di, dj), (di, dj) in the order (max(|di|, |dj|), dj, di), max(|di|, |dj|) ≤ `hold_hub_search`; the first that fits. None: the level is bare as in 7.3. Role 5.
+3. **Form.** The forms of a hewn hold are (1 cross, 2 spine); of a rough hold (3 burrow, 4 run). The first population level that gets a hub takes the form at position pick(draw(K_S, w, κ, 4096 λ + 4090, 0), 2) of its list; every later one takes the other form than the nearest hubbed population level above (no draw). So two added levels of one hold never share a form. (With `quarter_levels_max` 3 a hold has at most two.)
+4. **Arms.** ρ = pick(draw(K_S, w, κ, 4096 λ + 4092, 0), 4) (the key of 7.3 step 2); side_j = (ρ + c_j) mod 4 with c = (0, 2, 1, 3), so the first two arms leave the hub on opposite sides. In arm order j = 0 … n_g − 1, legs in order:
+
+| Form | Arms 0 and 1 | Galleries j ≥ 2 |
+| --- | --- | --- |
+| 1 **cross** | one leg from the hub on side_j, centred; len(reach(hub, side_j), 700, 1000, kit) | the same |
+| 2 **spine** | one leg from the hub on side_j, centred; len(reach(hub, side_j), 800, 1000, kit) | a **cross gallery**, one leg: from the far end of leg 1 of arm j mod 2, direction (side_{j mod 2} + 1 + 2 × pick(draw(K_S, w, κ, b_i, 2), 2)) mod 4; len(reach(parent, direction), 500, 1000, kit) |
+| 3 **burrow** | two legs, three when n_g = 2. Leg 1 from the hub on side_j, drawn slide, len(reach(hub, side_j), 400, 700, short). Leg 2 from leg 1's far end in direction turn_j, len(reach(leg 1, turn_j), 500, 1000, short). Leg 3 from leg 2's far end in direction side_j, len(reach(leg 2, side_j), 500, 1000, short) | as arms 0 and 1 |
+| 4 **run** | three legs as form 3, with the per-mille ranges 300–600, 400–800 and 600–1000 | a **spur**, one leg: its parent is leg 2 of arm j mod 2, else (that leg not laid) leg 1 of that arm; from a drawn place; direction (side_{j mod 2} + 2 × pick(draw(K_S, w, κ, b_i, 2), 2)) mod 4 off a leg 2, (side_{j mod 2} + 1 + 2 × pick(…)) mod 4 off a leg 1; len(reach(parent, direction), 300, 700, short) |
+
+   **turn_j**: for arm 1 when leg 2 of arm 0 was laid: (turn_0 + 2) mod 4, so the two arms end on opposite sides and the level is a Z, not a U. Otherwise, with e₊ = reach(leg 1, (side_j + 1) mod 4) and e₋ = reach(leg 1, (side_j + 3) mod 4): (side_j + 1) mod 4 when e₊ > e₋, (side_j + 3) mod 4 when e₊ < e₋, and (side_j + 1 + 2 × pick(draw(K_S, w, κ, b_i of leg 2, 2), 2)) mod 4 when equal. The b_i of a draw is that of the leg being laid.
+
+5. **Room size from the hold's own rows.** Over the hold's roomed lot rows (the role-6 plan rooms of H1, any level), with long_i and short_i the longer and shorter side of each stored rectangle in metres and "median" the lower median (the element at position (n − 1) div 2 of the ascending list, from 0): **ref_long** = min(`hold_row_long_max`, max(2, (median long + 1) div 2)) steps, **ref_deep** = min(`hold_row_deep_max`, max(1, (median short + 1) div 2)) steps. A hold with no roomed row: ref_long = min(`hold_row_long_max`, sc(`room_max`)), ref_deep = min(`hold_row_deep_max`, sc(`room_min`)).
+6. **Quarter rooms** n = 0 … n_r − 1 (role **6**): along its parent's wall a = max(2, (ref_long × (500 + pick(draw(K_S, w, κ, b_i, 0), 701))) div 1000), away from it d = max(1, (ref_deep × (600 + pick(draw(K_S, w, κ, b_i, 1), 601))) div 1000). Two rounds of attempts t = 0 … `attempts` − 1, the first with (a, d), the second with (max(2, a div 2), d), both with the same draws: the parent g = the placed legs of the level in placement order, picked by pick(draw(K_G, w, κ, b_i, 8t + 1), their count); a is cut to g's length; σ = base + 2 × pick(draw(K_G, w, κ, b_i, 8t + 2), 2), base 1 when g runs in direction 0 or 2, else 0; (wf, wr) = (a, d) for σ 1 and 3, (d, a) for σ 0 and 2; γ = 0; the slide by draw (K_G, w, κ, b_i, 8t + 4) over the range of P6-09 7.3. With no leg placed the parent is the hub and σ = pick(draw(K_G, w, κ, b_i, 8t + 2), 4). The first attempt that fits places it, with a door; none in either round: dropped (counted). `lots` = max(1, (wf × wr) div `HOLD_LOT_STEPS`).
+7. **Strongroom** (9.2), then **loops**: P6-09 7.9 over the added rooms of the level, with the kit's `loops_max` and `loop_permille` in a hewn hold and with `hold_rough_loops` and `hold_rough_loop_permille` in a rough hold (a den that touches two legs often gets a second door, so a warren's passages loop). Then step 5 of 7.3.
+
+What this gives. A dwarven added level is a cross of straight galleries from a square hub, or one long axis with cross galleries at its ends. A warren's is two to four arms that leave a lopsided den off centre and turn once or twice, or one long zigzag run with short spurs. Legs run out to between 30% and 100% of the hall level's reach on their side, so a level spans about what the hall level spans; `hold_reach_permille` is the knob. A warren with rows of 20 by 10 m gets dens of 10 to 24 m by 6 to 12 m.
+
+### 7.5 (r3) H8: cellar levels
+
+With `hold_cellars` 1, every cellar level −k (k = Q_P + 1 … Q, downward, after the population levels) is furnished: a hub by 7.4 steps 1 and 2 (with `hold_forms` 0: by 7.3 step 1), two arms of one leg each on sides ρ and (ρ + 2) mod 4, centred, of length kit (len with e = 0; no reach), and `hold_cellar_rooms` **chambers** (role **2**, `lots` 0, ordinary size, P6-09 7.1) placed as the quarter rooms of 7.3 step 3 with the indices of 7.4; then the strongroom (9.2), the loops and the outlines as on a population level. A cellar level has no form and does not enter the form rule of 7.4 step 3. `structures.hold_cellar_levels` += 1 for each one that gets a hub; one with no place for a hub adds to `structures.hold_bare`.
+
+**Why this rule and not another** (RH3). 669 of the 671 used levels with one or two rooms were levels that only a sunk group uses. The sunk parts cannot be fitted on a population level: they sank because they overlap what lies there, and no plan part may be moved or trimmed. Leaving them out would drop dwellings the plan draws. So the level they need is made a floor of its own: a hub the way down arrives in, two short galleries and a few store rooms (not dwellings: a hamlet of 240 people gains cellars, not homes), with the sunk hall or gallery hung from the hub (8.1). With H10 it is also where a strongroom lies. A furnished cellar level tries 1 + 2 + 3 rooms beside its plan rooms, so RH3's "3 or more rooms" holds on every level that is not bare.
+
+With `hold_cellars` 0 a level below −Q_P holds its sunk rooms only, as built.
+
 ## 8. H5: links, ways down, order of rows
 
 - **Halls** (P6-09 10.2): a hall on level −1 keeps its plan tunnels (kind 7). A hall that sank: each of its hall tunnels (use 1) becomes a link of the hold's descent kind (shaft when its level is not −2), `a` room 1, `b` the hall, `level` −1, `to_level` its level, `part` the tunnel's seq, one point: the plot's centroid. A loop tunnel (use 2) stays kind 7 with `a` = `b`, on the hall's level.
@@ -117,6 +184,21 @@ Each added level thus has a hub the way down arrives in, two to four galleries l
 - **Room order** (P6-09 12.5, a hold): room 1; plot halls in seq order; each gallery in seq order followed by its rows in seq order; per added level downward: the hub, the galleries, the quarter rooms, in placement order; the delving levels. **Link order**: the entrance; the links of halls in tunnel seq order; per gallery its own link, then its rows' links; per added level: the hub's link, the tree links in room order, the loops; the delving levels. A tree parent always has the smaller seq.
 - **Widths** (L-34): a lot row's link has the row part's width; a sunk hall's descent link has the default width of a descent link, not its tunnel's.
 
+### 8.1 (r3) H8: joins, one way down, order of rows
+
+With `hold_cellars` 1 the bullets above are amended as follows; with 0 they stand as built.
+
+- **Hubs first.** The hubs of all levels −2 … −Q are placed before any other added room, downward (each needs only the plan covers of its level and the place of the hub above). A level with no place for a hub is bare; the next hub hangs from the nearest hub above, else from room 1, as built.
+- **Joins.** A sunk head h (a hall or a gallery) on a level −k that has a hub H is not reached from room 1. With Z the point the as-built link carries (a hall: the plot's centroid; a gallery: its first point) and N the point of H's stored rectangle [u0, u1) × [v0, v1) nearest to Z, N = (min(max(Z.x, u0), u1), min(max(Z.y, v0), v1)):
+  - a gallery: one link of kind **3 passage**, `level` = `to_level` = −k, `a` = H, `b` = h, `part` 0, state 0, two points N, Z; it is h's tree link;
+  - a hall: one such link for each of its hall tunnels (use 1) in tunnel seq order, `part` the tunnel's seq; the first is its tree link. A loop tunnel is unchanged.
+  The width is the default of a passage (sc(1) × 2 m). The two points are stored also when they are equal, and the passage never winds, also on a rough level. `structures.hold_joined` += 1 per sunk head joined.
+- **Join covers.** Before any leg of level −k is laid, each join of the level reserves the cover of a gallery from N to Z of width wd = 2 (section 2: the cells within 1 m of the line). No added room laid after the hub may overlap a join cover. A join may cross another plan room of its level (two sunk groups in line with the hub); that is allowed and the census reports how often (RH15).
+- **A level with no hub**: its sunk heads keep the as-built links from room 1.
+- So room 1 has at most one way down (to the first hub) on top of the ways to sunk heads of bare levels, and every room of a hubbed level is reached on that level from its hub.
+- **Room order**: room 1; the placed hubs, downward; plot halls in seq order; each gallery in seq order followed by its rows; per level −2 … −Q downward: the legs in the order laid, the quarter rooms or chambers in the order laid, the strongroom; the delving levels. **Link order**: the entrance; the hubs' links, downward; the links of halls in tunnel seq order (plan tunnels, joins, as-built descents); per gallery its own link (plan tunnel, join or as-built descent), then its rows' links; per level downward: the tree links of its legs, rooms and strongroom in room order, its loops; the delving levels. A tree parent always has the smaller seq: a hub precedes the sunk heads it carries.
+- With `hold_cellars` 0 and `hold_forms` 1 the order of rows is the as-built one, with "the galleries" read as the legs in the order laid.
+
 ## 9. H6: a fallen hold wears
 
 With `hold_wear` 1 and decay d ≥ 2, P6-09 12.3 applies to a hold as follows:
@@ -126,6 +208,37 @@ With `hold_wear` 1 and decay d ≥ 2, P6-09 12.3 applies to a hold as follows:
 - Kept rooms and tree paths as built, so the way to every item stays passable.
 
 With `hold_wear` 0: plan rooms and room 1 are never touched (as built); added rooms still follow 12.3, being rooms with `part` 0.
+
+### 9.1 (r3) H9: wear that reads
+
+**Why.** As built, plan rooms never collapse and only a passage (kind 3) can cave in, so a fallen hold of one level shows hatching and no blocked way (8 of 13 fallen holds of seed 2); and wear is all by chance, so a small hold of decay 2 can come out untouched (seed 42 settlement 55: 13 rooms, none damaged; the chance of that is about 5%).
+
+With `hold_wear` **2** (and `hold_rich` 1) and decay d ≥ 2, P6-09 12.3 applies to a hold as in section 9, with these changes:
+
+1. **Step 1 (collapse)** also takes the plan rooms of role **6** (dwelling rows) and role **16** (plan galleries), by the step's own rule and draw: not kept, every tree child collapsed or none, chance(draw(K_W, w + 1, κ, room seq, 1), `collapse_<d>`). So a dwelling row collapses on its own, and a plan gallery only when all its rows have and no item lies beyond it. Room 1 and the plan halls (roles 3, 4, 5 with `part` > 0) never collapse. A plan room that does not collapse may be damaged as in section 9.
+2. **Step 2 (cave-ins)** also takes, in the same pass in link seq order and with the same draw (K_W, w + 1, κ, link seq, 3) and chance `cavein_<d>`: every tree link of kind **7** whose `b` is a gallery room (the plan tunnel from room 1 to a gallery cluster). The joins of 8.1 are passages and are taken by the step as built. The condition is the step's: the far room is not collapsed and has no kept room in its subtree. The rooms beyond stay stored, cut off.
+3. **The floor**, after step 6, with no draw:
+   - **A break.** When no room of the hold is collapsed and no tree link has state 3: the room of largest seq that step 1 may collapse (not kept, not room 1, not a plan hall, with no tree child) is collapsed, and its links get state 3 (step 4). When there is no such room: the tree link of largest seq that step 2 may cave in gets state 3. When there is neither (a hold of room 1 and halls only, or every room kept): nothing.
+   - **A damaged great hall.** When, after that, no room of the hold has state 1: the great hall gets state 1.
+   - `structures.hold_wear_floor` += 1 for a hold in which either acted.
+
+The kept rooms and their tree paths are untouched by all three: the floor's room is not kept and has no child, and its link has no kept room beyond it. So **the way to the great hall, to the strongroom and to every item stays passable** (P6-09 invariant 5, ST11); a kept room may be damaged, never collapsed. Every fallen hold (decay ≥ 2) now shows a damaged room, and a collapsed room or a blocked way wherever it has a room or a way that may break.
+
+With `hold_wear` 1: section 9 as built.
+
+### 9.2 (r3) H10: what lies in a hold
+
+**Why holds hold little.** P6-09 11 makes items only from a structure's covered sites, and a hold covers only its member sites: a lair, or a ruin with a `dungeon` row, in a below settlement (P6-09 4.2). A hold with no member holds nothing but a warren's seal. Yet history keeps things in holds that never pass through a covered site: annals of a realm lie at its capital with `site` 0 (kept) or at the capital's ruin site, which is covered only when it has a dungeon row; plundered books and carried rolls lie at a capital with `site` 0; and books and rolls kept at a guild house, library, lore temple or order house lie at a plot site, whose building in a town above ground is the runtime's (P6-09 4.2) but in a hold is a stored hall.
+
+With `hold_items` 1 a hold with settlement u and plan p gets, after the items of P6-09 11 (which keep their order), these rows of `structure_item`. No row of any other table is made or changed, and a row that P6-09 11 already made is not made twice.
+
+1. **Things at a plot of the hold.** For each site x with `structure_site.role` 3 (plot) and `plan` = p whose plot has a room R in the hold (a below plot that H2 gave a level), ascending x: each `spellbook` row with `site` = x (kind **4**, ascending id), then each `chronicle` row with `site` = x (kind **5**, ascending id), in room R.
+2. **Things of the settlement.** Each `spellbook` row with `settlement` = u and `site` = 0 (a plundered copy), ascending id (kind 4); then each `chronicle` row with `settlement` = u whose `site` is 0 or a site of u with `structure_site.role` 4 (the plain ruin), ascending id (kind 5): the annals a standing capital keeps or a fallen one left, a plundered or carried roll. Room: the first seat hall (H3), else the great hall.
+3. **The strongroom.** When some prize (kind 3) of a member site would lie in a seat hall or the great hall by P6-09 10.7 (not in a horror's chamber) and some level below −1 has a hub: on the deepest hubbed level, after its quarter rooms or chambers, one room of role **8** (vault), v × v steps with v = sc(`vault`), index 60, by attempts t = 0 … `attempts` − 1: the parent is the placed leg of the level of largest tree depth (ties: the larger seq), the hub when the level has no leg; σ = pick(draw(K_G, w, κ, b_i, 8t + 2), 4); γ = 0; the slide by draw (K_G, w, κ, b_i, 8t + 4); the first attempt that fits places it, with a plain door (state 0, no key). All those prizes then lie in it, and it is their site's goal room. It is a special (no loop, P6-09 7.9). None fits: no strongroom, the prizes stay by 10.7, and no room is counted as dropped. `structures.hold_strongrooms` += 1 when it is placed. The occupant stays where 10.7 puts it. The hub places of all levels depend only on the plan covers and on each other, so they are decided before any other added room in every mode, and the deepest hubbed level is known when it is laid.
+
+So the prize of a taken or fallen hold lies at the bottom of its deepest furnished level, and the way to it is kept open by 9.1; a capital hold holds its realm's annals in its seat hall; a hold's library or guild hall holds its books.
+
+**What cannot be placed here.** A hold with no member site, no book and no chronicle still holds nothing, and that is most fallen holds. An artifact a realm keeps at its capital (`artifact_holding` state 1) cannot be an item: `structure_item.kind` 3 names a `dungeon_prize` row and there is no item kind for an artifact, and a forge or treasury has no room role. Both need a new code value, and a "hoard" for an empty fallen hold needs a new prize source in the `sites` stage (new `dungeon_prize` rows, which move hooks and the findable floor). Neither is done in this stage; see Q-P6-09d-6 and section 25.
 
 ## 10. Tuning `derive.structures`
 
@@ -144,17 +257,58 @@ Eight **optional** fields, appended after `great_count` in this order. The shipp
 | `hold_hub_search` (steps) | 0–32 | 16 | 16 | 7.3 |
 | `hold_wear` | 0–1 | 1 | 0 | 9 |
 
-**50 fields.** `structures_order` gains, last: `hold_rooms_min is above hold_rooms_max`. With `hold_rich` 0 the five middle fields and `hold_floor` are read and echoed but change nothing. `HOLD_LOT_STEPS` 4 is a constant. No kit or style field changes; the hold kit's `span_*`, `room_*`, `loops_max` and `loop_permille` now also serve 7.3.
+**(r3) Thirteen more optional fields**, appended after `hold_wear` in this order, and a wider range for `hold_wear`. The shipped file gains all thirteen and `hold_wear = 2`. A file without a line takes the absent value, and the absent values together (with `hold_wear` 1) give r2 as built. L-35 holds for them too: `StructuresTuning{}` holds the shipped values, the data kind applies the absent ones.
+
+| Field | Range | Shipped | Absent | Use |
+| --- | --- | --- | --- | --- |
+| `hold_wear` (changed) | 0–2 | 2 | 0 | 9 (1), 9.1 (2) |
+| `hold_forms` | 0–1 | 1 | 0 | 7.4; H7 |
+| `hold_reach_permille` | 500–1500 | 1000 | 1000 | 7.4 len |
+| `hold_leg_max` (steps) | 8–64 | 40 | 40 | 7.4 len |
+| `hold_hub_shift_min` (steps) | 0–16 | 5 | 5 | 7.4 step 1 |
+| `hold_hub_shift_max` (steps) | 0–16 | 10 | 10 | 7.4 step 1 |
+| `hold_rough_loops` | 0–4 | 3 | 3 | 7.4 step 7 |
+| `hold_rough_loop_permille` | 0–1000 | 600 | 600 | 7.4 step 7 |
+| `hold_row_long_max` (steps) | 2–32 | 16 | 16 | 7.4 step 5 |
+| `hold_row_deep_max` (steps) | 1–16 | 6 | 6 | 7.4 step 5 |
+| `hold_cellars` | 0–1 | 1 | 0 | 7.5, 8.1; H8 |
+| `hold_cellar_rooms` | 0–16 | 3 | 3 | 7.5 |
+| `hold_sink_levels` (0: `quarter_levels_max`) | 0–6 | 5 | 0 | 5 |
+| `hold_items` | 0–1 | 1 | 0 | 9.2; H10 |
+
+**63 fields** (r3). `structures_order` gains, after the message below: `hold_hub_shift_min is above hold_hub_shift_max`; `hold_sink_levels is below quarter_levels_max` (only when `hold_sink_levels` is above 0). The seven value fields are read and echoed whatever the switches say. The per-mille ranges of the form table (7.4 step 4), the size ranges of 7.4 step 6, the eight shift directions and the join width 2 are constants. Knobs: `hold_reach_permille` for RH12, `hold_row_long_max` and `hold_row_deep_max` for RH13 and RH6, `hold_sink_levels` for RH5, `hold_cellar_rooms` for RH3; at most three calibration sweeps, then report the miss.
+
+**50 fields at r2.** `structures_order` gains, last: `hold_rooms_min is above hold_rooms_max`. With `hold_rich` 0 the five middle fields and `hold_floor` are read and echoed but change nothing. `HOLD_LOT_STEPS` 4 is a constant. No kit or style field changes; the hold kit's `span_*`, `room_*`, `loops_max` and `loop_permille` now also serve 7.3.
 
 ## 11. Streams and keys
 
 No new stream (184). New keys, all on quarter levels of a hold (w = 101), where 0.59.0 drew nothing: K_S (w, κ, 4096 λ + 4092, 0) the side turn; K_S (w, κ, b_i, 0..1) sizes; K_G (w, κ, b_i, 8t + 1, 2, 4); K_W loops and wear by the existing keys; K_O (w, κ, b_i, 0..7) outlines. A level has at most 21 room indices, so key 4092 is free. A delving level's λ follows its index, so where Q differs from 0.59.0's q a delving level is laid with other draws.
+
+**(r3) No new stream** (184). The r3 draws use free keys of streams 181 and 182 on the quarter levels of a hold (w = 101):
+
+| Stream | Key | Draw |
+| --- | --- | --- |
+| K_S | (w, κ, 4096 λ + 4092, 0) | ρ, as r2 |
+| K_S | (w, κ, 4096 λ + 4091, 0), (…, 1) | hub shift: direction, distance |
+| K_S | (w, κ, 4096 λ + 4090, 0) | the form |
+| K_S | (w, κ, 4096 λ + 4089, 0), (…, 1) | a den's half sizes |
+| K_S | (w, κ, b_i, 0) | a leg's kit length; a quarter room's long side; a chamber's wf |
+| K_S | (w, κ, b_i, 1) | a leg's per mille of reach; a quarter room's deep side; a chamber's wr |
+| K_S | (w, κ, b_i, 2) | a cross gallery's or spur's side; the turn of a leg 2 on equal reach |
+| K_S | (w, κ, b_i, 3) | a drawn slide (a leg off a den; a spur's place) |
+| K_G | (w, κ, b_i, 8t + 1), (…, 8t + 2), (…, 8t + 4) | attempts of quarter rooms, chambers and the strongroom |
+| K_W, K_O | the existing keys | loops, wear, outlines |
+
+Room indices on such a level are 0 to 12, 16 to 31 and 60 (7.4), so b_i never meets the level keys 4089 to 4095, and no draw uses a plan room's index 4000 + n (audit A3 stands as it was: safe as built). The floor of 9.1, the join points, the reach box and the room-size medians use no draw. Keys 4089 to 4091 were unused at 0.59.0 on every level (P6-09 16 uses 4093 to 4095).
 
 ## 12. Schema, codes, meta, hash lines
 
 - **Schema 35, no DDL change, no new code value.** Three codes are used more widely, and `schema.md` says so with a changelog row for 0.60.0: `structure_room.role` 16 also in family 5; `structure_room.part` and `structure_link.part` may name a part of kind 12; `structure_room.state` 1 on a plan room. Whether this needs schema 36 is a point for the lead (21 item 1).
 - **Meta**: the eight fields and four counters `structures.hold_sunk`, `structures.hold_unroomed`, `structures.hold_bare`, `structures.hold_floored`: **65 keys** (53 + 12), in every world that ran `structures`; with `hold_rich` 0 the counters are 0.
 - **`hash --detail` against 0.59.0 on the same seed**: `file`, `table meta`, `table structure_room`, `table structure_link` always; `table structure_level` and `table structure_item` where a hold's levels or room numbers move (expected in nearly every world); `table structure` only where a child mine's `parent_room` moves. Not moving: `schema`, every layer, `structure_kit`, `structure_style`, `structure_digger`, `structure_site`, `site_plan`, `plan_part` and every other table; both history reports differ only in `generator_version`.
+- **(r3) Still schema 35, no DDL, no new code value.** The r3 rules use existing codes in more places, and `schema.md`'s note for 0.60.0 lists them with the three above: `structure_room.role` 2 (chamber) and 8 (vault) on a quarter level of a hold; `structure_room.state` 2 on a plan room of role 6 or 16; `structure_link.kind` 3 (passage) between a hub and a plan room, with `part` 0 or a hall tunnel's seq; `structure_link.state` 3 on a kind-7 link; `structure_item` kinds 4 and 5 naming a copy or chronicle whose `site` is 0 or is not a covered site of the structure; hall and quarter levels −4 and −5 of a hold. No table, column, index or code value is added.
+- **(r3) Meta**: the thirteen fields and four more counters, `structures.hold_joined`, `structures.hold_cellar_levels`, `structures.hold_wear_floor`, `structures.hold_strongrooms`: **82 keys** (65 + 17). With the switches off the four counters are 0.
+- **(r3) Hash lines**: as above; `table structure_item` and `table structure_level` now move in nearly every world.
 - The shipped data root's content hash moves (the tuning file), so `p3-01-data.txt`, the pin in `history_alliances_data_test.cpp` and the three `*-worlds.txt` files move with it.
 
 ## 13. Reader checks (amendments to P6-09 19)
@@ -169,6 +323,21 @@ No new stream (184). New keys, all on quarter levels of a hold (w = 101), where 
 
 **ST5 messages for the great hall (L-33).** A hold with a second room of role 3 gives `structure: x<id> room <seq> is malformed`, naming the second role-3 room; a hold with none gives `structure: x<id> room 1 is malformed`. Both readers give both messages. They are the reader cases `d_st5_two_great` and `d_st5_no_great` of the reference and of the golden file (19 reader cases).
 
+**(r3) Further amendments.** Messages are the checks' own; no new message.
+
+| # | Change (r3) |
+| --- | --- |
+| ST0 | the 82 meta keys; the two new order messages; `hold_wear` 0 to 2 |
+| ST4 | a hold's hall and quarter levels are −1 … −Q gapless with Q ≤ S (5) |
+| ST5 | a plan room of role 6 or 16 may have state 2 when `structures.hold_wear` is 2 and `decay` ≥ 2; a plan hall and room 1 never have state 2; roles 2 and 8 may stand on a quarter level of a hold (at most one role-8 room with `part` 0 per hold, only when `structures.hold_items` is 1); `lots` ≥ 1 on an added room of role 6, 0 on roles 2 and 8 |
+| ST6 | unchanged in rule; it now also covers legs, chambers and the strongroom |
+| ST7 | a kind-3 link of a hold whose `b` is a plan room: `a` is a role-5 room with `part` 0 on the same level (a hub), exactly two points (equal points allowed), `part` 0 for a gallery or a kind-11 part of use 1 whose `ref` is the hall's plot; only when `structures.hold_cellars` is 1. With `hold_cellars` 1, at most one descent link leaves room 1 for a level that has a hub. A kind-7 link may have state 3 only when `hold_wear` is 2, `decay` ≥ 2 and its `b` is a gallery or a collapsed row |
+| ST8 | for a hold with `structures.hold_items` 1 the expected items are those of P6-09 11 and those of 9.2 items 1 and 2, by count per kind; a kind-4 or kind-5 item of a hold names a row whose `site` is covered, or a roomed plot site of the hold's plan, or (with `settlement` the hold's) 0 or a role-4 site. `x<id> lacks an item of kind <k>` names the smallest kind that is short |
+| ST11 | unchanged; it now also proves the floor of 9.1 cut no item off |
+| ST14 | recomputes H1 to H10 under the meta tuning; the eight counters match. The form of a level, the reach box and the room-size medians are not stored and are proved only here |
+
+Three reader cases join the 19 (22 in all): `d_st5_hall_collapsed` (a plan hall given state 2: `x<id> room <seq> is malformed`), `d_st7_join_from_room` (a join whose `a` is a quarter room: `x<id> link <seq> is malformed`), `d_st8_annals_missing` (the annals item of a capital hold deleted: `x<id> lacks an item of kind 5`). Both readers give the same first error.
+
 ST6 needs the plan parts, which the reader already resolves for ST5. Invariant 3 of section 17 (the great hall is the largest) is proved by ST14 and by the property scan, not by a check of its own.
 
 ## 14. Determinism notes
@@ -179,6 +348,12 @@ ST6 needs the plan parts, which the reader already resolves for ST5. Invariant 3
 - `div` on negative local coordinates through `plan_div`; `hold_rooms_min` ≤ `hold_rooms_max` is a data check and an ST0 check, and n_r is written min(max, min + x), never `std::clamp`.
 - A hold reads only its own plan and settlement, except the floor of 7.1, which is decided in the pre-pass from the settlement table (one sequential scan), so threads change no byte.
 - A level bitmap over the hold's box is an implementation choice; the result is the set test of section 2.
+- **(r3)** The reach box, reach, len and the room sizes are integers: |local steps| ≤ 2048 + 1, e ≤ 4097, e × `hold_reach_permille` ≤ 6.2 × 10⁶, × pm ≤ 6.2 × 10⁹; ref × per mille ≤ 32 × 1200. All int64; every `div` has a non-negative left side except the floor divisions of the reach box, which go through `plan_div`. Ceiling is written (x + 1) div 2, never a float.
+- **(r3)** The lower median is taken from a list sorted ascending by value; equal values are interchangeable, so no tie rule is needed. The list is built in room seq order.
+- **(r3)** min and max are written out (min(cap, max(1, x))), never `std::clamp`: `hold_hub_shift_min` ≤ `hold_hub_shift_max` is a data check and an ST0 check, and cap ≥ 1.
+- **(r3)** Orders that end in an id or index: the hubs (level downward), hub candidates (ring, dj, di) about W_k, arms (j), legs (m), tried lengths (three values), rounds and attempts (round, t), joins (the room order of their heads; a hall's tunnels by seq), the floor of 9.1 (largest room seq, then largest link seq), the items of 9.2 (site id, kind, row id). The form of a later level is fixed by the form above with no draw.
+- **(r3)** The join point N is a clamp of integers; a join cover is the gallery cover of section 2 with wd 2, in the same doubled coordinates.
+- **(r3)** A hold still reads only its own plan, settlement and member sites, and for 9.2 the `spellbook`, `chronicle` and `structure_site` facts of its own settlement, all committed by earlier stages or decided in the pre-pass (P6-09 4.4 step 5); threads change no byte. The spans must be scanned in id order, not through a hash container.
 
 ## 15. World report v19
 
@@ -194,9 +369,23 @@ hold_wear = <damaged plan rooms>/<collapsed added rooms>
 
 The `holds` line keeps its four counts (its second is still "room 1 has role 3"). Its third count is **holds with quarters on 2 or more levels**: holds whose role-6 rooms lie on at least two distinct levels (L-31; the first build counted holds with a role-6 room below level −1, which is a different number now that lot rows are role-6 rooms on the hall level). With `hold_rich` 0 the five lines are printed with the values the tables give.
 
+**(r3) World report v20.** Header `# worldgen report v20`; every v18 line unchanged in form; the five lines above as r2 but for `hold_wear`, which gains two counts; four new lines after it:
+
+```
+hold_wear = <damaged plan rooms>/<collapsed added rooms>/<collapsed plan rooms>/<blocked ways>
+hold_shape = <quarter levels of holds with a hub>/<of them with a gallery hung from a gallery>/<structures.hold_cellar_levels>
+hold_joins = <structures.hold_joined>/<plan rooms of holds below level -1 whose tree link leaves room 1>
+hold_breaks = <holds of decay 2 or more>/<of them with a collapsed room or a blocked way>/<structures.hold_wear_floor>
+hold_items = <holds with an item>/<items of kinds 4 and 5 in holds>/<structures.hold_strongrooms>
+```
+
+A **blocked way** is a tree link of a hold (the link of smallest seq whose `b` is the room) with state 3 whose two rooms are both not collapsed; a collapsed loop is not one. "A gallery hung from a gallery": a role-16 room with `part` 0 whose tree link's `a` is a role-16 room with `part` 0 (a turn; only forms 2 to 4 have one). In `hold_rooms`, the fourth count is all added gallery rooms (legs) and the fifth all added rooms of roles 6, 2 and 8. All counts come from the tables and the meta counters, with any switch setting.
+
 ## 16. Drawing, viewer, 3D (brief)
 
 `render --hold-plan` is unchanged in rule: one panel per level. What it now shows: on the hall level the gate hall, the halls and each gallery with its rows of dwellings, drawn by their plan polygons (P6-09 22 step 2, which gains the kind-12 polygon; role 6 fill); a sunk hall or gallery on the panel of its own level; on each added level the hub (civic-hall fill), its galleries (gallery fill) and quarter rooms, with outlines in a warren; stairs or shafts from hub to hub; hatching on damaged and collapsed rooms of a fallen hold. The pixel hashes of hold pictures move. The viewer needs no code change (check X1 still finds a hold with quarters on two levels). For the 3D track: P6-09 24's "do not build hold interiors yet" is lifted once this stage is merged; a plan room's true shape is still the plan part's.
+
+**(r3)** The picture also shows: a join as a passage line from the hub to the sunk hall or gallery (its two points), dashed when blocked; a collapsed plan row or gallery in the collapsed fill inside its plan polygon; a blocked plan tunnel dashed; chambers in the chamber fill and the strongroom in the vault fill; an item mark in the room that holds one (as site plans draw them). No new colour. For the 3D track and the runtime: a join is a tunnel by record with two end points, cut by the runtime on its level (it may pass another plan room of the level); hubs of neighbouring levels no longer lie one under another, so the way between them is a stair or shaft that arrives at the lower hub's middle; a level's form is not stored, its rooms are.
 
 ## 17. Invariants (every seed; with `hold_rich` 1)
 
@@ -209,6 +398,16 @@ The `holds` line keeps its four counts (its second is still "room 1 has role 3")
 7. `site_plan` and `plan_part` are untouched; a plan part gives at most one room.
 8. With `hold_rich` 0 and `hold_wear` 0 the nine tables equal those of 0.59.0.
 9. Every table equals the recomputation (ST14), at any thread count, on every platform.
+
+**(r3)** Amended: in 5, "at most 4 added galleries" reads "at most 12 added galleries (legs) and at most one strongroom", and a chamber counts as a quarter room of a cellar level. In 6, with `hold_wear` 2 a plan room of role 6 or 16 may be collapsed; room 1 and the plan halls never are. In 8, "the r3 fields absent and `hold_wear` 1" gives the rows of r2 as built. New, with the shipped switches:
+
+10. Every hall or quarter level of a hold that holds a room has a hub, unless the level is bare (counted in `structures.hold_bare`); every sunk head on a hubbed level hangs from that level's hub by a passage; room 1 has at most one descent link to a hubbed level.
+11. Two population levels of one hold never have the same form (proved by ST14), and each hub was sought about a centre at least `hold_hub_shift_min` steps from the hub above on some axis.
+12. No added room overlaps a join cover of its level; every leg is 1 step wide and at most `hold_leg_max` steps long; every added quarter room is at most `hold_row_long_max` × 1.2 by `hold_row_deep_max` × 1.2 steps.
+13. Every hold of decay ≥ 2 has a room of state 1 or 2; it has a collapsed room or a blocked tree link unless every room other than room 1 and the plan halls is kept and every gallery tunnel and join leads to a kept room.
+14. No kept room is collapsed and no tree link of a kept room has state 3 (P6-09 invariant 5), the strongroom and the great hall included.
+15. Every `spellbook` and `chronicle` row named by 9.2 items 1 and 2 is exactly one `structure_item` row of its hold; no item of 9.2 names a row that does not exist; a hold has at most one strongroom, on its deepest hubbed level, and then every prize of 9.2 item 3 lies in it.
+16. No plan group is unroomed while a level −1 … −S is free for it; level indices of a hold stay within −9 … −1.
 
 ## 18. Targets (1024 defaults; A seeds 0 to 99, B 100 to 199; 2048 seeds 0 to 9 reported)
 
@@ -230,10 +429,28 @@ Measured with the shipped values, with no tuning change (one sweep), on the 200 
 
 `hold_room_people`, `hold_rooms_min` and `hold_rooms_max` are the knobs for RH2 and RH9, in that order; at most three calibration sweeps, then report the miss.
 
-**The two misses.** Neither bound is restated; both are carried to the follow-up stage P6-09e (section 25). The three knobs act only on the added levels and move neither.
+**The two misses (r2, as measured).** Neither bound is restated. At r2 both were carried to a follow-up stage; **(r3)** both are fixed in this stage (18.1). The three knobs act only on the added levels and move neither.
 
 - **RH3, 3 or more rooms on 97.6% of used levels against 98%.** Of 27,435 used levels 671 hold one or two rooms. 669 of them are **sunk-only levels**: levels below −Q_P that exist only because a sunk group took them (H2); they hold that group's rooms and nothing else, since H4 adds a hub, galleries and quarter rooms only on levels −2 … −Q_P. The other two are the hall levels of holds of 96 and 111 people. Of the levels H4 furnishes and the hall levels of larger holds, two of 26,122 hold fewer than 3 rooms. The world critic reads the thin sunk-only levels as a real flaw (a whole floor and its own shaft for one empty corridor), so the bound stays.
 - **RH5, `hold_unroomed` 0 in 85% of worlds against 90%.** 30 of 200 worlds have an unroomed group: 52 parts in all, at most 6 in one world (seed 92). An unroomed group is a plan group with no free level within `quarter_levels_max`.
+
+### 18.1 (r3) Targets of the follow-ups
+
+The "Measured" column above is r2's, with the r3 switches off; every target RH1 to RH11 is re-measured with the shipped r3 values on the same 200 worlds and **stands as written**. RH1 covers invariants 1 to 16. **RH3 and RH5 are not restated**: with H8, 98% of used levels must hold 3 or more rooms, and `hold_unroomed` must be 0 in at least 90% of worlds. RH8's first bound becomes hard (below). Measures are taken from the tables: a level's **span** is the sum of the two sides, in metres, of the bounding box of the stored rectangles of all its rooms; a room's **area** is that of its stored rectangle; a **turn** is a gallery hung from a gallery (15).
+
+| # | Target (r3) | Bound | Floor for the poorest world |
+| --- | --- | --- | --- |
+| RH12 | span of a population level −2 … −Q_P against the span of its hold's level −1 (r2: warrens a median of 0.38 to 0.41, dwarven holds 0.92 to 1.05) | at least 700 per mille on at least 90% of such levels pooled, and on at least 90% of those of rough holds taken alone; no level above 1,500 per mille in more than 2% | in every world at least 75% of the population levels reach 700, and some hold with two or more levels reaches it on every one |
+| RH13 | rooms in keeping, rough holds with a roomed lot row and a population level | pooled, the median area of added quarter rooms is at least 60% of the median area of the plan's rows (r2: 24 to 32 m² against 130 to 336 m²); in at least 75% of those holds each population level's `lots` sum to at least 50% of the hall level's (r2: about a sixth each); hewn holds reported | in every world the hold of RH7 has, on each population level, quarter rooms with a median area of at least 40% of its rows' |
+| RH14 | likeness. Two population levels of one hold are **alike** when their hub middles lie within 8 m of each other on both plan axes, they have the same number of galleries, and the galleries, paired in descending order of length, have the same long axis and lengths within 25% of the longer of each pair | at most 2% of the holds with two population levels have alike levels (r2: nearly all); at least 90% of the population levels of rough holds have a turn and at most 60% of those of hewn holds; no one recipe (galleries, quarter rooms) on more than 25% of the population levels of rough holds in a world set (r2: 26 of 58 and 48 of 70) | in every world at most one hold has alike levels |
+| RH15 | no thin deep level | `hold_joined` equals the sunk heads on hubbed levels (hard, invariant 10); a used level below −1 with fewer than 3 rooms in at most 0.5% of them; cellar levels reported (expected about 700 in 200 worlds), each with at least 3 rooms in 99%; joins that cross another plan room of their level at most 10%, reported | in every world, no hold's deepest used level is a single room |
+| RH16 | wear that reads (holds of decay ≥ 2) | a room of state 1 or 2: every hold (hard; RH8's 80% becomes this); a collapsed room or a blocked way: every hold but those invariant 13 excepts, and at least 95% of the one-level holds (r2: 8 of 13 and 8 of 19 had none); `hold_wear_floor` in at most 40% of them (the rule should mostly act by chance, not by the floor); collapsed plan rooms 5 to 35%; SS16 with holds stays in its bounds | the witness: seed 42 settlement 55 shows a damaged great hall and a collapsed room or blocked way; in every world with a fallen hold, each shows both |
+| RH17 | items in holds | invariant 15 (hard). Reported, with r2's value beside it: holds with an item (r2: 4 of 79, 0 of 9 and 9 of 79 in seeds 2, 25 and 42), by standing and fallen; capital holds whose realm has annals and that hold them: all; holds with a member-site prize and a hub below level −1 that have a strongroom: at least 90% | in every default world at least one hold holds an item of kind 3, 4 or 5 (expected from the annals of a dwarven or goblin capital; if a world has no such capital the miss is reported, not restated) |
+| RH18 | cost of r3 | RH6 (added rooms dropped at most 10% of those tried), RH9 (256 KB at the median, 512 KB at most, outline blobs at most 15%) and RH10 (`generate` at most +0.3 s) hold as written; rooms per hold reported against RH2 (expected about 4 more per population level) | none |
+
+Sweeps: at most three, with the knobs of section 10, then report the miss instead of looping. Validation names the poorest world for RH12, RH13 and RH17 and its hold.
+
+**The two misses of r2.** With the r3 switches off these stand as measured; r3 fixes both by rule (7.5, 8.1 and the sink bound of 5) and section 25 no longer carries them.
 
 **Not measured.** RH1 on seed 3 at 2048 and the 2048 set (seeds 0 to 9); RH10's `StructureIndex::load` and `verify` times; SS17's rich-side share; SS6 with the instrumented reference (1.0% by the census approximation).
 
@@ -257,11 +474,33 @@ Other figures: the smallest hold has 2 rooms (seed 21 settlement 25, 96 people, 
 
 **Hash cases.** None added when the 23 cases hold a hold with two added levels, a sunk group and a fallen hold with wear; validation reports the witnesses, a missing one adds `p6-holds-1024`. As built: no case was added (23 cases), and the validation review does not report the three witnesses (section 25).
 
+### 19.1 (r3) Tests of the follow-ups
+
+The stage has not merged, so its entries are amended, not doubled; but the two property-heavy ones are split first so that none grows past the others (CLAUDE.md, "split before a stage adds tests").
+
+**Entries.** `worldgen-tests-structures-p609d` gains the data cases (the thirteen fields, their absent values, `hold_wear` 0 to 2, the two order messages, 82 meta keys, 63 fields), the three new reader cases and report v20. `-structures-p609d-unit` gains the vectors and grids below. `-structures-p609d-golden` reads the re-recorded golden. `-structures-p609d-property` becomes `-property-a` (invariants 1 to 9 as now) and a new `-property-b` (file `derive_structures_p609d_r3_property_test.cpp`: invariants 10 to 16 by an independent scan on shipped seeds 0 to 9 at 512 and the fixtures, threads 1 and 4; and the same worlds with the thirteen fields absent and `hold_wear` 1 against the r2 table hashes kept in the golden). `-slow-structures-p609d` gains seed 42 at 1024 (the RH16 witness, settlement 55) and seed 25 at 1024 (settlement 7: two population levels of different form, RH14). `worldgen-cli-tests-structures-p609d`: report v20, a `--hold-plan` picture with a join and one with a collapsed plan row. 227 default entries, 55 slow.
+
+**Unit vectors.** The reach box of a hold facing each of the four ways, with a negative coordinate that is odd (floor and ceiling division); reach for a rectangle inside, on the edge of and outside T on each side; len for e = 0, 1, 20, 4097, at `hold_reach_permille` 500, 1000 and 1500, with base above and below the reach term and the cap `hold_leg_max`; the far-end slide for the four directions; hub shift for each of the eight directions at the least and greatest distance, with `hold_hub_shift_min` = `hold_hub_shift_max`; a den's half sizes at hs 1 (never 0) and at the cap; the form of a second level for each first form; turn_j for e₊ above, below and equal to e₋, and for arm 1 with and without arm 0's leg 2; the lower median of 1, 2 and 5 values; ref_long and ref_deep at the caps and with no row; a and d at the ends of their ranges, with a cut to a short leg; the join point N for Z on each side of, inside and at a corner of the hub; the join cover of a zero-length join.
+
+**Hand grids** (added to `worldgen/tests/data/holds/grids.txt`; each names the switches it sets): one grid per form (cross and spine in a hewn hold of 3,000 people, n_g 3; burrow and run in a warren of 3,000; burrow with n_g 2 and three legs); a warren of 4,959 with two population levels (forms differ, hubs 10 to 20 m apart, RH4's counts restated for r3); a leg that fits only at a quarter of its length, and one that drops with the rest of its arm and its spur; a quarter room placed only in the second round; a hold with no lot row (kit sizes); a sunk gallery on a population level (joined to the hub; no added room on the join); a sunk hall with two hall tunnels (two joins, the first the tree link); a cellar level under a hold of 400 people (hub, two legs, three chambers, the join); a group that needs level −4 (roomed at `hold_sink_levels` 5, unroomed at 0); a cellar level with no place for a hub (bare: as-built links from room 1); two sunk groups in line with the hub (a join that crosses a plan room); a fallen one-level warren of decay 2 where no draw collapses anything (the floor collapses the last row and damages the great hall); one of decay 4 where a plan gallery collapses after all its rows; one where a gallery tunnel caves in and its rows stay stored; a fallen hold of room 1 and one seat hall (no break, the great hall damaged); a hold with an item behind every gallery (nothing may break; invariant 13's exception); a capital hold with annals (kept, `site` 0) and a plundered book in the seat hall; a fallen capital whose plain ruin site holds the annals; a library plot and a guild hall plot with their copies in their own halls; a surface plot of a hill hold with a copy (no item); a member lair with two prizes and a hub on level −3 (strongroom there, both prizes in it, its site's goal room); the same with no hub (prizes by 10.7); the same with a sealed horror (prizes in the horror's chamber, no strongroom); every r3 grid again with the thirteen fields absent and `hold_wear` 1 (equal to the r2 grid of the same plan).
+
+**Reference.** `p6_09_structures_reference.py` gains `use_060_r3()` (the r2 rules stay runnable as `use_060()`, and serve the "absent = r2" cases), H7 to H10 written from this spec alone, the four counters, the report lines of v20, and in `check-world` the invariants 10 to 16; `census` learns RH12 to RH18 and prints, per world, the poorest hold for RH12, RH13 and RH17. `check-world --tuning shipped --cli` must give 0 differences on the 200 calibration worlds before any golden is recorded. `p3_data_reference.py` learns the thirteen optional fields. The reference still draws no hold picture.
+
+**Goldens.** `p6-09d-holds.txt` is re-recorded from the reference with `use_060_r3()`: fields, 82 meta keys, vectors, grids, 22 reader cases, the world cases (shipped seeds 0 to 4 at 512, 0 to 2 at 1024) and, new, the same world cases with the r3 switches off (the r2 table hashes, recorded from the r2 golden and not regenerated: the gate is that those lines do not move). `p6-09d-identity.txt` is unchanged (recorded from 0.59.0). `p6-09-structures.txt`: the shipped world cases are re-recorded (the same lines as at r2); the `structures-deep`, `-dug` and `-flat` cases keep their nine table hashes. Older goldens by L-M1 only (header v20, world-file and whole-report hashes, `p3-01-data.txt`, the pin in `history_alliances_data_test.cpp`, the three `*-worlds.txt` files). The three hold fixtures' 50-line tuning files stay as they are on purpose; the shipped copy in `structures-small` gains the thirteen lines.
+
+**Hash cases.** Validation reports, for the 23 cases, which hold: two population levels, a cellar level with a join, a fallen hold with a collapsed plan row, an item of 9.2 and a strongroom; a missing witness adds `p6-holds-1024`.
+
+**The viewer.** No code change is expected; check X1 must stay green, and `gdext-terrain-check` must pass (it reads no structure table, but the world bytes of its check world move with `meta`).
+
 ## 20. Readings and proposals material
 
 - R-1: "a gallery that would cross a hall drops a level" (round 4, "not changed") is read as H2: by true shapes, for halls as for galleries, in a fixed order, with a counted last resort.
 - R-2: the lot rows of a gallery are dwellings of the hold and may be stored without adding any; the added rooms of H4 are new dwellings, sized by constant.
 - R-3: the great hall is a role, not a part; relabelling moves no room.
+- **(r3)** R-4: "fix it now in this track" (Paul, 2026-12-24) is read as: the critic's F1 to F5 and F7 and the two missed targets are in scope; F6 (a room at the end of a bare plan gallery), F8 (drawing) and the recipe of a warren's hall level (a P6-08c plan matter) are not.
+- **(r3)** R-5: "kit-driven" difference between the peoples is read as driven by the hold's resolved shape, since a new kit or style field would be a new column.
+- **(r3)** R-6: "items history already supplies" is read as rows that already exist and lie in the hold's settlement: nothing is created, and a prize only changes room.
+- **(r3)** For the lead to file in `proposals.md`: "Hold follow-ups in P6-09d (r3): cellar levels below the three population levels; plan dwelling rows may collapse; a hold's annals, books and rolls as items; design section 7 should say a hold's lower levels differ by people and are sized from its hall level".
 - For the lead to file in `proposals.md`: "Richer holds (P6-09d): added rooms beyond the plan's parts, reversing Q-P6-09-3; design section 7 should say that a hold's lower levels are derived, not planned" and, if item 1 of section 21 is ruled so, "Schema 35 codes widened at 0.60.0".
 
 ## 21. Points for the lead
@@ -272,6 +511,17 @@ Other figures: the smallest hold has 2 rooms (seed 21 settlement 25, 96 people, 
 4. **F4 is taken** (H6), as damage on plan rooms and ordinary wear on added rooms; collapse of a plan gallery is left out (it would cut dwellings the plan still draws).
 5. Fixture roots keep 42-line tuning files on purpose (19); the shipped copy in `structures-small` gains the eight lines.
 
+**(r3)**
+
+6. **Report number.** The brief says a changed report needs v20, so the header is v20. v19 never left the branch; by the reasoning that keeps the generator at 0.60.0 it could stay v19 with the new lines. One word from the lead settles it; nothing else depends on it.
+7. **Point 4 is reversed**: with `hold_wear` 2 a plan dwelling row, and a plan gallery whose rows have all gone, may collapse. The town plan still draws them; the structure says they are rubble, as it does for every other ruin.
+8. **Schema stays 35** on the same reading as item 1, with more codes used in new places (12). If item 1 is ruled the other way, r3 changes nothing in that ruling.
+9. **The room order changes** with `hold_cellars` 1 (hubs right after room 1), so wear draws, which are keyed by room seq, differ from r2 in every hold with a hub. No golden of r2 survives with the switches on; the r2 hashes are kept with the switches off.
+10. **Bigger dens mean more dwellings.** An added warren level now holds some 50 to 110 dwellings (r2: 8 to 17). This is inside Paul's answer to Q-P6-09d-1; the lead may want to tell him the new figure.
+11. **A join is a line by record**, not a carved corridor: it may pass another plan room of its level (RH15 reports how often). Routing it around would need a path search over covers; left out for cost and exactness.
+12. **Not taken**: critic F6 (bare plan gallery), the forms "ring" and "two hubs", a use for each hub (no role code), a forge or treasury room (no role code), artifacts as items (no item kind). Listed in section 25 for P6-10.
+13. **Entry split**: `-structures-p609d-property` becomes `-a` and `-b` (227 default entries).
+
 ## 22. Questions for Paul
 
 1. **Q-P6-09d-1 Added quarters hold dwellings.** The new rooms on lower levels are homes the town plan never counted (one per 16 m², so a large warren gains some 40 to 90 dwellings while its recorded population stays the same). *Recommendation:* yes; the plan's people are a figure of history, and the runtime decides how many of the homes are lived in.
@@ -280,11 +530,18 @@ Other figures: the smallest hold has 2 rooms (seed 21 settlement 25, 96 people, 
 
 Decided by Paul on 2026-12-23, all three as recommended: added quarter levels hold dwellings (going deeper has no reason to add none); the largest hall is the great hall; three levels for now, to be judged on the flat screen and in the headset.
 
+**(r3) New questions.** Q-P6-09d-4 (when to fix the hold follow-ups) is decided: in this stage (2026-12-24). Two design choices are left; the spec is written on the recommendations.
+
+5. **Q-P6-09d-5 Cellars below the third level.** To give every dwelling the plan drew a room, a hold whose plan parts pile up at one spot may now have a fourth or fifth level of cellars under its three population levels (expected in about 30 worlds of 200, a few holds each). This goes one step past "three levels for now" (Q-P6-09d-3). The other way is to keep three levels and restate RH5 as a share of parts (0.02% are unroomed). *Recommendation:* allow the cellars; they are small, furnished, and where a strongroom lies.
+6. **Q-P6-09d-6 What lies in an empty fallen hold.** This stage stores what history already keeps in a hold (annals, books, rolls, the prizes of a lair or ruin in it). Most fallen holds have none of these, so their lower levels have wear and no reward. Giving them one needs something new: either a "hold hoard" prize made by the `sites` stage for a fallen hold with lower levels (new prize rows; hooks and the findable floor move), or an item kind for artifacts a realm kept there (a new code, schema 36). *Recommendation:* take it in P6-10 as a hoard prize for fallen holds with at least one population level, capped per world, and add the artifact item kind in the same schema bump.
+
 ## 23. Open items
+
+- **(r3)** A join may cross another plan room of its level; the hubs of two levels do not line up, so a stair between them is the runtime's to place from the lower hub's middle; a level's form is not stored; legs are straight rooms that turn at right angles, so a warren winds by corners, not by curves (the rough outlines soften them).
 
 - The plan itself still lays overlapping below parts; this stage sorts them onto levels and does not fix P6-08c.
 - A sunk hall is reached by a shaft or stair from the gate hall at its centroid; its plan tunnel is no longer walked.
-- Hubs stack near the plan centre; an added level has no hall but its hub, and no civic rooms (critic F2's "below-ground civic plots" for the goblin kit is a plan change).
+- (r2; with r3 the hubs are offset, 7.4) Hubs stack near the plan centre; an added level has no hall but its hub, and no civic rooms (critic F2's "below-ground civic plots" for the goblin kit is a plan change).
 - Small holds under `quarter_pop_2` gain only their lot rows as rooms.
 - Not measured before calibration: lot rows per hold, the share of sunk groups, the size estimate of RH9.
 
@@ -305,18 +562,26 @@ From `docs/reviews/p6-09-integration-notes.md`, section "P6-09d". Each is writte
 
 ## 25. Open after this stage
 
-**For P6-09e, hold follow-ups** (pending Paul's decision on timing):
+**(r3) Taken into this stage** (Paul, Q-P6-09d-4, 2026-12-24); no follow-up stage P6-09e is planned:
 
-- The two missed targets of section 18: RH3's share of used levels with 3 or more rooms (97.6% against 98%) and RH5's worlds with no unroomed lot (85% against 90%). Neither is restated.
-- World critic F1: every added level is the same cross around a hub, and two added levels of one hold are near copies (same hub place, same sides, nearly the same lengths). Suggested: a form per added level (cross, spine, ring, two hubs), never the form of the level above; the hub offset from the one above; a use for each hub.
-- World critic F2: a goblin warren's added levels are cramped under a wide hall level (a median of about 0.4 of its reach; added dwelling rooms of 24 to 32 m² against 130 to 336 m² for the plan's rows), so the lower levels hold about a third of the dwellings of the top one. Dwarven holds do not have the problem (0.92 to 1.05).
-- World critic F3: goblin and dwarven added levels are alike but for rough corners and size; the warren's hall level is itself one recipe (one hall, four galleries, eight rows), with far gallery clusters on thin tunnels.
-- World critic F4: a sunk-only level is thin and has no hub: a floor and a shaft for one or two rooms, or several galleries each on its own shaft from the gate hall with no way between them on their level. Suggested: a hub on every level that holds a room, sunk galleries joined to it on their level, one way down; a level of fewer than three rooms moved up or made a strongroom with an item. This is also the cause of the RH3 miss.
-- World critic F5: wear is missing where it should show: a fallen hold of one level shows damage only and no blocked way, since plan rooms never collapse; and the one fallen dwarven hold of the three worlds read (seed 42 settlement 55, decay 2) has no damaged room. Suggested: collapse for a plan dwelling row or dead-end gallery off every item path, and a wear floor by decay.
-- World critic F6: a plan gallery with no dwelling row leads nowhere (small holds). Suggested: one added room at its end.
-- World critic F7: few items lie in holds (`structure_item` rows in 4 of 79, 0 of 9 and 9 of 79 holds of the three worlds), so the new lower levels of a fallen warren are empty.
+| Carried at r2 | Fixed by |
+| --- | --- |
+| RH3, 97.6% of used levels with 3 or more rooms against 98% | H8: a level that only sunk parts use is a furnished cellar level (7.5). Bound as written |
+| RH5, no unroomed lot in 85% of worlds against 90% | the sink bound S = `hold_sink_levels` 5 (5). Bound as written; Q-P6-09d-5 |
+| Critic F1, added levels are one cross and near copies | H7: a form per level, never the form above; hubs offset 10 to 20 m; drawn lengths (7.4); RH14 |
+| Critic F2, a warren's added levels are cramped | H7: legs run out to the hall level's reach; dens sized from the hold's own rows (7.4); RH12, RH13 |
+| Critic F3, goblin and dwarven added levels are alike | H7: burrow and run for a rough hold (dens off centre, arms that turn, more loops), cross and spine for a hewn one (7.4); RH14 |
+| Critic F4, thin sunk-only levels and a ring of shafts | H8: a hub on every level, sunk heads joined to it, one way down (7.5, 8.1); RH15 |
+| Critic F5, wear missing where it should show | H9: plan rows and dead-end galleries collapse, gallery tunnels cave in, a floor of one break and a damaged great hall (9.1); RH16 |
+| Critic F7, almost nothing lies in a hold | H10, as far as existing rows go: annals, books, rolls, and a strongroom for member prizes (9.2); RH17. The rest is Q-P6-09d-6 |
 
 **For P6-10, the phase close:**
+
+- (r3) Empty fallen holds: a hold with no member site, book or chronicle still holds no item. A hoard prize needs a new source in the `sites` stage, an artifact a realm keeps needs a new `structure_item.kind`, and a forge or treasury needs a room role: all new codes or new rows of other tables (Q-P6-09d-6).
+- (r3) World critic F6: a plan gallery with no dwelling row leads nowhere (small holds). Not taken: an added room at the end of a plan gallery of any angle needs a cover search of its own.
+- (r3) World critic F3, second half: the warren's hall level is one recipe (one hall, four galleries, eight rows) with far clusters on thin tunnels. That is the town plan of P6-08c, which this stage does not touch.
+- (r3) Not built: the forms "ring" and "two hubs"; a use for each hub; a routed join (a join is a straight line by record, section 21 item 11).
+- (r3) Whatever of RH12 to RH18 is missed after three sweeps, reported and not restated.
 
 - Audit A1: the burrow joins (`structures_dug.cpp`) and the general `Maker::fits` still read a plan room as a rectangle at the origin, the pattern of L-30. Unreachable with the shipped data (the hold kit has `burrows` 0). Fix the test or let the data check refuse `burrows` 1 for family 5.
 - Audit A2: the reader's cover test trusts a gallery's width (section 14 assumes at most 64); a hand-edited world with a huge `plan_part.width` overflows in ST6 instead of being refused. Bound the width in ST5 or the plan check.
@@ -334,3 +599,4 @@ From `docs/reviews/p6-09-integration-notes.md`, section "P6-09d". Each is writte
 
 - r1 (2026-12-23): first version, from Paul's decision of 2026-12-23, the world critic's F2 to F4 and validation's oddity 1.
 - r2 (2026-12-24): as built. Lead rulings L-30 to L-37 written into sections 3, 7.3, 8, 9, 10, 13, 15 and 19 and listed in section 24; the measured values of the 200 default worlds beside targets RH1 to RH11, with the two misses (RH3's three-room share, RH5's worlds with no unroomed lot) stated and carried, not restated; the test entry names as built; section 25, what is open for P6-09e and P6-10.
+- r3 (2026-12-24): the hold follow-ups taken into this stage (Paul, Q-P6-09d-4: "just fix it now in this track"), from the world critic's review of r2 and the two missed targets. New rules H7 (7.4: a form per added level, hub offset, legs sized from the hall level's reach, dens sized from the hold's own rows), H8 (5, 7.5, 8.1: the sink bound, furnished cellar levels, joins from the hub, one way down, the new order of rows), H9 (9.1: collapse of plan rows and galleries, caved-in gallery tunnels, the wear floor) and H10 (9.2: annals, books and rolls as items, the strongroom). Thirteen optional tuning fields and `hold_wear` 2 (10), free keys of streams 181 and 182 and no new stream (11), 82 meta keys and four counters (12), amended checks ST0, ST4, ST5, ST7, ST8, ST14 and three reader cases (13), world report v20 (15), invariants 10 to 16 (17), targets RH12 to RH18 each with a floor, RH3 and RH5 kept as written (18.1), tests (19.1), points 6 to 13 for the lead (21), questions Q-P6-09d-5 and 6 (22), section 25 rewritten. Generator stays 0.60.0 and schema 35: no table, column or code value is added. Sections not marked (r3) are r2 as built.

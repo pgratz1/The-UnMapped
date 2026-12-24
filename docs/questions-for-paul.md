@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 522, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 2, decided 522, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,6 +20,8 @@ None.
 
 | Id | Question | Recommendation | Where |
 | --- | --- | --- | --- |
+| Q-P6-09d-5 | To give every dwelling the town plan drew a room, may a hold whose parts pile up at one spot have a fourth or fifth level of small furnished cellars under its three levels (about 30 worlds in 200, a few holds each)? The other way keeps three levels and accepts that 0.02% of dwelling rows have no room. | Allow the cellars | `docs/specs/p6-09d-richer-holds.md` r3 section 22; built as recommended, a tuning switch |
+| Q-P6-09d-6 | Most fallen holds have nothing in them that history kept (no annals, books or prize), so their lower levels have wear and no reward. Give them a "hold hoard" prize in P6-10 (new prize rows, a schema bump)? | Yes, in P6-10, for fallen holds with at least one lower level, capped per world | the same, section 22 |
 
 ## 2. Decided
 
