@@ -508,3 +508,36 @@ Not run (integration's): the P6-09 tests and goldens under shipped tuning,
 every golden that carries the version, the report header or the shipped data
 hash, and any test that builds a `StructureFieldSpec` or counts 42 fields, 11
 counters or 53 meta keys.
+
+## P6-09d r3
+
+Implementation of spec r3 (H7 to H10) by the generator engineer, 2026-12-24. The world report header stays v19 (L-38), schema 35 (L-39). Not done here: tests, goldens, the Python reference, hash pins.
+
+**Where the code is.** H7, H8 and the strongroom are in `Maker::make_hold_rich` (`structures_hold_rich.cpp`; no new file, the level loop is shared by the r2 and r3 rules); H9 in `structures_wear.cpp`; H10 items 1 and 2 in `World::hold_things` (`structures.cpp`), used by `Maker::items` and by ST8; the checks in `structure_checks.cpp`; the report lines in `structures_report.cpp`; dashes in `structures_draw.cpp`. `Maker::loops` has an overload with the limit and chance.
+
+**Identity with r2.** With the r2 tuning file (no r3 line, `hold_wear = 1`) seeds 0, 1, 2 and 25 at 1024 give every `hash --detail` line of the r2 build except `file` and `table meta`.
+
+**Readings.**
+
+1. *Hubs are decided before any other added room in every mode* (9.2 item 3), but with `hold_cellars` 0 the hub's room and link are still written at the start of its level, in the r2 order.
+2. *Join covers* are kept clear by every added room laid after the hub whenever a join exists, also with `hold_forms` 0 (7.4 states it for forms only; 8.1 for cellars).
+3. *A hall with several hall tunnels* has one join link per tunnel; `hold_joined` counts the head once, and its cover is reserved once (the links share N and Z).
+4. *Cellar levels with `hold_forms` 0* use the leg indices of 7.4 (1 and 4) and chamber indices 16 + n; population levels with `hold_forms` 0 keep the r2 indices also when `hold_cellars` is 1.
+5. *A cellar leg's length* is min(`hold_leg_max`, kit); the per-mille draw of len is not needed when e = 0.
+6. *The cut of a quarter room to its parent's length* (7.4 step 6) is applied per attempt and only when the parent is a leg; off the hub the room keeps (a, d).
+7. *Rough loops* (`hold_rough_loops`, `hold_rough_loop_permille`) apply to the population and cellar levels of a rough hold only with `hold_forms` 1.
+8. *Counting dropped legs*: a leg that does not fit counts 1 and each later leg of its arm 1; a cross gallery or spur whose parent was not laid counts 1.
+9. *The strongroom and the horror's chamber.* The chamber of a sealed deep warren is laid with the delving levels, after the added levels, so whether a prize "would lie in a horror's chamber" is read before it exists: the hold has a deep warren with a seal and the site's occupant is of type 2 or 3. If the gate unit is then dropped, such a prize lies in the strongroom when another site caused one, else by 10.7. Not seen in the sweep; the spec could state the predicate.
+10. *The strongroom's parent* is fixed for all attempts (the deepest leg, the larger seq of equals; the hub with no leg). With `hold_cellars` 0 only population levels have hubs, so it lies on one of them.
+11. *The wear floor's break* may fall on a delving room (the largest seq that may collapse is often one); the spec says "the room of largest seq" of the hold.
+12. *A damaged great hall* is set only when it is intact, which is always so (it is room 1 or a plan hall, never collapsed, never open).
+13. *`hold_wear` 2 with `hold_rich` 0* acts as 1 (plan rooms may be damaged, none collapses).
+14. *9.2 item 2, "a site of u with role 4"*: the chronicle's `site` has `structure_site` role 4 and the site's settlement is u. A thing at a plot site is skipped when the site is covered (never the case: a covered site is a member).
+15. *ST4* also requires level −1 to be the hall level and the others quarter levels, and bounds Q by max(S, L). *ST5* counts a strongroom as a role-8 room with part 0 on a quarter level. *ST7*'s "one way down" names the second descent link from room 1 into a hubbed level. *ST8* gives `names a bad ref` for a kind-4 or kind-5 item of a hold that is neither at a covered site nor a thing of 9.2 (for holds at any switch setting).
+16. *The report's tree link* is that of `tree_links` (smallest seq, no burrow, to the outside or a room of smaller seq), not literally "smallest seq whose b is the room", so a loop tunnel never counts. A hub is a role-5 room with part 0 on a quarter level.
+17. *Drawing*: a blocked join (hold only) is drawn dashed in the collapsed colour; a blocked plan tunnel dashed and thicker. Site plans draw as before.
+18. *Test data*: the fourteen copies of the shipped file (the roots of commit f7573663) carry the r3 file; `structures-small` (50 lines, no header) gains `hold_wear = 2` and the thirteen lines as spec 19.1 says; the 42-line and the three hold fixture files are untouched.
+
+**Not built / open.** Nothing of the spec is left out. Not verified by me: the reader cases `d_st5_hall_collapsed`, `d_st7_join_from_room`, `d_st8_annals_missing` (the checks are written; no corrupted world was run).
+
+**Sanity sweep** (default 1024, seeds 0 to 19, shipped r3 values; every `report` passes the reader, ST14 included): `hold_unroomed` 0 and `hold_bare` 0 in 20 of 20 worlds; `hold_joined` equals `hold_sunk` in every world; cellar levels 2 to 14 a world (135), all with 3 or more rooms; no used level below −1 with fewer than 3 rooms (0 of 1,354). RH12: 97.4% of population levels reach 700 per mille of the hall level's span (rough 97.3%), 0.2% above 1,500. RH13: median added quarter room of rough holds 104 m² against 187 m² for plan rows (56%, bound 60%: a near miss on this sample, knob `hold_row_long_max`; not tuned). RH14: a turn on 100% of rough population levels and 23.4% of hewn ones. RH16: 210 fallen holds, all with a damaged or collapsed room and all with a break (62 of 62 one-level holds); the floor acted in 10 (4.8%); collapsed plan rooms 28.1%. RH17: every world has a hold with an item of kind 3, 4 or 5; strongrooms 0 to 13 a world. The census script is `~/.cache/the-unmapped/out/p6-09d/r3-impl/census.py` (it takes population levels as quarter levels with an added role-6 room).

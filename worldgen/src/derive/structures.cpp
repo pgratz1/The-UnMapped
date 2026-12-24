@@ -48,7 +48,8 @@ constexpr std::array<StructureFieldSpec, STRUCTURES_FIELD_COUNT> TUNING_FIELDS =
 constexpr std::array<std::string_view, STRUCTURES_COUNTER_COUNT> COUNTER_KEYS = {
     "count",    "unplanned", "entry_unplaced", "threshold_wet", "ground_relaxed", "rooms_dropped",
     "frontier", "great",     "catacombs",      "burrows",       "burrow_unplaced",
-    "hold_sunk", "hold_unroomed", "hold_bare", "hold_floored"};
+    "hold_sunk", "hold_unroomed", "hold_bare", "hold_floored",
+    "hold_joined", "hold_cellar_levels", "hold_wear_floor", "hold_strongrooms"};
 
 std::int64_t* kit_ptr(StructureKit& k, std::size_t i) noexcept {
     std::size_t n = 0;
@@ -95,6 +96,10 @@ std::int64_t* counter_ptr(StructuresCounters& c, std::size_t i) noexcept {
         case 12: return &c.hold_unroomed;
         case 13: return &c.hold_bare;
         case 14: return &c.hold_floored;
+        case 15: return &c.hold_joined;
+        case 16: return &c.hold_cellar_levels;
+        case 17: return &c.hold_wear_floor;
+        case 18: return &c.hold_strongrooms;
         default: return nullptr;
     }
 }
@@ -459,6 +464,10 @@ std::optional<std::string> structures_order_problem(const StructuresTuning& t) {
         m = "burrow_mouth_min is above burrow_mouth_max";
     } else if (t.hold_rooms_min > t.hold_rooms_max) {  // P6-09d 10
         m = "hold_rooms_min is above hold_rooms_max";
+    } else if (t.hold_hub_shift_min > t.hold_hub_shift_max) {  // P6-09d r3 10
+        m = "hold_hub_shift_min is above hold_hub_shift_max";
+    } else if (t.hold_sink_levels > 0 && t.hold_sink_levels < t.quarter_levels_max) {
+        m = "hold_sink_levels is below quarter_levels_max";
     }
     return m != nullptr ? std::optional<std::string>(std::string("structures: ") + m) : std::nullopt;
 }
@@ -908,6 +917,54 @@ std::int64_t World::prize_count(std::int64_t s) const noexcept {
         n += p.site == s ? 1 : 0;
     }
     return n;
+}
+std::vector<HoldThing> World::hold_things(const Pre& hold) const {
+    std::vector<HoldThing> out;
+    if (!hold.hold || hold.plan == nullptr || hold.plan->row == nullptr) {
+        return out;
+    }
+    const std::int64_t u = hold.owner, plan_id = hold.plan->row->id;
+    const auto covered = [&hold](std::int64_t x) {
+        return std::binary_search(hold.covered.begin(), hold.covered.end(), x);
+    };
+    // 1. things at a plot of the hold, ascending site
+    for (const SiteClass& c : classes) {
+        if (c.role != SITE_ROLE_PLOT || c.plan != plan_id || c.part == 0 || covered(c.site)) {
+            continue;
+        }
+        for (const db::SpellbookTableRow& b : in.spellbooks) {
+            if (b.site == c.site) {
+                out.push_back(HoldThing{ITEM_BOOK, b.id, c.part});
+            }
+        }
+        for (const db::ChronicleRow& r : in.chronicles) {
+            if (r.site == c.site) {
+                out.push_back(HoldThing{ITEM_CHRONICLE, r.id, c.part});
+            }
+        }
+    }
+    // 2. things of the settlement: a plundered copy; the annals a capital
+    // keeps or its plain ruin holds, a plundered or carried roll
+    for (const db::SpellbookTableRow& b : in.spellbooks) {
+        if (b.settlement == u && b.site == 0) {
+            out.push_back(HoldThing{ITEM_BOOK, b.id, 0});
+        }
+    }
+    for (const db::ChronicleRow& r : in.chronicles) {
+        if (r.settlement != u) {
+            continue;
+        }
+        bool here = r.site == 0;
+        if (!here && !covered(r.site)) {
+            const SiteClass* c = cls(r.site);
+            const SiteFact* f = site(r.site);
+            here = c != nullptr && c->role == SITE_ROLE_PLAN && f != nullptr && f->settlement == u;
+        }
+        if (here) {
+            out.push_back(HoldThing{ITEM_CHRONICLE, r.id, 0});
+        }
+    }
+    return out;
 }
 bool World::vault_needed(std::int64_t s) const noexcept {
     const db::DungeonTableRow* d = dungeon(s);

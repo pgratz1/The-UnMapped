@@ -74,7 +74,9 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
     // P6-09d 15
     std::array<std::int64_t, 5> hold_rooms{};
     std::array<std::int64_t, 3> hold_levels{}, hold_fit{}, hold_p50{};
-    std::array<std::int64_t, 2> hold_wear{};
+    std::array<std::int64_t, 4> hold_wear{};  // r3: collapsed plan rooms and blocked ways too
+    std::array<std::int64_t, 3> hold_shape{}, hold_breaks{}, hold_items{};
+    std::array<std::int64_t, 2> hold_joins{};
     std::vector<std::int64_t> hold_counts;
     const bool rich = world.meta("structures.hold_rich").value_or(std::string()) == "1";
     for (const StructureSiteRow& s : ix.site_rows()) {
@@ -138,7 +140,8 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
                     }
                     hold_rooms[2] += room.role == ROOM_CIVIC_HALL ? 1 : 0;
                     hold_rooms[3] += room.role == ROOM_GALLERY ? 1 : 0;
-                    hold_rooms[4] += room.role == ROOM_QUARTER ? 1 : 0;
+                    hold_rooms[4] +=
+                        room.role == ROOM_QUARTER || room.role == ROOM_CHAMBER || room.role == ROOM_VAULT ? 1 : 0;
                     hold_wear[1] += room.state == ROOM_COLLAPSED ? 1 : 0;
                 }
                 ++hold_levels[0];
@@ -149,7 +152,72 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
                     ++hold_rooms[0];
                     hold_rooms[1] += rich && room.role == ROOM_QUARTER ? 1 : 0;
                     hold_wear[0] += room.state == ROOM_DAMAGED ? 1 : 0;
+                    hold_wear[2] += room.state == ROOM_COLLAPSED ? 1 : 0;
                 }
+            }
+            // P6-09d r3 15: the tree link of a room is the link of smallest
+            // seq, no burrow, that joins it to the outside or a room of
+            // smaller seq
+            const std::span<const StructureLink> hl = ix.links(r.id);
+            std::vector<const StructureLink*> tree(rs.size() + 1U, nullptr);
+            for (const StructureLink& l : hl) {
+                if (l.kind == LINK_BURROW) {
+                    continue;
+                }
+                const auto take = [&tree, &l, &rs](int room, int other, bool outside_ok) {
+                    if (room < 1 || static_cast<std::size_t>(room) > rs.size() ||
+                        tree[static_cast<std::size_t>(room)] != nullptr) {
+                        return;
+                    }
+                    if ((other == 0 && outside_ok) || (other >= 1 && other < room)) {
+                        tree[static_cast<std::size_t>(room)] = &l;
+                    }
+                };
+                take(l.b, l.a, l.kind == LINK_ENTRANCE);
+                take(l.a, l.b, false);
+            }
+            const auto at = [&rs](int seq) -> const StructureRoom* {
+                return seq >= 1 && static_cast<std::size_t>(seq) <= rs.size() ? &rs[static_cast<std::size_t>(seq) - 1U]
+                                                                             : nullptr;
+            };
+            bool broken = false;
+            std::vector<int> hub_levels, turn_levels;
+            for (const StructureRoom& room : rs) {
+                broken = broken || room.state == ROOM_COLLAPSED;
+                const StructureLink* l = tree[static_cast<std::size_t>(room.seq)];
+                const StructureRoom* other = l != nullptr ? at(l->a == room.seq ? l->b : l->a) : nullptr;
+                if (l != nullptr && l->state == LINK_COLLAPSED && room.state != ROOM_COLLAPSED &&
+                    (other == nullptr || other->state != ROOM_COLLAPSED)) {
+                    ++hold_wear[3];
+                    broken = true;
+                }
+                bool quarter_level = false;
+                for (const StructureLevel& lv : ls) {
+                    quarter_level = quarter_level || (lv.level == room.level && lv.kind == LEVEL_QUARTER);
+                }
+                if (quarter_level && room.part == 0 && room.role == ROOM_CIVIC_HALL) {
+                    hub_levels.push_back(room.level);
+                }
+                if (quarter_level && room.part == 0 && room.role == ROOM_GALLERY && other != nullptr &&
+                    other->part == 0 && other->role == ROOM_GALLERY) {
+                    turn_levels.push_back(room.level);
+                }
+                if (room.part > 0 && room.level < -1 && other != nullptr && other->seq == 1) {
+                    ++hold_joins[1];
+                }
+            }
+            for (const int level : hub_levels) {
+                ++hold_shape[0];
+                hold_shape[1] += std::find(turn_levels.begin(), turn_levels.end(), level) != turn_levels.end() ? 1 : 0;
+            }
+            if (r.decay >= 2) {
+                ++hold_breaks[0];
+                hold_breaks[1] += broken ? 1 : 0;
+            }
+            const std::span<const StructureItem> hi = ix.items(r.id);
+            hold_items[0] += hi.empty() ? 0 : 1;
+            for (const StructureItem& it : hi) {
+                hold_items[1] += it.kind == ITEM_BOOK || it.kind == ITEM_CHRONICLE ? 1 : 0;
             }
         }
         if (r.family == FAMILY_BUILT) {
@@ -256,6 +324,14 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
     out += "hold_fit = " + slashed(hold_fit) + "\n";
     out += "hold_rooms_p50 = " + slashed(hold_p50) + "\n";
     out += "hold_wear = " + slashed(hold_wear) + "\n";
+    hold_shape[2] = c.hold_cellar_levels;
+    hold_joins[0] = c.hold_joined;
+    hold_breaks[2] = c.hold_wear_floor;
+    hold_items[2] = c.hold_strongrooms;
+    out += "hold_shape = " + slashed(hold_shape) + "\n";
+    out += "hold_joins = " + slashed(hold_joins) + "\n";
+    out += "hold_breaks = " + slashed(hold_breaks) + "\n";
+    out += "hold_items = " + slashed(hold_items) + "\n";
     out += "levels = " + slashed(levels) + "\n";
     out += "rooms = " + slashed(rooms) + "\n";
     out += "rooms_by_family = " + slashed(rooms_by_family, 1) + "\n";

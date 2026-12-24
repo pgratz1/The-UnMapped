@@ -674,7 +674,11 @@ void Maker::cavern_level(Level& l, const std::optional<PlanVec>& from, std::int6
 
 // 7.9
 void Maker::loops(Level& l) {
-    if (k_.k.loops_max <= 0) {
+    loops(l, k_.k.loops_max, k_.k.loop_permille);
+}
+
+void Maker::loops(Level& l, std::int64_t loops_max, std::int64_t loop_permille) {
+    if (loops_max <= 0) {
         return;
     }
     std::vector<int> order = l.rooms;
@@ -689,7 +693,7 @@ void Maker::loops(Level& l) {
     };
     for (std::size_t i = 0; i < order.size(); ++i) {
         for (std::size_t j = i + 1; j < order.size(); ++j) {
-            if (l.loops >= k_.k.loops_max) {
+            if (l.loops >= loops_max) {
                 return;
             }
             const Room& a = room(order[i]);
@@ -697,7 +701,7 @@ void Maker::loops(Level& l) {
             if (a.special || b.special || a.boxed || b.boxed || !shared_run(a.r, b.r) || linked(order[i], order[j])) {
                 continue;
             }
-            if (permille(dw(0, 4096 * lambda(l.index) + a.idx, b.idx), k_.k.loop_permille)) {
+            if (permille(dw(0, 4096 * lambda(l.index) + a.idx, b.idx), loop_permille)) {
                 door_between(l, order[i], order[j], LINK_OPEN, true);
                 ++l.loops;
             }

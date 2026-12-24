@@ -276,9 +276,16 @@ void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& ro
             if (l.points.size() == 1U) {
                 p.square(p.px(l.points[0].u), p.py(l.points[0].v), std::max<std::int64_t>(2, s), c);
             }
+            // P6-09d r3 16: a blocked join of a hold is dashed
+            const bool dashed = !burrow && row.type == derive::ST_HOLD && l.state == derive::LINK_COLLAPSED;
+            std::int64_t step = 0;
             for (std::size_t i = 1; i < l.points.size(); ++i) {
                 Panel::line(p.px(l.points[i - 1U].u), p.py(l.points[i - 1U].v), p.px(l.points[i].u),
-                            p.py(l.points[i].v), [&](std::int64_t x, std::int64_t y) { p.square(x, y, side, c); });
+                            p.py(l.points[i].v), [&](std::int64_t x, std::int64_t y) {
+                                if (!dashed || (step++ / (3 * s)) % 2 == 0) {
+                                    p.square(x, y, side, c);
+                                }
+                            });
             }
             if (burrow && l.to_structure != 0 && l.points.size() >= 2U) {
                 p.square(p.px(l.points[1].u), p.py(l.points[1].v), 2 * s, BURROW);
@@ -320,7 +327,16 @@ void draw_panel(const Panel& p, const StructureIndex& ix, const StructureRow& ro
         }
         std::int64_t ax = 0, ay = 0, bx = 0, by = 0;
         if (middle(l.a, ax, ay) && middle(l.b, bx, by)) {
-            Panel::line(ax, ay, bx, by, [&](std::int64_t x, std::int64_t y) { p.put(x, y, TUNNEL); });
+            // P6-09d r3 16: a blocked plan tunnel is dashed, in the collapsed colour
+            const bool blocked = l.state == derive::LINK_COLLAPSED;
+            std::int64_t step = 0;
+            Panel::line(ax, ay, bx, by, [&](std::int64_t x, std::int64_t y) {
+                if (!blocked) {
+                    p.put(x, y, TUNNEL);
+                } else if ((step++ / (2 * s)) % 2 == 0) {
+                    p.square(x, y, std::max<std::int64_t>(2, s / 2), COLLAPSED);
+                }
+            });
         }
     }
     std::vector<int> in_room(rooms.size() + 1U, 0);

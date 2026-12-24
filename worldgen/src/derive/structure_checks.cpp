@@ -210,13 +210,30 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
             }
         } else {
             ok = ok && main == 0;
+            if (rich_hold) {
+                // P6-09d r3: the hall and quarter levels are -1 ... -Q, gapless, Q <= S
+                const std::int64_t sink = in.tuning.hold_sink_levels > 0 ? in.tuning.hold_sink_levels
+                                                                         : in.tuning.quarter_levels_max;
+                std::int64_t count = 0, deepest = 0;
+                for (const db::StructureLevelTableRow& l : s.levels) {
+                    if (l.kind == LEVEL_HALL || l.kind == LEVEL_QUARTER) {
+                        ++count;
+                        deepest = std::min(deepest, l.level);
+                        ok = ok && (l.kind == LEVEL_HALL) == (l.level == -1);
+                    }
+                }
+                ok = ok && count == -deepest && count >= 1 &&
+                     count <= std::max(sink, in.tuning.quarter_levels_max);
+            }
         }
         if (!ok) {
             return bad(name + " has bad levels");
         }
     }
     // ST5
-    std::int64_t great_halls = 0;
+    std::int64_t great_halls = 0, strongrooms = 0;
+    const bool wear_plan = in.tuning.hold_wear >= 1;                // H6: a plan room may be damaged
+    const bool wear_rows = rich_hold && in.tuning.hold_wear == 2;  // H9: a plan row or gallery may collapse
     for (std::size_t i = 0; i < s.rooms.size(); ++i) {
         const db::StructureRoomTableRow& r = s.rooms[i];
         const db::StructureLevelTableRow* l = s.level(r.level);
@@ -235,14 +252,26 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
             ok = r.role == ROOM_BURIAL && std::binary_search(pre.covered.begin(), pre.covered.end(), r.site);
         }
         ok = ok && (r.lots == 0 || r.role == ROOM_QUARTER);
+        ok = ok && !(rich_hold && r.part == 0 && r.role == ROOM_QUARTER && r.lots < 1);
+        if (rich_hold && r.part == 0 && r.role == ROOM_VAULT && l != nullptr && l->kind == LEVEL_QUARTER) {
+            ++strongrooms;  // 9.2 item 3: at most one, with hold_items 1
+            ok = ok && strongrooms == 1 && in.tuning.hold_items == 1;
+        }
         ok = ok && ((r.role != ROOM_WORKING && r.role != ROOM_JUNCTION) || x.family == FAMILY_MINE ||
                     x.family == FAMILY_HOLD);
         ok = ok && (r.role != ROOM_GALLERY || x.family == FAMILY_CRYPT || x.family == FAMILY_HOLD);
         ok = ok && (r.role != ROOM_NICHE || x.family == FAMILY_CRYPT);
         ok = ok && (r.state != ROOM_OPEN || (x.family == FAMILY_BUILT && r.level >= 0));
-        // a plan room is intact, or damaged when hold_wear is 1 (P6-09d H6)
-        ok = ok && (r.state == ROOM_INTACT ||
-                    (x.decay >= 2 && (r.part == 0 || (r.state == ROOM_DAMAGED && in.tuning.hold_wear == 1))));
+        // a plan room is intact, or damaged when hold_wear is on (P6-09d H6);
+        // with hold_wear 2 a plan row or gallery may be collapsed (H9), a plan
+        // hall and room 1 of a rich hold never
+        {
+            const bool row_or_gallery = r.role == ROOM_QUARTER || r.role == ROOM_GALLERY;
+            const bool plan_state = (r.state == ROOM_DAMAGED && wear_plan) ||
+                                    (r.state == ROOM_COLLAPSED && wear_rows && row_or_gallery);
+            ok = ok && (r.state == ROOM_INTACT || (x.decay >= 2 && (r.part == 0 || plan_state)));
+            ok = ok && !(rich_hold && r.seq == 1 && r.state == ROOM_COLLAPSED);
+        }
         great_halls += r.role == ROOM_GREAT_HALL ? 1 : 0;
         ok = ok && !(rich_hold && great_halls > 1);  // exactly one great hall: the second is named
         if (!ok) {
@@ -308,6 +337,20 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
     }
     // ST7
     std::int64_t entrances = 0;
+    // P6-09d r3: the hub of a quarter level of a hold (role 5, part 0), by level
+    const auto hub_on = [&s, rich_hold](std::int64_t level) -> const db::StructureRoomTableRow* {
+        const db::StructureLevelTableRow* lv = rich_hold ? s.level(level) : nullptr;
+        if (lv == nullptr || lv->kind != LEVEL_QUARTER) {
+            return nullptr;
+        }
+        for (const db::StructureRoomTableRow& r : s.rooms) {
+            if (r.level == level && r.part == 0 && r.role == ROOM_CIVIC_HALL) {
+                return &r;
+            }
+        }
+        return nullptr;
+    };
+    std::vector<std::int64_t> ways_down;  // the levels a descent link from room 1 reaches
     for (std::size_t i = 0; i < s.links.size(); ++i) {
         const db::StructureLinkTableRow& l = s.links[i];
         const db::StructureRoomTableRow* a = s.room(l.a);
@@ -334,6 +377,17 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
                     ok = a != nullptr && b != nullptr && a->level == l.level && b->level == l.level &&
                          l.to_level == l.level && count >= 2U && count <= 18U &&
                          (count == 2U || (lv != nullptr && level_is_rough(x, lv->kind)));
+                    if (ok && rich_hold && b->part != 0) {  // P6-09d 8.1: a join
+                        const structures_detail::Part* qb = part_of(b->part);
+                        const structures_detail::Part* q = l.part != 0 ? part_of(l.part) : nullptr;
+                        ok = in.tuning.hold_cellars == 1 && count == 2U && a->part == 0 &&
+                             a->role == ROOM_CIVIC_HALL && lv != nullptr && lv->kind == LEVEL_QUARTER &&
+                             qb != nullptr &&
+                             (qb->kind == PART_TUNNEL
+                                  ? l.part == 0
+                                  : (q != nullptr && q->kind == PART_TUNNEL && q->use == TUNNEL_HALL &&
+                                     q->ref == qb->seq));
+                    }
                     break;
                 }
                 case LINK_STAIR:
@@ -341,6 +395,11 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
                 case LINK_RAMP:
                     ok = count == 1U && a != nullptr && b != nullptr && a->level == l.level &&
                          b->level == l.to_level && l.to_level != l.level;
+                    if (ok && rich_hold && in.tuning.hold_cellars == 1 && l.a == 1 && hub_on(l.to_level) != nullptr) {
+                        // 8.1: at most one way down from room 1 to a hubbed level
+                        ok = std::find(ways_down.begin(), ways_down.end(), l.to_level) == ways_down.end();
+                        ways_down.push_back(l.to_level);
+                    }
                     break;
                 case LINK_TUNNEL: {
                     ok = count == 0U;
@@ -351,6 +410,11 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
                              (q->kind == PART_TUNNEL ||
                               (q->kind == PART_LOT_ROW && qa != nullptr && qa->kind == PART_TUNNEL &&
                                qa->use == TUNNEL_GALLERY && q->ref == qa->seq && b != nullptr && b->part == l.part));
+                        // 9.1: a plan tunnel is blocked only by hold_wear 2
+                        ok = ok && (l.state != LINK_COLLAPSED ||
+                                    (in.tuning.hold_wear == 2 && x.decay >= 2 && b != nullptr &&
+                                     (b->role == ROOM_GALLERY ||
+                                      (b->role == ROOM_QUARTER && b->state == ROOM_COLLAPSED))));
                     }
                     break;
                 }
@@ -403,6 +467,21 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
         if (pre.hold && w.warren_depth(pre.owner) > 0 && w.warren_seal(pre.owner) != 0) {
             ++want[ITEM_SEAL];
         }
+        // P6-09d 9.2 items 1 and 2: the things of a hold beyond its covered sites
+        std::vector<structures_detail::HoldThing> things;
+        const bool hold_items = rich_hold && in.tuning.hold_items == 1;
+        if (hold_items) {
+            for (const structures_detail::HoldThing& thing : w.hold_things(pre)) {
+                bool roomed = thing.part == 0;
+                for (const db::StructureRoomTableRow& r : s.rooms) {
+                    roomed = roomed || r.part == thing.part;
+                }
+                if (roomed) {
+                    things.push_back(thing);
+                    ++want[static_cast<std::size_t>(thing.kind)];
+                }
+            }
+        }
         for (const db::StructureLinkTableRow& l : s.links) {
             want[ITEM_KEY] += l.state == LINK_LOCKED ? 1 : 0;
         }
@@ -433,6 +512,24 @@ std::optional<std::string> check_one(const One& s, const StructureTables& tables
                 ok = names(in.events);
             } else if (ok && it.kind == ITEM_BURIAL) {
                 ok = names(in.figures);
+            }
+            if (ok && pre.hold && (it.kind == ITEM_BOOK || it.kind == ITEM_CHRONICLE)) {
+                // a hold's copy or chronicle lies at a covered site or is a thing of 9.2
+                std::int64_t at_site = 0;
+                if (it.kind == ITEM_BOOK) {
+                    for (const db::SpellbookTableRow& b : in.spellbooks) {
+                        at_site = b.id == it.ref ? b.site : at_site;
+                    }
+                } else {
+                    for (const db::ChronicleRow& c : in.chronicles) {
+                        at_site = c.id == it.ref ? c.site : at_site;
+                    }
+                }
+                bool known = at_site != 0 && std::binary_search(pre.covered.begin(), pre.covered.end(), at_site);
+                for (const structures_detail::HoldThing& thing : things) {
+                    known = known || (thing.kind == it.kind && thing.ref == it.ref);
+                }
+                ok = known;
             }
             if (!ok) {
                 return bad(name + " item " + num(it.seq) + " names a bad ref");

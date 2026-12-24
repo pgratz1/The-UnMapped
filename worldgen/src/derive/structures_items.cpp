@@ -111,7 +111,9 @@ void Maker::items() {
             }
             int at = 0;
             if (p_.hold) {
-                at = in_horror ? own.horror : (seat_hall_ != 0 ? seat_hall_ : great_hall_);
+                // P6-09d 9.2 item 3: the strongroom takes the prizes of the halls
+                at = in_horror ? own.horror
+                               : (strongroom_ != 0 ? strongroom_ : (seat_hall_ != 0 ? seat_hall_ : great_hall_));
             } else {
                 at = sr.vault != 0 ? sr.vault : sr.horror;
             }
@@ -172,6 +174,26 @@ void Maker::items() {
             if (mine) {
                 put(l.a, ITEM_KEY, static_cast<std::int64_t>(i) + 1);
             }
+        }
+    }
+    // P6-09d 9.2 items 1 and 2: what history keeps in the hold beyond its
+    // covered sites, after the items of 11
+    if (p_.hold && w_.in.tuning.hold_rich == 1 && w_.in.tuning.hold_items == 1) {
+        for (const HoldThing& thing : w_.hold_things(p_)) {
+            int at = 0;
+            if (thing.part != 0) {
+                for (std::size_t i = 0; i < rooms_.size() && at == 0; ++i) {
+                    if (rooms_[i].part == thing.part) {
+                        at = static_cast<int>(i) + 1;
+                    }
+                }
+                if (at == 0) {
+                    continue;  // a surface plot, or one with no room
+                }
+            } else {
+                at = seat_hall_ != 0 ? seat_hall_ : (great_hall_ != 0 ? great_hall_ : h);
+            }
+            put(at, thing.kind, thing.ref);
         }
     }
     if (p_.type == ST_TOWER && book_leaf_ != 0 && book_here && !room(book_leaf_).special) {

@@ -109,6 +109,15 @@ struct Pre {
     bool door_sealed = false;        // the entrance link has state 2
 };
 
+// P6-09d 9.2 items 1 and 2: a book copy (kind 4) or chronicle (kind 5) that
+// lies in a hold without lying at a covered site. `part`: the plot whose hall
+// holds it, 0 for the first seat hall (else the great hall).
+struct HoldThing {
+    int kind = 0;
+    std::int64_t ref = 0;
+    int part = 0;
+};
+
 class World {
 public:
     explicit World(const StructureInputs& inputs);
@@ -143,6 +152,10 @@ public:
     [[nodiscard]] bool digs(const Occupant& q) const noexcept;
     [[nodiscard]] bool vault_needed(std::int64_t site) const noexcept;
     [[nodiscard]] std::int64_t prize_count(std::int64_t site) const noexcept;
+    // P6-09d 9.2 items 1 and 2 for a hold, in the order of the items (plot
+    // sites ascending, then the settlement's own); a thing at a plot is listed
+    // whether or not the plot has a room.
+    [[nodiscard]] std::vector<HoldThing> hold_things(const Pre& hold) const;
     [[nodiscard]] bool in_map(PlanVec m) const noexcept;
     [[nodiscard]] bool wet(PlanVec m) const noexcept;
     // inside some settlement footprint other than that of `own` (0: any)
@@ -260,6 +273,7 @@ private:
     std::vector<db::StructureItemTableRow> items_;
     std::vector<int> tree_;       // tree link seq per room after assembly
     int keep_ = 0, sanctuary_ = 0, altar_ = 0, book_leaf_ = 0, great_hall_ = 0, seat_hall_ = 0;
+    int strongroom_ = 0;  // P6-09d 9.2 item 3
     Rect footprint_{}, core_{};
     std::int64_t stair_f_ = 0, stair_r_ = 0;
     int digger_room_ = 0;
@@ -311,6 +325,7 @@ private:
     bool place_special(Level& l, const Spec& s);
     [[nodiscard]] int deep_room(const Level& l, bool galleries) const;
     void loops(Level& l);
+    void loops(Level& l, std::int64_t loops_max, std::int64_t loop_permille);
     [[nodiscard]] std::vector<Spec> specials(int ordinal) const;
     [[nodiscard]] std::int64_t count_of(const Level& l) const;
     void note_special(const Spec& s, int guard, int far_room);
