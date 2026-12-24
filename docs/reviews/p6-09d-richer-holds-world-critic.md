@@ -104,3 +104,76 @@ Seed 25 settlement 7 at default scale is six panels 164 px high (`s25-hold-7.png
 1. `~/.cache/the-unmapped/out/p6-09d/critic/s25-hold-15.png`: the stage at its best, a dwarven hold of three distinct floors.
 2. `~/.cache/the-unmapped/out/p6-09d/critic/s25-hold-7-L-2.png` beside `s25-hold-7-L-3.png`: two added levels of the largest warren, near copies, small in a wide frame (F1, F2).
 3. `~/.cache/the-unmapped/out/p6-09d/critic/s42-hold-75.png`: a fallen warren with wear on three levels (F5); and for the flaw of F4, `s2-hold-45.png` (level -3 is one empty corridor) and `s2-hold-71.png` (seven galleries, seven shafts, no floor).
+
+## r3 read (2026-12-24)
+
+Generator 0.60.0, branch `p6/09d-richer-holds`, the 200 r3 worlds of the calibration (`~/.cache/the-unmapped/out/p6-09d/r3-calib/final/s<seed>.db`, default 1024). Nothing was built or generated. 21 holds in 11 worlds (seeds 0, 1, 2, 4, 8, 18, 21, 23, 25, 42, 60, 74) were rendered whole and level by level with `render --hold-plan` (68 pictures under `~/.cache/the-unmapped/out/p6-09d/r3-critic/`, script `render.sh` beside them); counts come from the calibration's `holds.jsonl` (12,763 holds: 11,015 warrens, 1,748 dwarven) and from the `structure_room` and `structure_link` tables of seeds 0 to 39.
+
+**Verdict: merge after fixes.** One fix is needed, the dwarven joins (R1). Everything else r2 asked for is answered, and the warrens, which are 86% of all holds, are now the better half of the stage.
+
+### What r3 fixed
+
+- **Warren levels are no longer cramped or alike (r2 F1, F2, F3): closed.** Seed 25 settlement 7, levels -2 and -3 (`s25-hold-7-L-2.png`, `s25-hold-7-L-3.png`): at r2 two near-identical small crosses; now -2 is one long zigzag run with spurs and the hub off to the south-west, -3 a four-armed burrow about a den at the centre, both as wide as the hall level, with dens of very different sizes and chamfered, uneven outlines. Seed 2 settlement 12 level -2 (`s2-hold-12-L-2.png`) and seed 1 settlement 27 level -2 are the same quality. A warren level now looks dug, and a dwarven added level looks built (seed 4 settlement 51 level -3, `s4-hold-51-L-3.png`: a square hub, three straight galleries, square halls in rows, the strongroom at the end of the longest gallery). The two peoples differ below the hall level.
+- **Thin deep levels (r2 F4): closed.** Seed 2 settlement 45 level -3 was one empty corridor; it is now a cellar of seven rooms about a hub (`s2-hold-45.png`). Seed 2 settlement 116 level -2 was a 4 by 9 m stub; now a hub, a gallery and three store chambers (`s2-hold-116.png`). No level of the 21 holds is a lone room.
+- **Wear (r2 F5): closed.** A one-level fallen warren now shows dark collapsed rows and dashed blocked tunnels, not only hatching: seed 1 settlement 37 (`s1-hold-37.png`). Fallen dwarven holds exist in number (160 in 200 worlds) and read as ruins: seed 23 settlement 74 (decay 4, `s23-hold-74.png`) has a hatched great hall, most galleries hatched and five of seven halls on level -3 dark; seed 0 settlement 43 (`s0-hold-43.png`) has every way from the cellar hub but one caved in.
+
+### Findings
+
+**R1. Dwarven joins are a fan of diagonals through the level. Fix before merge.**
+Every sunk gallery or hall is joined to its level's hub by one straight line, and all the lines leave the hub from the corner or edge point nearest their target. A dwarven hold has a median of five joins (1,697 of 1,748 have three or more), so the hub level of nearly every dwarven hold shows a star of three to eight diagonal passages at arbitrary angles, converging on one corner of the hub, crossing each other near it and crossing plan galleries on the way: seed 18 settlement 23 level -2 (`s18-hold-23-L-2.png`: seven joins, several through the added north-south spine and the gallery beside it), seed 21 settlement 51 level -2 (`s21-hold-51-L-2.png`: four joins sweeping across the hold's middle to one corner), seed 8 settlement 36 level -2 (`s8-hold-36-L-2.png`: the join to the seat hall runs through the long east-west gallery), seed 25 settlement 15 level -2 (`s25-hold-15-L-2.png`: three joins laid on top of the north gallery), seed 42 settlement 55 levels -2 to -4 (`s42-hold-55.png`: on -3 and -4 the joins are the longest things on the level). 1,183 of 1,748 dwarven holds (68%) have at least one join that crosses another room or gallery. In warrens it is rare (272 of 11,015 hold a join at all) and a crooked passage suits a burrow.
+
+Why it must be fixed here and not in P6-10: (a) it is the first thing the eye meets on the level that should be the formal heart of "multi-level, interesting dwarven holds", and it contradicts everything else r3 made orderly; (b) it is stored geometry, not drawing: a passage that runs through a gallery with no link between them makes the room graph and the plan disagree, and the 3D track will have to guess whether that is a junction, a bridge or a wall; (c) any fix moves the bytes of `structure_link`, so it is cheaper before the goldens are recorded than after.
+
+What would read right, in order of preference; none needs a path search:
+1. **Chain, do not star.** Join each sunk head to the nearest part of its level that is already connected (the hub, an already-joined sunk gallery, an added leg), nearest first, by integer distance then seq. Dwarven sunk galleries lie side by side and their inner ends cluster near the centre, so most joins become a short stub between neighbouring gallery ends and only the nearest reaches the hub. The fan and nearly all crossings go; the level becomes a ring of gallery ends about the hub, which is what a dwarven level should look like.
+2. **Square the passage.** Store the join as two legs (three points) along the hold's two axes, leaving the hub through the middle of the side that faces the target, one door per side in order. Fewer crossings than now, no diagonals, but long passages remain.
+3. If neither can be done in this stage: a join that would cross a room ends at that room instead (a door into the crossed gallery, which is already connected or will be), so the graph matches the plan.
+Bound to keep: RH15's 10% for dwarven holds taken alone, and at most two joins on one side of a hub.
+
+Also for the picture (P6-10): a join is stored 2 m wide but is drawn as a wedge that widens to the gallery it meets, which makes the fan look heavier than it is; draw it at its stored width like the other passages.
+
+**R2. Warren levels are more corridor than dens. Follow-up (P6-10).**
+On a rough population level there are 30 m of gallery for each den at the median (dwarven: 9 m), 23% of the legs (3,193 of 13,859 in seeds 0 to 39) have no room on them, and 120 of those are 60 to 80 m long. Seed 60 settlement 19 level -2 (`s60-hold-19.png`): a west leg the width of the hold with nothing on it. Seed 60 settlement 17 level -2: two legs to the north-west, one den. Seed 74 settlement 67 (19,649 goblins, the largest hold of 200 worlds; `s74-hold-67-L-2.png`): eight legs, 532 m of gallery, ten dens, on each of two levels; `hold_rooms_max` 10 gives a warren of 19,649 the same ten dens as one of 6,000. The reach was scaled to the hall level and the room count was not. Rule: a leg laid with no room gets one den at its far end (no draw); and let the count rise past ten for large holds, or take dens per metre of leg (one per 12 to 15 m) in place of a count by people.
+
+**R3. Sliver dens. Follow-up (P6-10); trivial to take with R1 since bytes move anyway.**
+Answer to the question on room size: dens do not look too small as a class; they look uneven, which is right for a burrow, and the large ones (seed 25 settlement 7, seed 1 settlement 27) are good. What reads wrong is the thin tail: 28% of rough quarter rooms are 4 m deep or less and 4.4% (626 of 14,156) are strips 2 m deep, drawn as a second corridor beside the gallery: seed 60 settlement 19 level -2 (two strips on the middle leg), seed 60 settlement 23 level -2 (a strip on the north-east leg), seed 74 settlement 67 level -2 (three), seed 2 settlement 12 level -2 (the north-west den). Rule: d at least 2 steps (4 m) in 7.4 step 6. Together with the calibration's `hold_row_deep_max = 7` this lifts RH13 clear of its bound; I would take both. Large warrens stay at 49% of their rows (people 3,000 and more), which is acceptable.
+
+**R4. One recipe on a third of rough levels: it does not show. Restate the bound.**
+Seed 60 settlements 17, 19, 22 and 23 are all "6 legs, 5 rooms" on level -2 (`s60-hold-17.png`, `-19`, `-22`, `-23`). They share a family likeness (a den with two three-legged arms), but the hub lies in a different place each time, its size runs from a closet to a hall larger than the dens, the arms turn different ways and the legs differ threefold in length; no two would be taken for each other. The count is the same and the place is not. RH14's likeness is carried by its first two bounds (alike levels 0 of 2,926; a turn on every rough level). Restate the recipe bound to 40%, or drop it; if a rule is wanted, a drawn plus or minus one on the room count is enough. One world (the highest of 200) has the recipe on 91% of its rough levels, which is worth a look for the floor only.
+
+**R5. Seed 42 settlement 55 reads as a fall; the target's wording is wrong, not the hold.**
+`s42-hold-55.png`: a hatched gallery beside the gate on -1, a damaged hall and gallery on -2, hatched chambers on -3 and -4, two rooms dark. With 66 people recorded and a monster inside, a great hall still whole above broken cellars is a good picture. Restate RH16's witness as "a damaged room on the hall level, and a collapsed room or blocked way"; great halls are damaged in 63 of 160 fallen dwarven holds, which is enough. No change to the rule.
+
+**R6. Strongrooms and items: right places, small marks. Follow-up (P6-10).**
+The strongroom at the far end of the deepest level's longest gallery is exactly right and pays for the walk: seed 4 settlement 51 level -3 (`s4-hold-51-L-3.png`), seed 23 settlement 74 level -3, seed 1 settlement 27 level -2 (at the end of a damaged run, a collapsed den beyond it). Annals lie in the seat or great hall as they should. Three notes: (a) on a cellar level the arms are short, so the strongroom sits against the hub beside the way down (seed 0 settlement 43 level -2), which is no hiding place; hang it from the leg farthest from the hub or behind a chamber; (b) the vault is 4 by 4 m in all 187 cases of seeds 0 to 39 and is the smallest room of every hold; a dwarven treasury deserves `vault` scaled by the hold (8 to 12 m in a hold of 3,000); (c) two items in one room are drawn as overlapping discs that hide the room (seed 4 settlement 51, seed 0 settlement 43). Standing holds hold an item in 10.5% of cases: accepted for this stage, as the spec says why.
+
+**R7. Dwarven added parts sit to one side of the plan's parts. Follow-up (P6-10), small.**
+On dwarven levels the added galleries and halls are neat and compact, and the sunk plan galleries are 8 to 10 m wide diagonals of the town plan; the two do not belong to one design. Seed 25 settlement 15 level -2: plan galleries fill the west and north, the one added gallery with seven halls runs east. Seed 8 settlement 36 level -2 the same. R1's chain rule would tie them together; beyond that, aligning the hold's frame to the plan's longest gallery would help. Not a flaw a player would name.
+
+**R8. Reading the pictures. Follow-up (P6-10).**
+Beyond the legend already listed: a scale bar (one cannot tell a 30 m level from a 300 m one; I misjudged seed 74 settlement 67 by a factor of two until I read the table); the join at its stored width (R1); items as small marks inside their room; and a label for the way down, since the two light-blue squares on a level (the shaft from above and the shaft below) cannot be told apart.
+
+### The lead's questions
+
+1. r2's findings: fixed, all three (above).
+2. The joins: a visible flaw, and a stored one; fix before merge, by chaining to the nearest connected part (R1).
+3. The recipe: does not show as sameness; restate the bound (R4).
+4. Den size: not too small as a class; the 2 m strips are the fault; a minimum depth and `hold_row_deep_max` 7 (R3).
+5. Seed 42 settlement 55: reads as a fall; restate the witness (R5).
+6. Items and strongrooms: sensible, the strongroom well placed on population levels; too near the hub on cellar levels, and always 4 by 4 m (R6).
+7. New: warren corridors without dens (R2); the split between plan parts and added parts in dwarven holds (R7).
+
+### Patterns across the 200 worlds
+
+- Dwarven holds with three or more joins: 1,697 of 1,748; with a crossing join: 1,183 (68%). Warrens with any join: 272 of 11,015.
+- Rough population levels: 30 m of gallery per den at the median, 38 m at the 90th percentile; hewn 9 m and 17 m. Legs with no room: rough 23%, hewn 3% (seeds 0 to 39).
+- Rough quarter rooms 2 m deep: 4.4%; 4 m or less: 28%. Hewn: none and 6.6%.
+- Recipes on rough population levels: (6 legs, 5 rooms) 34.8%, (6, 6) 23.5%, (6, 7) 10.5%, (7, 7) 10.0%.
+- Fallen dwarven holds: 160; great hall damaged in 63, an item in 118, a strongroom in 96.
+
+### The four most telling pictures
+
+1. `~/.cache/the-unmapped/out/p6-09d/r3-critic/s18-hold-23-L-2.png`: the fan of seven joins through a dwarven level (R1); `s21-hold-51-L-2.png` shows the same with four.
+2. `~/.cache/the-unmapped/out/p6-09d/r3-critic/s25-hold-7-L-2.png` beside `s25-hold-7-L-3.png`: the warren witness, two levels now plainly different and as wide as the hall level.
+3. `~/.cache/the-unmapped/out/p6-09d/r3-critic/s23-hold-74.png`: a fallen dwarven hold of three levels that shows its fall, with the strongroom at the far end of the lowest.
+4. `~/.cache/the-unmapped/out/p6-09d/r3-critic/s74-hold-67-L-2.png`: the largest warren of 200 worlds, eight long galleries and ten small dens (R2, R3).
