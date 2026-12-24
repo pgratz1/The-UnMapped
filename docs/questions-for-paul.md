@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 530, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 6, decided 530, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,6 +20,12 @@ None.
 
 | Id | Question | Recommendation | Where |
 | --- | --- | --- | --- |
+| Q-P6-09b-1 | Which kinds of thing may be a world's great matter: a horror awake in a lost hold, a horror sealed, a dark relic that has corrupted more than once, regalia in a monster's hoard, a scourge nobody could end, a people at its last refuge, a fallen realm unavenged, a war still open at the end, a dominion over vassals, a faith driven into hiding, a great blight? | All eleven; none the great matter in more than three worlds in ten | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
+| Q-P6-09b-2 | May a great matter be already lost (a hold taken, a people reduced, a realm fallen), stored with a state of at large, contained or lost? | Yes | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
+| Q-P6-09b-3 | Is the player told the great matter at the start, or does the player find it? | Found; only the tools (viewer, report) show it | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
+| Q-P6-09b-4 | Store up to three lesser matters (runners-up of other kinds, subjects and places) for smaller quest lines? | Yes | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
+| Q-P6-09b-5 | Do great dungeons join the great matter only where they fit (five bonds), the rest stored as free for smaller quest lines? | By fit, not by force | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
+| Q-P6-09b-6 | A quiet world gets, in order, its best candidate below the bar, the list with loosened thresholds, its greatest dungeon, its oldest realm's seat. Accept, with the last two in at most 3 worlds in 100 and the last in none? | Accept | `docs/specs/p6-09b-great-matter.md` r1 section 27 |
 
 ## 2. Decided
 
