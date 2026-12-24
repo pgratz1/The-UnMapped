@@ -93,3 +93,82 @@ Read with care: the mine family's median rose from 17 or 18 to 19 and the passag
 ## 5. Files
 
 Under `~/.cache/the-unmapped/out/p6-09d/calib/`: `scripts/` (`main.sh`, `sweep.sh`, `census.py`, `holdone.py`, `rh.py`), `final/` (per seed: time, generate log, `[structures]` block, `check-world` result, census and hold records; `census.jsonl`, `holds.jsonl`; the worlds `s2.db`, `s25.db`, `s42.db`), `timing/t.txt`, and `pictures/` (`render --hold-plan`): `s2-hold-12.png` (the RH4 witness), `s2-hold-41.png` (5,130 people: 9, 19 and 15 rooms), `s169-hold-25.png` (the poorest world's best hold), `s2-hold-15.png` (a fallen hold of decay 4, 1,391 people: five damaged plan rooms, four damaged and two collapsed added rooms).
+
+## r3 calibration (2026-12-24)
+
+Generator 0.60.0, schema 35, branch `p6/09d-richer-holds` at 46ae7b5f, `linux-gcc-release`, the shipped r3 values (H7 to H10 on, `hold_wear` 2). The same 200 default worlds at 1024 (A seeds 0 to 99, B seeds 100 to 199). Per world: `generate`, `report` (passed the reader on all 200), the reference's `check-world --tuning shipped --cli` (0 differences on all 200), the P6-09 census script and a per-hold record (the reference's `invariants` and `r3_hold_measures`, and the stored tables for joins, items and wear). **No shipped value was changed.** Three targets are missed (section "Misses" below); one of them has a knob, tried on copies of the data root only.
+
+### Targets
+
+| # | Target and bound | A | B | |
+| --- | --- | --- | --- | --- |
+| RH1 | invariants 1 to 16, every world | 0 differences, 0 invariant problems | the same | met; seed 3 at 2048 not run here |
+| RH2 | rooms per hold, under 1,000 people: median at least 8 | 13 | 13 | met |
+| | 1,000 to 2,999: median at least 15, none below 9 | 25, fewest 19 | 25, fewest 19 | met |
+| | 3,000 and more: median at least 28 | 43, fewest 29 | 43, fewest 32 | met |
+| | at most 200 in one hold | 73 (seed 74) | 73 (seed 145) | met |
+| RH3 | used levels with 5 or more rooms at least 90% | 99.9% of 13,432 | 99.9% of 14,045 | met |
+| | with 3 or more rooms at least 98% (r2: 97.6%) | 13,430 of 13,432 | 14,045 of 14,045 | **met** (99.99% pooled; the two are the hall levels of holds of 96 and 111 people) |
+| | `hold_bare` 0 in at least 99% of worlds | 100% | 100% | met |
+| RH4 | seed 2 settlement 12: three levels, at least 6 rooms each, 30 in all | 13, 16 and 15 rooms, 44 in all | | met |
+| RH5 | no overlap (ST6) | none | none | met |
+| | `hold_unroomed` 0 in at least 90% of worlds (r2: 85%) | 100% (0 parts unroomed) | 100% (0) | **met** |
+| RH6 | added rooms dropped at most 10% of those tried | 3.3% (3,031 of 90,685) | 3.5% (3,434 of 96,885) | met (dropped = the world's counter less 0.59.0's for the same seed) |
+| | SS5: at most 5% over all structures | 1.2% | 1.4% | met |
+| RH7 | every world: a hold with 2 levels of 6 or more rooms and 20 in all | 100 of 100 | 100 of 100 | met; `hold_floored` 0 everywhere |
+| RH8 | damaged plan rooms 15 to 50% (fallen holds) | 26.1% | 27.9% | met (the 80% bound is RH16's now) |
+| RH9 | nine tables at most 256 KB at the median, 512 KB at most | 188 KB, 396 KB (seed 73) | 204 KB, 388 KB (seed 196) | met |
+| | world file at most 160 KB larger than 0.59.0 at the median | +82 KB (most +196 KB) | +88 KB (most +184 KB) | met |
+| | outline blobs at most 15% | 7.3% | 7.4% | met |
+| RH10 | `generate` at most +0.3 s of processor time | seed 42: 27.34 s against 27.36 s at 0.59.0 (four runs each, interleaved, same machine) | | met (no cost) |
+| | `StructureIndex::load`, `verify` | not measured (no command prints them); the whole `report` of seed 42 takes 1.04 s | | not measured |
+| RH11 | older targets | SS3 160; 175. SS4 dungeon median 8; 8. SS9 quarters on two or more levels in 100% of worlds (83.2%; 85.3% of holds). SS14 77%; 82%. SS15 97%; 97%. SS16 with holds: collapsed 17.1%; 17.3%, damaged 31.6%; 31.9% (bounds 10 to 40 and 15 to 50). SS17 drift 50 m, passage per mine level 374; 358 m | | as at r2, inside their bounds |
+| RH12 | population levels reaching 700 per mille of the hall level's span: at least 90% | 96.9% of 6,438 | 96.8% of 6,921 | met |
+| | rough holds alone at least 90% | 96.7% | 96.5% | met |
+| | above 1,500 per mille at most 2% | 0.3% | 0.2% | met |
+| | floor: every world 75% and a hold with every level | 100 of 100 | 100 of 100 | met; poorest world seed 149 (21 of 24 levels, 87.5%) |
+| RH13 | rough holds: median area of added quarter rooms at least 60% of the rows' | 112 m² against 187 m², 59.9% | 112 against 187, 59.9% | **missed** by 0.1 point |
+| | each population level's `lots` at least 50% of the hall level's, in at least 75% of the holds | 92.1% of 4,448 | 91.3% of 4,644 | met |
+| | hewn holds (reported) | 96 m² against 169 m², 56.8%; 89.1% | the same; 88.3% | reported |
+| | floor: the hold of RH7 has quarter rooms at 40% of its rows on each level | some hold that meets RH7 does in 100 worlds; the hold with most rooms does in 67 | 100; 59 | met as "a hold of RH7"; see below |
+| RH14 | alike levels in at most 2% of holds with two population levels | 0 of 1,359 | 0 of 1,567 | met |
+| | a turn on at least 90% of rough population levels, at most 60% of hewn | 100%; 20.3% | 100%; 21.8% | met |
+| | no one recipe (galleries, quarter rooms) on more than 25% of rough population levels | 34.3% (6 legs, 5 rooms: 1,909 of 5,568) | 35.3% (2,089 of 5,919) | **missed** |
+| | floor: at most one hold with alike levels in a world | 100 of 100 | 100 of 100 | met |
+| RH15 | `hold_joined` equals the sunk heads | 4,441 = 4,441 | 4,801 = 4,801 | met in every world |
+| | a used level below −1 with fewer than 3 rooms in at most 0.5% | 0 of 7,141 | 0 of 7,573 | met |
+| | cellar levels (expected about 700 in 200 worlds), 99% with 3 or more rooms | 703, all with 3 or more (median 8 rooms) | 652, all | met; 1,355 in 197 worlds, twice the estimate |
+| | joins that cross another plan room at most 10% | 25.6% (1,138 of 4,441) | 25.7% (1,236 of 4,801) | **missed** |
+| | floor: no hold's deepest used level is a single room | 100 of 100 | 100 of 100 | met |
+| RH16 | fallen holds (decay 2 or more) with a room of state 1 or 2: all | 1,209 of 1,209 | 1,109 of 1,109 | met |
+| | a collapsed room or blocked way: all but invariant 13's exceptions; at least 95% of one-level holds | 1,208 of 1,209; 362 of 363 | all; 328 of 328 | met (the one is seed 21 settlement 25: room 1 and one hall) |
+| | `hold_wear_floor` in at most 40% | 6.1% | 5.0% | met |
+| | collapsed plan rooms 5 to 35% | 27.2% | 26.2% | met |
+| | witness seed 42 settlement 55 | four damaged and two collapsed rooms, three blocked links; the great hall itself is intact | | see below |
+| RH17 | holds with an item, standing; fallen (reported) | 10.5%; 54.0% | 10.5%; 53.2% | reported (seeds 2, 25, 42: 11 of 79, 2 of 9, 16 of 79) |
+| | annals at a capital hold held as items: all | 480 of 480 | 489 of 489 | met |
+| | holds with a member prize and a hub below −1 that have a strongroom at least 90% | 96.0% of 499 | 95.9% of 466 | met; 926 strongrooms, at most 24 in a world |
+| | floor: a hold with an item of kind 3, 4 or 5 in every world | 100 of 100 | 100 of 100 | met; poorest seed 25 (2 holds of 9) |
+| RH18 | cost of r3 | RH6, RH9 and RH10 above; rooms per hold median 13 / 25 / 43 against r2's 12 / 21 / 37 | | met |
+
+### Misses
+
+- **RH13, 59.9% against 60%.** Quarter-room areas are multiples of 4 m²; the median is 112 m² and 116 would pass. `hold_row_long_max` does not bind: 18 in place of 16 gives byte-for-byte the same counts on seeds 0 to 19. `hold_row_deep_max` 7 in place of 6 does: on all 200 worlds (generated from a copy of the data root, stored rooms equal to the reference's rows with the world's own values, `report` passing) the median is 120 m², **64.2%** in A and in B, with RH6 3.4%; 3.6%, RH9 unchanged (188; 204 KB), RH12 97.0%; 97.1%, dwellings per added warren level 44, and no other target moved. Not applied: it moves world bytes and the data hash, and the two misses below need the lead in any case. If the lead wants RH13 met by tuning, the one change is `hold_row_deep_max = 7` in `game/data/derive/structures.toml`.
+- **RH13's floor** reads "the hold of RH7". Every world has a hold that meets RH7 and has quarter rooms at 40% of its rows on every level. The hold with most rooms does not in 74 worlds (typically a warren of 7,000 to 8,000 people at 29 to 38%; lowest seed 0 settlement 62, a dwarven hold of 4,579, at 16%): large holds have the largest rows and the caps hold their added rooms down. Counted as met; the reading is the lead's.
+- **RH14, one recipe on 34 to 35% of rough population levels (bound 25%).** The recipe is fixed by population: every warren of 1,000 to 1,999 people gets five quarter rooms and two arms of three legs, and that band holds the most warrens. The second recipe (6 legs, 6 rooms) has 24%. The counts come from `hold_room_people`, `hold_rooms_min` and `hold_rooms_max`, which are r2 fields; no r3 field moves it. A rule (a drawn count) or a restated bound is needed.
+- **RH15, joins crossing another plan room: 25.7% (bound 10%).** Measured as the join's cover (8.1) against the true cover of every other plan room of its level. Dwarven holds: 2,362 of 8,919 joins (26.5%); goblin: 12 of 323 (3.7%). By the centre line alone 21.9%; by a room that is not one of the joined gallery's own rows 24.1%. The crossed rooms are plan galleries (2,062), rows (442), halls (26). No join crosses an added room. Dwarven sunk galleries lie side by side, so a straight join from the hub passes the nearer ones. There is no knob (spec 21 point 11: routing would need a path search).
+- **RH16's witness.** Seed 42 settlement 55 shows damage and collapse by chance, so the floor does not act and the great hall stays intact. The target's wording ("a damaged great hall") expects the floor; great halls are damaged in 42% of fallen holds.
+
+### Other figures
+
+- Dwellings (`lots`) on an added population level, median: warrens 42; 43 (hall level 39), dwarven holds 30; 33 (hall level 6; 5). Quarter rooms per level, median 6 and 5.
+- `hold_sunk` 4,441; 4,801 (median 38.5; 42 a world, most 143), all joined. Levels per hold: one 1,671, two 7,512, three 3,546, four 26, five 8; 1,024 holds have a level below their population levels.
+- Processor time of a sweep world (two threads, three at once): median 27.2 s.
+
+### The poorest world
+
+By RH7 the poorest is **seed 2**: its best hold is settlement 12 (4,959 people), levels of 13, 16 and 15 rooms, 44 in all (r2: seed 169 with 38; seed 169 now has 45 in settlement 25). By RH12 seed 149 (87.5% of levels reach 700 per mille), by RH17 seed 25 (two of nine holds hold an item).
+
+### Files
+
+Under `~/.cache/the-unmapped/out/p6-09d/r3-calib/`: `scripts/` (`main.sh`, `sweep.sh`, `r3one.py`, `agg.py`, `census.py`, `variant.sh`, `variants.sh`, `sweep-variant.sh`), `final/` (all 200 worlds `s<seed>.db` with their records), `agg.txt` and `ss.txt` (the figures above), `timing/t.txt`, `variants.log` (seeds 0 to 19 with `hold_row_long_max` 18 and with `hold_row_deep_max` 7), `deep7-all/` and `agg-deep7.txt` (the 200-world run with `hold_row_deep_max` 7; records only), `data-v-deep7/` (the altered copy of the data root).
