@@ -441,9 +441,12 @@ inline std::vector<std::string> hold_invariants(const HoldWorld& h, const Map& t
                 if (!parts_used.insert((*r)[R_PART]).second) P.push_back("d7: " + x + " a plan part gives two rooms");
             }
         }
-        // 6: a plan room is never collapsed; with hold_wear 0, or decay below 2, it is intact
+        // 6: a plan room is never collapsed; with hold_wear 0, or decay below 2, it is intact. (r3) With hold_wear 2 a
+        // plan room of role 6 or 16 of a hold of decay 2 or more may be collapsed.
+        const bool wear2 = rich && t.at("hold_wear") == 2;
         for (const IRow* r : planned) {
-            if ((*r)[R_STATE] == 2) P.push_back("d6: " + x + " plan room " + d((*r)[R_SEQ]) + " is collapsed");
+            const bool may = wear2 && ((*r)[R_ROLE] == 6 || (*r)[R_ROLE] == 16) && s[S_DECAY] >= 2;
+            if ((*r)[R_STATE] == 2 && !may) P.push_back("d6: " + x + " plan room " + d((*r)[R_SEQ]) + " is collapsed");
             if ((*r)[R_STATE] != 0 && (t.at("hold_wear") == 0 || s[S_DECAY] < 2)) P.push_back("d6: " + x + " plan room " + d((*r)[R_SEQ]) + " is not intact");
         }
         if (!rich) continue;
@@ -486,16 +489,22 @@ inline std::vector<std::string> hold_invariants(const HoldWorld& h, const Map& t
         for (const I64 lv : lvs) {
             const auto lk_it = lkind.find({sid, lv});
             if (lk_it == lkind.end() || lk_it->second != 8) continue;
-            std::vector<const IRow*> add, hubs, gals, qs;
+            // (r3) 5 amended: at most 12 legs and one strongroom (role 8); a chamber (role 2) is a cellar level's
+            // quarter room, at most hold_cellar_rooms of them and never beside a quarter room of role 6
+            std::vector<const IRow*> add, hubs, gals, qs, chambers, vaults;
             for (const IRow* r : rm) {
                 if ((*r)[R_LEVEL] != lv || (*r)[R_PART] != 0) continue;
                 add.push_back(r);
                 if ((*r)[R_ROLE] == 5) hubs.push_back(r);
                 if ((*r)[R_ROLE] == 16) gals.push_back(r);
                 if ((*r)[R_ROLE] == 6) qs.push_back(r);
+                if ((*r)[R_ROLE] == 2) chambers.push_back(r);
+                if ((*r)[R_ROLE] == 8) vaults.push_back(r);
             }
             if (add.empty()) continue;
-            if (hubs.size() != 1U || gals.size() > 4U || static_cast<I64>(qs.size()) > t.at("hold_rooms_max") || add.size() != 1U + gals.size() + qs.size()) {
+            if (hubs.size() != 1U || gals.size() > 12U || static_cast<I64>(qs.size()) > t.at("hold_rooms_max") || vaults.size() > 1U ||
+                static_cast<I64>(chambers.size()) > t.at("hold_cellar_rooms") || (!qs.empty() && !chambers.empty()) ||
+                add.size() != 1U + gals.size() + qs.size() + chambers.size() + vaults.size()) {
                 P.push_back("d5: " + x + " level " + d(lv) + ": " + d(static_cast<I64>(hubs.size())) + " hubs, " + d(static_cast<I64>(gals.size())) + " galleries, " +
                             d(static_cast<I64>(qs.size())) + " quarter rooms");
                 continue;
@@ -508,6 +517,8 @@ inline std::vector<std::string> hold_invariants(const HoldWorld& h, const Map& t
             }
             std::vector<const IRow*> opened = gals;
             opened.insert(opened.end(), qs.begin(), qs.end());
+            opened.insert(opened.end(), chambers.begin(), chambers.end());
+            opened.insert(opened.end(), vaults.begin(), vaults.end());
             for (const IRow* r : opened) {
                 const IRow* src = nullptr;
                 for (const IRow* l : lk) {
@@ -517,8 +528,9 @@ inline std::vector<std::string> hold_invariants(const HoldWorld& h, const Map& t
                         break;
                     }
                 }
+                // (r3) a leg opens off the hub or off an earlier leg (7.4: arms that turn, cross galleries, spurs)
                 const bool ok = src != nullptr && (*src)[R_LEVEL] == lv && (*src)[R_PART] == 0 && (*src)[R_SEQ] < (*r)[R_SEQ] &&
-                                ((*r)[R_ROLE] == 16 ? (*src)[R_ROLE] == 5 : ((*src)[R_ROLE] == 5 || (*src)[R_ROLE] == 16));
+                                ((*src)[R_ROLE] == 5 || (*src)[R_ROLE] == 16);
                 if (!ok) P.push_back("d5: " + x + " room " + d((*r)[R_SEQ]) + " opens off no gallery or hub");
                 if ((*r)[R_ROLE] == 6 && (*r)[R_LOTS] < 1) P.push_back("d4: " + x + " added quarter room " + d((*r)[R_SEQ]) + " has no dwelling");
             }

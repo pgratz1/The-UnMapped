@@ -55,9 +55,10 @@ TEST_CASE("P6-09 25 invariant 5: no item lies in or behind a collapsed room, in 
             }
         }
         for (const IRow& r : w.rooms) {
-            // P6-09d H6: a hold's plan room is never collapsed, and with hold_wear 1 (shipped) it may be damaged
+            // P6-09d H6, 9.1 (r3): with hold_wear 2 (shipped) a hold's plan room may be damaged, and a plan lot row or
+            // gallery (roles 6 and 16) may be collapsed; a plan hall never is
             if (decay[r[0]] < 2) CHECK(r[R_STATE] == 0);
-            if (r[R_PART] > 0) CHECK(r[R_STATE] != 2);
+            if (r[R_PART] > 0 && r[R_STATE] == 2) CHECK((r[R_ROLE] == 6 || r[R_ROLE] == 16));
         }
     }
     CHECK(ruined_items > 0);   // the invariant was exercised

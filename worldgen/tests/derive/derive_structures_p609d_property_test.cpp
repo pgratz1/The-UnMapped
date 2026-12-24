@@ -5,6 +5,10 @@
 // threads 1 and 4 give the same bytes; the floor of RH7 as a WARN that names the world.
 //
 // Every case needs generator 0.60.0. Written without a compiler at hand (tests notes, section "P6-09d").
+//
+// r3: this file is the entry `-property-a` (invariants 1 to 9; `check_hold_world` also runs the r3 scan). The entry
+// `-property-b` is derive_structures_p609d_r3_property_test.cpp (invariants 10 to 16, the floors of RH12 to RH17, the
+// holds-r2 worlds). H6 below compares the two r2 fixtures holds-nowear and holds-r2, which differ in hold_wear alone.
 
 #include <algorithm>
 #include <cstdint>
@@ -115,7 +119,12 @@ TEST_CASE("P6-09d H6, 17 invariant 6: hold_wear changes the state of plan rooms 
     using namespace col;
     const Case nowear = cases_512().at(7);
     REQUIRE(nowear.fixture == "holds-nowear");
-    const std::string a = world_of(nowear), b = shipped_512(0);
+    const Case r2 = cases_r2_512().at(0);   // (r3) hold_wear 1 with r2's rules: the same world, seed 0
+    REQUIRE(r2.seed == nowear.seed);
+    Map worn = fixture_tuning("holds-nowear");
+    worn["hold_wear"] = 1;
+    REQUIRE(fixture_tuning("holds-r2") == worn);
+    const std::string a = world_of(nowear), b = world_of(r2);
     const auto ta = table_lines(a), tb = table_lines(b);
     REQUIRE(ta.size() == tb.size());
     for (std::size_t i = 0; i < ta.size(); ++i) {
