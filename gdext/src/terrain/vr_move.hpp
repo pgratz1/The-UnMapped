@@ -113,6 +113,7 @@ struct VrInput {
     bool b = false;           // right B (by_button) held
     bool x_left = false;      // V3D-14 10.3: left X (ax_button) held
     double trigger_left = 0.0;  // V3D-14 10.3 (r17): the left trigger, 0 to 1
+    double trigger_right = 0.0;  // V3D-16 r13: the right trigger, 0 to 1 (the --vr-lean toggle)
     bool focused = false;     // movement is ignored otherwise (5.2)
     VrPose head;
     VrPose hand;              // the left controller (--vr-move hand)
@@ -135,6 +136,7 @@ struct VrState {
     bool b_was = false;
     bool x_was = false;       // V3D-14 10.3
     bool trigger_armed = true;  // V3D-14 10.3 (r17): the left trigger's hysteresis
+    bool lean_armed = true;     // V3D-16 r13: the right trigger's
 };
 
 // What a step did (for the caller's lines and the tests).
@@ -145,6 +147,7 @@ struct VrEvents {
     bool back_to_start = false;
     bool time_step = false;   // V3D-14 10.3: the left X's press edge (next time preset)
     bool weather_step = false;  // V3D-14 10.3 (r17): the left trigger above 0.8 while armed (next weather)
+    bool lean_step = false;     // V3D-16 r13: the right trigger likewise (--vr-lean on or off)
 };
 
 using VrGround = std::function<double(double, double)>;
@@ -157,6 +160,13 @@ using VrGround = std::function<double(double, double)>;
 // to the heading, at once at its height (foot: foot_height; above: ground +
 // value; alt: max(value, ground)) and in fly mode for above and alt.
 [[nodiscard]] VrState vr_start_state(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg);
+// V3D-16 r12: a tour jump. As vr_start_state, but the origin is turned so
+// that the head's own level facing (walk_direction of its axes in the
+// origin's space, so the player may stand turned any way in the room) ends
+// up on the start's heading; the head's pitch and roll stay the player's.
+// tour_origin_yaw is that yaw (radians, in (-pi, pi]).
+[[nodiscard]] double tour_origin_yaw(double heading_deg, const VrVec3& head_forward, const VrVec3& head_up) noexcept;
+[[nodiscard]] VrState tour_start_state(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg);
 
 // One frame (5.3): buttons on their press edge, snap turn, walking or
 // flying, ground following. dt is clamped to at most 0.05 s.

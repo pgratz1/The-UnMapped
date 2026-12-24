@@ -330,6 +330,8 @@ void TerrainPreview::near_close() {
     near_tiles_.clear();
     near_nodes_.clear();
     boulder_nodes_.clear();
+    node_live_.clear();  // V3D-16 r13
+    small_nodes_.clear();
     if (boulders_root_ != nullptr) {
         if (!exiting_ && boulders_root_->get_parent() == this) {
             remove_child(boulders_root_);
@@ -393,7 +395,14 @@ void TerrainPreview::finish_slot(NearSlot& slot) {
 }
 
 void TerrainPreview::near_frame() {
-    crags_frame();  // V3D-13 part 13b: placed rock's nodes follow the camera
+    {
+        const CostSpan cs(this, terrain::Span::rocks);  // V3D-16 5.4
+        crags_frame();  // V3D-13 part 13b: placed rock's nodes follow the camera
+    }
+    struct CostFrameAtEnd {
+        TerrainPreview* self;
+        ~CostFrameAtEnd() { self->cost_frame(); }
+    } const cost_frame_at_end{this};  // V3D-16 5.3: rocks placed this frame while a hide is on
     if (prewarm_root_ != nullptr && --prewarm_frames_ <= 0) {
         prewarm_close();
     }
@@ -402,10 +411,15 @@ void TerrainPreview::near_frame() {
     near_stats_.attach_usec = 0;
     near_stats_.in_flight = 0;
     if (!near_) {
-        cover_frame();  // V3D-08 5.1
+        {
+            const CostSpan cs(this, terrain::Span::cover);
+            cover_frame();  // V3D-08 5.1
+        }
+        const CostSpan cs(this, terrain::Span::near);
         node_ops_frame();
         return;
     }
+    std::optional<CostSpan> near_span(std::in_place, this, terrain::Span::near);
     godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
     // 1. Finished tasks, in slot order (the state does not depend on it).
     for (NearSlot& slot : near_slots_) {
@@ -443,6 +457,7 @@ void TerrainPreview::near_frame() {
             near_results_.erase(it);
         }
         near_stats_.attached.push_back(q);
+        ++perf_diag_cur_.cells_attached;
     }
     if (!near_stats_.attached.empty()) {
         near_stats_.attach_usec = now_usec() - t0;
@@ -491,8 +506,17 @@ void TerrainPreview::near_frame() {
     if (lazy_tiles_) {
         near_tiles_frame();
     }
-    cover_frame();  // V3D-08 5.1: after the vegetation
+    near_span.reset();
+    {
+        const CostSpan cs(this, terrain::Span::cover);
+        cover_frame();  // V3D-08 5.1: after the vegetation
+    }
+    near_span.emplace(this, terrain::Span::near);
+    lean_at_frame();  // V3D-16 r13
+    rerange_frame();
     node_ops_frame();
+    small_shadows_frame();
+    near_span.reset();
     if (forest_recording_) {
         forest_filled_ += near_stats_.attached.size();
         forest_dropped_ += near_stats_.dropped.size();
@@ -511,46 +535,31 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
     const bool shadows = veg_shadows_on();
     auto add_node_box = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
                             const godot::Ref<godot::ArrayMesh>& mesh, const godot::PackedFloat32Array& buffer, std::uint32_t n, Range r,
-                            bool cast, const godot::AABB& bbox, bool shadows_only = false, bool tile = false) {
-        if (lod_scale_pm_ != 1000 || impostor_scale_pm_ != 1000) {
-            // V3D-10 8.2 --lod-scale: every model LOD distance, as the
-            // shaders' unmapped_lod_scale does for the dithered switches;
-            // headset feedback 3 (M): the impostor's switch by its own scale.
-            r.begin *= r.imp_in ? impostor_scale() : lod_scale();
-            r.end *= r.imp_out ? impostor_scale() : lod_scale();
-        }
-        if (r.dither && tile) {
-            // Headset feedback 2 (K): the shader switches LOD 0 and 1 per
-            // instance at every distance; the node is drawn wherever any of
-            // its instances may be in its range, measured (as Godot does)
-            // to the box's centre.
-            const std::array<float, 2> nr = terrain::lod_tile_node_range(r.begin, r.end, tile_slack(bbox));
-            r = Range{nr[0], nr[1], 0.0f, false, true};
-        } else if (r.dither) {
-            // Second tuning round: the instances switch in their shader;
-            // the node is drawn wherever any of them may still be (its
-            // ranges widened by the spread, the dither band and half its
-            // box's diagonal).
-            const std::array<float, 2> nr = terrain::lod_node_range(r.begin, r.end, 0.5f * bbox.size.length());
-            r = Range{nr[0], nr[1], 0.0f, false, true};
-        }
+                            bool cast, const godot::AABB& bbox, bool shadows_only = false, bool tile = false, bool small = false) {
+        // The node's range is made from these by node_range when the node is
+        // made (V3D-16 r13: and again when --vr-lean switches the scales).
         NodeSpec spec;
         spec.parent = parent;
         spec.name = name;
         spec.mesh = mesh;
         spec.buffer = buffer;
         spec.n = n;
-        spec.begin = r.begin;
-        spec.end = r.end;
-        spec.margin = r.margin;
-        spec.fade = r.fade;
+        spec.nb = r.begin;
+        spec.ne = r.end;
+        spec.imp_in = r.imp_in;
+        spec.imp_out = r.imp_out;
+        spec.mode = r.dither && tile ? 2 : r.dither ? 1 : 0;
+        spec.margin = spec.mode != 0 ? 0.0f : r.margin;
+        spec.fade = spec.mode == 0 && r.fade;
         spec.cast = shadows_only ? 2 : cast ? 1 : 0;
+        spec.small = small && cast && !shadows_only;
         spec.bbox = bbox;
         if (tile && lazy_tiles_) {
             // V3D-10 reduction round 1, vr: a tile's LOD 0 or 1 node is made
             // only while the cell is near enough for it to be drawn.
             CellTiles& t = near_tiles_[q];
-            t.need = std::max(t.need, static_cast<double>(r.end + r.margin));
+            t.epoch = rerange_epoch_;
+            t.need = std::max(t.need, static_cast<double>(node_range(spec.nb, spec.ne, spec.imp_in, spec.imp_out, spec.mode, bbox)[1] + spec.margin));
             t.specs.push_back(std::move(spec));
             return;
         }
@@ -568,7 +577,8 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
     // tile's box centred on its instances' ground (tile_box), since Godot
     // measures the range to the box's centre.
     auto add_tiled = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
-                         const godot::Ref<godot::ArrayMesh>& mesh, const std::vector<float>& data, Range r, bool cast, int T) {
+                         const godot::Ref<godot::ArrayMesh>& mesh, const std::vector<float>& data, Range r, bool cast, int T,
+                         bool small = false) {
         const double side = (box.x1 - box.x0) / T;
         std::vector<std::vector<float>> tiles(static_cast<std::size_t>(T * T));
         for (std::size_t i = 0; i + 16 <= data.size(); i += 16) {
@@ -593,7 +603,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             }
             const godot::AABB tb = tile_box(box.x0 + side * (k % T), box.z0 + side * (k / T), side, y0, y1);
             add_node_box(parent, list, name + godot::String("t") + godot::String::num_int64(k), mesh, b, static_cast<std::uint32_t>(t.size() / 16), r, cast,
-                         tb, false, true);
+                         tb, false, true, small);
         }
     };
     auto to_buffer = [](const std::vector<float>& v) {
@@ -614,7 +624,8 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             const Range r{sw[0], sw[1], 0.0f, false, true, false, lod == 1};
             const godot::String name = "n" + godot::String::num_int64(q) + "s" + godot::String::num_int64(vm.slot) + "v" +
                                        godot::String::num_int64(vm.variant) + "l" + godot::String::num_int64(lod);
-            add_tiled(near_root_, nodes, name, vm.lods[static_cast<std::size_t>(lod)], data, r, shadows && lod == 0, terrain::lod_tiles_per_side(lod));
+            add_tiled(near_root_, nodes, name, vm.lods[static_cast<std::size_t>(lod)], data, r, shadows && lod == 0, terrain::lod_tiles_per_side(lod),
+                      lod == 0 && terrain::small_plant_slot(vm.slot, terrain::SMALL_PLANT_MAX_HEIGHT_M));
         }
     }
     for (int c = 0; c < IMPOSTOR_CLASSES; ++c) {
@@ -666,7 +677,8 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             const bool imp = sp.kind != terrain::ROCK_KIND;
             const Range r{sw[0], sw[1], 0.0f, false, true, imp && lod == 2, imp && lod == 1};
             if (lod <= 1) {
-                add_tiled(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], result.buffers[k], r, cast, terrain::lod_tiles_per_side(lod));
+                add_tiled(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], result.buffers[k], r, cast, terrain::lod_tiles_per_side(lod),
+                          lod == 0 && terrain::small_plant_slot(set, terrain::SMALL_PLANT_MAX_HEIGHT_M));
             } else {
                 add_node(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], buffer, n, r, cast);
             }
@@ -727,16 +739,43 @@ void TerrainPreview::enqueue_node(int owner, int q, NodeSpec spec, std::vector<g
         godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
         node->set_name(spec.name);
         node->set_multimesh(mm);
-        node->set_cast_shadows_setting(spec.cast == 2   ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_SHADOWS_ONLY
-                                       : spec.cast == 1 ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON
-                                                        : godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        // V3D-16 r13: the range by the scales in force now; a small plant's
+        // tile casts by the viewer's distance (--small-plant-shadows).
+        NodeLive live;
+        live.nb = spec.nb;
+        live.ne = spec.ne;
+        live.imp_in = spec.imp_in;
+        live.imp_out = spec.imp_out;
+        live.mode = spec.mode;
+        live.bbox = spec.bbox;
+        const std::array<float, 2> range = node_range(spec.nb, spec.ne, spec.imp_in, spec.imp_out, spec.mode, spec.bbox);
+        live.begin = range[0];
+        live.end = range[1];
+        live.epoch = rerange_epoch_;
+        live.small = spec.small;
+        if (spec.small) {
+            const godot::Vector3 lo = spec.bbox.position;
+            const godot::Vector3 hi = spec.bbox.position + spec.bbox.size;
+            live.casting = terrain::small_plant_tile_casts(
+                false, terrain::plan_distance_to_box(static_cast<double>(fly_.x), static_cast<double>(fly_.z), static_cast<double>(lo.x),
+                                                     static_cast<double>(lo.z), static_cast<double>(hi.x), static_cast<double>(hi.z)),
+                small_shadows_m_);
+            small_nodes_.insert(node);
+        }
+        node_live_.emplace(node, live);
+        node->set_cast_shadows_setting(spec.cast == 2                    ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_SHADOWS_ONLY
+                                       : spec.cast == 1 && live.casting ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON
+                                                                        : godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
         node->set_custom_aabb(spec.bbox);
-        node->set_visibility_range_begin(spec.begin);
-        node->set_visibility_range_end(spec.end);
+        node->set_visibility_range_begin(range[0]);
+        node->set_visibility_range_end(range[1]);
         node->set_visibility_range_end_margin(spec.margin);
         node->set_visibility_range_fade_mode(spec.fade ? godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_SELF
                                                        : godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
         node->set_layer_mask(1);
+        if (cost_hidden_ != 0) {
+            cost_hide_node(node, spec.parent == boulders_root_ ? terrain::CostRoot::boulders : terrain::CostRoot::near);  // V3D-16 5.3
+        }
         spec.parent->add_child(node);
         out->push_back(node);
         ++perf_diag_cur_.added;
@@ -759,13 +798,171 @@ float TerrainPreview::tile_slack(const godot::AABB& box) const {
     return 0.5f * std::sqrt(box.size.x * box.size.x + box.size.z * box.size.z + dy * dy);
 }
 
+// --- V3D-16 r13 (part 7): ranges and small plants' shadows switched live ---------------------------
+
+std::array<float, 2> TerrainPreview::node_range(float nb, float ne, bool imp_in, bool imp_out, int mode, const godot::AABB& bbox) const {
+    float b = nb;
+    float e = ne;
+    if (lod_scale_pm_ != 1000 || impostor_scale_pm_ != 1000) {
+        // V3D-10 8.2 --lod-scale: every model LOD distance, as the
+        // shaders' unmapped_lod_scale does for the dithered switches;
+        // headset feedback 3 (M): the impostor's switch by its own scale.
+        b *= imp_in ? impostor_scale() : lod_scale();
+        e *= imp_out ? impostor_scale() : lod_scale();
+    }
+    if (mode == 2) {
+        // Headset feedback 2 (K): the shader switches LOD 0 and 1 per
+        // instance at every distance; the node is drawn wherever any of
+        // its instances may be in its range, measured (as Godot does)
+        // to the box's centre.
+        return terrain::lod_tile_node_range(b, e, tile_slack(bbox));
+    }
+    if (mode == 1) {
+        // Second tuning round: the instances switch in their shader;
+        // the node is drawn wherever any of them may still be (its
+        // ranges widened by the spread, the dither band and half its
+        // box's diagonal).
+        return terrain::lod_node_range(b, e, 0.5f * bbox.size.length());
+    }
+    return {b, e};
+}
+
+void TerrainPreview::node_live_drop(godot::MultiMeshInstance3D* node) {
+    if (const auto it = node_live_.find(node); it != node_live_.end()) {
+        if (it->second.small) {
+            small_nodes_.erase(node);
+        }
+        node_live_.erase(it);
+    }
+}
+
+void TerrainPreview::small_cast_set(godot::MultiMeshInstance3D* node, bool on) {
+    const auto want = on ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON : godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF;
+    // While --hide casters-near holds the node's setting (V3D-16 5.3), the
+    // held value is what changes.
+    const std::uint64_t id = node->get_instance_id();
+    if (const auto it = cost_casts_.find(id); it != cost_casts_.end()) {
+        it->second = static_cast<int>(want);
+        return;
+    }
+    if (on && cost_hides(terrain::CostClass::casters_near)) {
+        cost_casts_[id] = static_cast<int>(want);
+        return;
+    }
+    node->set_cast_shadows_setting(want);
+}
+
+void TerrainPreview::small_shadows_frame() {
+    // --small-plant-shadows: a tile's casting by the viewer's distance in
+    // plan to its square; a setter call only when a tile's state changes.
+    if (small_nodes_.empty() || (small_shadows_m_ <= 0 && !small_dirty_)) {
+        small_dirty_ = false;
+        return;
+    }
+    small_dirty_ = false;
+    const auto x = static_cast<double>(fly_.x);
+    const auto z = static_cast<double>(fly_.z);
+    const std::uint64_t before = small_switches_;
+    for (godot::MultiMeshInstance3D* node : small_nodes_) {
+        NodeLive& live = node_live_.at(node);
+        const godot::Vector3 lo = live.bbox.position;
+        const godot::Vector3 hi = live.bbox.position + live.bbox.size;
+        const bool want = terrain::small_plant_tile_casts(
+            live.casting,
+            terrain::plan_distance_to_box(x, z, static_cast<double>(lo.x), static_cast<double>(lo.z), static_cast<double>(hi.x), static_cast<double>(hi.z)),
+            small_shadows_m_);
+        if (want != live.casting) {
+            live.casting = want;
+            small_cast_set(node, want);
+            ++small_switches_;
+        }
+    }
+    if (small_switches_ != before && small_log_) {
+        // Engineer's aid (UNMAPPED_SMALL_SHADOWS_LOG=1): one line a frame with a switch.
+        const std::array<int, 2> now = small_tiles_now();
+        godot::UtilityFunctions::print("TerrainPreview: small plant shadows: ", static_cast<int64_t>(small_switches_ - before), " tiles switched at ",
+                                       static_cast<int>(x), " ", static_cast<int>(z), "; ", now[1], " of ", now[0], " tiles cast");
+    }
+}
+
+std::array<int, 2> TerrainPreview::small_tiles_now() const {
+    int casting = 0;
+    for (godot::MultiMeshInstance3D* node : small_nodes_) {
+        casting += node_live_.at(node).casting ? 1 : 0;
+    }
+    return {static_cast<int>(small_nodes_.size()), casting};
+}
+
+void TerrainPreview::lean_at_frame() {
+    ++lean_frames_;
+    if (lean_at_next_ >= lean_at_.size() || lean_frames_ < lean_at_[lean_at_next_]) {
+        return;
+    }
+    if ((!near_ || near_->settled()) && node_ops_.empty() && prewarm_root_ == nullptr && crags_settled() && !rerange_pending_ && cover_settled()) {
+        ++lean_at_next_;
+        godot::UtilityFunctions::print("TerrainPreview: [--vr-lean-at: frame ", lean_frames_, "]");
+        lean_set(!lean_);
+    }
+}
+
+void TerrainPreview::rerange_frame() {
+    // After --vr-lean switched the scales: every live near node's range
+    // again, at most RERANGE_PER_FRAME changed nodes a frame.
+    if (!rerange_pending_) {
+        return;
+    }
+    int left = RERANGE_PER_FRAME;
+    bool done = true;
+    for (auto& [node, live] : node_live_) {
+        if (live.epoch == rerange_epoch_) {
+            continue;
+        }
+        if (left == 0) {
+            done = false;
+            break;
+        }
+        live.epoch = rerange_epoch_;
+        const std::array<float, 2> r = node_range(live.nb, live.ne, live.imp_in, live.imp_out, live.mode, live.bbox);
+        if (r[0] != live.begin || r[1] != live.end) {
+            if (r[0] != live.begin) {
+                node->set_visibility_range_begin(r[0]);
+            }
+            if (r[1] != live.end) {
+                node->set_visibility_range_end(r[1]);
+            }
+            live.begin = r[0];
+            live.end = r[1];
+            ++rerange_set_;
+            --left;
+        }
+    }
+    if (done) {
+        rerange_pending_ = false;
+        if (rerange_globals_) {
+            // A scale grew: the shaders follow once every node is drawn far enough.
+            rerange_globals_ = false;
+            apply_quality_runtime();
+            water_apply_quality();
+        }
+    }
+}
+
 void TerrainPreview::near_tiles_frame() {
     // V3D-10 reduction round 1, vr: a filled cell's tile nodes (LOD 0 and 1,
     // drawn to `need` metres at most) are made once the cell's box comes
     // within need + TILES_AHEAD of the camera and freed beyond that plus
     // TILES_HYSTERESIS. Nearest cells first.
     std::vector<std::pair<double, int>> in;
+    int rerange_cells = RERANGE_CELLS_PER_FRAME;
     for (auto& [q, t] : near_tiles_) {
+        if (t.epoch != rerange_epoch_ && rerange_cells-- > 0) {
+            // V3D-16 r13: the scales changed (--vr-lean): the cell's need again.
+            t.epoch = rerange_epoch_;
+            t.need = 0.0;
+            for (const NodeSpec& spec : t.specs) {
+                t.need = std::max(t.need, static_cast<double>(node_range(spec.nb, spec.ne, spec.imp_in, spec.imp_out, spec.mode, spec.bbox)[1] + spec.margin));
+            }
+        }
         if (near_->state(q) != terrain::NearState::filled && near_->state(q) != terrain::NearState::dropping) {
             continue;
         }
@@ -775,6 +972,7 @@ void TerrainPreview::near_tiles_frame() {
         } else if (t.present && d > t.need + TILES_AHEAD + TILES_HYSTERESIS) {
             node_ops_cancel(2, q);
             for (godot::MultiMeshInstance3D* node : t.nodes) {
+                node_live_drop(node);
                 node->get_parent()->remove_child(node);
                 free_ops_.push_back(node);
             }
@@ -797,6 +995,7 @@ void TerrainPreview::near_free_nodes(int q) {
     node_ops_cancel(2, q);
     if (const auto t = near_tiles_.find(q); t != near_tiles_.end()) {
         for (godot::MultiMeshInstance3D* node : t->second.nodes) {
+            node_live_drop(node);
             node->get_parent()->remove_child(node);
             free_ops_.push_back(node);
         }
@@ -805,6 +1004,7 @@ void TerrainPreview::near_free_nodes(int q) {
     const auto it = near_nodes_.find(q);
     if (it != near_nodes_.end()) {
         for (godot::MultiMeshInstance3D* node : it->second) {
+            node_live_drop(node);
             near_root_->remove_child(node);
             free_ops_.push_back(node);
         }
@@ -813,6 +1013,7 @@ void TerrainPreview::near_free_nodes(int q) {
     const auto rocks = boulder_nodes_.find(q);
     if (rocks != boulder_nodes_.end() && boulders_root_ != nullptr) {
         for (godot::MultiMeshInstance3D* node : rocks->second) {
+            node_live_drop(node);
             boulders_root_->remove_child(node);
             free_ops_.push_back(node);
         }
@@ -821,7 +1022,8 @@ void TerrainPreview::near_free_nodes(int q) {
 }
 
 bool TerrainPreview::near_settled() const {
-    return (!near_ || near_->settled()) && node_ops_.empty() && prewarm_root_ == nullptr && crags_settled();
+    return (!near_ || near_->settled()) && node_ops_.empty() && prewarm_root_ == nullptr && crags_settled() && !rerange_pending_ &&
+           lean_at_next_ >= lean_at_.size();  // V3D-16 r13
 }
 
 void TerrainPreview::prewarm_open() {

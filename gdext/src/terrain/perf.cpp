@@ -526,7 +526,11 @@ ResolvedQuality resolve_quality(Quality level, const QualityOverrides& g) {
             r.overrides.emplace_back(name);
         }
     };
+    const int level_distance = s.shadow_distance;
     take(g.shadow_distance, s.shadow_distance, "shadow-distance");
+    if (g.keep_split1_m && s.shadow_distance != level_distance) {
+        s.shadow_split1 = shadow_split1_keep(s.shadow_split1, level_distance, s.shadow_distance);  // V3D-16 r13
+    }
     take(g.shadow_splits, s.shadow_splits, "shadow-splits");
     take(g.veg_shadows, s.veg_shadows, "veg-shadows");
     take(g.ssao, s.ssao, "ssao");
@@ -543,6 +547,14 @@ ResolvedQuality resolve_quality(Quality level, const QualityOverrides& g) {
     take(g.water_fade, s.water_fade, "water-fade");
     take(g.water_glint_soft, s.water_glint_soft, "water-glint");
     return r;
+}
+
+int shadow_split1_keep(int level_pm, int level_distance, int distance) noexcept {
+    if (distance <= 0) {
+        return level_pm;
+    }
+    const long long pm = (static_cast<long long>(level_pm) * level_distance + distance / 2) / distance;
+    return static_cast<int>(pm < 1 ? 1 : pm > 900 ? 900 : pm);
 }
 
 std::string quality_status(Quality level, const std::vector<std::string>& overrides, bool pending) {

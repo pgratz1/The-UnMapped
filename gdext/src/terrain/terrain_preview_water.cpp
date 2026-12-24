@@ -501,7 +501,11 @@ void TerrainPreview::water_apply_quality() {
         m->set_shader_parameter("lod_out", range / std::max(0.05f, lod_scale()));
     }
     for (const StoneNode& sn : stone_nodes_) {
-        sn.node->set_visibility_range_end(range + 0.7072f * static_cast<float>(terrain::SURFACE_TILE_M));
+        if ((look15_ & terrain::LOOK15_WHITEWATER) != 0) {
+            sn.node->set_visibility_range_end(range + 0.7072f * static_cast<float>(terrain::SURFACE_TILE_M));
+        } else {
+            sn.node->set_visibility_range_end(terrain::stone_node_range(range, lod_scale(), terrain::LOD_SPREAD, terrain::LOD_SOFT, sn.reach));
+        }
     }
 }
 
@@ -1170,11 +1174,14 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
     const float origin = static_cast<float>(water_.grid.origin_mm) / 1000.0f;
     // (tile, shape) -> stones; springs keep their own wider range (800 m).
     std::map<std::int64_t, std::vector<const terrain::WaterStone*>> groups;
+    // V3D-16 r5: the other stones in tiles of 64 m (--look-v3d15 whitewater: 512 m).
+    const float stone_tile = (look15_ & terrain::LOOK15_WHITEWATER) != 0 ? TILE_M : terrain::STONE_TILE_M;
     for (const terrain::WaterStone& st : water_stones_) {
-        const auto tx = static_cast<std::int64_t>(std::floor((st.x - origin) / TILE_M));
-        const auto tz = static_cast<std::int64_t>(std::floor((st.z - origin) / TILE_M));
-        const std::int64_t shape = static_cast<std::int64_t>(st.shape % meshes.size());
         const std::int64_t spring = st.kind == terrain::StoneKind::spring ? 1 : 0;
+        const float tm = spring != 0 ? TILE_M : stone_tile;
+        const auto tx = static_cast<std::int64_t>(std::floor((st.x - origin) / tm));
+        const auto tz = static_cast<std::int64_t>(std::floor((st.z - origin) / tm));
+        const std::int64_t shape = static_cast<std::int64_t>(st.shape % meshes.size());
         groups[((tz * 4096 + tx) * 4 + shape) * 2 + spring].push_back(&st);
     }
     for (const auto& [key, list] : groups) {
@@ -1192,6 +1199,8 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
         mm->set_mesh(mesh);
         mm->set_instance_count(static_cast<int32_t>(list.size()));
         const auto mi = static_cast<std::size_t>((key >> 1) & 3);
+        std::vector<godot::Vector3> origins;
+        origins.reserve(list.size());
         for (std::size_t i = 0; i < list.size(); ++i) {
             const terrain::WaterStone& st = *list[i];
             const float stretch = 0.85f + 0.3f * std::fmod(st.yaw * 7.31f, 1.0f);
@@ -1209,6 +1218,7 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
             }
             const godot::Vector3 pos = godot::Vector3(st.x, st.y, st.z) - basis.xform(centre);
             mm->set_instance_transform(static_cast<int32_t>(i), godot::Transform3D(basis, pos));
+            origins.push_back(pos);
             mm->set_instance_color(static_cast<int32_t>(i), stone_tint(st, mi));
         }
         auto* node = memnew(godot::MultiMeshInstance3D);
@@ -1219,7 +1229,14 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
             node->set_visibility_range_end(800.0f);
             ++water_counts_.spring_nodes;
         } else {
-            stone_nodes_.push_back(StoneNode{node});
+            // V3D-16 r5: the farthest instance origin (the shader's distance
+            // point) from the centre of the box Godot measures the range to.
+            const godot::Vector3 c = mm->get_aabb().get_center();
+            float reach = 0.0f;
+            for (const godot::Vector3& o : origins) {
+                reach = std::max(reach, o.distance_to(c));
+            }
+            stone_nodes_.push_back(StoneNode{node, reach});
             ++water_counts_.stone_nodes;
         }
         node->set_visibility_range_end_margin(50.0f);

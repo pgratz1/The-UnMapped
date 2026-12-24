@@ -86,6 +86,9 @@ def main():
             height = max(ext) if "cover" in a else info["height"]
             tris = info["tris"][:2] if "cover" in a else info["tris"]
             crown, barkc, prep_version = info["crown_rgb"], info["bark_rgb"], 2
+            for k in ("lod1_shade", "card_shade"):  # V3D-16 part 9: the measured shades, per mille (shades.py --stamp)
+                if k in info:
+                    a[k] = info[k]
         out += ["", "[[asset]]", "name = " + q(name)]
         if "slot" in a:
             out += ["slot = %d" % a["slot"], "variant = " + q(a["variant"]), "weight = %d" % a["weight"]]
@@ -97,6 +100,9 @@ def main():
                 out.append("tint = [%.3f, %.3f, %.3f]" % tuple(a["tint"]))
             if "ground_line_cm" in a:  # V3D-13 4.10.5: the model's ground line, cm above its lowest bark point
                 out.append("ground_line_cm = %d" % a["ground_line_cm"])
+            for k in ("lod1_shade", "card_shade"):
+                if a.get(k, 1000) != 1000:
+                    out.append("%s = %d" % (k, a[k]))
         else:
             out.append("cover = " + q(a["cover"]))
             if "cells" in a:

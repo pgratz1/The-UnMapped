@@ -122,6 +122,14 @@ void encode_trace_record(const TraceRecord& r, unsigned char* p) {
     put_u16(p + 94, r.fireflies);
     put_u16(p + 96, r.sparkles);
     put_u16(p + 98, r.precip);
+    put_u16(p + 100, r.pipelines);
+    put_u16(p + 102, r.nodes);
+    put_u16(p + 104, r.main_cells);
+    put_u16(p + 106, r.cells_attached);
+    put_u16(p + 108, r.span1);
+    put_u16(p + 110, r.span2);
+    put_u16(p + 112, r.span1_us);
+    put_u16(p + 114, r.span2_us);
 }
 
 TraceRecord decode_trace_record(const unsigned char* p, int version) {
@@ -156,6 +164,16 @@ TraceRecord decode_trace_record(const unsigned char* p, int version) {
         r.fireflies = get_u16(p + 94);
         r.sparkles = get_u16(p + 96);
         r.precip = get_u16(p + 98);
+    }
+    if (version >= 3) {
+        r.pipelines = get_u16(p + 100);
+        r.nodes = get_u16(p + 102);
+        r.main_cells = get_u16(p + 104);
+        r.cells_attached = get_u16(p + 106);
+        r.span1 = get_u16(p + 108);
+        r.span2 = get_u16(p + 110);
+        r.span1_us = get_u16(p + 112);
+        r.span2_us = get_u16(p + 114);
     }
     return r;
 }
@@ -192,7 +210,7 @@ TraceFile parse_trace(std::string_view bytes) {
         return out;
     }
     out.header.version = std::atoi(line.c_str() + std::strlen(TRACE_MAGIC) + 1);
-    if (out.header.version != TRACE_VERSION && out.header.version != 1) {
+    if (out.header.version < 1 || out.header.version > TRACE_VERSION) {
         out.error = "trace format version " + std::to_string(out.header.version) + " (this reader knows " + std::to_string(TRACE_VERSION) + ")";
         return out;
     }
@@ -226,7 +244,7 @@ TraceFile parse_trace(std::string_view bytes) {
             record = static_cast<std::size_t>(std::atoi(value.c_str()));
         }
     }
-    const std::size_t want = out.header.version == 1 ? TRACE_RECORD_BYTES_V1 : TRACE_RECORD_BYTES;
+    const std::size_t want = trace_record_bytes(out.header.version);
     if (record != want) {
         out.error = "record size " + std::to_string(record) + " (expected " + std::to_string(want) + ")";
         return out;
@@ -602,7 +620,14 @@ namespace {
 
 const char* mode_word(TraceMode m) { return m == TraceMode::foot ? "on foot" : m == TraceMode::fly ? "flying" : "flat"; }
 
-std::string incident_line(std::span<const TraceRecord> recs, const TraceIncident& inc, TraceMetric metric, int rank) {
+// The names of frame_cost.hpp's Span ids (kept here so that the trace has
+// no dependence on it): "mist window" is one token, "mist-window".
+const char* span_word(std::uint16_t id) {
+    static constexpr std::array<const char*, 10> NAMES = {"near", "cover", "rocks", "collision", "precip", "mist-window", "moods", "water", "trace", "other"};
+    return id < NAMES.size() ? NAMES[id] : "?";
+}
+
+std::string incident_line(std::span<const TraceRecord> recs, const TraceIncident& inc, TraceMetric metric, int rank, int version) {
     const TraceRecord& r = recs[inc.worst];
     const HeadMotion m = head_motion(recs, inc.worst);
     char buf[512];
@@ -618,6 +643,11 @@ std::string incident_line(std::span<const TraceRecord> recs, const TraceIncident
         out += "; calls " + std::to_string(r.calls) + ", primitives " + fmt("%.2f", static_cast<double>(r.primitives) / 1.0e6) + " M, objects " +
                std::to_string(r.objects) + ", motes " + std::to_string(r.fireflies) + "/" + std::to_string(r.sparkles) + ", precip " +
                std::to_string(r.precip) + ", state " + std::to_string(r.state);
+    }
+    if (version >= 3) {
+        // V3D-16 5.4: what the frame compiled, made and built, and its two largest spans.
+        out += "; pipelines " + std::to_string(r.pipelines) + ", nodes " + std::to_string(r.nodes) + ", main cells " + std::to_string(r.main_cells) +
+               ", spans " + span_word(r.span1) + " " + std::to_string(r.span1_us) + ", " + span_word(r.span2) + " " + std::to_string(r.span2_us);
     }
     return out;
 }
@@ -668,11 +698,11 @@ std::string trace_summary_text(const TraceFile& file) {
                     file.header.view + (file.trailing_bytes > 0 ? "; a cut record at the end" : "") + "\n";
     int rank = 0;
     for (const TraceIncident& inc : trace_incidents(recs, TraceMetric::interval)) {
-        s += std::string(TRACE_PREFIX) + incident_line(recs, inc, TraceMetric::interval, ++rank) + "\n";
+        s += std::string(TRACE_PREFIX) + incident_line(recs, inc, TraceMetric::interval, ++rank, file.header.version) + "\n";
     }
     rank = 0;
     for (const TraceIncident& inc : trace_incidents(recs, TraceMetric::own)) {
-        s += std::string(TRACE_PREFIX) + incident_line(recs, inc, TraceMetric::own, ++rank) + "\n";
+        s += std::string(TRACE_PREFIX) + incident_line(recs, inc, TraceMetric::own, ++rank, file.header.version) + "\n";
     }
     const TraceHistogram h = trace_histogram(recs);
     s += band_line("by turn rate (deg/s)", TURN_BANDS, h.turn_frames, h.turn_late, h.turn_own);
@@ -697,6 +727,75 @@ std::string trace_summary_text(const TraceFile& file) {
             s += std::string(TRACE_PREFIX) + "state " + std::to_string(k) + " (since state " + std::to_string(prev) + "): " +
                  trace_state_changes(file.states[prev], file.states[k]) + "\n";
             prev = k;
+        }
+    }
+    return s;
+}
+
+std::string trace_stops_text(const TraceFile& file) {
+    const std::span<const TraceRecord> recs(file.records);
+    int places = 0;
+    for (const TraceRecord& r : recs) {
+        places = std::max(places, static_cast<int>(r.tour) + 1);
+    }
+    std::string s;
+    for (int p = 0; p < places; ++p) {
+        std::size_t first = recs.size();
+        std::size_t dwell = recs.size();
+        std::uint64_t frames = 0;
+        for (std::size_t i = 0; i < recs.size(); ++i) {
+            if (recs[i].tour != p) {
+                continue;
+            }
+            ++frames;
+            first = std::min(first, i);
+            if ((recs[i].flags & TRACE_DWELL) != 0 && dwell == recs.size()) {
+                dwell = i;
+            }
+        }
+        if (frames == 0) {
+            continue;
+        }
+        const double t_first = recs[first].t_s();
+        const double t_arrive = dwell < recs.size() ? recs[dwell].t_s() : t_first;
+        std::vector<std::uint64_t> gpu, own, interval;
+        std::uint64_t gpu_sum = 0, prims_sum = 0;
+        std::uint64_t over_16_7 = 0, over_22_2 = 0, jump_interval_max = 0, pipes = 0, nodes = 0, cells = 0;
+        for (std::size_t i = first; i < recs.size(); ++i) {
+            const TraceRecord& r = recs[i];
+            if (r.tour != p) {
+                continue;
+            }
+            const double t = r.t_s();
+            if (t > t_arrive + STOP_STILL_FROM_S && t <= t_arrive + STOP_STILL_TO_S) {
+                gpu.push_back(r.gpu_us);
+                own.push_back(r.own_us());
+                gpu_sum += r.gpu_us;
+                prims_sum += r.primitives;
+            }
+            if (t <= t_first + STOP_JUMP_S) {
+                interval.push_back(r.interval_us);
+                jump_interval_max = std::max<std::uint64_t>(jump_interval_max, r.interval_us);
+                over_16_7 += r.interval_us > TRACE_LATE_US ? 1u : 0u;
+                over_22_2 += r.interval_us > 22200 ? 1u : 0u;
+                pipes += r.pipelines;
+                nodes += r.nodes;
+                cells += r.main_cells;
+            }
+        }
+        const std::size_t n = gpu.size();
+        s += std::string(TRACE_PREFIX) + "stop " + std::to_string(p + 1) + ": frames " + std::to_string(frames) + "; still " +
+             fmt("%.1f", t_arrive + STOP_STILL_FROM_S - t_first) + " to " + fmt("%.1f", t_arrive + STOP_STILL_TO_S - t_first) +
+             " s after the jump: gpu mean " + fmt("%.2f", n > 0 ? static_cast<double>(gpu_sum) / static_cast<double>(n) / 1000.0 : 0.0) +
+             ", p95 " + ms(percentile(gpu, 95)) + " ms, own p95 " + ms(percentile(own, 95)) + " ms, primitives mean " +
+             fmt("%.2f", n > 0 ? static_cast<double>(prims_sum) / static_cast<double>(n) / 1.0e6 : 0.0) + " M (" + std::to_string(n) +
+             " frames); jump window 3 s: interval p95 " + ms(percentile(interval, 95)) + ", max " + ms(jump_interval_max) + " ms, over 16.7 " +
+             std::to_string(over_16_7) + ", over 22.2 " + std::to_string(over_22_2) + "; pipelines " + std::to_string(pipes) + ", nodes " +
+             std::to_string(nodes) + ", main cells " + std::to_string(cells) + "; cell " + std::to_string(recs[first].cell_x) + " " +
+             std::to_string(recs[first].cell_y) + "\n";
+        if (n < STOP_SHORT_FRAMES) {
+            s += std::string(TRACE_PREFIX) + "stop " + std::to_string(p + 1) + ": short: " + std::to_string(n) + " still frames (under " +
+                 std::to_string(STOP_SHORT_FRAMES) + "); its figures are no measure\n";
         }
     }
     return s;

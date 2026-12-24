@@ -395,7 +395,8 @@ void check_moods(TerrainPreview& preview, TerrainChecker& c) {
             const godot::Ref<godot::ShaderMaterial> lf = preview.low_fog_material();
             const bool pass = preview.low_fog_visible() && lf.is_valid() &&
                               std::abs(param_f(lf, "density") - terrain::MOOD_LOW_FOG[1] * wm / 1000.0) < 1e-6 &&
-                              std::abs(param_f(lf, "sky_haze") - lm.sky_haze) < 1e-6 && lm.sky_haze > 0.2 &&
+                              // V3D-16 r11: with --sky-haze sky (the default) the sky shader draws the haze and the pass holds 0.
+                              std::abs(param_f(lf, "sky_haze") - (preview.sky_haze_in_sky() ? 0.0 : lm.sky_haze)) < 1e-6 && lm.sky_haze > 0.2 &&
                               std::abs(param_f(lf, "top") - preview.low_fog_top()) < 1e-3;
             c.check(wm >= 900 && env->get_fog_depth_end() <= 1200.0f && dens && pass,
                     "T186 at the fen cell: mist " + godot::String::num_int64(wm) + ", fog end " + num(static_cast<double>(env->get_fog_depth_end())) +

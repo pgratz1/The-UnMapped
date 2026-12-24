@@ -28,6 +28,7 @@
 #include <godot_cpp/classes/world_environment.hpp>
 #include <godot_cpp/classes/plane_mesh.hpp>
 #include <godot_cpp/classes/rendering_device.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/scene_tree_timer.hpp>
@@ -243,6 +244,9 @@ void TerrainPreview::_ready() {
             // Headset feedback 3 (M): the model-to-impostor switch's own scale.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(IMPOSTOR_SCALE_GLOBAL,
                                                                                 godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT, 1.0f);
+            // V3D-16 part 9: 1 where a model's lod1_shade is in force (lod1_shade_share).
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(LOD1_SHADE_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                0.0f);
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(SUN_TOWARD_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
                                                                                 godot::Vector3());
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(SNOW_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
@@ -250,6 +254,9 @@ void TerrainPreview::_ready() {
             // V3D-14 R4: the stage clock (seconds), read by every moving shader.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_TIME_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
                                                                                 0.0f);
+            // V3D-16 r9: the sky's haze in sky mode (linear fog colour, strength in a).
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(terrain::SKY_HAZE_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC4,
+                                                                                godot::Vector4());
             // V3D-14 7.1 (r11): the wind (set only on change, wind_set_globals).
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_DIR_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC2,
                                                                                 godot::Vector2(0.0f, -1.0f));
@@ -585,6 +592,53 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 if (!qover_.render_scale) {
                     refuse(arg + godot::String(" ") + text + terrain::RENDER_SCALE_REFUSAL);
                 }
+            }
+        } else if (arg == "--small-plant-shadows") {
+            // V3D-16 r13: small plants cast the sun's shadow near the viewer only.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_small_plant_shadows(to_utf8(text))) {
+                small_shadows_m_ = *v;
+                small_shadows_given_ = true;
+            } else {
+                refuse("--small-plant-shadows " + text + terrain::SMALL_PLANT_SHADOWS_REFUSAL);
+            }
+        } else if (arg == "--vr-lean") {
+            // V3D-16 r13: four values at once; an option after it overrides its value.
+            // r17: an optional on or off. The set is the start of quality vr
+            // in the headset and under the stereo proxy (see below); off
+            // starts such a run with the level's own values.
+            bool on = true;
+            if (has_one && (args[i + 1] == "on" || args[i + 1] == "off")) {
+                on = args[++i] == "on";
+            }
+            if (on) {
+                if (!lean_seen_) {
+                    lean_off_set_ = terrain::lean_of(qover_, small_shadows_m_);
+                }
+                lean_seen_ = true;
+                terrain::lean_into(qover_, small_shadows_m_, terrain::lean_default(), true);
+            } else {
+                if (lean_seen_) {
+                    terrain::lean_into(qover_, small_shadows_m_, lean_off_set_, false);  // the last one given holds
+                }
+                lean_seen_ = false;
+            }
+            lean_given_ = true;
+        } else if (arg == "--vr-lean-at") {
+            // A measuring aid: --vr-lean switched (on, or off after --vr-lean) at that drawn frame.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            lean_at_.clear();
+            const godot::PackedStringArray items = text.split(",", true);
+            for (int64_t k = 0; k < items.size(); ++k) {
+                const auto v = terrain::parse_int_range(to_utf8(items[k]), 1, 1000000);
+                if (!v || (!lean_at_.empty() && *v <= lean_at_.back())) {
+                    lean_at_.clear();
+                    break;
+                }
+                lean_at_.push_back(*v);
+            }
+            if (lean_at_.empty()) {
+                refuse("--vr-lean-at " + text + ": a comma list of rising frame numbers from 1 to 1000000");
             }
         } else if (arg == "--shadow-splits") {
             const godot::String text = has_one ? args[++i] : godot::String();
@@ -967,6 +1021,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--look-v3d13 " + text + godot::String(terrain::LOOK_V3D13_REFUSAL));
             }
+        } else if (arg == "--look-v3d15") {
+            // V3D-16 r5: the part's off switches.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<unsigned> v = terrain::parse_look_v3d15(to_utf8(text))) {
+                look15_ |= *v;
+            } else {
+                refuse("--look-v3d15 " + text + godot::String(terrain::LOOK_V3D15_REFUSAL));
+            }
         } else if (arg == "--shadow-filter") {
             // V3D-14 r5: auto (hard in stereo, soft flat), soft or hard.
             const godot::String text = has_one ? args[++i] : godot::String();
@@ -1076,6 +1138,157 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             // frames of GPU time, triangles and draw calls; then quit.
             gpu_label_ = args[++i];
             screenshot_path_ = "user://gpu-view-unused.png";
+        } else if (arg == "--hide") {
+            // V3D-16 5.3: classes hidden after they are built.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_hide(to_utf8(text))) {
+                hide_opt_ = terrain::cost_mask_of(*v);
+                hide_given_ = true;
+            } else {
+                refuse("--hide " + text + godot::String(terrain::HIDE_REFUSAL));
+            }
+        } else if (arg == "--attribute") {
+            // V3D-16 5.3: the GPU's share of each class at the start pose.
+            if (!has_one || args[i + 1].begins_with("--")) {
+                refuse("--attribute needs a label");
+            } else {
+                attrib_label_ = args[++i];
+            }
+        } else if (arg == "--attribute-only") {
+            // V3D-16 r5: --attribute measures only these classes.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_hide(to_utf8(text))) {
+                attrib_only_ = terrain::cost_mask_of(*v);
+                attrib_only_given_ = true;
+            } else {
+                refuse("--attribute-only " + text + godot::String(terrain::HIDE_REFUSAL));
+            }
+        } else if (arg == "--attribute-names") {
+            // V3D-16 r12: --attribute measures nodes by name (a measuring tool).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_attribute_names(to_utf8(text))) {
+                attrib_names_ = *v;
+            } else {
+                refuse("--attribute-names " + text + godot::String(terrain::ATTRIBUTE_NAMES_REFUSAL));
+            }
+        } else if (arg == "--cost-ground" || arg == "--attribute-ground") {
+            // V3D-16 r6 (part 1b): parts of the ground's shading off for the
+            // whole run, or measured one at a time by --attribute.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_cost_ground(to_utf8(text))) {
+                if (arg == "--cost-ground") {
+                    cost_ground_ = terrain::ground_mask_of(*v);
+                } else {
+                    attrib_ground_ = *v;
+                    attrib_ground_given_ = true;
+                }
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::COST_GROUND_REFUSAL));
+            }
+        } else if (arg == "--ground-blend-far") {
+            // V3D-16 r7 (part 2a): one control cell past a distance (0 off; 80 m the default since r11).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_ground_blend_far(to_utf8(text))) {
+                ground_blend_far_ = *v;
+            } else {
+                refuse("--ground-blend-far " + text + godot::String(terrain::GROUND_BLEND_FAR_REFUSAL));
+            }
+        } else if (arg == "--sky-haze") {
+            // V3D-16 r9 (part 3): the canopy's sky haze drawn by the sky shader (sky) or the low-fog pass (pass); sky the default since r11.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_sky_haze(to_utf8(text))) {
+                sky_haze_mode_ = *v;
+            } else {
+                refuse("--sky-haze " + text + godot::String(terrain::SKY_HAZE_REFUSAL));
+            }
+        } else if (arg == "--low-fog-lite") {
+            // V3D-16 r10 (part 4): the low-fog pass without the march while no mist is in reach (on, the default) or never (off).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_low_fog_lite(to_utf8(text))) {
+                low_fog_lite_opt_ = *v;
+                low_fog_lite_applied_ = *v;
+                if (*v == terrain::LowFogLite::off) {
+                    godot::UtilityFunctions::print("TerrainPreview: low fog lite: off");
+                }
+            } else {
+                refuse("--low-fog-lite " + text + godot::String(terrain::LOW_FOG_LITE_REFUSAL));
+            }
+        } else if (arg == "--ground-equal-cells") {
+            // V3D-16 r8 (part 2b): four equal control cells shaded with one read.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_ground_equal_cells(to_utf8(text))) {
+                ground_equal_ = *v;
+            } else {
+                refuse("--ground-equal-cells " + text + godot::String(terrain::GROUND_EQUAL_CELLS_REFUSAL));
+            }
+        } else if (arg == "--ground-blend-far-pick") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_ground_far_pick(to_utf8(text))) {
+                ground_far_pick_ = *v;
+            } else {
+                refuse("--ground-blend-far-pick " + text + godot::String(terrain::GROUND_FAR_PICK_REFUSAL));
+            }
+        } else if (arg == "--attribute-ground-far") {
+            // V3D-16 r7: the far blend at each distance measured as a class.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_attribute_ground_far(to_utf8(text))) {
+                attrib_ground_far_ = *v;
+                attrib_ground_given_ = true;
+            } else {
+                refuse("--attribute-ground-far " + text + godot::String(terrain::ATTRIBUTE_GROUND_FAR_REFUSAL));
+            }
+        } else if (arg == "--attribute-sky-haze") {
+            // V3D-16 r9: the sky haze's mode flipped against the run's own, measured as a class.
+            attrib_sky_haze_ = true;
+            attrib_ground_given_ = true;
+        } else if (arg == "--attribute-low-fog-lite") {
+            // V3D-16 r10: the lite option flipped against the run's own, measured as a class.
+            attrib_low_fog_lite_ = true;
+            attrib_ground_given_ = true;
+        } else if (arg == "--attribute-ground-equal") {
+            // V3D-16 r8: the equal-cells shortcut flipped against the run's own, measured as a class.
+            attrib_ground_equal_ = true;
+            attrib_ground_given_ = true;
+        } else if (arg == "--tour-run") {
+            // V3D-16 5.5: the tour's places as a scripted run.
+            if (!has_one || args[i + 1].begins_with("--")) {
+                refuse("--tour-run needs a file");
+            } else {
+                tour_path_ = args[++i];
+                tour_run_ = true;
+            }
+        } else if (arg == "--tour-pitch" || arg == "--tour-step") {
+            if (i + 2 >= args.size()) {
+                refuse(arg + godot::String(" needs a place and a value"));
+                i = args.size();
+                continue;
+            }
+            const std::array<std::string, 2> v = {to_utf8(args[i + 1]), to_utf8(args[i + 2])};
+            (arg == "--tour-pitch" ? tour_pitch_opts_ : tour_step_opts_).push_back(v);
+            i += 2;
+        } else if (arg == "--tour-fly") {
+            if (i + 4 >= args.size()) {
+                refuse("--tour-fly needs a place, a heading, a speed and seconds");
+                i = args.size();
+                continue;
+            }
+            tour_fly_opts_.push_back({to_utf8(args[i + 1]), to_utf8(args[i + 2]), to_utf8(args[i + 3]), to_utf8(args[i + 4])});
+            i += 4;
+        } else if (arg == "--vsync") {
+            // V3D-16 5.5: the tour run's vsync (on, the default, or off).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                tour_run_vsync_ = *v;
+            } else {
+                refuse("--vsync " + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
+        } else if (arg == "--debug-draw") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "overdraw") {
+                debug_overdraw_ = true;
+            } else {
+                refuse("--debug-draw " + text + ": overdraw");
+            }
         } else if (arg == "--prep-models") {
             refuse("--prep-models: the prep is a Blender run by hand (gdext/tools/vegetation_prep/, README)");
         } else if (arg == "--texture-root" && has_one) {
@@ -1096,8 +1309,92 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             refuse(to_godot(r));
         }
     }
+    // V3D-16 5.3 and 5.5.
+    if (hide_given_) {
+        if (const std::string r = terrain::hide_conflict_refusal(given_options_); !r.empty()) {
+            refuse(to_godot(r));
+            hide_opt_ = 0;
+        }
+    }
+    if (attrib_ground_given_ && attrib_label_.is_empty()) {
+        refuse("--attribute-ground needs --attribute");
+        attrib_ground_.clear();
+        attrib_ground_far_.clear();
+        attrib_ground_equal_ = false;
+        attrib_sky_haze_ = false;
+        attrib_low_fog_lite_ = false;
+    }
+    if (!attrib_names_.empty() && (attrib_label_.is_empty() || attrib_ground_given_)) {
+        refuse(attrib_label_.is_empty() ? "--attribute-names needs --attribute"
+                                        : "--attribute-names cannot be combined with --attribute-ground, -ground-far, -ground-equal, -sky-haze or -low-fog-lite");
+        attrib_names_.clear();
+    }
+    if (cost_ground_ != 0 && option_given("--check")) {
+        refuse("--cost-ground cannot be combined with --check");
+        cost_ground_ = 0;
+    }
+    if (attrib_only_given_ && attrib_label_.is_empty()) {
+        refuse("--attribute-only needs --attribute");
+        attrib_only_ = 0;
+    }
+    if (tour_run_) {
+        if (const std::string r = terrain::tour_run_conflict_refusal(given_options_); !r.empty()) {
+            refuse(to_godot(r));
+        }
+    } else {
+        for (const char* o : {"--tour-pitch", "--tour-fly", "--tour-step", "--vsync"}) {
+            if (option_given(o)) {
+                refuse(godot::String(o) + " needs --tour-run");
+            }
+        }
+    }
+    if (!attrib_label_.is_empty()) {
+        for (const char* o : {"--perf", "--bench", "--check", "--screenshot", "--gpu-view", "--replay", "--vr"}) {
+            if (option_given(o)) {
+                refuse(godot::String("--attribute cannot be combined with ") + o);
+                break;
+            }
+        }
+    }
+    if (debug_overdraw_ && screenshot_path_.is_empty()) {
+        refuse("--debug-draw overdraw needs --screenshot");
+    }
     if (look_v3d09_ && quality_ == terrain::Quality::vr) {
         refuse(terrain::LOOK_V3D09_VR_REFUSAL);
+    }
+    // V3D-16 r13: the two sets the toggle switches between. With --vr-lean
+    // the run starts on; without it the toggle's "on" is the default set.
+    // r17 (Paul, 2026-12-23): without --vr-lean [on|off], quality vr in the
+    // headset or under the stereo proxy starts on, as if --vr-lean stood
+    // before every other option: the options given override its values, and
+    // "off" is the level's own set. Flat quality is as before.
+    lean_auto_ = !lean_given_ && !look_v3d09_ && quality_ == terrain::Quality::vr && (vr_.vr || stereo_size_.has_value());
+    small_log_ = godot::OS::get_singleton()->get_environment("UNMAPPED_SMALL_SHADOWS_LOG") == "1";
+    if (lean_auto_) {
+        terrain::LeanSet on = terrain::lean_default();
+        if (qover_.lod_scale) {
+            on.lod_scale = qover_.lod_scale;
+        }
+        if (qover_.impostor_scale) {
+            on.impostor_scale = qover_.impostor_scale;
+        }
+        if (qover_.shadow_distance) {
+            on.shadow_distance = qover_.shadow_distance;
+        }
+        if (small_shadows_given_) {
+            on.small_plant_shadows = small_shadows_m_;
+        }
+        lean_off_set_ = terrain::LeanSet{};
+        lean_on_set_ = on;
+        terrain::lean_into(qover_, small_shadows_m_, on, true);
+        lean_ = true;
+    } else if (lean_seen_) {
+        lean_ = true;
+        lean_on_set_ = terrain::lean_of(qover_, small_shadows_m_);
+    } else {
+        lean_ = false;
+        lean_off_set_ = terrain::lean_of(qover_, small_shadows_m_);
+        lean_on_set_ = terrain::lean_default();
     }
     {
         const terrain::ResolvedQuality rq = terrain::resolve_quality(look_v3d09_ ? terrain::Quality::flat : quality_, qover_);
@@ -1123,6 +1420,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         refuse(terrain::AT_WATER_CONFLICT);  // V3D-12 8.1
     }
     tour_load();
+    tour_run_options_done();  // V3D-16 5.5: the per-place options against the tour's places
     if (!replay_path_.empty()) {
         if (vr_.vr) {
             refuse("--replay cannot be combined with --vr (replay flat, or with --stereo-proxy and --quality vr)");
@@ -1829,6 +2127,11 @@ bool TerrainPreview::make_terrain() {
     if (scene_.detail_spacing != 0) {
         node->set("mesh_lods", terrain::detail_mesh_lods(scene_.detail_spacing));  // V3D-06 3.2
     }
+    if ((cost_ground_ & terrain::ground_bit(terrain::GroundPart::mesh)) != 0) {
+        // V3D-16 r6: --cost-ground mesh, half the clipmap's mesh size (measuring only).
+        ground_mesh_size_ = node->get("mesh_size");
+        node->set("mesh_size", std::max<std::int64_t>(8, ground_mesh_size_ / 2));
+    }
     node->set("free_editor_textures", false);             // no saved Assets file (5.3)
 
     const godot::Variant assets = classes->instantiate("Terrain3DAssets");
@@ -2310,7 +2613,7 @@ void TerrainPreview::apply_light() {
         moon_->set_color(godot::Color(static_cast<float>(terrain::MOON_COLOUR[0]), static_cast<float>(terrain::MOON_COLOUR[1]),
                                       static_cast<float>(terrain::MOON_COLOUR[2])));
         moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(st.moon_energy * mood_look_now().sun_factor * weather_sun_factor()));  // V3D-14 6.5, 8.2
-        moon_->set_shadow(l7.shadows && moon_casts);
+        moon_->set_shadow(l7.shadows && moon_casts && !cost_hides(terrain::CostClass::shadows));  // V3D-16 5.3
         if (l7.shadows && moon_casts) {
             moon_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
                                    : shadow_splits_ == 2 ? godot::DirectionalLight3D::SHADOW_PARALLEL_2_SPLITS
@@ -2338,7 +2641,7 @@ void TerrainPreview::apply_light() {
             sun_tinted_ = tint[0] != 1.0 || tint[1] != 1.0 || tint[2] != 1.0;
         }
         sun_->set_visible(!moves || st.sun_visible);
-        sun_->set_shadow(l7.shadows && !moon_casts);
+        sun_->set_shadow(l7.shadows && !moon_casts && !cost_hides(terrain::CostClass::shadows));  // V3D-16 5.3
         if (l7.shadows && !moon_casts) {
             // V3D-10 8.2: the distance and the split count of the level.
             sun_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
@@ -2741,8 +3044,20 @@ void TerrainPreview::after_load() {
         perf_start();  // V3D-10 6
     }
     if (!refused_) {
+        if (hide_opt_ != 0) {
+            cost_set_hidden(hide_opt_);  // V3D-16 5.3
+        }
+        if (tour_run_ && trace_path_.empty()) {
+            // V3D-16 5.5: the tour run always writes its trace.
+            trace_path_ = to_utf8(godot::ProjectSettings::get_singleton()->globalize_path("user://tour-run.trace"));
+        }
         trace_open();    // --trace
         replay_start();  // --replay
+        tour_run_start();  // --tour-run
+        attrib_start();    // --attribute
+    }
+    if (debug_overdraw_ && !refused_) {
+        get_viewport()->set_debug_draw(godot::Viewport::DEBUG_DRAW_OVERDRAW);  // V3D-16 5.3
     }
     if (hud_off_) {
         hud_->set_visible(false);
@@ -3112,6 +3427,7 @@ void TerrainPreview::_process(double delta) {
     }
     {
         const SectionTime st("weather_frame");
+        const CostSpan cs(this, terrain::Span::precip);  // V3D-16 5.4
         weather_frame();  // V3D-14 8.4, 8.5: rain and snow round the head centre, the storm's flash
     }
     {
@@ -3144,6 +3460,14 @@ void TerrainPreview::_process(double delta) {
     }
     if (replay_phase_ != ReplayPhase::off) {
         replay_process();  // --replay: the recorded poses; the keys move nothing
+        return;
+    }
+    if (tour_run_ && tour_run_place_ >= 0) {
+        tour_run_process();  // V3D-16 5.5: the tour's poses by frame index
+        return;
+    }
+    if (attrib_phase_ != 0) {
+        attrib_process();  // V3D-16 5.3
         return;
     }
     if (flying_) {
@@ -3515,6 +3839,9 @@ void TerrainPreview::take_screenshot() {
         godot::RenderingServer::get_singleton()->connect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
         return;
     }
+    if (lod_study_begin()) {  // V3D-16 part 9: UNMAPPED_LOD_STUDY measures in place of the picture
+        return;
+    }
     const godot::Ref<godot::Image> image = capture_image();
     finish_screenshot(image);
 }
@@ -3613,6 +3940,9 @@ void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {
     if (saved) {
         godot::UtilityFunctions::print("TerrainPreview: screenshot saved to ", path);
         print_caster_report();  // headset feedback 2 (K)
+        if (debug_overdraw_) {
+            overdraw_report(image);  // V3D-16 5.3
+        }
         // Engineer's aid (r21): UNMAPPED_WATER_HASH=1 prints the water's bytes and the drawn field's hash.
         if (godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_HASH") == "1") {
             godot::UtilityFunctions::print("TerrainPreview: water hash ", godot::String::num_int64(static_cast<int64_t>(water_bytes_hash() >> 1), 16), " field ",

@@ -35,9 +35,18 @@ namespace unmapped::terrain {
 // V3D-14 r17 (10.5): version 2 adds the frame's draw calls, primitives and
 // objects, the state line in force, the motes and the precipitation drops
 // after v1's 80 bytes; version 1 files still read (those fields 0).
-inline constexpr int TRACE_VERSION = 2;
-inline constexpr std::size_t TRACE_RECORD_BYTES = 100;
+// V3D-16 5.4: version 3 adds, 16-bit each after v2's 100 bytes, the frame's
+// pipelines compiled, nodes made, collision cells built on the main thread,
+// near and cover cells attached, and the two largest main-thread spans'
+// ids and microseconds (116 bytes; the spec's 112 cannot hold eight 16-bit
+// fields). Versions 1 and 2 still read (the new fields 0).
+inline constexpr int TRACE_VERSION = 3;
+inline constexpr std::size_t TRACE_RECORD_BYTES = 116;
+inline constexpr std::size_t TRACE_RECORD_BYTES_V2 = 100;
 inline constexpr std::size_t TRACE_RECORD_BYTES_V1 = 80;
+[[nodiscard]] constexpr std::size_t trace_record_bytes(int version) noexcept {
+    return version <= 1 ? TRACE_RECORD_BYTES_V1 : version == 2 ? TRACE_RECORD_BYTES_V2 : TRACE_RECORD_BYTES;
+}
 inline constexpr const char* TRACE_MAGIC = "UNMAPPED-TRACE";
 inline constexpr const char* TRACE_PREFIX = "UNMAPPED-VR-TRACE: ";
 inline constexpr const char* REPLAY_PREFIX = "UNMAPPED-REPLAY: ";
@@ -47,6 +56,9 @@ inline constexpr std::uint8_t TRACE_SETTLED = 1u;   // counted by the summary li
 inline constexpr std::uint8_t TRACE_FOCUSED = 2u;   // ... and focussed
 inline constexpr std::uint8_t TRACE_EXCUSED = 4u;   // excused_frame
 inline constexpr std::uint8_t TRACE_DRAWN = 8u;     // timings from frame_post_draw (else headless: process times only)
+// V3D-16 5.5 (--tour-run): past the settle at the place (the dwell), and in its still phase.
+inline constexpr std::uint8_t TRACE_DWELL = 16u;
+inline constexpr std::uint8_t TRACE_STILL = 32u;
 
 // One frame. The head is the drawn view (the XR head, or the flat camera):
 // world metres, heading 0 north (-Z) 90 east (+X), pitch up positive, roll;
@@ -68,6 +80,11 @@ struct TraceRecord {
     std::uint32_t calls = 0, primitives = 0, objects = 0;
     std::uint16_t state = 0;  // the state line in force (10.5 r17)
     std::uint16_t fireflies = 0, sparkles = 0, precip = 0;
+    // v3 (V3D-16 5.4): pipelines compiled, nodes made, collision cells built
+    // on the main thread and cells attached in the frame; the two largest
+    // main-thread spans (Span ids of frame_cost.hpp) and their microseconds.
+    std::uint16_t pipelines = 0, nodes = 0, main_cells = 0, cells_attached = 0;
+    std::uint16_t span1 = 0, span2 = 0, span1_us = 0, span2_us = 0;
 
     [[nodiscard]] bool counted() const noexcept { return (flags & (TRACE_SETTLED | TRACE_FOCUSED)) == (TRACE_SETTLED | TRACE_FOCUSED); }
     [[nodiscard]] std::uint64_t own_us() const noexcept { return main_us + render_cpu_us > gpu_us ? main_us + render_cpu_us : gpu_us; }
@@ -253,6 +270,21 @@ struct TraceHistogram {
 [[nodiscard]] std::string trace_return_pose(const TraceRecord& r);
 // The summary's lines, each starting with TRACE_PREFIX and ending with a newline.
 [[nodiscard]] std::string trace_summary_text(const TraceFile& file);
+
+// V3D-16 5.4: one line per tour place (records with that tour index):
+// frames; the still dwell (from the arrival, less its first second, to 30 s
+// after it; a tour run's arrival is its first dwell frame, a headset's the
+// place's first record) with its gpu mean and p95, own p95 and primitives
+// mean; the jump window (the 3 s from the place's first record) with the
+// interval p95 and max, the frames over 16.7 and 22.2 ms and the pipelines,
+// nodes and main-thread collision cells in it. "UNMAPPED-VR-TRACE: stop <i>: ..."
+inline constexpr double STOP_STILL_FROM_S = 1.0;
+inline constexpr double STOP_STILL_TO_S = 30.0;
+inline constexpr double STOP_JUMP_S = 3.0;
+// r7: a stop with fewer still frames than this gets a second line
+// "stop <i>: short: <n> still frames (under 300); its figures are no measure".
+inline constexpr std::size_t STOP_SHORT_FRAMES = 300;
+[[nodiscard]] std::string trace_stops_text(const TraceFile& file);
 
 // --- The replay's plain parts ------------------------------------------------------------
 

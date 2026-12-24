@@ -21,6 +21,7 @@
 
 #include "terrain/corruption.hpp"
 #include "terrain/look.hpp"
+#include "terrain/perf.hpp"
 #include "terrain/species.hpp"
 #include "terrain/vegetation.hpp"
 #include "world_fixture.hpp"
@@ -1375,4 +1376,72 @@ TEST_CASE("U451 r14 (7.10) no conifer shrub on open lowland grassland") {
     CHECK(!meadow_shrub(m, PlaceClass::M));
     CHECK(!meadow_shrub(m, PlaceClass::L));
     CHECK(!meadow_shrub(m, PlaceClass::W));
+}
+
+TEST_CASE("U509 (V3D-16 part 9) the manifest's lod1_shade and card_shade: per mille, 1000 when absent, 300 to 3000") {
+    std::string text = read_text(assets_root() / MODEL_MANIFEST_FILE);
+    std::string error;
+    const auto shipped = parse_model_manifest(text, &error);
+    REQUIRE_MESSAGE(shipped.has_value(), error);
+    const std::string row = "name = \"lp_birch_1\"\n";
+    const std::size_t at = text.find(row);
+    REQUIRE(at != std::string::npos);
+    // V3D-16 part 10: the shipped manifest holds both keys (vegetation v2);
+    // the birch's own lines are taken out, so that the cases below set them.
+    {
+        const std::size_t end = text.find("[[asset", at);
+        for (const char* key : {"lod1_shade = ", "card_shade = "}) {
+            const std::size_t k = text.find(key, at);
+            REQUIRE(k < end);
+            text.erase(k, text.find('\n', k) + 1 - k);
+        }
+    }
+    const auto with = [&](const std::string& lines) {
+        std::string t = text;
+        t.insert(at + row.size(), lines);
+        return parse_model_manifest(t, &error);
+    };
+    const auto birch = [](const ModelManifest& m) -> const ModelAsset& {
+        for (const ModelAsset& a : m.assets) {
+            if (a.name == "lp_birch_1") {
+                return a;
+            }
+        }
+        return m.assets.front();
+    };
+    const auto both = with("lod1_shade = 870\ncard_shade = 1250\n");
+    REQUIRE_MESSAGE(both.has_value(), error);
+    CHECK(birch(*both).lod1_shade_pm == 870);
+    CHECK(birch(*both).card_shade_pm == 1250);
+    const auto one = with("card_shade = 300\n");
+    REQUIRE_MESSAGE(one.has_value(), error);
+    CHECK(birch(*one).lod1_shade_pm == 1000);
+    CHECK(birch(*one).card_shade_pm == 300);
+    CHECK(with("lod1_shade = 3000\n").has_value());
+    CHECK(!with("lod1_shade = 299\n").has_value());
+    CHECK(!with("card_shade = 3001\n").has_value());
+    CHECK(!with("card_shade = 0.9\n").has_value());
+    CHECK(error.find("card_shade") != std::string::npos);
+    // The shade is in force only where LOD 0 alone casts (quality vr).
+    CHECK(lod1_shade_share(VegShadows::cards) == 1.0f);
+    CHECK(lod1_shade_share(VegShadows::on) == 0.0f);
+    CHECK(lod1_shade_share(VegShadows::off) == 0.0f);
+    CHECK(lod1_shade_share(quality_settings(Quality::vr).veg_shadows) == 1.0f);
+    CHECK(lod1_shade_share(quality_settings(Quality::flat).veg_shadows) == 0.0f);
+}
+
+TEST_CASE("U510 (V3D-16 part 9b) LOD 1 budgets: a derived dead tree draws all of LOD 0's wood, a scanned one 4,000") {
+    for (const SpeciesInfo& s : SPECIES) {
+        const int lod1 = s.max_tris[1];
+        if (s.slot >= 24 && s.slot <= 28) {
+            CHECK(lod1 == 5400);  // dead oak, maple, birch, pine and fir (the largest LOD 0 wood: 5,319)
+        } else if (s.slot == 19 || s.slot == 20) {
+            CHECK(lod1 == 4000);  // Quadra3D's dead trees
+        } else if (s.slot == 21) {
+            CHECK(lod1 == 1500);  // the dead fantasy oak is unchanged
+        } else if (s.slot == 0) {
+            CHECK(lod1 == 7200);  // part 8
+        }
+        CHECK(s.max_tris[1] <= s.max_tris[0]);
+    }
 }

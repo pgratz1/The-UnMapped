@@ -260,6 +260,17 @@ struct MistSourceData {
 // The ceiling: the highest floor in the 7 x 7 cells round (hx, hy) + 1.4 MIST_TOP_M
 // (nullopt when none of them is in the window).
 [[nodiscard]] std::optional<double> mist_ceiling(const MistWindow& w, int hx, int hy) noexcept;
+// V3D-16 r10 (part 4): whether the march sees no mist from a head in cell
+// (hx, hy): every cell of the 11 x 11 round it (MIST_CLEAR_CELLS; the march
+// samples within MIST_RANGE_M plus half a coarse interval of the eye, and
+// the texture's linear filter one cell further, under 4 cells in all) has
+// max(bog f_bog, evil f_evil, water f_water) (1000 - fairy) M_w at most
+// MIST_CLEAR_LIMIT, so m <= 1 per mille, where the march's mist_seg returns
+// 0 (it skips m <= 2 per mille; the margin covers the texture's half floats).
+// Cells outside the window or the map count as clear (the shader reads 0).
+inline constexpr int MIST_CLEAR_CELLS = 5;
+inline constexpr std::int64_t MIST_CLEAR_LIMIT = 1000000000;
+[[nodiscard]] bool mist_clear(const MistWindow& w, int hx, int hy, const MistTime& f, int weather_pm) noexcept;
 // The texture's texels, RGBA floats: R bog, G evil, B water as fractions with
 // the fairy clearing taken in ((1000 - fairy) / 1000), A floor - base_y.
 [[nodiscard]] std::vector<float> mist_texels(const MistWindow& w, double base_y);

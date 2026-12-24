@@ -44,6 +44,19 @@ constexpr std::array<int, MAX_MODEL_LODS> ROCK_TRIS = {4000, 800, 120, 0};
 // and 1,500; LOD 2 and 3 the impostor as trees and snags.
 constexpr std::array<int, MAX_MODEL_LODS> DEAD_TRIS = {8000, 1500, 400, 6};
 constexpr std::array<int, MAX_MODEL_LODS> STUMP_TRIS = {1500, 1500, 200, 6};
+// V3D-16 part 8: LOD 1's wood is LOD 0's trunk and main limbs, kept where
+// they are; three slots hold a model whose main wood does not fit the
+// kind's LOD 1 budget (oak large 1 7,079 and large 2 6,573 triangles).
+constexpr std::array<int, MAX_MODEL_LODS> OAK_TRIS = {24000, 7200, 400, 6};
+// V3D-16 part 9b (Paul in the headset, 2026-12-23: a bare tree changed its
+// shape as he came near): a dead tree derived from a living one draws all
+// of LOD 0's wood as LOD 1, since its twigs are its outline. The largest
+// is dead birch 2 with 5,319 triangles (part 8's budgets were 3,000 for
+// the dead oaks, 2,200 for the dead birches and 1,500 for the others).
+constexpr std::array<int, MAX_MODEL_LODS> DEAD_DERIVED_TRIS = {8000, 5400, 400, 6};
+// Quadra3D's four dead trees: LOD 1 collapsed to 1,500 lost 15 to 27 % of
+// LOD 0's cover.
+constexpr std::array<int, MAX_MODEL_LODS> DEAD_SCAN_TRIS = {8000, 4000, 400, 6};
 
 // V3D-08's heights of its 16 slots (species_box_top, --look-v3d08 species).
 constexpr std::array<float, V3D08_SPECIES_SLOTS> V3D08_HEIGHT_M = {12.0f, 14.0f, 18.0f, 15.0f, 4.0f, 1.6f, 1.5f, 0.8f,
@@ -52,7 +65,7 @@ constexpr std::array<float, V3D08_SPECIES_SLOTS> V3D08_HEIGHT_M = {12.0f, 14.0f,
 }  // namespace
 
 const std::array<SpeciesInfo, SPECIES_SLOTS> SPECIES = {{
-    {0, 0, "oak", "lp_oak", "tree_small_02", false, 20.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
+    {0, 0, "oak", "lp_oak", "tree_small_02", false, 20.0f, 4, TREE_NEAR, 6000.0f, OAK_TRIS},
     {1, 0, "aspen", "wl_aspen", "tree_small_02", true, 14.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
     {2, 1, "spruce", "wl_spruce", "fir_tree_01", true, 18.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
     {3, 1, "pine", "lp_pine", "pine_tree_01", false, 18.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
@@ -71,18 +84,26 @@ const std::array<SpeciesInfo, SPECIES_SLOTS> SPECIES = {{
     {16, 0, "maple", "lp_maple", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
     {17, 0, "silver birch", "lp_birch", "", false, 17.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
     {18, 1, "fir", "lp_fir", "", false, 22.0f, 4, TREE_NEAR, 6000.0f, TREE_TRIS},
-    {19, DEAD_KIND, "standing dead tree", "q3d_dead", "", false, 12.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
-    {20, DEAD_KIND, "gnarled dead tree", "q3d_gnarled", "", false, 12.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
+    {19, DEAD_KIND, "standing dead tree", "q3d_dead", "", false, 12.0f, 4, TREE_NEAR, 6000.0f, DEAD_SCAN_TRIS},
+    {20, DEAD_KIND, "gnarled dead tree", "q3d_gnarled", "", false, 12.0f, 4, TREE_NEAR, 6000.0f, DEAD_SCAN_TRIS},
     {21, DEAD_KIND, "dead fantasy oak", "yag_dead_oak", "", false, 14.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
     {22, STUMP_KIND, "stump", "tcj_stump", "", false, 0.8f, 4, SNAG_NEAR, 3000.0f, STUMP_TRIS},
     {23, 2, "lilac", "lp_lilac", "", false, 3.0f, 3, SHRUB_NEAR, 0.0f, SHRUB_TRIS},
     // As built (Paul, 2026-11-29): dead trees made from the living LOLIPOP trees.
-    {24, DEAD_KIND, "dead oak", "lp_dead_oak", "", false, 20.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
-    {25, DEAD_KIND, "dead maple", "lp_dead_maple", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
-    {26, DEAD_KIND, "dead birch", "lp_dead_birch", "", false, 17.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
-    {27, DEAD_KIND, "dead pine", "lp_dead_pine", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
-    {28, DEAD_KIND, "dead fir", "lp_dead_fir", "", false, 22.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
+    {24, DEAD_KIND, "dead oak", "lp_dead_oak", "", false, 20.0f, 4, TREE_NEAR, 6000.0f, DEAD_DERIVED_TRIS},
+    {25, DEAD_KIND, "dead maple", "lp_dead_maple", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, DEAD_DERIVED_TRIS},
+    {26, DEAD_KIND, "dead birch", "lp_dead_birch", "", false, 17.0f, 4, TREE_NEAR, 6000.0f, DEAD_DERIVED_TRIS},
+    {27, DEAD_KIND, "dead pine", "lp_dead_pine", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, DEAD_DERIVED_TRIS},
+    {28, DEAD_KIND, "dead fir", "lp_dead_fir", "", false, 22.0f, 4, TREE_NEAR, 6000.0f, DEAD_DERIVED_TRIS},
 }};
+
+bool small_plant_slot(int slot, float max_height_m) noexcept {
+    if (slot < 0 || slot >= SPECIES_SLOTS) {
+        return false;
+    }
+    const SpeciesInfo& s = SPECIES[static_cast<std::size_t>(slot)];
+    return (s.kind == 2 || s.kind == STUMP_KIND) && s.height_m < max_height_m;
+}
 
 int far_id_of_slot(int slot) noexcept {
     for (std::size_t i = 0; i < FAR_SLOTS.size(); ++i) {
@@ -698,7 +719,8 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
                                       "statement_note", "textures", "source_file", "file", "texture_source", "variant", "weight",
                                       "materials", "group", "cells", "title", "author", "author_url", "attribution", "changes",
-                                      "licence_source", "licence_confirmed", "modified", "ai_generated", "tint", "ground_line_cm"},
+                                      "licence_source", "licence_confirmed", "modified", "ai_generated", "tint", "ground_line_cm", "lod1_shade",
+                                      "card_shade"},
                                  where)
                    : r.keys_only(*t, {"name", "slot", "cover", "kind", "source", "page", "licence", "fetched", "height_m", "tris",
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
@@ -764,6 +786,19 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                         return std::nullopt;
                     }
                     a.ground_line_cm = static_cast<int>(g);
+                }
+                // V3D-16 part 9: the two measured shades, per mille.
+                for (const auto& [key, out] : {std::pair<const char*, int*>{"lod1_shade", &a.lod1_shade_pm}, {"card_shade", &a.card_shade_pm}}) {
+                    if (t->get(key) == nullptr) {
+                        continue;
+                    }
+                    std::int64_t g = 0;
+                    if (!r.integer(*t, key, g, where) || g < MODEL_SHADE_MIN_PM || g > MODEL_SHADE_MAX_PM) {
+                        r.fail(where + ": " + key + " must be a whole number from " + std::to_string(MODEL_SHADE_MIN_PM) + " to " +
+                               std::to_string(MODEL_SHADE_MAX_PM));
+                        return std::nullopt;
+                    }
+                    *out = static_cast<int>(g);
                 }
                 if (const auto* flag = t->get("modified")) {
                     const auto b = flag->value<bool>();

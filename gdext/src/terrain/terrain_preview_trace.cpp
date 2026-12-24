@@ -131,6 +131,8 @@ void TerrainPreview::trace_open() {
     trace_frame_ = 0;
     trace_last_process_ = 0;
     vr_measure_open();  // the frame hooks (vr_drawn; headless perf_frame_begin)
+    spans_on_ = true;   // V3D-16 5.4
+    spans_.reset();
     godot::UtilityFunctions::print("TerrainPreview: trace ", to_godot(trace_path_));
     trace_states_.clear();
     trace_state_event("start");  // V3D-14 r17 (10.5)
@@ -244,6 +246,31 @@ void TerrainPreview::trace_frame(const terrain::VrFrame& f, bool drawn) {
         r.origin_yaw_deg = -r.heading_deg;
     }
     r.tour = static_cast<std::int16_t>(tour_pos_);
+    if (tour_run_) {
+        // V3D-16 5.5: the tour run counts past the settle and the 1 s after a jump.
+        r.flags = static_cast<std::uint8_t>((static_cast<unsigned>(r.flags) & (0xFFu ^ terrain::TRACE_SETTLED)) | (tour_run_counted_ ? terrain::TRACE_SETTLED : 0u) | tour_run_flags_);
+    }
+    {
+        // V3D-16 5.4 (trace v3): what the frame compiled, made, built and attached, and its two largest spans.
+        const std::uint64_t pall = pipelines_total();
+        r.pipelines = static_cast<std::uint16_t>(std::min<std::uint64_t>(pall - std::min(pall, cost_pipelines_last_), 65535));
+        if (cost_pipelines_last_ == 0) {
+            r.pipelines = 0;  // the first record: the totals since the start are not this frame's
+        }
+        cost_pipelines_last_ = pall;
+        r.nodes = static_cast<std::uint16_t>(std::min<std::uint32_t>(perf_diag_cur_.added, 65535));
+        r.main_cells = static_cast<std::uint16_t>(std::min<std::uint64_t>(walk_cells_main_ - std::min(walk_cells_main_, cost_cells_main_last_), 65535));
+        cost_cells_main_last_ = walk_cells_main_;
+        r.cells_attached = static_cast<std::uint16_t>(std::min<std::uint32_t>(perf_diag_cur_.cells_attached, 65535));
+        spans_.add(terrain::Span::trace, span_trace_us_);
+        spans_.finish(f.main_us + span_trace_us_);
+        const auto top = spans_.top2();
+        r.span1 = static_cast<std::uint16_t>(top[0].first);
+        r.span2 = static_cast<std::uint16_t>(top[1].first);
+        r.span1_us = static_cast<std::uint16_t>(std::min<std::uint64_t>(top[0].second, 65535));
+        r.span2_us = static_cast<std::uint16_t>(std::min<std::uint64_t>(top[1].second, 65535));
+        spans_.reset();
+    }
     if (drawn) {
         // V3D-14 r17 (10.5): what the frame drew (three counter reads).
         godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
@@ -279,6 +306,7 @@ void TerrainPreview::trace_frame(const terrain::VrFrame& f, bool drawn) {
         }
     }
     const auto ns = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - c0).count());
+    span_trace_us_ = ns / 1000;  // V3D-16 5.4: the record's own time, in the next frame's spans
     trace_cost_ns_ += ns;
     trace_cost_max_ns_ = std::max(trace_cost_max_ns_, ns);
 }
@@ -301,7 +329,11 @@ void TerrainPreview::trace_finish() {
         return;
     }
     file.states = trace_states_;  // V3D-14 r17: listed at the summary's end
+    if (tour_run_) {
+        tour_run_finish_lines(file);  // V3D-16 5.5: the UNMAPPED-FLAT line first
+    }
     print_lines(terrain::trace_summary_text(file));
+    print_lines(terrain::trace_stops_text(file));  // V3D-16 5.4
 }
 
 // --- The replay -------------------------------------------------------------------------------

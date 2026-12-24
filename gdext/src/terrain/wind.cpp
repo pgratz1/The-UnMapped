@@ -514,6 +514,25 @@ int mist_near(const MistWindow& w, int hx, int hy, const MistTime& f, int weathe
     return best;
 }
 
+bool mist_clear(const MistWindow& w, int hx, int hy, const MistTime& f, int weather_pm) noexcept {
+    const std::int64_t wpm = std::clamp(weather_pm, 0, 1000);
+    for (int dy = -MIST_CLEAR_CELLS; dy <= MIST_CLEAR_CELLS; ++dy) {
+        for (int dx = -MIST_CLEAR_CELLS; dx <= MIST_CLEAR_CELLS; ++dx) {
+            const MistCell* c = w.at(hx + dx, hy + dy);
+            if (c == nullptr) {
+                continue;
+            }
+            const std::int64_t v = std::max({static_cast<std::int64_t>(std::max(c->bog, 0)) * std::max(f.bog, 0),
+                                             static_cast<std::int64_t>(std::max(c->evil, 0)) * std::max(f.evil, 0),
+                                             static_cast<std::int64_t>(std::max(c->water, 0)) * std::max(f.water, 0)});
+            if (v * (1000 - std::clamp(c->fairy, 0, 1000)) * wpm > MIST_CLEAR_LIMIT) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 std::optional<double> mist_ceiling(const MistWindow& w, int hx, int hy) noexcept {
     std::optional<double> top;
     for (int dy = -MIST_NEAR_CELLS; dy <= MIST_NEAR_CELLS; ++dy) {
