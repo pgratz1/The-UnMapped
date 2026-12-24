@@ -334,3 +334,8 @@ Logs: `~/.cache/the-unmapped/out/p6-09d/r3-int/` (`build.status`, `gate.status`,
 ### P6-09d r3 integration: lead confirmation (2026-12-24)
 
 The lead confirms the rulings proposed above as written: L-42 (the horror-chamber predicate for the strongroom is read before the delving levels are laid; the as-built spec states it), L-43 (the wear floor covers the whole hold, delving levels included), L-44 (the shared readings stand as built) and L-45 (the seed 42 witness asks for a damaged room, as spec 9.1 does). Left for P6-10: a hand grid for L-42's dropped-gate edge, golden lines for the seed 42 and seed 25 witnesses, and a stored form so that invariants 11 and 16 can be tested outside the reference scan.
+
+### P6-09d r4: lead rulings on the spec (2026-12-24)
+
+- **L-46** The r4 spec is approved as written. Accepted readings: added legs are not join targets (joins precede legs; a head joins the hub or an already joined head, or ends at the first connected room it meets); sunk groups are stored in join order, so room sequence numbers and wear draws move against r3 (no r3 golden with joins survives with `hold_join_chain` 1); a join may end at a dwelling row; `hold_joins` prints a third count (the forced joins); RH13's floor reads "some hold that meets RH7"; RH15 keeps its bound of 10% and calibration measures the forced share. RH14's recipe share is restated to 40% (world critic R4). Generator 0.60.0, schema 35 and report v19 stand (L-38, L-39).
+- **L-47** Left for P6-10 from the r3 read and audit: critic R2, R6, R7, R8; audit R3-A1 to R3-A5.
