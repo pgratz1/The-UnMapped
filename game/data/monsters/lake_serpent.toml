@@ -32,3 +32,5 @@ shore_weight = 1000
 lair_ground = "lake_shore"
 prey = "shore"
 floor_rank = 2
+# Critic round (L-A54): it strikes only settlements on a lake its lair cell touches.
+own_water = true

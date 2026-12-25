@@ -23,7 +23,7 @@ lifespan_years = 600
 max_alive = 2
 flare = false
 hoard_permille = 4
-raid_phrases = ["laid a wasting on", "soured the wells of", "came by night among the cradles of"]
+raid_phrases = ["came hungry to the doors of", "soured the wells of", "came by night among the cradles of"]
 slayer_epithet = "Witchbane"
 # P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
 id_rank = 1
@@ -32,3 +32,5 @@ lair_biomes = ["wet_woodland", "fen", "marsh", "temperate_forest"]
 curse_permille = 60
 curse_years = 40
 floor_rank = 4
+# Critic round (L-A53): a region is a candidate only within range_hops of a living settlement.
+near_people = true
