@@ -272,7 +272,7 @@ Measured on the 200 final worlds of this round (`calib2/meas.py`, `f6.py`) and o
    1,756 to 1,621. Mines per dwarf-held region are unchanged (1.29, 1.31). Paired per world the mine difference is
    -0.33 (standard error 0.14) and the region difference -0.30 (0.13). Why dwarves hold fewer regions is not found:
    it is not flight (above), not the shunning of P5-02 7.2 (only an overrun lair shuns, and the new kinds overrun
-   nothing), and the new kinds raise no hero that slays a deep horror (6 deep horrors slain by heroes, all raised
+   nothing), and the new kinds raise no hero that slays a deep horror (4 deep horrors slain by heroes, all raised
    by old kinds' raids). What remains is the indirect course of the realms' histories.
 3. **A good part of F6 is the spread between sweeps.** The same rules give 597 and 603 mines (before the round), 634
    (final) and 619 (sweep 2), against 646 at base; holds lost 62, 62, 69 and 74 against 88, in 35, 35, 34 and 38
