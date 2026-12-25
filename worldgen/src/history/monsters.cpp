@@ -1684,7 +1684,10 @@ void MonstersSubsystem::hunts(StepContext& ctx, std::int64_t id) {
                                            floor_div(checked_mul(strength, 1000), checked_add(strength, def.might)));
         const auto u = static_cast<std::int64_t>(pick(ctx.draw(key(HUNT_OUTCOME), word(id), word(c), 0), 1000));
         const std::int64_t region = lair_region(monster(id));
-        if (u < odds) {
+        // P6-09a 6.5: an unled hunt that would slay a hero_only kind only
+        // maims it (a driving off with the value maimed).
+        const bool maimed = u < odds && def.hero_only && hero.figure == 0;
+        if (u < odds && !maimed) {
             EventSpec e = point_event(ctx, hero.figure != 0 ? "monster_slain_by_hero" : "monster_slain", region, 0);
             e.participants = {Participant{"monster", EntityType::monster, id},
                               Participant{"slayer", EntityType::civilization, c}};
@@ -1702,11 +1705,11 @@ void MonstersSubsystem::hunts(StepContext& ctx, std::int64_t id) {
             end_site(m.lair, ctx.year(), ev, 1);
             return;
         }
-        if (u < odds + floor_div(checked_mul(1000 - odds, tuning_.drive_permille), 1000)) {
+        if (maimed || u < odds + floor_div(checked_mul(1000 - odds, tuning_.drive_permille), 1000)) {
             EventSpec e = point_event(ctx, "monster_driven_off", region, 0);
             e.participants = {Participant{"monster", EntityType::monster, id},
                               Participant{"civilization", EntityType::civilization, c}};
-            e.values = {0};  // P6-09a 8.1: maimed, stored only when 1
+            e.values = {maimed ? 1 : 0};  // P6-09a 8.1: stored only when 1
             e.causes = {r.event};
             const std::int64_t ev = ctx.append(e);
             Monster& m = monster(id);
