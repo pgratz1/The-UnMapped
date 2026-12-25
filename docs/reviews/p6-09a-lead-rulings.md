@@ -21,3 +21,12 @@ Rulings by the lead on the points of spec `docs/specs/p6-09a-named-monsters.md` 
 - **L-A14 (A-3).** Where the spec gives no message text (ranges, enums, N7), the engine words the message in the style of the neighbouring checks and names the field; integration brings the reference's wording into line with the engine's and lists each text in the integration notes. Message texts are not world bytes.
 - **L-A15 (A-4).** Accepted: the N6 reader case uses a lair of ending 3; an older reader check may fire first on a corrupted case, and the test then compares the port only.
 - **L-A16 (validation's note).** I-2 compares history reports as well as detail lines. The 0.60.0 reports of the five identity worlds are kept under `~/.cache/the-unmapped/out/p6-09a/base/`; validation adds their SHA-256 to `p6-09a-identity.txt` from those files before the control gate, so the gate does not rest on a cache folder.
+
+## Rulings on the engineer's readings (2026-12-25; `p6-09a-impl-notes.md`)
+
+- **L-A17 (E-13).** `; lairs <n>` is printed only for a monster with a lair of ending 10 (a lair it moved from). The literal reading would change the 0.60.0 reports of the identity worlds, which I-2 forbids. The reference and the spec follow.
+- **L-A18 (E-14).** The third meta key `monsters.new_kinds` is accepted: L-A13 cannot be met from the world file without it. The spec's section 10 gains it in the as-built revision.
+- **L-A19 (E-15).** The world report format is v21 as the spec says; v20 was never emitted by any build and stays unused.
+- **L-A20.** The engineer's readings E-1, E-4 to E-11, E-16 and E-17 stand as built unless integration shows that one contradicts a sentence of the spec; integration then names the sentence and the lead rules. Where the test writer's reading differs on a point the spec leaves open (T-3 and E-1 agree; T-9, T-13, T-14 to be compared), the engine's reading is taken and the reference is corrected from the spec plus this ruling, never by copying engine output.
+- **L-A21.** Section 15's library texts (former-lair hover, the lair list in monster blocks) go to the viewer engineer's task.
+- **L-A22.** Calibration starts from the engineer's observation: no lake serpent, no move and no maiming in seeds 0 to 9 at the spec's values. At most three sweeps; each kind's poorest world is named by seed.
