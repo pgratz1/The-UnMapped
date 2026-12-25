@@ -124,14 +124,11 @@ void check_i2(std::uint64_t seed, I64 size) {
     CHECK(p609a_check::table_rows(path, "monster_kind").size() == 9U);
     const std::string full = hrtest::report_of(path, hrtest::HistoryLevel::full);
     CHECK(full.rfind(std::string(p609aapi::REPORT_HEADER_SPEC) + "\n", 0) == 0);
-    for (const std::string& key : {"monsters_moved", "monsters_maimed", "wastings_laid", "monster_floor"}) {
+    for (const std::string key : {"monsters_moved", "monsters_maimed", "wastings_laid", "monster_floor"}) {
         CHECK_MESSAGE(("\n" + full).find("\n" + key + " = 0\n") != std::string::npos, key);
     }
-    // "read 0" (16 I-2): the reference prints monsters_new_kinds as one count per new kind of the data, so with no
-    // new kind it has no counts; the spec does not give the text (tests notes, ambiguity A-2). Either form passes.
-    const bool zero = ("\n" + full).find("\nmonsters_new_kinds = 0\n") != std::string::npos;
-    const bool four = ("\n" + full).find("\nmonsters_new_kinds = 0/0/0/0\n") != std::string::npos;
-    CHECK_MESSAGE((zero || four), "monsters_new_kinds does not read 0");
+    // "read 0" (16 I-2); lead ruling L-A13: with no new kind in the data the line reads `0`
+    CHECK_MESSAGE(("\n" + full).find("\nmonsters_new_kinds = 0\n") != std::string::npos, "monsters_new_kinds does not read 0");
     const p602_check::World W = p602_check::rows_of(path);
     for (const auto& [id, s] : W.w().site) CHECK(I(*s, 13) != p609aapi::SITE_ENDING_MOVED_ON);
     CHECK(W.of("monster_moved").empty());

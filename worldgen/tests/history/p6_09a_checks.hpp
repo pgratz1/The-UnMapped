@@ -243,7 +243,7 @@ inline std::vector<std::string> reader_problems(const World& W) {
     const bool cat = has_key(W, "monster_moved");
     const auto is_moved = [&](I64 e) { return cat && W.key(e) == "monster_moved"; };
     for (const auto& [id, s] : w.site) {   // N1
-        if (I(*s, 13) < 0 || I(*s, 13) > 10) out.push_back(site_at(id) + "ending " + d(I(*s, 13)) + " not 0 to 10");
+        if (I(*s, 13) < 0 || I(*s, 13) > 10) out.push_back(site_at(id) + "ending " + d(I(*s, 13)) + " outside 0 to 10");
     }
     std::map<I64, std::vector<I64>> origin_of;
     for (const auto& [id, s] : w.site) {   // N2
@@ -303,16 +303,18 @@ inline std::vector<std::string> reader_problems(const World& W) {
         const char* value;
         I64 lo, hi;
     };
-    for (const Range& r : {Range{"monster_appeared", "floor", 1, 1}, Range{"monster_raid", "curse", 1, 1000},
-                           Range{"monster_driven_off", "maimed", 1, 1}}) {
+    // The engine's reading E-10 (lead ruling L-A20): a stored 0 reads as the absent row; the message is the engine's
+    // (lead ruling L-A14): `corrupt table 'event': row <e>: value <key> <v> outside 0 to <top>`.
+    for (const Range& r : {Range{"monster_appeared", "floor", 0, 1}, Range{"monster_raid", "curse", 0, 1000},
+                           Range{"monster_driven_off", "maimed", 0, 1}}) {
         if (!has_key(W, r.key)) continue;
         const auto vs = w.value_seq.find(w.kid.at(r.key));
         if (vs == w.value_seq.end() || vs->second.count(r.value) == 0U) continue;
         for (const I64 e : W.of(r.key)) {
             const auto v = W.val(e, r.value);
             if (v && (*v < r.lo || *v > r.hi)) {
-                out.push_back("corrupt table 'event_value': row (" + d(e) + ", " + d(vs->second.at(r.value)) + "): value " + d(*v) +
-                              " of " + r.key + "." + r.value + " outside " + d(r.lo) + " to " + d(r.hi));
+                out.push_back("corrupt table 'event': row " + d(e) + ": value " + r.value + " " + d(*v) + " outside " + d(r.lo) +
+                              " to " + d(r.hi));
             }
         }
     }
@@ -619,16 +621,16 @@ inline std::map<std::string, std::string> stats(const World& W, const Kinds& K) 
     out["monsters_maimed"] = d(count_val("monster_driven_off", "maimed"));
     out["wastings_laid"] = d(count_val("monster_raid", "curse"));
     out["monster_floor"] = d(count_val("monster_appeared", "floor") != 0 ? 1 : 0);
+    // lead ruling L-A13: a new kind sets at least one of the eleven fields to a value other than its absent value;
+    // one count per such kind in kind id order, `0` when the data has none (no kind key is named)
     std::string nk;
-    for (const std::string& key : p609aapi::new_kind_keys()) {
+    for (const auto& [kid, key] : K.key) {
+        if (K.of(kid) == p609aapi::Myth{}) continue;
         I64 n = 0;
-        for (const auto& [id, m] : w.monster) {
-            const auto k = K.key.find(I(*m, 2));
-            n += k != K.key.end() && k->second == key ? 1 : 0;
-        }
+        for (const auto& [id, m] : w.monster) n += I(*m, 2) == kid ? 1 : 0;
         nk += (nk.empty() ? "" : "/") + d(n);
     }
-    out["monsters_new_kinds"] = nk;
+    out["monsters_new_kinds"] = nk.empty() ? "0" : nk;
     return out;
 }
 

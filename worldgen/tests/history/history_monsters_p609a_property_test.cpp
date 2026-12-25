@@ -116,7 +116,7 @@ TEST_CASE("P6-09a 6.5, 6.6, 6.7 on the rows: what each new event and value impli
     CHECK_MESSAGE(new_kind_monsters > 0, "no monster of a new kind in ten shipped worlds");
 }
 
-TEST_CASE("P6-09a 12: the five [stats] lines of report v24 equal the rows, at both levels") {
+TEST_CASE("P6-09a 12: the five [stats] lines of report v24 equal the rows (full level; the summary has none)") {
     P609A_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed < 4; ++seed) {
         CAPTURE(seed);
@@ -124,7 +124,8 @@ TEST_CASE("P6-09a 12: the five [stats] lines of report v24 equal the rows, at bo
         const std::string full = hrtest::report_of(path, hrtest::HistoryLevel::full);
         CHECK(full.rfind(std::string(p609aapi::REPORT_HEADER_SPEC) + "\n", 0) == 0);
         p609a_prop::stats_match(path, p609aapi::shipped(), full);
-        p609a_prop::stats_match(path, p609aapi::shipped(), hrtest::report_of(path, hrtest::HistoryLevel::summary));
+        // spec 12: "[stats], appended at the end (full only)": the summary prints no [stats] block
+        CHECK(hrtest::report_of(path, hrtest::HistoryLevel::summary).find("\nmonsters_moved = ") == std::string::npos);
         // the five keys close [stats] in the spec's order
         std::size_t at = 0;
         for (const std::string& key : p609aapi::stats_keys()) {

@@ -22,7 +22,7 @@
 #include "cli_test_support.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P609A_API 1   // integration: uncomment
+#define UNMAPPED_P609A_API 1
 
 namespace {
 
@@ -62,7 +62,7 @@ std::string run_ok(const Sandbox& sb, const std::vector<std::string>& args) {
     REQUIRE(r.exit_code == EXIT_OK);
     return r.out;
 }
-bool has_line(const std::string& text, const std::string& line) { return ("\n" + text).find("\n" + line + "\n") != std::string::npos; }
+[[maybe_unused]] bool has_line(const std::string& text, const std::string& line) { return ("\n" + text).find("\n" + line + "\n") != std::string::npos; }
 std::string value_of(const std::string& text, const std::string& key) {
     const std::string t = "\n" + text;
     const std::size_t at = t.find("\n" + key + " = ");
@@ -88,6 +88,26 @@ fs::path kinds_off_root(const Sandbox& sb) {
     }
     REQUIRE(done);
     write_text(tuning, out);
+    // the engine's reading E-4 (lead ruling L-A20): `creatures_kin` refuses a pair whose monster kind is gone, so
+    // the kinds-off root also drops `kin` (the lines from `kin = [` to the closing `]`)
+    const fs::path creatures = dst / "derive" / "creatures.toml";
+    std::istringstream cin_(read_text(creatures));
+    std::string kept;
+    bool in_kin = false, dropped = false;
+    for (std::string l; std::getline(cin_, l);) {
+        if (!in_kin && l.rfind("kin =", 0) == 0) {
+            in_kin = l.find(']') == std::string::npos;
+            dropped = true;
+            continue;
+        }
+        if (in_kin) {
+            in_kin = l.rfind("]", 0) != 0;
+            continue;
+        }
+        kept += l + "\n";
+    }
+    REQUIRE(dropped);
+    write_text(creatures, kept);
     return dst;
 }
 // case -> line key (`table x`, `layer x`, `schema`, `file`) -> the detail line
@@ -115,6 +135,10 @@ TEST_CASE("cli P6-09a 12: report --history is format v24 at both levels and ends
         CAPTURE(level);
         const std::string text = run_ok(sb, {"report", "--db", u8(w), "--history", "--level", level});
         CHECK(text.rfind("# worldgen history v24\n", 0) == 0);
+        if (std::string(level) == "summary") {   // spec 12: the [stats] lines are "full only"
+            CHECK(("\n" + text).find("\nmonsters_moved = ") == std::string::npos);
+            continue;
+        }
         std::size_t at = 0;
         for (const std::string& key : stats_keys()) {
             const std::size_t next = ("\n" + text).find("\n" + key + " = ", at);
@@ -136,10 +160,6 @@ TEST_CASE("cli P6-09a 12: report --history is format v24 at both levels and ends
         const std::string floor = value_of(text, "monster_floor");
         CHECK((floor == "0" || floor == "1"));
     }
-    // both levels print the same statistics
-    const std::string s = run_ok(sb, {"report", "--db", u8(w), "--history", "--level", "summary"});
-    const std::string f = run_ok(sb, {"report", "--db", u8(w), "--history", "--level", "full"});
-    for (const std::string& key : stats_keys()) CHECK(value_of(s, key) == value_of(f, key));
 }
 
 TEST_CASE("cli P6-09a 12, 14: report is format v21, counts 13 monster kinds and prints kin_removed in [creatures]") {
@@ -183,11 +203,11 @@ TEST_CASE("cli P6-09a 16 I-2: hash --detail of the kinds-off world equals 0.60.0
             REQUIRE(now.count(key) == 1U);
             CHECK(now.at(key) == line);
         }
-        const std::string h = run_ok(sb, {"report", "--db", u8(w), "--history", "--level", "summary"});
+        const std::string h = run_ok(sb, {"report", "--db", u8(w), "--history", "--level", "full"});
         CHECK(h.rfind("# worldgen history v24\n", 0) == 0);
         for (const char* key : {"monsters_moved", "monsters_maimed", "wastings_laid", "monster_floor"}) CHECK(value_of(h, key) == "0");
         const std::string nk = value_of(h, "monsters_new_kinds");
-        CHECK_MESSAGE((nk == "0" || nk == "0/0/0/0"), nk);   // tests notes, ambiguity A-2
+        CHECK_MESSAGE(nk == "0", nk);   // lead ruling L-A13: `0` when the data has no new kind
         CHECK(value_of(run_ok(sb, {"report", "--db", u8(w)}), "monster_kinds") == "9");
     }
 }

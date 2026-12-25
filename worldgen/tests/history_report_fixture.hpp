@@ -34,6 +34,7 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/db/writer.hpp"
 #include "worldgen/generate.hpp"
+#include "worldgen/history/monsters.hpp"   // META_MONSTERS_NEW_KINDS (P6-09a)
 #include "worldgen/history/params.hpp"
 #include "worldgen/inspect/hashes.hpp"
 #include "worldgen/stages/stage.hpp"
@@ -80,7 +81,8 @@ inline const std::vector<std::string>& fixture_names() {
                                                "h29-v20",         // FA-04 19.2 item 13 (format v20, schema 19)
                                                "h30-v21",         // FA-04a 14.2 item 13 (format v21, schema 20)
                                                "h31-v22",         // FA-05 16.2 item 5 (format v22, schema 20)
-                                               "h32-v23"};        // P6-02 19.2 item 11 (format v23, schema 21)
+                                               "h32-v23",         // P6-02 19.2 item 11 (format v23, schema 21)
+                                               "h33-v24"};        // P6-09a 20.3 (format v24, schema 36)
     return v;
 }
 
@@ -92,6 +94,8 @@ struct Fixture {
     std::int64_t map_size = 512;
     std::int64_t span = 0;
     std::vector<std::string> races;
+    // P6-09a (lead ruling L-A18): the meta key monsters.new_kinds, from the optional [meta] monster_new_kinds
+    std::optional<std::string> monster_new_kinds;
     std::vector<db::BiomeRow> biomes;
     std::vector<db::RegionRow> regions;
     std::vector<db::RegionBorderRow> region_borders;  // P6-02 (H32): as given, 11 columns
@@ -205,6 +209,9 @@ inline Fixture load_fixture(const std::string& name) {
             }
         }
         fx.races.push_back(cur);
+    }
+    if (const toml::node* nk = m["monster_new_kinds"].node()) {   // P6-09a, L-A18
+        fx.monster_new_kinds = str(*nk);
     }
     for (const toml::array* r : detail::rows(doc, "biome")) {
         fx.biomes.push_back({i64(*r->get(0)), str(*r->get(1)), str(*r->get(2)), i64(*r->get(3)), i64(*r->get(4))});
@@ -686,6 +693,9 @@ inline void stage_history(worldgen::stages::StageContext& ctx) {
     for (const auto& r : f.artifacts) ctx.write_artifact(r);
     for (const auto& r : f.artifact_holdings) ctx.write_artifact_holding(r);
     for (const auto& r : f.guild_kinds) ctx.write_guild_kind(r);   // FA-03 12.1
+    if (f.monster_new_kinds) {   // P6-09a 12, lead ruling L-A18
+        ctx.set_meta_text(worldgen::history::META_MONSTERS_NEW_KINDS, *f.monster_new_kinds);
+    }
 }
 
 inline const dbtest::TempDir& fixture_dir() {

@@ -39,7 +39,7 @@
 #include "p6_02_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P609A_API 1
+#define UNMAPPED_P609A_API 1
 
 namespace p609aapi {
 
@@ -254,6 +254,22 @@ inline std::map<std::string, I64> monsters_tuning(const wd::ContentSet& c) {
 }
 
 inline const wd::ContentSet& shipped() { return p602api::shipped(); }
+// The `kin = [...]` field of a derive/creatures.toml text replaced by `text` (one line; empty removes the field).
+// The shipped file writes the array over several lines, one row per line, closed by a line `]` (integration: the
+// tests' assumption 2 was a one-line array).
+inline void replace_kin(std::string& bytes, const std::string& text) {
+    const std::size_t at = bytes.rfind("\nkin =") ;
+    REQUIRE_MESSAGE(at != std::string::npos, "derive/creatures.toml has no `kin =`");
+    const std::size_t line_end = bytes.find('\n', at + 1);
+    std::size_t end = line_end;
+    if (bytes.substr(at + 1, line_end - at - 1).find(']') == std::string::npos) {
+        const std::size_t close = bytes.find("\n]", at + 1);
+        REQUIRE_MESSAGE(close != std::string::npos, "derive/creatures.toml: `kin = [` is not closed by a line `]`");
+        end = bytes.find('\n', close + 1);
+    }
+    if (end == std::string::npos) end = bytes.size();
+    bytes.replace(at + 1, end - at - 1, text);
+}
 // 20.3: the fixture root (geo-small plus the four kinds with raised rates; p6_09a_serve.py named-root).
 inline const wd::ContentSet& named_content() {
     static const wd::ContentSet c =
@@ -276,6 +292,14 @@ inline const wd::ContentSet& kinds_off_content() {
                                                    });
                                                }),
                                 d.entries.end());
+            }
+            if (d.name == "derive") {
+                // the engine's reading E-4 (lead ruling L-A20): `creatures_kin` refuses a pair whose monster kind is
+                // gone, so the kinds-off root also drops `kin` (spec 0 says "every other file as shipped"; open for
+                // the lead, integration notes)
+                for (wd::MemoryEntry& f : d.entries) {
+                    if (f.name == "creatures.toml") replace_kin(f.bytes, "");
+                }
             }
             if (d.name != "history") continue;
             for (wd::MemoryEntry& f : d.entries) {

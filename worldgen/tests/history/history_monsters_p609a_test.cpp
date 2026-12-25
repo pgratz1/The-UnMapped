@@ -50,7 +50,10 @@ wd::MemoryDataRoot memory_root(const fs::path& base) {
         std::vector<fs::path> files;
         for (const auto& e : fs::directory_iterator(dir)) files.push_back(e.path());
         std::sort(files.begin(), files.end());
-        for (const fs::path& f : files) md.entries.push_back({f.filename().string(), dbtest::read_file(f.string()), false});
+        for (const fs::path& f : files) {
+            const std::vector<std::uint8_t> raw = dbtest::read_file(f.string());
+            md.entries.push_back({f.filename().string(), std::string(raw.begin(), raw.end()), false});
+        }
         root.directories.push_back(std::move(md));
     }
     return root;
@@ -145,16 +148,17 @@ struct ReaderCase {
 };
 const std::vector<ReaderCase>& reader_cases() {
     static const std::vector<ReaderCase> v = {
-        {"n1-ending-11", "UPDATE site SET ending = 11 WHERE id = 113;", "not 0 to 10"},
+        // on the ended lair 111: on an open site the older check "end columns disagree" fires first
+        {"n1-ending-11", "UPDATE site SET ending = 11 WHERE id = 111;", "outside 0 to 10"},
         {"n2-origin-year", "UPDATE site SET origin_year = 9998 WHERE id = 112;", "is not an event of its year naming this site"},
         {"n3-ending-event", "UPDATE site SET ending_event = 2090 WHERE id = 111;", "is not this lair's leaving"},
         {"n4-lair-of-another-monster", "UPDATE site SET monster = 36 WHERE id = 112;", "does not join two lairs of its monster"},
         {"n5-lair-site", "UPDATE monster SET lair_site = 111 WHERE id = 37;", "is not this monster's last lair"},
         {"n6-overlap", "UPDATE site SET ended_year = 4115 WHERE id = 22;", "lair overlaps the next lair"},
-        {"n7-curse-0", "UPDATE event_value SET value = 0 WHERE event = 2093 AND seq = 3;", "monster_raid.curse"},
-        {"n7-curse-1001", "UPDATE event_value SET value = 1001 WHERE event = 2093 AND seq = 3;", "monster_raid.curse"},
-        {"n7-maimed-2", "UPDATE event_value SET value = 2 WHERE event = 2087 AND seq = 1;", "monster_driven_off.maimed"},
-        {"n7-floor-2", "UPDATE event_value SET value = 2 WHERE event = 2085 AND seq = 1;", "monster_appeared.floor"},
+        // the engine's reading E-10 (lead ruling L-A20): a stored 0 reads as the absent row, so there is no curse-0 case
+        {"n7-curse-1001", "UPDATE event_value SET value = 1001 WHERE event = 2093 AND seq = 3;", "value curse 1001 outside 0 to 1000"},
+        {"n7-maimed-2", "UPDATE event_value SET value = 2 WHERE event = 2087 AND seq = 1;", "value maimed 2 outside 0 to 1"},
+        {"n7-floor-2", "UPDATE event_value SET value = 2 WHERE event = 2085 AND seq = 1;", "value floor 2 outside 0 to 1"},
         {"n8-second-floor", "INSERT INTO event_value VALUES (2088, 1, 1);", "a second floor appearance"},
         {"n4-cause", "UPDATE event_cause SET cause = 2089 WHERE event = 2091 AND cause = 2090;", "is not caused by its driving off"},
     };
@@ -339,11 +343,7 @@ TEST_CASE("P6-09a 4.3, 14: derive.creatures.kin as shipped; an unknown key, a re
             if (md.name != "derive") continue;
             for (wd::MemoryEntry& f : md.entries) {
                 if (f.name != "creatures.toml") continue;
-                // the shipped file writes kin as one inline array on one line (assumption 1 of the adapter)
-                const std::size_t at = f.bytes.find("\nkin =");
-                REQUIRE_MESSAGE(at != std::string::npos, "derive/creatures.toml has no one-line `kin =`");
-                const std::size_t end = f.bytes.find('\n', at + 1);
-                f.bytes.replace(at + 1, end - at - 1, text);
+                p609aapi::replace_kin(f.bytes, text);
             }
         }
         return root;
@@ -401,7 +401,8 @@ TEST_CASE("P6-09a 11: N1 to N8, each by one corruption of H33; both readers give
     P609A_REQUIRE_INTEGRATED();
     const auto g = golden_reader();
     for (const ReaderCase& c : reader_cases()) {
-        CAPTURE(c.name);
+        const std::string case_name = c.name;
+        CAPTURE(case_name);
         const std::string path = corrupt_of(c.name, c.sql);
         const db::WorldReader r = chrono_test::open_world(path);
         const auto e = eng::view_error(r);
@@ -412,8 +413,15 @@ TEST_CASE("P6-09a 11: N1 to N8, each by one corruption of H33; both readers give
         CHECK(t.error().message == e->message);
         // An older reader check may fire first on the same edit (tests notes, "Reader cases"); when the first error
         // is one of N1 to N8 it is the reference's.
+        // Lead ruling L-A15: on these two edits an older check of the site and monster rows fires before N4 and N6
+        // (the readers run one pass per table); the port alone is compared then.
         const bool is_n = e->message.find(c.check) != std::string::npos;
-        CHECK_MESSAGE(is_n, e->message);
+        const bool older_first = case_name == "n4-lair-of-another-monster" || case_name == "n6-overlap";
+        if (older_first && !is_n) {
+            MESSAGE(case_name << ": an older check fires first: " << e->message);
+        } else {
+            CHECK_MESSAGE(is_n, e->message);
+        }
         if (is_n) CHECK(e->message == g.at(c.name));
         const auto port = p609a_check::reader_problems(p602_check::rows_of(path));
         REQUIRE_FALSE(port.empty());
@@ -429,6 +437,11 @@ TEST_CASE("P6-09a 12: report v24 on H33, both levels, against the reference's ha
             const std::string text =
                 hrtest::report_of(h33_path(), w[0] == "full" ? hrtest::HistoryLevel::full : hrtest::HistoryLevel::summary);
             CHECK(text.rfind(std::string(p609aapi::REPORT_HEADER_SPEC) + "\n", 0) == 0);
+            if (worldgen::sha256_hex(text) != w.at(1)) {   // the engine's text, to compare with the reference's
+                const fs::path out = fs::temp_directory_path() / ("p609a-h33-" + w[0] + ".engine.txt");
+                std::ofstream(out, std::ios::binary) << text;
+                MESSAGE("the engine's report is written to " << out.string());
+            }
             CHECK_MESSAGE(worldgen::sha256_hex(text) == w.at(1), "h33-v24 " << w[0]);
         } else if (w.at(0) == "line" && w.at(1) == "full") {
             const std::string line = l.substr(10);

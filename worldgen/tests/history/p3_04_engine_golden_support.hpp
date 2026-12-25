@@ -89,10 +89,10 @@ inline void check_world_case(const GoldenWorld& g) {
 inline std::string first_difference(const eng::HistoryInputs& a, const eng::HistoryInputs& b) {
     const auto& [seed, map_size, params, regions, region_borders, region_biomes, races, race_biomes, cultures, gods,
                  ages, region_layer, water_layer, biomes, habitability_layer, river_layer, flow_dir_layer,
-                 elevation_layer, ore_layer, walk_area_layer, passes] = a;
+                 elevation_layer, ore_layer, walk_area_layer, passes, biome_layer] = a;
     const auto& [seed2, map_size2, params2, regions2, region_borders2, region_biomes2, races2, race_biomes2, cultures2,
                  gods2, ages2, region_layer2, water_layer2, biomes2, habitability_layer2, river_layer2,
-                 flow_dir_layer2, elevation_layer2, ore_layer2, walk_area_layer2, passes2] = b;
+                 flow_dir_layer2, elevation_layer2, ore_layer2, walk_area_layer2, passes2, biome_layer2] = b;
     const auto& [span, detail, civs, prace, intensity, pressure, activity, script] = params;
     const auto& [span2, detail2, civs2, prace2, intensity2, pressure2, activity2, script2] = params2;
     if (seed != seed2) return "seed";
@@ -134,6 +134,7 @@ inline std::string first_difference(const eng::HistoryInputs& a, const eng::Hist
     if (!same(ore_layer, ore_layer2)) return "ore_layer";
     if (!same(walk_area_layer, walk_area_layer2)) return "walk_area_layer";
     if (passes != passes2) return "passes";  // P6-02 6.4
+    if (!same(biome_layer, biome_layer2)) return "biome_layer";  // P6-09a 2
     return a == b ? "" : "operator== (a member the bindings missed)";
 }
 
