@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 524, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 532, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -22,6 +22,19 @@ None.
 | --- | --- | --- | --- |
 
 ## 2. Decided
+
+### P6-09c outlaw camps (answered by Paul in the session, 2026-12-25: "I agree with your recommendations on the questions"; spec `docs/specs/p6-09c-outlaw-camps.md` r1 section 28)
+
+| # | Question | Recommendation | Answer |
+| --- | --- | --- | --- |
+| Q-P6-09c-1 | How many camps? | About 8 to 16 in a default world, at most 3 in a region and 1 in a quiet one, never fewer than 4 of 2 causes | Paul, 2026-12-25: as recommended |
+| Q-P6-09c-2 | Does every lost war, sack or expulsion leave a band? | No: by chance per cause (40 to 70%), so camps differ from world to world; named outlaws always have one | Paul, 2026-12-25: as recommended |
+| Q-P6-09c-3 | May a band hold an empty ruin or hold that has a prize? | Yes | Paul, 2026-12-25: as recommended |
+| Q-P6-09c-4 | Raiders: only from an open war at the end of history, or also where two peoples hate each other without a war? | Open wars only for now; measure, and add hatred in P6-10 if raiders are too rare | Paul, 2026-12-25: as recommended |
+| Q-P6-09c-5 | The second hook: may the player help a band instead of clearing it (bring the survivors of a sack, a fallen realm or an expulsion to their kin)? | Yes, at most three a world | Paul, 2026-12-25: as recommended |
+| Q-P6-09c-6 | Should a camp in the wild or a cave have a stored plan like a dungeon? | Not now: the runtime lays out tents and a palisade; P6-10 may store a cave for cave camps if wanted | Paul, 2026-12-25: as recommended |
+| Q-P6-09c-7 | When recent history gives too few camps, the floor brings back old matters (the descendants of a band from centuries ago) and landless men by the largest towns. Acceptable? | Yes | Paul, 2026-12-25: as recommended |
+| Q-P6-09c-8 | More causes later: the men of a crushed rebellion, the followers of a ruler cast down? | Defer to P6-10; both need rules to tell a lost rebellion from a won one | Paul, 2026-12-25: as recommended |
 
 ### P6-09d richer holds (answered by Paul in the session, 2026-12-23 and 2026-12-24)
 

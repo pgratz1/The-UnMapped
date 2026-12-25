@@ -3237,3 +3237,18 @@ Two decisions on the questions of spec `docs/specs/p6-09d-richer-holds.md` r3 se
 
 - **Q-P6-09d-5, decided: allow the cellars.** A hold whose sunk parts pile up at one spot may have a fourth or fifth level of small furnished cellars under its three levels (`hold_sink_levels` 1, as built in P6-09d). Design section 7's "three levels" for a hold reads as three levels of quarters, with cellars below where the plan needs them.
 - **Q-P6-09d-6, decided: fix in P6-10, and wider than a hoard.** Paul: "Even if there is not much history there I'd imagine some creatures or bandits might come along and take over the hold. Alternately sometimes maybe undead take over. These can be mid-tier monsters/hostile mobs. Down the road we probably need to have even mid-tier with some random loot to keep it worth while exploring these. Later a quest could be written that changes that for some of these to be something aligned with whatever the quest is." So for P6-10: an empty fallen hold (no annals, books, prize or tenant from history) gets a tenant of the middle rank (creatures of the region, outlaws once P6-09c's camps exist, sometimes the undead) and a modest prize, capped per world; a schema bump if it needs new prize or tenant codes. For the design doc: such a place is a stock dungeon that a later quest line may take over and re-dress, and random loot for mid-tier places is a runtime matter to settle with the loot rules.
+
+### P6-09c outlaw camps: Paul's decisions (2026-12-25)
+
+Paul agreed with every recommendation on the eight questions of spec `docs/specs/p6-09c-outlaw-camps.md` r1 section 28 ("I agree with your recommendations on the questions").
+
+- **Q-P6-09c-1:** about 8 to 16 camps in a default world, at most 3 in a region and 1 in a quiet one, never fewer than 4 camps of 2 causes.
+- **Q-P6-09c-2:** a lost war, sack or expulsion leaves a band by chance per cause (40 to 70%); a named outlaw always has a camp.
+- **Q-P6-09c-3:** a band may hold an empty ruin or hold that has a prize.
+- **Q-P6-09c-4:** raiders come from open wars at the end of history only; hatred without a war is measured and may be added in P6-10 if raiders are too rare.
+- **Q-P6-09c-5:** a second hook lets the player lead a band home to its kin instead of clearing it, at most three a world.
+- **Q-P6-09c-6:** a wild or cave camp gets no stored plan now; the runtime lays it out.
+- **Q-P6-09c-7:** the floor may bring back old matters and landless men by the largest towns.
+- **Q-P6-09c-8:** further causes (a crushed rebellion's men, a deposed ruler's followers) are deferred to P6-10.
+
+For the design doc: section 7's "Outlaws" paragraph may name the closed list of causes and the hook that leads a band home; no principle changes.
