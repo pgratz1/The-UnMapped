@@ -207,7 +207,44 @@ struct Group {
     std::vector<StructureCover> covers;  // the head's, then the rows'
     int level = 0;                   // -1 ... -L; 0 unroomed
     int room = 0;                    // the head's room
+    std::vector<int> row_rooms;      // the rows' rooms, seq order
+    int join_a = 0;                  // r4 8.2: the near room of its join
+    std::vector<PlanVec> join_pts;   // r4 8.2: the stored points of its join
 };
+
+// r4 8.2: a candidate join of head o by its end e to the connected head at
+// position pos of P, with corner choice c. The walk runs from z to `corner`
+// (jc unit steps) and on to n (d steps in all); a straight route has
+// corner = n.
+struct JoinCand {
+    std::int64_t d = 0;
+    int o = 0, e = 0, pos = 0, c = 0;
+    PlanVec n, z, corner;
+    std::int64_t jc = 0;
+    bool bent = false;
+};
+
+std::int64_t abs_i(std::int64_t v) noexcept {
+    return v < 0 ? -v : v;
+}
+std::int64_t sgn_i(std::int64_t v) noexcept {
+    return v > 0 ? 1 : (v < 0 ? -1 : 0);
+}
+std::int64_t manhattan(PlanVec a, PlanVec b) noexcept {
+    return abs_i(a.x - b.x) + abs_i(a.y - b.y);
+}
+// q_i of a candidate's walk
+PlanVec join_point(const JoinCand& q, std::int64_t i) noexcept {
+    if (i <= q.jc) {
+        return PlanVec{q.z.x + sgn_i(q.corner.x - q.z.x) * i, q.z.y + sgn_i(q.corner.y - q.z.y) * i};
+    }
+    const std::int64_t r = i - q.jc;
+    return PlanVec{q.corner.x + sgn_i(q.n.x - q.corner.x) * r, q.corner.y + sgn_i(q.n.y - q.corner.y) * r};
+}
+// a cell of block(q) lies in the cover
+bool block_touches(const StructureCover& cover, PlanVec q) noexcept {
+    return cover.at(q.x - 1, q.y - 1) || cover.at(q.x, q.y - 1) || cover.at(q.x - 1, q.y) || cover.at(q.x, q.y);
+}
 
 bool seat_use(int use) noexcept {
     return use == 11 || use == 27 || use == 30 || use == 31;
@@ -296,10 +333,9 @@ void Maker::make_hold_rich() {
             continue;
         }
         std::vector<StructureCover>& there = placed[static_cast<std::size_t>(-g->level)];
-        for (StructureCover& cover : g->covers) {
-            there.push_back(std::move(cover));
+        for (const StructureCover& cover : g->covers) {
+            there.push_back(cover);  // the group keeps its own for the joins of r4 8.2
         }
-        g->covers.clear();
         if (g->level < -1) {
             ++w_.counters.hold_sunk;
             deepest = std::max<std::int64_t>(deepest, -g->level);
@@ -443,20 +479,245 @@ void Maker::make_hold_rich() {
         reserved[static_cast<std::size_t>(-level)].push_back(structure_cover_gallery(n, z, 2));
         ++w_.counters.hold_joined;
     };
-    // the plot halls in seq order (10.2), on their levels
-    int named = 0;  // the hall 10.1 and 10.2 would name the great hall
+    // The plan rooms. r3 (8.1): the plot halls in seq order (10.2), then each
+    // gallery in seq order followed by its rows. r4 (8.2, hold_join_chain 1):
+    // the sunk groups of a hubbed level are stored after them, per level
+    // downward, in join order.
+    const bool chain = cellars && t.hold_join_chain == 1;
+    const auto make_hall = [&](Group& g, int parent) {
+        const Part& q = *g.head;
+        g.room = boxed_room(g.level, hold_box(q.pts, c), seat_use(q.use) ? ROOM_SEAT_HALL : ROOM_CIVIC_HALL, q.seq,
+                            parent);
+    };
+    const auto make_gallery = [&](Group& g, int parent) {
+        const Part& q = *g.head;
+        g.room = boxed_room(g.level, hold_box(q.pts, c), ROOM_GALLERY, q.seq, parent);
+        for (const Part* row : g.rows) {
+            const int seq = boxed_room(g.level, hold_box(row->pts, c), ROOM_QUARTER, row->seq, g.room);
+            room(seq).lots = row->use;
+            g.row_rooms.push_back(seq);
+        }
+    };
     for (Group& g : halls) {
         if (g.level == 0) {
             continue;
         }
-        const Part& q = *g.head;
         const int hub = hub_of(g.level);
-        g.room = boxed_room(g.level, hold_box(q.pts, c), seat_use(q.use) ? ROOM_SEAT_HALL : ROOM_CIVIC_HALL, q.seq,
-                            hub != 0 ? hub : 1);
-        if (q.use == 10 && named == 0) {
+        if (chain && hub != 0) {
+            continue;  // 8.2: stored in join order, below
+        }
+        make_hall(g, hub != 0 ? hub : 1);
+    }
+    for (Group& g : galleries) {
+        if (g.level == 0) {
+            continue;
+        }
+        const int hub = hub_of(g.level);
+        if (chain && hub != 0) {
+            continue;
+        }
+        make_gallery(g, hub != 0 ? hub : 1);
+    }
+    // r4 8.2: the chained joins of one hubbed level. Each sunk head is joined,
+    // nearest first, to the hub or to a head already joined, by one or two
+    // legs along the plan's axes that end at the first connected room they
+    // meet. Plan units; no path search.
+    const auto chain_level = [&](std::int64_t k) {
+        const int level = static_cast<int>(-k);
+        const int hub = hubs[static_cast<std::size_t>(k)].room;
+        std::vector<Group*> heads;  // the r3 order: o(h) is the index
+        for (Group& g : halls) {
+            if (g.level == level) {
+                heads.push_back(&g);
+            }
+        }
+        for (Group& g : galleries) {
+            if (g.level == level) {
+                heads.push_back(&g);
+            }
+        }
+        if (heads.empty()) {
+            return;
+        }
+        const std::array<std::int64_t, 4> hub_box = stored_rect(room(hub));
+        const StructureCover hub_cover = structure_cover_rect(hub_box[0], hub_box[1], hub_box[2], hub_box[3]);
+        // the ends of a head: a hall's centroid; a gallery's first and last point
+        const auto ends_of = [&c](const Group& g) {
+            std::vector<PlanVec> ends;
+            if (g.cls != 3) {
+                ends.push_back(part_centroid(*g.head));
+            } else if (g.head->pts.empty()) {
+                ends.push_back(c);
+            } else {
+                ends.push_back(g.head->pts.front());
+                const PlanVec last = g.head->pts.back();
+                if (last.x != ends[0].x || last.y != ends[0].y) {
+                    ends.push_back(last);
+                }
+            }
+            return ends;
+        };
+        std::vector<int> connected{-1};  // P: -1 the hub, else an index of heads
+        const auto anchor = [&](int p, PlanVec z) {
+            if (p < 0) {
+                return PlanVec{std::min(std::max(z.x, hub_box[0]), hub_box[2]),
+                               std::min(std::max(z.y, hub_box[1]), hub_box[3])};
+            }
+            const std::vector<PlanVec> ends = ends_of(*heads[static_cast<std::size_t>(p)]);
+            return ends.size() == 2U && manhattan(z, ends[1]) < manhattan(z, ends[0]) ? ends[1] : ends[0];
+        };
+        struct Met {
+            bool any = false, loose = false;
+            int a = 0;  // the first of the connected rooms met (the smallest seq)
+        };
+        // met(q) for head h; `joined_only` reads the connected rooms alone
+        const auto met = [&](int h, PlanVec q, bool joined_only) {
+            Met m;
+            if (block_touches(hub_cover, q)) {
+                m.any = true;
+                m.a = hub;
+            }
+            for (std::size_t g = 0; g < heads.size(); ++g) {
+                const Group& other = *heads[g];
+                const bool joined = other.room != 0;
+                if (static_cast<int>(g) == h || (joined_only && !joined)) {
+                    continue;
+                }
+                for (std::size_t j = 0; j < other.covers.size(); ++j) {
+                    if (!block_touches(other.covers[j], q)) {
+                        continue;
+                    }
+                    m.any = true;
+                    if (!joined) {
+                        m.loose = true;
+                    } else {
+                        const int seq = j == 0 ? other.room : other.row_rooms[j - 1U];
+                        if (m.a == 0 || seq < m.a) {
+                            m.a = seq;
+                        }
+                    }
+                }
+            }
+            return m;
+        };
+        struct Outcome {
+            bool clear = false;
+            std::int64_t i = 0;
+            int a = 0;
+        };
+        const auto trial = [&](const JoinCand& q, bool forced) {
+            for (std::int64_t i = 0; i <= q.d; ++i) {
+                const Met m = met(q.o, join_point(q, i), forced);
+                if (!m.any) {
+                    continue;
+                }
+                return m.loose ? Outcome{false, i, 0} : Outcome{true, i, m.a};
+            }
+            const int p = connected[static_cast<std::size_t>(q.pos)];
+            return Outcome{true, q.d, p < 0 ? hub : heads[static_cast<std::size_t>(p)]->room};
+        };
+        for (std::size_t left = heads.size(); left > 0; --left) {
+            std::vector<JoinCand> cands;
+            for (std::size_t h = 0; h < heads.size(); ++h) {
+                if (heads[h]->room != 0) {
+                    continue;
+                }
+                const std::vector<PlanVec> ends = ends_of(*heads[h]);
+                for (std::size_t e = 0; e < ends.size(); ++e) {
+                    for (std::size_t pos = 0; pos < connected.size(); ++pos) {
+                        JoinCand q;
+                        q.o = static_cast<int>(h);
+                        q.e = static_cast<int>(e);
+                        q.pos = static_cast<int>(pos);
+                        q.z = ends[e];
+                        q.n = anchor(connected[pos], q.z);
+                        const std::int64_t dx = q.z.x - q.n.x, dy = q.z.y - q.n.y;
+                        q.d = abs_i(dx) + abs_i(dy);
+                        if (dx == 0 || dy == 0) {
+                            q.corner = q.n;
+                            q.jc = q.d;
+                            cands.push_back(q);
+                            continue;
+                        }
+                        // K0 leaves n along the longer span; K1 is the other corner
+                        const bool wide = abs_i(dx) >= abs_i(dy);
+                        q.bent = true;
+                        for (int cc = 0; cc < 2; ++cc) {
+                            const bool level_first = wide == (cc == 0);  // the corner (z.x, n.y)
+                            q.c = cc;
+                            q.corner = level_first ? PlanVec{q.z.x, q.n.y} : PlanVec{q.n.x, q.z.y};
+                            q.jc = level_first ? abs_i(dy) : abs_i(dx);
+                            cands.push_back(q);
+                        }
+                    }
+                }
+            }
+            std::stable_sort(cands.begin(), cands.end(), [](const JoinCand& x, const JoinCand& y) {
+                if (x.d != y.d) {
+                    return x.d < y.d;
+                }
+                if (x.o != y.o) {
+                    return x.o < y.o;
+                }
+                if (x.e != y.e) {
+                    return x.e < y.e;
+                }
+                if (x.pos != y.pos) {
+                    return x.pos < y.pos;
+                }
+                return x.c < y.c;
+            });
+            const JoinCand* chosen = nullptr;
+            Outcome out;
+            for (const JoinCand& q : cands) {
+                out = trial(q, false);
+                if (out.clear) {
+                    chosen = &q;
+                    break;
+                }
+            }
+            if (chosen == nullptr) {  // forced: the first candidate, past the rooms not yet joined
+                chosen = &cands.front();
+                out = trial(*chosen, true);
+            }
+            Group& g = *heads[static_cast<std::size_t>(chosen->o)];
+            g.join_a = out.a;
+            g.join_pts.push_back(join_point(*chosen, out.i));
+            if (chosen->bent && chosen->jc > 0 && chosen->jc < out.i) {
+                g.join_pts.push_back(chosen->corner);
+            }
+            g.join_pts.push_back(chosen->z);
+            for (std::size_t i = 1; i < g.join_pts.size(); ++i) {
+                // the join cover: the cells that touch a lattice point of a leg
+                reserved[static_cast<std::size_t>(k)].push_back(
+                    structure_cover_gallery(g.join_pts[i - 1U], g.join_pts[i], 2));
+            }
+            ++w_.counters.hold_joined;
+            if (g.cls == 3) {
+                make_gallery(g, out.a);
+            } else {
+                make_hall(g, out.a);
+            }
+            connected.push_back(chosen->o);
+        }
+    };
+    if (chain) {
+        for (std::int64_t k = 2; k <= q_levels; ++k) {
+            if (hubs[static_cast<std::size_t>(k)].room != 0) {
+                chain_level(k);
+            }
+        }
+    }
+    // H3 and 10.7 read the halls in the r3 order, whatever their seq (8.2)
+    int named = 0;  // the hall 10.1 and 10.2 would name the great hall
+    for (const Group& g : halls) {
+        if (g.room == 0) {
+            continue;
+        }
+        if (g.head->use == 10 && named == 0) {
             named = g.room;
         }
-        if (seat_use(q.use) && seat_hall_ == 0) {
+        if (seat_use(g.head->use) && seat_hall_ == 0) {
             seat_hall_ = g.room;  // 10.7 as amended: the first seat hall, whatever its role
         }
     }
@@ -487,6 +748,17 @@ void Maker::make_hold_rich() {
                 link.part = q.seq;
                 link.width = static_cast<int>(q.width);
                 if (!loop && first) {
+                    link.tree = b;
+                    served.push_back(b);
+                }
+                continue;
+            }
+            if (const int hub = hub_of(g->level); hub != 0 && chain) {
+                // 8.2: one link for each hall tunnel, all with one geometry
+                Link& link = add_link(LINK_PASSAGE, LINK_OPEN, g->level, g->level, g->join_a, b, {1, 0, 0, q.seq});
+                link.part = q.seq;
+                link.pts = g->join_pts;
+                if (first) {
                     link.tree = b;
                     served.push_back(b);
                 }
@@ -525,12 +797,15 @@ void Maker::make_hold_rich() {
         const Part& q = *g.head;
         const auto gi = static_cast<std::int64_t>(n);
         const int hub = hub_of(g.level);
-        g.room = boxed_room(g.level, hold_box(q.pts, c), ROOM_GALLERY, q.seq, hub != 0 ? hub : 1);
         if (g.level == -1) {
             Link& link = add_link(LINK_TUNNEL, LINK_OPEN, -1, -1, 1, g.room, {1, 0, 1, gi});
             link.part = q.seq;
             link.width = static_cast<int>(q.width);
             link.tree = g.room;
+        } else if (hub != 0 && chain) {  // 8.2
+            Link& link = add_link(LINK_PASSAGE, LINK_OPEN, g.level, g.level, g.join_a, g.room, {1, 0, 1, gi});
+            link.tree = g.room;
+            link.pts = g.join_pts;
         } else if (hub != 0) {
             const std::pair<PlanVec, PlanVec> nz = join_points(hub, q.pts.empty() ? c : q.pts.front());
             Link& link = add_link(LINK_PASSAGE, LINK_OPEN, g.level, g.level, hub, g.room, {1, 0, 1, gi});
@@ -543,9 +818,9 @@ void Maker::make_hold_rich() {
             link.tree = g.room;
             link.pts.push_back(q.pts.empty() ? c : q.pts.front());
         }
-        for (const Part* row : g.rows) {
-            const int seq = boxed_room(g.level, hold_box(row->pts, c), ROOM_QUARTER, row->seq, g.room);
-            room(seq).lots = row->use;
+        for (std::size_t j = 0; j < g.rows.size(); ++j) {
+            const Part* row = g.rows[j];
+            const int seq = g.row_rooms[j];
             Link& link = add_link(LINK_TUNNEL, LINK_OPEN, g.level, g.level, g.room, seq, {1, 0, 1, gi});
             link.part = row->seq;
             link.width = static_cast<int>(row->width);
@@ -847,7 +1122,9 @@ void Maker::make_hold_rich() {
             std::pair<std::int64_t, std::int64_t> size{0, 0};
             if (sized) {
                 along = std::max<std::int64_t>(2, (ref_long * (500 + pick_i(ds(b, 0), 701))) / 1000);
-                deep = std::max<std::int64_t>(1, (ref_deep * (600 + pick_i(ds(b, 1), 601))) / 1000);
+                // r4 7.4: a rough den is at least hold_den_deep_min steps deep
+                const std::int64_t least = rough ? t.hold_den_deep_min : 1;
+                deep = std::max(least, (ref_deep * (600 + pick_i(ds(b, 1), 601))) / 1000);
             } else {
                 size = size_of(l, idx, false);
             }

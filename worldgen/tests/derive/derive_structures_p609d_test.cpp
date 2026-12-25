@@ -66,7 +66,7 @@ const std::vector<std::string>& hold_fields() {   // the eight of r2 and the thi
     static const std::vector<std::string> f = {"hold_rich", "hold_floor", "hold_room_people", "hold_rooms_min", "hold_rooms_max", "hold_hub_permille", "hold_hub_search", "hold_wear",
                                                "hold_forms", "hold_reach_permille", "hold_leg_max", "hold_hub_shift_min", "hold_hub_shift_max", "hold_rough_loops",
                                                "hold_rough_loop_permille", "hold_row_long_max", "hold_row_deep_max", "hold_cellars", "hold_cellar_rooms",
-                                               "hold_sink_levels", "hold_items"};
+                                               "hold_sink_levels", "hold_items", "hold_join_chain", "hold_den_deep_min"};   // and the two of r4
     return f;
 }
 // A tuning with the thirteen r3 fields at their absent values: r2's rules (hold_wear is the caller's).
@@ -82,7 +82,7 @@ TEST_SUITE("derive") {
 // --- 10, 12: data ------------------------------------------------------------------------------------------------------------------
 
 TEST_CASE("P6-09d 10, 12 (r3): 21 optional fields after great_count, eight counters and 82 meta keys, as the golden has them") {
-    REQUIRE(fields().size() == 63U);
+    REQUIRE(fields().size() == 65U);   // r4: hold_join_chain and hold_den_deep_min after hold_items
     REQUIRE(FIELDS_059 == 42U);
     REQUIRE(FIELDS_060 == 50U);
     std::vector<std::string> names, lines;
@@ -97,7 +97,7 @@ TEST_CASE("P6-09d 10, 12 (r3): 21 optional fields after great_count, eight count
     }
     CHECK(names == hold_fields());           // the order of the file, after great_count
     CHECK(hgolden_with("field ") == lines);
-    CHECK(absent_060().size() == 21U);
+    CHECK(absent_060().size() == 23U);
     // 10: the switches ship as 1 (hold_wear as 2, hold_sink_levels as 5) and are 0 when absent; the numbers are the same either way
     const Map t = shipped_tuning();
     for (const char* sw : {"hold_rich", "hold_floor", "hold_forms", "hold_cellars", "hold_items"}) {
@@ -109,7 +109,7 @@ TEST_CASE("P6-09d 10, 12 (r3): 21 optional fields after great_count, eight count
     CHECK(t.at("hold_sink_levels") == 5);   // r3 5: the sink bound S; absent 0 = quarter_levels_max
     CHECK(absent_060().at("hold_sink_levels") == 0);
     for (const char* n : {"hold_room_people", "hold_rooms_min", "hold_rooms_max", "hold_hub_permille", "hold_hub_search", "hold_reach_permille", "hold_leg_max",
-                          "hold_hub_shift_min", "hold_hub_shift_max", "hold_rough_loops", "hold_rough_loop_permille", "hold_row_long_max", "hold_row_deep_max",
+                          "hold_hub_shift_min", "hold_hub_shift_max", "hold_rough_loops", "hold_rough_loop_permille", "hold_row_long_max",
                           "hold_cellar_rooms"})
         CHECK_MESSAGE(t.at(n) == absent_060().at(n), n);
     CHECK(t.at("hold_reach_permille") == 1000);
@@ -119,14 +119,22 @@ TEST_CASE("P6-09d 10, 12 (r3): 21 optional fields after great_count, eight count
     CHECK(t.at("hold_rough_loops") == 3);
     CHECK(t.at("hold_rough_loop_permille") == 600);
     CHECK(t.at("hold_row_long_max") == 16);
-    CHECK(t.at("hold_row_deep_max") == 6);
+    CHECK(t.at("hold_row_deep_max") == 7);              // r4 10: shipped 7, absent 6 (r3's value)
+    CHECK(absent_060().at("hold_row_deep_max") == 6);
+    CHECK(t.at("hold_join_chain") == 1);                // r4 8.2: absent 0 = r3's joins from the hub
+    CHECK(absent_060().at("hold_join_chain") == 0);
+    CHECK(t.at("hold_den_deep_min") == 2);              // r4 7.4: absent 1 = no bound
+    CHECK(absent_060().at("hold_den_deep_min") == 1);
+    CHECK(fields()[63].name == "hold_join_chain");
+    CHECK(fields()[64].name == "hold_den_deep_min");
+    CHECK(std::vector<I64>{fields()[63].lo, fields()[63].hi, fields()[64].lo, fields()[64].hi} == std::vector<I64>{0, 1, 1, 4});
     CHECK(t.at("hold_cellar_rooms") == 3);
     CHECK(t.at("hold_room_people") == 1000);
     CHECK(t.at("hold_rooms_min") == 4);
     CHECK(t.at("hold_rooms_max") == 10);
     CHECK(t.at("hold_hub_permille") == 600);
     CHECK(t.at("hold_hub_search") == 16);
-    // 12: eight counters after the eleven of 0.59.0 (four of r2, four of r3); 63 + 19 = 82 keys in key order
+    // 12: eight counters after the eleven of 0.59.0 (four of r2, four of r3); 65 + 19 = 84 keys in key order (r4: no new counter)
     REQUIRE(counters().size() == 19U);
     const std::vector<std::string> added(counters().begin() + static_cast<std::ptrdiff_t>(COUNTERS_059), counters().end());
     CHECK(added == std::vector<std::string>{"hold_sunk", "hold_unroomed", "hold_bare", "hold_floored", "hold_joined", "hold_cellar_levels", "hold_wear_floor",
@@ -136,13 +144,13 @@ TEST_CASE("P6-09d 10, 12 (r3): 21 optional fields after great_count, eight count
     const auto mk = hgolden_with("meta_keys ");
     REQUIRE(mk.size() == 1U);
     const auto w = words(mk[0]);
-    CHECK(std::stoll(w.at(1)) == 82);
+    CHECK(std::stoll(w.at(1)) == 84);
     CHECK(std::vector<std::string>(w.begin() + 2, w.end()) == meta_keys());
-    CHECK(meta_keys().size() == 82U);
+    CHECK(meta_keys().size() == 84U);
     // the constants of the stage: 0.60.0, schema 35 unchanged (lead ruling), report v19, no new stream (11)
     CHECK(hgolden_with("constant ") == std::vector<std::string>{std::string("constant generator_version ") + VERSION, "constant schema " + d(SCHEMA),
                                                                 std::string("constant report_header ") + REPORT_HEADER, "constant streams " + d(STREAM_COUNT),
-                                                                "constant hold_lot_steps " + d(HOLD_LOT_STEPS), "constant fields 63"});
+                                                                "constant hold_lot_steps " + d(HOLD_LOT_STEPS), "constant fields 65"});
     CHECK(std::string(VERSION) == "0.60.0");
     CHECK(SCHEMA == 35);
     CHECK(std::string(REPORT_HEADER) == "# worldgen report v19");
@@ -157,7 +165,8 @@ TEST_CASE("P6-09d 10 (r3): the ranges of the 21 fields (the port); hold_wear is 
         {"hold_rooms_max", {0, 16}}, {"hold_hub_permille", {250, 1000}}, {"hold_hub_search", {0, 32}}, {"hold_wear", {0, 2}},
         {"hold_forms", {0, 1}}, {"hold_reach_permille", {500, 1500}}, {"hold_leg_max", {8, 64}}, {"hold_hub_shift_min", {0, 16}},
         {"hold_hub_shift_max", {0, 16}}, {"hold_rough_loops", {0, 4}}, {"hold_rough_loop_permille", {0, 1000}}, {"hold_row_long_max", {2, 32}},
-        {"hold_row_deep_max", {1, 16}}, {"hold_cellars", {0, 1}}, {"hold_cellar_rooms", {0, 16}}, {"hold_sink_levels", {0, 6}}, {"hold_items", {0, 1}}};
+        {"hold_row_deep_max", {1, 16}}, {"hold_cellars", {0, 1}}, {"hold_cellar_rooms", {0, 16}}, {"hold_sink_levels", {0, 6}}, {"hold_items", {0, 1}},
+        {"hold_join_chain", {0, 1}}, {"hold_den_deep_min", {1, 4}}};   // r4
     REQUIRE(ranges.size() == hold_fields().size());
     for (const auto& [name, r] : ranges) {
         CAPTURE(name);
@@ -220,12 +229,13 @@ TEST_CASE("P6-09d 10 (r3): the two new order messages come after hold_rooms_min,
 }
 
 TEST_CASE("P6-09d 19 (r3): the fixture files (holds-off, holds-nowear, holds-tight and holds-r2 keep 50 lines; structures-small has 63; three keep 42)") {
-    for (const std::string name : {"holds-off", "holds-nowear", "holds-tight", "holds-r2", "structures-small"}) {
+    for (const std::string name : {"holds-off", "holds-nowear", "holds-tight", "holds-r2", "holds-r3", "structures-small"}) {
         CAPTURE(name);
         std::vector<std::string> order, want;
         for (const auto& [k, v] : read_fields(tuning_path(name))) order.push_back(k);
-        // 19.1: the hold fixtures' 50-line files stay as they are on purpose; the shipped copy gains the thirteen lines
-        const std::size_t n = name == "structures-small" ? fields().size() : FIELDS_060;
+        // 19.1: the hold fixtures' 50-line files stay as they are on purpose; the shipped copy gains the thirteen lines;
+        // 19.2 (r4): holds-r3 is r3's shipped file, 63 lines, so the two r4 fields are absent and hold_row_deep_max is 6
+        const std::size_t n = name == "structures-small" ? fields().size() : name == "holds-r3" ? FIELDS_060_R3 : FIELDS_060;
         for (std::size_t i = 0; i < n; ++i) want.push_back(fields()[i].name);
         CHECK(order == want);
         const Map t = fixture_tuning(name);
@@ -249,8 +259,17 @@ TEST_CASE("P6-09d 19 (r3): the fixture files (holds-off, holds-nowear, holds-tig
         const Map t = fixture_tuning(name);
         for (std::size_t i = FIELDS_060; i < fields().size(); ++i) CHECK_MESSAGE(t.at(fields()[i].name) == absent_060().at(fields()[i].name), fields()[i].name);
     }
-    // every fixture's file and its 21 values are the golden's
-    for (const std::string name : {"holds-off", "holds-nowear", "holds-tight", "holds-r2", "structures-small", "structures-deep", "structures-dug", "structures-flat"}) {
+    {   // (r4) holds-r3: r3's shipped values, the r4 rules off
+        const Map t = fixture_tuning("holds-r3");
+        CHECK(std::vector<I64>{t.at("hold_join_chain"), t.at("hold_den_deep_min"), t.at("hold_row_deep_max")} == std::vector<I64>{0, 1, 6});
+        Map r3 = shipped_tuning();
+        r3["hold_join_chain"] = 0;
+        r3["hold_den_deep_min"] = 1;
+        r3["hold_row_deep_max"] = 6;
+        CHECK(t == r3);
+    }
+    // every fixture's file and its 23 values are the golden's
+    for (const std::string name : {"holds-off", "holds-nowear", "holds-tight", "holds-r2", "holds-r3", "structures-small", "structures-deep", "structures-dug", "structures-flat"}) {
         CAPTURE(name);
         const Map t = fixture_tuning(name);
         std::string values;
@@ -281,8 +300,8 @@ TEST_CASE("P6-09d 10: the engine's tuning: the shipped data, the order message, 
     P609D_REQUIRE_INTEGRATED();
     CHECK(p609api::structures_tuning(p609api::shipped()) == shipped_tuning());   // game/data/derive/structures.toml is structures-small
     const auto shipped_file = read_fields(source_path("game/data/derive/structures.toml"));
-    REQUIRE(shipped_file.size() == 63U);
-    for (std::size_t i = 0; i < 63; ++i) {
+    REQUIRE(shipped_file.size() == 65U);
+    for (std::size_t i = 0; i < 65; ++i) {
         CHECK(shipped_file[i].first == fields()[i].name);
         CHECK(shipped_file[i].second == fields()[i].shipped);
     }
@@ -296,7 +315,7 @@ TEST_CASE("P6-09d 10: the engine's tuning: the shipped data, the order message, 
         const auto m = p609api::engine_order(with(shipped_tuning(), edits));
         CHECK((m.empty() ? std::string("ok") : m[0]) == want.substr(0, want.find(" | ")));
     }
-    for (const char* name : {"holds-off", "holds-nowear", "holds-tight", "holds-r2", "structures-deep", "structures-dug", "structures-flat"}) {
+    for (const char* name : {"holds-off", "holds-nowear", "holds-tight", "holds-r2", "holds-r3", "structures-deep", "structures-dug", "structures-flat"}) {
         CAPTURE(name);
         CHECK(p609api::structures_tuning(p609api::structures_content(name)) == fixture_tuning(name));
     }
@@ -316,10 +335,10 @@ TEST_CASE("P6-09d 12 (r3): a world holds the 82 meta keys, the 21 fields echoed 
         CAPTURE(k);
         CHECK(std::to_string(std::stoll(v)) == v);   // canonical
     }
-    CHECK(n == 82U);
+    CHECK(n == 84U);
     for (const std::string& k : meta_keys()) CHECK_MESSAGE(w.meta.count(k) == 1U, k);
     const auto lines = hcase_lines("shipped-0-512", "meta");
-    REQUIRE(lines.size() == 30U);   // 21 fields, eight counters and rooms_dropped
+    REQUIRE(lines.size() == 32U);   // 23 fields, eight counters and rooms_dropped
     for (const std::string& l : lines) {
         const auto kv = words(l);
         CAPTURE(l);
@@ -332,8 +351,9 @@ TEST_CASE("P6-09d 12 (r3): a world holds the 82 meta keys, the 21 fields echoed 
 TEST_CASE("P6-09d 13 (r3): the golden's 22 corrupt copies name ST0, ST5, ST6, ST7, ST8 and ST14 (runs now)") {
     const auto sql = hgolden_after("reader_sql "), msg = hgolden_after("reader ");
     REQUIRE(sql.size() == msg.size());
-    REQUIRE(sql.size() == 22U);   // the 19 of r2 and the three of spec 13 (r3)
-    CHECK(hgolden_with("reader_count ") == std::vector<std::string>{"reader_count 22"});
+    REQUIRE(sql.size() == 23U);   // the 19 of r2, the three of spec 13 (r3) and d_st7_join_diagonal (r4)
+    CHECK(hgolden_with("reader_count ") == std::vector<std::string>{"reader_count 23"});
+    CHECK(words(sql.back()).at(0) == "d_st7_join_diagonal");
     std::set<std::string> checks, names;
     for (std::size_t i = 0; i < sql.size(); ++i) {
         const auto w = words(sql[i]);
@@ -435,7 +455,7 @@ TEST_CASE("P6-09d 13 ST5, H6: a plan room's state by hold_wear: damage is refuse
 
 TEST_CASE("P6-09d 15 (r3): the golden's report lines: nine hold lines after child_mines, in every world case (runs now)") {
     const std::vector<Case> all = all_world_cases();
-    REQUIRE(all.size() == 21U);   // the thirteen names of r2 and the eight `holds-r2-*`
+    REQUIRE(all.size() == 29U);   // the thirteen names of r2, the eight `holds-r2-*` and (r4) the eight `holds-r3-*`
     for (const Case& c : all) {
         CAPTURE(c.name);
         const auto lines = hcase_lines(c.name, "report");
@@ -454,7 +474,7 @@ TEST_CASE("P6-09d 15 (r3): the golden's report lines: nine hold lines after chil
         REQUIRE(p50.size() == 3U);      // rooms per hold: median / least / most
         REQUIRE(wear.size() == 4U);     // damaged plan rooms / collapsed added rooms / collapsed plan rooms / blocked ways
         REQUIRE(shape.size() == 3U);    // hubbed quarter levels / of them with a turn / hold_cellar_levels
-        REQUIRE(joins.size() == 2U);    // hold_joined / sunk plan rooms hung from room 1
+        REQUIRE(joins.size() == 3U);    // hold_joined / sunk plan rooms hung from room 1 / (r4) joined heads whose join's a is not a hub
         REQUIRE(breaks.size() == 3U);   // holds of decay 2 or more / of them with a collapsed room or a blocked way / hold_wear_floor
         REQUIRE(items.size() == 3U);    // holds with an item / copies and chronicles / hold_strongrooms
         CHECK(rooms[1] <= rooms[0]);
@@ -469,12 +489,14 @@ TEST_CASE("P6-09d 15 (r3): the golden's report lines: nine hold lines after chil
         // the counters of the same case
         std::map<std::string, I64> meta;
         const auto meta_lines = hcase_lines(c.name, "meta");
-        REQUIRE(meta_lines.size() == 30U);
+        REQUIRE(meta_lines.size() == 32U);
         for (const std::string& l : meta_lines) meta[words(l).at(0)] = std::stoll(words(l).at(1));
         CHECK(levels[2] == meta.at("structures.hold_bare"));
         CHECK(fit == std::vector<I64>{meta.at("structures.hold_sunk"), meta.at("structures.hold_unroomed"), meta.at("structures.hold_floored")});
         CHECK(shape[2] == meta.at("structures.hold_cellar_levels"));
         CHECK(joins[0] == meta.at("structures.hold_joined"));
+        CHECK(joins[2] <= joins[0]);
+        if (meta.count("structures.hold_join_chain") && meta.at("structures.hold_join_chain") == 0) CHECK(joins[2] == 0);   // r3: every join leaves the hub
         CHECK(breaks[2] == meta.at("structures.hold_wear_floor"));
         CHECK(items[2] == meta.at("structures.hold_strongrooms"));
         if (meta.at("structures.hold_rich") == 0) {

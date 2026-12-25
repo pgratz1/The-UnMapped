@@ -234,12 +234,14 @@ field hold_hub_shift_max 0 16 10
 field hold_rough_loops 0 4 3
 field hold_rough_loop_permille 0 1000 600
 field hold_row_long_max 2 32 16
-field hold_row_deep_max 1 16 6
+field hold_row_deep_max 1 16 7
 field hold_cellars 0 1 1
 field hold_cellar_rooms 0 16 3
 field hold_sink_levels 0 6 5
 field hold_items 0 1 1
-meta_keys 82 structures.attempts structures.burrow_cross structures.burrow_joins structures.burrow_mouth_max structures.burrow_mouth_min structures.burrow_reach structures.burrow_unplaced structures.burrow_vault_permille structures.burrows structures.catacomb_galleries structures.catacomb_levels structures.catacomb_pop structures.catacomb_tombs structures.catacomb_years structures.catacombs structures.cavein_2 structures.cavein_3 structures.cavein_4 structures.collapse_2 structures.collapse_3 structures.collapse_4 structures.count structures.damage_2 structures.damage_3 structures.damage_4 structures.entry_search structures.entry_unplaced structures.fallen_site_endings structures.floor_great structures.frontier structures.great structures.great_add structures.great_count structures.great_min structures.great_rank structures.ground_relaxed structures.hold_bare structures.hold_cellar_levels structures.hold_cellar_rooms structures.hold_cellars structures.hold_floor structures.hold_floored structures.hold_forms structures.hold_hub_permille structures.hold_hub_search structures.hold_hub_shift_max structures.hold_hub_shift_min structures.hold_items structures.hold_joined structures.hold_leg_max structures.hold_reach_permille structures.hold_rich structures.hold_room_people structures.hold_rooms_max structures.hold_rooms_min structures.hold_rough_loop_permille structures.hold_rough_loops structures.hold_row_deep_max structures.hold_row_long_max structures.hold_sink_levels structures.hold_strongrooms structures.hold_sunk structures.hold_unroomed structures.hold_wear structures.hold_wear_floor structures.necropolis_spine structures.niche_permille structures.ore_sample_m structures.quarter_levels_max structures.quarter_pop_2 structures.quarter_pop_3 structures.road_reach_cells structures.rooms_dropped structures.split_depth structures.split_permille structures.storeys_lost_2 structures.storeys_lost_3 structures.storeys_lost_4 structures.threshold_m structures.threshold_wet structures.unplanned structures.veil
+field hold_join_chain 0 1 1
+field hold_den_deep_min 1 4 2
+meta_keys 84 structures.attempts structures.burrow_cross structures.burrow_joins structures.burrow_mouth_max structures.burrow_mouth_min structures.burrow_reach structures.burrow_unplaced structures.burrow_vault_permille structures.burrows structures.catacomb_galleries structures.catacomb_levels structures.catacomb_pop structures.catacomb_tombs structures.catacomb_years structures.catacombs structures.cavein_2 structures.cavein_3 structures.cavein_4 structures.collapse_2 structures.collapse_3 structures.collapse_4 structures.count structures.damage_2 structures.damage_3 structures.damage_4 structures.entry_search structures.entry_unplaced structures.fallen_site_endings structures.floor_great structures.frontier structures.great structures.great_add structures.great_count structures.great_min structures.great_rank structures.ground_relaxed structures.hold_bare structures.hold_cellar_levels structures.hold_cellar_rooms structures.hold_cellars structures.hold_den_deep_min structures.hold_floor structures.hold_floored structures.hold_forms structures.hold_hub_permille structures.hold_hub_search structures.hold_hub_shift_max structures.hold_hub_shift_min structures.hold_items structures.hold_join_chain structures.hold_joined structures.hold_leg_max structures.hold_reach_permille structures.hold_rich structures.hold_room_people structures.hold_rooms_max structures.hold_rooms_min structures.hold_rough_loop_permille structures.hold_rough_loops structures.hold_row_deep_max structures.hold_row_long_max structures.hold_sink_levels structures.hold_strongrooms structures.hold_sunk structures.hold_unroomed structures.hold_wear structures.hold_wear_floor structures.necropolis_spine structures.niche_permille structures.ore_sample_m structures.quarter_levels_max structures.quarter_pop_2 structures.quarter_pop_3 structures.road_reach_cells structures.rooms_dropped structures.split_depth structures.split_permille structures.storeys_lost_2 structures.storeys_lost_3 structures.storeys_lost_4 structures.threshold_m structures.threshold_wet structures.unplanned structures.veil
 digs 1 troll ymrach ysgarth zhakul
 digs 2 giant_spider
 digs 3 deep_crawler ghoul
@@ -272,7 +274,7 @@ order cavein_3=1000 cavein_4=999 : structures: cavein chances descend
 order storeys_lost_2=3 storeys_lost_3=2 : structures: lost storeys descend
 order burrow_mouth_max=8 burrow_mouth_min=9 : structures: burrow_mouth_min is above burrow_mouth_max
 order burrow_mouth_max=8 burrow_mouth_min=9 quarter_pop_2=9000000 quarter_pop_3=0 : structures: quarter_pop_2 is above quarter_pop_3
-fixture structures-small derive/structures.toml 2ad02a2a1490f47ac6b4e9bb6155dc243deeda9f3c04f59745d6856684ea9fec
+fixture structures-small derive/structures.toml 295deb781c59d9bb7fc967818d03240349570899d6f8b73d36539f769ac25720
 fixture structures-small digs.txt cfa43394289d895d668f05b6cc2566b2b404bf643d6c7632dbc88383aaab16b3
 fixture structures-small structure_kits/barrow.toml 937b20ae84f827474de25530491ea11444db0ed1d1b50a7e278ee7221a51e159
 fixture structures-small structure_kits/hold.toml b9b4800d539b9462b6bf79971f69b3d9d911d73879d3226e60f0466f047e3254
@@ -5986,8 +5988,8 @@ case structures-small-0-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c54
 case structures-small-0-512 table structure 44 8f1d025c0a9774a7627866c173344bd70c4c078ab3a6fd6c6036b3fe293757ea
 case structures-small-0-512 table structure_site 75 a129b8bc64185ea4a26a85d693bb5bbc9860796c3608db45c01a5f35ad0ce36b
 case structures-small-0-512 table structure_level 87 786ba3c2e3a8baceac61418ca4a197d1be883c816f04d9612f7160e3c9257d34
-case structures-small-0-512 table structure_room 771 76eb60989486f9ce112e136ff92d757e7509f95a88c456ca3b59c81a5c7bcd0c
-case structures-small-0-512 table structure_link 811 7a3bd5960dbb9d56ad475b00e0b85be1039730cbdf0fa963c950a614a350ccb1
+case structures-small-0-512 table structure_room 771 8ae9f3e26f02a37a62bb1c3ff8986bd0cacbeabef0fdad5802fdd2175b614765
+case structures-small-0-512 table structure_link 811 c12f5e17af91a71d7f55de012cacbef0966d3d5eb34178df694fc6456f5db54c
 case structures-small-0-512 table structure_item 56 f0b8eff124fb81833412ddd851410695cc6167cc34cb6599aabf7af76f1c956a
 case structures-small-0-512 meta structures.attempts 8
 case structures-small-0-512 meta structures.burrow_cross 1
@@ -6029,6 +6031,7 @@ case structures-small-0-512 meta structures.hold_bare 0
 case structures-small-0-512 meta structures.hold_cellar_levels 4
 case structures-small-0-512 meta structures.hold_cellar_rooms 3
 case structures-small-0-512 meta structures.hold_cellars 1
+case structures-small-0-512 meta structures.hold_den_deep_min 2
 case structures-small-0-512 meta structures.hold_floor 1
 case structures-small-0-512 meta structures.hold_floored 0
 case structures-small-0-512 meta structures.hold_forms 1
@@ -6037,6 +6040,7 @@ case structures-small-0-512 meta structures.hold_hub_search 16
 case structures-small-0-512 meta structures.hold_hub_shift_max 10
 case structures-small-0-512 meta structures.hold_hub_shift_min 5
 case structures-small-0-512 meta structures.hold_items 1
+case structures-small-0-512 meta structures.hold_join_chain 1
 case structures-small-0-512 meta structures.hold_joined 27
 case structures-small-0-512 meta structures.hold_leg_max 40
 case structures-small-0-512 meta structures.hold_reach_permille 1000
@@ -6046,7 +6050,7 @@ case structures-small-0-512 meta structures.hold_rooms_max 10
 case structures-small-0-512 meta structures.hold_rooms_min 4
 case structures-small-0-512 meta structures.hold_rough_loop_permille 600
 case structures-small-0-512 meta structures.hold_rough_loops 3
-case structures-small-0-512 meta structures.hold_row_deep_max 6
+case structures-small-0-512 meta structures.hold_row_deep_max 7
 case structures-small-0-512 meta structures.hold_row_long_max 16
 case structures-small-0-512 meta structures.hold_sink_levels 5
 case structures-small-0-512 meta structures.hold_strongrooms 2
@@ -6079,13 +6083,13 @@ case structures-small-0-512 report by_state = 16/8/4/7/9
 case structures-small-0-512 report sites = 25/18/15/14/3
 case structures-small-0-512 report holds = 19/9/13/1
 case structures-small-0-512 report child_mines = 1
-case structures-small-0-512 report hold_rooms = 251/113/18/75/108
+case structures-small-0-512 report hold_rooms = 251/113/18/76/107
 case structures-small-0-512 report hold_levels = 37/37/0
 case structures-small-0-512 report hold_fit = 27/0/0
 case structures-small-0-512 report hold_rooms_p50 = 24/6/59
-case structures-small-0-512 report hold_wear = 21/14/6/7
+case structures-small-0-512 report hold_wear = 22/14/6/7
 case structures-small-0-512 report hold_shape = 18/10/4
-case structures-small-0-512 report hold_joins = 27/0
+case structures-small-0-512 report hold_joins = 27/0/15
 case structures-small-0-512 report hold_breaks = 5/5/0
 case structures-small-0-512 report hold_items = 7/2/2
 case structures-small-0-512 report levels = 87/34/6
@@ -6095,11 +6099,11 @@ case structures-small-0-512 report rooms_p50_by_family = 8/23/3/8/24
 case structures-small-0-512 report rooms_p50 = 8
 case structures-small-0-512 report rooms_max = 59
 case structures-small-0-512 report built = 25/135/8
-case structures-small-0-512 report mines = 13/25/25/2054
-case structures-small-0-512 report caverns = 213/23
-case structures-small-0-512 report crypts = 188/26/12/4
+case structures-small-0-512 report mines = 13/25/25/1815
+case structures-small-0-512 report caverns = 213/46
+case structures-small-0-512 report crypts = 189/26/12/4
 case structures-small-0-512 report catacombs = 0/0
-case structures-small-0-512 report room_states = 609/104/47/11
+case structures-small-0-512 report room_states = 608/105/47/11
 case structures-small-0-512 report links = 44/402/82/21/17/5/239/1
 case structures-small-0-512 report link_states = 741/2/8/60/0
 case structures-small-0-512 report burrows = 1/0/0/0/1
@@ -6111,7 +6115,7 @@ case structures-small-0-512 report rooms_dropped = 28
 case structures-small-0-512 report frontier = 0
 case structures-small-0-512 report ground = 0/0/1/0
 case structures-small-0-512 report unplanned = 3
-case structures-small-0-512 report point_bytes = 2232/3378
+case structures-small-0-512 report point_bytes = 2278/3385
 greatrule case structures-small-0-512 chosen 24 stored 22 candidates 24 30 23 20 tried 24:22 30:27 20:10 worthy 24 30 20 also 30
 case structures-small-0-512 floor families 4 great_rooms 22 levels 6 structures 44 types 10 vault_items 9
 case structures-small-1-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -6120,8 +6124,8 @@ case structures-small-1-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c54
 case structures-small-1-512 table structure 83 a799b6da79f3fd356b6f774d656e51c6fdcd30a10483b1bcca4aabc84b08ad73
 case structures-small-1-512 table structure_site 115 eddd42c0efd97ce3ae751959aa263594ca8d76ff3c11511d09adb12d58cf27c2
 case structures-small-1-512 table structure_level 149 1e0e96bd2a98d32165f3bf033da0345643cf78318f021a5650e65bdda172fa36
-case structures-small-1-512 table structure_room 1391 6bac2c607d057fc9d47b9a1ab38925048ad34b0ba40bdeff0502f14df2125f72
-case structures-small-1-512 table structure_link 1441 27f66c1635427f305cab7b98d52a9764a58f0a4b089bca4d22e053bf3e390b7f
+case structures-small-1-512 table structure_room 1383 302f9f88016e3be69faf5fa74a93a47b0783532d569b69ba21caa9afbec5a7e1
+case structures-small-1-512 table structure_link 1431 b853a78e0da449f5481d7e71da9570f1a11a4be464ee5be98943a38f78385d66
 case structures-small-1-512 table structure_item 101 fdf160c5a37533e3c247e0562556a7c2d0d82544693bfa00c9d2c8ac44edb019
 case structures-small-1-512 meta structures.attempts 8
 case structures-small-1-512 meta structures.burrow_cross 1
@@ -6163,6 +6167,7 @@ case structures-small-1-512 meta structures.hold_bare 0
 case structures-small-1-512 meta structures.hold_cellar_levels 8
 case structures-small-1-512 meta structures.hold_cellar_rooms 3
 case structures-small-1-512 meta structures.hold_cellars 1
+case structures-small-1-512 meta structures.hold_den_deep_min 2
 case structures-small-1-512 meta structures.hold_floor 1
 case structures-small-1-512 meta structures.hold_floored 0
 case structures-small-1-512 meta structures.hold_forms 1
@@ -6171,6 +6176,7 @@ case structures-small-1-512 meta structures.hold_hub_search 16
 case structures-small-1-512 meta structures.hold_hub_shift_max 10
 case structures-small-1-512 meta structures.hold_hub_shift_min 5
 case structures-small-1-512 meta structures.hold_items 1
+case structures-small-1-512 meta structures.hold_join_chain 1
 case structures-small-1-512 meta structures.hold_joined 27
 case structures-small-1-512 meta structures.hold_leg_max 40
 case structures-small-1-512 meta structures.hold_reach_permille 1000
@@ -6180,7 +6186,7 @@ case structures-small-1-512 meta structures.hold_rooms_max 10
 case structures-small-1-512 meta structures.hold_rooms_min 4
 case structures-small-1-512 meta structures.hold_rough_loop_permille 600
 case structures-small-1-512 meta structures.hold_rough_loops 3
-case structures-small-1-512 meta structures.hold_row_deep_max 6
+case structures-small-1-512 meta structures.hold_row_deep_max 7
 case structures-small-1-512 meta structures.hold_row_long_max 16
 case structures-small-1-512 meta structures.hold_sink_levels 5
 case structures-small-1-512 meta structures.hold_strongrooms 2
@@ -6195,7 +6201,7 @@ case structures-small-1-512 meta structures.quarter_levels_max 3
 case structures-small-1-512 meta structures.quarter_pop_2 1000
 case structures-small-1-512 meta structures.quarter_pop_3 3000
 case structures-small-1-512 meta structures.road_reach_cells 3
-case structures-small-1-512 meta structures.rooms_dropped 13
+case structures-small-1-512 meta structures.rooms_dropped 21
 case structures-small-1-512 meta structures.split_depth 4
 case structures-small-1-512 meta structures.split_permille 350
 case structures-small-1-512 meta structures.storeys_lost_2 1
@@ -6213,39 +6219,39 @@ case structures-small-1-512 report by_state = 35/7/9/19/13
 case structures-small-1-512 report sites = 45/38/19/11/2
 case structures-small-1-512 report holds = 38/34/31/0
 case structures-small-1-512 report child_mines = 1
-case structures-small-1-512 report hold_rooms = 463/271/44/227/258
+case structures-small-1-512 report hold_rooms = 463/271/44/225/252
 case structures-small-1-512 report hold_levels = 82/82/0
 case structures-small-1-512 report hold_fit = 27/0/0
-case structures-small-1-512 report hold_rooms_p50 = 26/10/46
-case structures-small-1-512 report hold_wear = 40/31/46/14
+case structures-small-1-512 report hold_rooms_p50 = 25/10/46
+case structures-small-1-512 report hold_wear = 42/30/44/15
 case structures-small-1-512 report hold_shape = 44/35/8
-case structures-small-1-512 report hold_joins = 27/0
+case structures-small-1-512 report hold_joins = 27/0/18
 case structures-small-1-512 report hold_breaks = 10/10/0
 case structures-small-1-512 report hold_items = 10/11/2
 case structures-small-1-512 report levels = 149/52/6
-case structures-small-1-512 report rooms = 1391/463
-case structures-small-1-512 report rooms_by_family = 156/26/32/147/1030
-case structures-small-1-512 report rooms_p50_by_family = 8/20/32/1/26
+case structures-small-1-512 report rooms = 1383/463
+case structures-small-1-512 report rooms_by_family = 156/26/32/147/1022
+case structures-small-1-512 report rooms_p50_by_family = 8/20/32/1/25
 case structures-small-1-512 report rooms_p50 = 8
 case structures-small-1-512 report rooms_max = 47
 case structures-small-1-512 report built = 31/156/7
-case structures-small-1-512 report mines = 6/17/17/1786
-case structures-small-1-512 report caverns = 588/15
-case structures-small-1-512 report crypts = 426/57/13/17
+case structures-small-1-512 report mines = 6/17/17/1345
+case structures-small-1-512 report caverns = 587/36
+case structures-small-1-512 report crypts = 424/57/13/17
 case structures-small-1-512 report catacombs = 1/2
-case structures-small-1-512 report room_states = 1070/189/126/6
-case structures-small-1-512 report links = 83/785/71/25/35/6/436/0
-case structures-small-1-512 report link_states = 1262/3/19/157/0
+case structures-small-1-512 report room_states = 1063/191/123/6
+case structures-small-1-512 report links = 83/775/71/25/35/6/436/0
+case structures-small-1-512 report link_states = 1255/3/19/154/0
 case structures-small-1-512 report burrows = 0/0/0/0/0
 case structures-small-1-512 report items = 5/13/8/19/5/0/48/3
 case structures-small-1-512 report at_plots = 5
 case structures-small-1-512 report on_roads = 12
 case structures-small-1-512 report great = 83/48
-case structures-small-1-512 report rooms_dropped = 13
+case structures-small-1-512 report rooms_dropped = 21
 case structures-small-1-512 report frontier = 3
 case structures-small-1-512 report ground = 0/0/0/0
 case structures-small-1-512 report unplanned = 2
-case structures-small-1-512 report point_bytes = 3510/9141
+case structures-small-1-512 report point_bytes = 3521/9184
 greatrule case structures-small-1-512 chosen 83 stored 32 candidates 83 48 60 tried 83:32 48:20 60:8 worthy 83 48 60 also 48
 case structures-small-1-512 floor families 4 great_rooms 32 levels 6 structures 83 types 9 vault_items 11
 case structures-small-2-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -6254,8 +6260,8 @@ case structures-small-2-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c54
 case structures-small-2-512 table structure 38 f2ce19ab802353cd578bab33ef5b969ef80b50e82ad59292cdd506d51c6e223b
 case structures-small-2-512 table structure_site 54 18eb289fd6d106fa4133a822714bf46b9cf0ab942ed5e6e27056db2a327b2485
 case structures-small-2-512 table structure_level 71 21bc524bf4a230e3a2219806de24778056c95361f5ffbd74a090104c1e536a02
-case structures-small-2-512 table structure_room 662 5e8a88daa20c7ef9311043d2e6d1eb17e3a2f4ae5fa5552e4496ac7e4686c0f8
-case structures-small-2-512 table structure_link 691 4941d608a10077a9354532d5f1f0b5b6b5d0b0fbbb7fa12a864249eff6ebada2
+case structures-small-2-512 table structure_room 658 1aa39c53c78d447188644570d94112ae9ed61ac549ccb79daa077e326afc12a7
+case structures-small-2-512 table structure_link 687 df625bbe52eaa7f1b8b063bb0157f81ab7767a45bdf6ec18c22a13b91fbdde70
 case structures-small-2-512 table structure_item 45 7c36d7e654b62d37bfd4c66a0ff0c60459649e8b7d507fa8d8521b62ddc70b8a
 case structures-small-2-512 meta structures.attempts 8
 case structures-small-2-512 meta structures.burrow_cross 1
@@ -6297,6 +6303,7 @@ case structures-small-2-512 meta structures.hold_bare 0
 case structures-small-2-512 meta structures.hold_cellar_levels 10
 case structures-small-2-512 meta structures.hold_cellar_rooms 3
 case structures-small-2-512 meta structures.hold_cellars 1
+case structures-small-2-512 meta structures.hold_den_deep_min 2
 case structures-small-2-512 meta structures.hold_floor 1
 case structures-small-2-512 meta structures.hold_floored 0
 case structures-small-2-512 meta structures.hold_forms 1
@@ -6305,6 +6312,7 @@ case structures-small-2-512 meta structures.hold_hub_search 16
 case structures-small-2-512 meta structures.hold_hub_shift_max 10
 case structures-small-2-512 meta structures.hold_hub_shift_min 5
 case structures-small-2-512 meta structures.hold_items 1
+case structures-small-2-512 meta structures.hold_join_chain 1
 case structures-small-2-512 meta structures.hold_joined 46
 case structures-small-2-512 meta structures.hold_leg_max 40
 case structures-small-2-512 meta structures.hold_reach_permille 1000
@@ -6314,7 +6322,7 @@ case structures-small-2-512 meta structures.hold_rooms_max 10
 case structures-small-2-512 meta structures.hold_rooms_min 4
 case structures-small-2-512 meta structures.hold_rough_loop_permille 600
 case structures-small-2-512 meta structures.hold_rough_loops 3
-case structures-small-2-512 meta structures.hold_row_deep_max 6
+case structures-small-2-512 meta structures.hold_row_deep_max 7
 case structures-small-2-512 meta structures.hold_row_long_max 16
 case structures-small-2-512 meta structures.hold_sink_levels 5
 case structures-small-2-512 meta structures.hold_strongrooms 0
@@ -6329,7 +6337,7 @@ case structures-small-2-512 meta structures.quarter_levels_max 3
 case structures-small-2-512 meta structures.quarter_pop_2 1000
 case structures-small-2-512 meta structures.quarter_pop_3 3000
 case structures-small-2-512 meta structures.road_reach_cells 3
-case structures-small-2-512 meta structures.rooms_dropped 40
+case structures-small-2-512 meta structures.rooms_dropped 44
 case structures-small-2-512 meta structures.split_depth 4
 case structures-small-2-512 meta structures.split_permille 350
 case structures-small-2-512 meta structures.storeys_lost_2 1
@@ -6347,39 +6355,39 @@ case structures-small-2-512 report by_state = 21/6/1/6/4
 case structures-small-2-512 report sites = 21/7/12/11/3
 case structures-small-2-512 report holds = 17/9/10/0
 case structures-small-2-512 report child_mines = 2
-case structures-small-2-512 report hold_rooms = 274/119/17/27/45
+case structures-small-2-512 report hold_rooms = 274/119/17/26/42
 case structures-small-2-512 report hold_levels = 34/34/0
 case structures-small-2-512 report hold_fit = 46/0/0
-case structures-small-2-512 report hold_rooms_p50 = 25/12/36
-case structures-small-2-512 report hold_wear = 12/2/9/2
+case structures-small-2-512 report hold_rooms_p50 = 24/12/35
+case structures-small-2-512 report hold_wear = 13/2/9/2
 case structures-small-2-512 report hold_shape = 17/1/10
-case structures-small-2-512 report hold_joins = 46/0
+case structures-small-2-512 report hold_joins = 46/0/24
 case structures-small-2-512 report hold_breaks = 5/5/1
 case structures-small-2-512 report hold_items = 2/2/0
 case structures-small-2-512 report levels = 71/32/5
-case structures-small-2-512 report rooms = 662/274
-case structures-small-2-512 report rooms_by_family = 114/64/57/47/380
-case structures-small-2-512 report rooms_p50_by_family = 10/21/12/9/25
+case structures-small-2-512 report rooms = 658/274
+case structures-small-2-512 report rooms_by_family = 114/64/57/47/376
+case structures-small-2-512 report rooms_p50_by_family = 10/21/12/9/24
 case structures-small-2-512 report rooms_p50 = 15
-case structures-small-2-512 report rooms_max = 36
+case structures-small-2-512 report rooms_max = 35
 case structures-small-2-512 report built = 14/114/4
-case structures-small-2-512 report mines = 19/37/37/3132
-case structures-small-2-512 report caverns = 90/31
-case structures-small-2-512 report crypts = 132/14/8/2
+case structures-small-2-512 report mines = 19/37/37/2595
+case structures-small-2-512 report caverns = 90/68
+case structures-small-2-512 report crypts = 131/14/8/2
 case structures-small-2-512 report catacombs = 0/0
-case structures-small-2-512 report room_states = 581/52/25/4
-case structures-small-2-512 report links = 38/229/143/22/7/4/245/3
-case structures-small-2-512 report link_states = 648/5/8/30/0
+case structures-small-2-512 report room_states = 576/53/25/4
+case structures-small-2-512 report links = 38/225/143/22/7/4/245/3
+case structures-small-2-512 report link_states = 644/5/8/30/0
 case structures-small-2-512 report burrows = 0/1/2/0/1
 case structures-small-2-512 report items = 3/7/7/5/2/2/14/5
 case structures-small-2-512 report at_plots = 3
 case structures-small-2-512 report on_roads = 3
 case structures-small-2-512 report great = 22/29/30
-case structures-small-2-512 report rooms_dropped = 40
+case structures-small-2-512 report rooms_dropped = 44
 case structures-small-2-512 report frontier = 0
 case structures-small-2-512 report ground = 0/0/0/0
 case structures-small-2-512 report unplanned = 3
-case structures-small-2-512 report point_bytes = 1847/1473
+case structures-small-2-512 report point_bytes = 1909/1473
 greatrule case structures-small-2-512 chosen 22 stored 27 candidates 22 29 30 24 20 23 25 21 28 tried 22:27 29:25 30:22 worthy 22 29 30 24 20 25 also 29 30
 case structures-small-2-512 floor families 4 great_rooms 29 levels 5 structures 38 types 9 vault_items 8
 case structures-small-3-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -6388,8 +6396,8 @@ case structures-small-3-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c54
 case structures-small-3-512 table structure 97 502291980b61582d53d416f1ebc0704bdeaf765e023afbb83a7975966c865489
 case structures-small-3-512 table structure_site 150 4355fbff7d9e83431c182db25fc6180a7f978914445553e56901274cd6616a2d
 case structures-small-3-512 table structure_level 151 6dd588f04bc158317eec40376db30015dfc58b6f140d8f96038a0de8cbe88e6f
-case structures-small-3-512 table structure_room 1189 679d612deaa429a5ac88ac136d6ae72dffad689a7433fded05e99239806d2318
-case structures-small-3-512 table structure_link 1225 c3d87611cc75ad7fde94a19835caa30ac99a19af05bfa8690102e342531bbea3
+case structures-small-3-512 table structure_room 1193 d4fafcd734e1d20b86b294449ced4d5710432502636478a4ab44dd926787ec6e
+case structures-small-3-512 table structure_link 1229 696a416a33b44ca7c6d06a2db4c4f22b1346cb03909b8d16c7979bee809ca18f
 case structures-small-3-512 table structure_item 109 627c300bf171b029b77516e8d6471ccb170350c1c98a30de90742d9544761821
 case structures-small-3-512 meta structures.attempts 8
 case structures-small-3-512 meta structures.burrow_cross 1
@@ -6431,6 +6439,7 @@ case structures-small-3-512 meta structures.hold_bare 0
 case structures-small-3-512 meta structures.hold_cellar_levels 12
 case structures-small-3-512 meta structures.hold_cellar_rooms 3
 case structures-small-3-512 meta structures.hold_cellars 1
+case structures-small-3-512 meta structures.hold_den_deep_min 2
 case structures-small-3-512 meta structures.hold_floor 1
 case structures-small-3-512 meta structures.hold_floored 0
 case structures-small-3-512 meta structures.hold_forms 1
@@ -6439,6 +6448,7 @@ case structures-small-3-512 meta structures.hold_hub_search 16
 case structures-small-3-512 meta structures.hold_hub_shift_max 10
 case structures-small-3-512 meta structures.hold_hub_shift_min 5
 case structures-small-3-512 meta structures.hold_items 1
+case structures-small-3-512 meta structures.hold_join_chain 1
 case structures-small-3-512 meta structures.hold_joined 27
 case structures-small-3-512 meta structures.hold_leg_max 40
 case structures-small-3-512 meta structures.hold_reach_permille 1000
@@ -6448,7 +6458,7 @@ case structures-small-3-512 meta structures.hold_rooms_max 10
 case structures-small-3-512 meta structures.hold_rooms_min 4
 case structures-small-3-512 meta structures.hold_rough_loop_permille 600
 case structures-small-3-512 meta structures.hold_rough_loops 3
-case structures-small-3-512 meta structures.hold_row_deep_max 6
+case structures-small-3-512 meta structures.hold_row_deep_max 7
 case structures-small-3-512 meta structures.hold_row_long_max 16
 case structures-small-3-512 meta structures.hold_sink_levels 5
 case structures-small-3-512 meta structures.hold_strongrooms 4
@@ -6463,7 +6473,7 @@ case structures-small-3-512 meta structures.quarter_levels_max 3
 case structures-small-3-512 meta structures.quarter_pop_2 1000
 case structures-small-3-512 meta structures.quarter_pop_3 3000
 case structures-small-3-512 meta structures.road_reach_cells 3
-case structures-small-3-512 meta structures.rooms_dropped 25
+case structures-small-3-512 meta structures.rooms_dropped 21
 case structures-small-3-512 meta structures.split_depth 4
 case structures-small-3-512 meta structures.split_permille 350
 case structures-small-3-512 meta structures.storeys_lost_2 1
@@ -6481,39 +6491,39 @@ case structures-small-3-512 report by_state = 33/13/10/28/13
 case structures-small-3-512 report sites = 63/44/20/19/4
 case structures-small-3-512 report holds = 34/29/20/0
 case structures-small-3-512 report child_mines = 0
-case structures-small-3-512 report hold_rooms = 390/221/35/152/177
+case structures-small-3-512 report hold_rooms = 390/221/35/154/179
 case structures-small-3-512 report hold_levels = 69/67/0
 case structures-small-3-512 report hold_fit = 27/0/0
-case structures-small-3-512 report hold_rooms_p50 = 24/4/59
-case structures-small-3-512 report hold_wear = 42/28/43/9
+case structures-small-3-512 report hold_rooms_p50 = 25/4/59
+case structures-small-3-512 report hold_wear = 45/28/41/8
 case structures-small-3-512 report hold_shape = 35/22/12
-case structures-small-3-512 report hold_joins = 27/0
+case structures-small-3-512 report hold_joins = 27/0/14
 case structures-small-3-512 report hold_breaks = 14/14/0
 case structures-small-3-512 report hold_items = 9/3/4
 case structures-small-3-512 report levels = 151/68/7
-case structures-small-3-512 report rooms = 1189/390
-case structures-small-3-512 report rooms_by_family = 191/0/29/181/788
-case structures-small-3-512 report rooms_p50_by_family = 8/0/4/1/24
+case structures-small-3-512 report rooms = 1193/390
+case structures-small-3-512 report rooms_by_family = 191/0/29/181/792
+case structures-small-3-512 report rooms_p50_by_family = 8/0/4/1/25
 case structures-small-3-512 report rooms_p50 = 7
 case structures-small-3-512 report rooms_max = 59
 case structures-small-3-512 report built = 35/191/5
-case structures-small-3-512 report mines = 0/0/0/578
-case structures-small-3-512 report caverns = 450/14
-case structures-small-3-512 report crypts = 339/71/16/25
+case structures-small-3-512 report mines = 0/0/0/313
+case structures-small-3-512 report caverns = 450/31
+case structures-small-3-512 report crypts = 341/71/16/25
 case structures-small-3-512 report catacombs = 1/2
-case structures-small-3-512 report room_states = 902/172/105/10
-case structures-small-3-512 report links = 97/663/44/24/27/3/363/4
-case structures-small-3-512 report link_states = 1072/5/28/119/1
+case structures-small-3-512 report room_states = 905/175/103/10
+case structures-small-3-512 report links = 97/667/44/24/27/3/363/4
+case structures-small-3-512 report link_states = 1079/5/28/116/1
 case structures-small-3-512 report burrows = 0/0/4/0/2
 case structures-small-3-512 report items = 2/14/15/12/3/0/58/5
 case structures-small-3-512 report at_plots = 5
 case structures-small-3-512 report on_roads = 18
 case structures-small-3-512 report great = 53
-case structures-small-3-512 report rooms_dropped = 25
+case structures-small-3-512 report rooms_dropped = 21
 case structures-small-3-512 report frontier = 2
 case structures-small-3-512 report ground = 0/0/0/0
 case structures-small-3-512 report unplanned = 4
-case structures-small-3-512 report point_bytes = 2918/6915
+case structures-small-3-512 report point_bytes = 2965/6958
 greatrule case structures-small-3-512 chosen 53 stored 22 candidates 53 40 41 45 70 38 39 44 47 54 tried 53:22 40:11 41:11 45:7 70:9 44:10 47:10 54:10 worthy 53 40 41 45 70 44 47 54 also -
 case structures-small-3-512 floor families 3 great_rooms 22 levels 7 structures 97 types 10 vault_items 15
 case structures-small-4-512 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -6522,8 +6532,8 @@ case structures-small-4-512 table structure_digger 7 979cf3e6bb7ca1081c79c759c54
 case structures-small-4-512 table structure 188 0272824fd82d435c948497e1a30a7025934344f23269acaa99e9873426726dd1
 case structures-small-4-512 table structure_site 270 474b664710e5bb03b972a5322be8c0d5e3b6c5574213a2b4f6af98b415418f06
 case structures-small-4-512 table structure_level 251 c37236c3724793c632e53fbf7ff89a39c2f69175bd67ab07a7b26b8147c0af0d
-case structures-small-4-512 table structure_room 1702 64ccac2ed8c4b235b7e3937a26c5a5affa46550ed8c535d459393aa999f9f010
-case structures-small-4-512 table structure_link 1752 01c0cc00b1fe20b68f87ad1b25ac788984512ed1e508786a1b729277d3401e09
+case structures-small-4-512 table structure_room 1707 fabbeadb9cd3efc1a722b7ddfb0c201356fd59eb670d9e968d99804692d63edb
+case structures-small-4-512 table structure_link 1758 94b8acaac5ad331de7af4eae6a769a14099b940d08f0265500141e61e942626e
 case structures-small-4-512 table structure_item 158 227bceefdc9caa472da65ed113c36527dccac1bafdebf102572a6036f9ea273a
 case structures-small-4-512 meta structures.attempts 8
 case structures-small-4-512 meta structures.burrow_cross 1
@@ -6565,6 +6575,7 @@ case structures-small-4-512 meta structures.hold_bare 0
 case structures-small-4-512 meta structures.hold_cellar_levels 1
 case structures-small-4-512 meta structures.hold_cellar_rooms 3
 case structures-small-4-512 meta structures.hold_cellars 1
+case structures-small-4-512 meta structures.hold_den_deep_min 2
 case structures-small-4-512 meta structures.hold_floor 1
 case structures-small-4-512 meta structures.hold_floored 0
 case structures-small-4-512 meta structures.hold_forms 1
@@ -6573,6 +6584,7 @@ case structures-small-4-512 meta structures.hold_hub_search 16
 case structures-small-4-512 meta structures.hold_hub_shift_max 10
 case structures-small-4-512 meta structures.hold_hub_shift_min 5
 case structures-small-4-512 meta structures.hold_items 1
+case structures-small-4-512 meta structures.hold_join_chain 1
 case structures-small-4-512 meta structures.hold_joined 19
 case structures-small-4-512 meta structures.hold_leg_max 40
 case structures-small-4-512 meta structures.hold_reach_permille 1000
@@ -6582,7 +6594,7 @@ case structures-small-4-512 meta structures.hold_rooms_max 10
 case structures-small-4-512 meta structures.hold_rooms_min 4
 case structures-small-4-512 meta structures.hold_rough_loop_permille 600
 case structures-small-4-512 meta structures.hold_rough_loops 3
-case structures-small-4-512 meta structures.hold_row_deep_max 6
+case structures-small-4-512 meta structures.hold_row_deep_max 7
 case structures-small-4-512 meta structures.hold_row_long_max 16
 case structures-small-4-512 meta structures.hold_sink_levels 5
 case structures-small-4-512 meta structures.hold_strongrooms 5
@@ -6597,7 +6609,7 @@ case structures-small-4-512 meta structures.quarter_levels_max 3
 case structures-small-4-512 meta structures.quarter_pop_2 1000
 case structures-small-4-512 meta structures.quarter_pop_3 3000
 case structures-small-4-512 meta structures.road_reach_cells 3
-case structures-small-4-512 meta structures.rooms_dropped 19
+case structures-small-4-512 meta structures.rooms_dropped 14
 case structures-small-4-512 meta structures.split_depth 4
 case structures-small-4-512 meta structures.split_permille 350
 case structures-small-4-512 meta structures.storeys_lost_2 1
@@ -6615,39 +6627,39 @@ case structures-small-4-512 report by_state = 36/12/25/93/22
 case structures-small-4-512 report sites = 148/76/20/21/5
 case structures-small-4-512 report holds = 40/35/26/1
 case structures-small-4-512 report child_mines = 2
-case structures-small-4-512 report hold_rooms = 494/295/31/168/199
+case structures-small-4-512 report hold_rooms = 494/295/31/170/202
 case structures-small-4-512 report hold_levels = 71/70/0
 case structures-small-4-512 report hold_fit = 19/0/0
 case structures-small-4-512 report hold_rooms_p50 = 25/4/56
 case structures-small-4-512 report hold_wear = 67/19/60/28
 case structures-small-4-512 report hold_shape = 31/26/1
-case structures-small-4-512 report hold_joins = 19/0
+case structures-small-4-512 report hold_joins = 19/0/9
 case structures-small-4-512 report hold_breaks = 22/22/1
 case structures-small-4-512 report hold_items = 11/4/5
 case structures-small-4-512 report levels = 251/163/7
-case structures-small-4-512 report rooms = 1702/494
-case structures-small-4-512 report rooms_by_family = 343/39/42/339/939
+case structures-small-4-512 report rooms = 1707/494
+case structures-small-4-512 report rooms_by_family = 343/39/42/339/944
 case structures-small-4-512 report rooms_p50_by_family = 9/5/7/1/25
 case structures-small-4-512 report rooms_p50 = 8
 case structures-small-4-512 report rooms_max = 56
 case structures-small-4-512 report built = 52/343/14
-case structures-small-4-512 report mines = 14/26/26/1905
-case structures-small-4-512 report caverns = 533/27
-case structures-small-4-512 report crypts = 399/175/36/90
+case structures-small-4-512 report mines = 14/26/26/1741
+case structures-small-4-512 report caverns = 533/42
+case structures-small-4-512 report crypts = 401/175/36/90
 case structures-small-4-512 report catacombs = 2/2
-case structures-small-4-512 report room_states = 1155/353/172/22
-case structures-small-4-512 report links = 188/930/88/28/30/5/475/8
-case structures-small-4-512 report link_states = 1440/1/98/213/0
+case structures-small-4-512 report room_states = 1160/353/172/22
+case structures-small-4-512 report links = 188/936/88/28/30/5/475/8
+case structures-small-4-512 report link_states = 1446/1/98/213/0
 case structures-small-4-512 report burrows = 5/1/2/0/6
 case structures-small-4-512 report items = 4/20/15/18/4/0/96/1
 case structures-small-4-512 report at_plots = 6
 case structures-small-4-512 report on_roads = 36
 case structures-small-4-512 report great = 135/64/188
-case structures-small-4-512 report rooms_dropped = 19
+case structures-small-4-512 report rooms_dropped = 14
 case structures-small-4-512 report frontier = 3
 case structures-small-4-512 report ground = 0/0/1/0
 case structures-small-4-512 report unplanned = 5
-case structures-small-4-512 report point_bytes = 4605/8201
+case structures-small-4-512 report point_bytes = 4653/8245
 greatrule case structures-small-4-512 chosen 135 stored 13 candidates 135 64 188 110 132 50 46 49 71 tried 135:13 64:35 188:31 worthy 135 64 188 110 132 46 also 64 188
 case structures-small-4-512 floor families 4 great_rooms 14 levels 7 structures 188 types 10 vault_items 16
 case structures-deep-0-512 table structure_kit 13 7ce2e58fc778d5fbd1c6d8ee9f86949063b47346d04b246aba51557c715b1173
@@ -6699,6 +6711,7 @@ case structures-deep-0-512 meta structures.hold_bare 0
 case structures-deep-0-512 meta structures.hold_cellar_levels 0
 case structures-deep-0-512 meta structures.hold_cellar_rooms 3
 case structures-deep-0-512 meta structures.hold_cellars 0
+case structures-deep-0-512 meta structures.hold_den_deep_min 1
 case structures-deep-0-512 meta structures.hold_floor 0
 case structures-deep-0-512 meta structures.hold_floored 0
 case structures-deep-0-512 meta structures.hold_forms 0
@@ -6707,6 +6720,7 @@ case structures-deep-0-512 meta structures.hold_hub_search 16
 case structures-deep-0-512 meta structures.hold_hub_shift_max 10
 case structures-deep-0-512 meta structures.hold_hub_shift_min 5
 case structures-deep-0-512 meta structures.hold_items 0
+case structures-deep-0-512 meta structures.hold_join_chain 0
 case structures-deep-0-512 meta structures.hold_joined 0
 case structures-deep-0-512 meta structures.hold_leg_max 40
 case structures-deep-0-512 meta structures.hold_reach_permille 1000
@@ -6755,7 +6769,7 @@ case structures-deep-0-512 report hold_fit = 0/0/0
 case structures-deep-0-512 report hold_rooms_p50 = 8/4/18
 case structures-deep-0-512 report hold_wear = 0/0/0/0
 case structures-deep-0-512 report hold_shape = 0/0/0
-case structures-deep-0-512 report hold_joins = 0/47
+case structures-deep-0-512 report hold_joins = 0/47/0
 case structures-deep-0-512 report hold_breaks = 5/1/0
 case structures-deep-0-512 report hold_items = 5/0/0
 case structures-deep-0-512 report levels = 108/41/6
@@ -6833,6 +6847,7 @@ case structures-dug-0-512 meta structures.hold_bare 0
 case structures-dug-0-512 meta structures.hold_cellar_levels 0
 case structures-dug-0-512 meta structures.hold_cellar_rooms 3
 case structures-dug-0-512 meta structures.hold_cellars 0
+case structures-dug-0-512 meta structures.hold_den_deep_min 1
 case structures-dug-0-512 meta structures.hold_floor 0
 case structures-dug-0-512 meta structures.hold_floored 0
 case structures-dug-0-512 meta structures.hold_forms 0
@@ -6841,6 +6856,7 @@ case structures-dug-0-512 meta structures.hold_hub_search 16
 case structures-dug-0-512 meta structures.hold_hub_shift_max 10
 case structures-dug-0-512 meta structures.hold_hub_shift_min 5
 case structures-dug-0-512 meta structures.hold_items 0
+case structures-dug-0-512 meta structures.hold_join_chain 0
 case structures-dug-0-512 meta structures.hold_joined 0
 case structures-dug-0-512 meta structures.hold_leg_max 40
 case structures-dug-0-512 meta structures.hold_reach_permille 1000
@@ -6889,7 +6905,7 @@ case structures-dug-0-512 report hold_fit = 0/0/0
 case structures-dug-0-512 report hold_rooms_p50 = 8/4/18
 case structures-dug-0-512 report hold_wear = 0/0/0/1
 case structures-dug-0-512 report hold_shape = 0/0/0
-case structures-dug-0-512 report hold_joins = 0/26
+case structures-dug-0-512 report hold_joins = 0/26/0
 case structures-dug-0-512 report hold_breaks = 5/1/0
 case structures-dug-0-512 report hold_items = 5/0/0
 case structures-dug-0-512 report levels = 83/34/6
@@ -6924,8 +6940,8 @@ case shipped-0-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48
 case shipped-0-1024 table structure 111 80cf4541d5598811252957a3c193f3168e41098ba0c3ccde24305fa5c04e1ea4
 case shipped-0-1024 table structure_site 128 c2510bae96f6700e6d8928809d88091e37ba3ccca2913d845b65c6e932a24188
 case shipped-0-1024 table structure_level 198 5d2cc1d46a78f95c3793eca3ab6be75e45a96918bf141845d25a0d56461ce731
-case shipped-0-1024 table structure_room 1721 7138c1ebe081f07886eed30a48718271200279712e1e5b128a02c242e3423f44
-case shipped-0-1024 table structure_link 1771 0ab309e017dc15ff06927668e527e50c52a235b3368d4a5a51d307692d243b2c
+case shipped-0-1024 table structure_room 1715 061dd528394e5159f2b26a5a66cc04d26732ff2532513ccd5f834162d1037d03
+case shipped-0-1024 table structure_link 1767 6d849163ca1354cd3aa39db873cd615ba2c0936829a756afd48d1ed84c2c868a
 case shipped-0-1024 table structure_item 96 ee98ff5768b40ead97db4fce54ea1214cfc883312a399d29e311144b763297f4
 case shipped-0-1024 meta structures.attempts 8
 case shipped-0-1024 meta structures.burrow_cross 1
@@ -6967,6 +6983,7 @@ case shipped-0-1024 meta structures.hold_bare 0
 case shipped-0-1024 meta structures.hold_cellar_levels 6
 case shipped-0-1024 meta structures.hold_cellar_rooms 3
 case shipped-0-1024 meta structures.hold_cellars 1
+case shipped-0-1024 meta structures.hold_den_deep_min 2
 case shipped-0-1024 meta structures.hold_floor 1
 case shipped-0-1024 meta structures.hold_floored 0
 case shipped-0-1024 meta structures.hold_forms 1
@@ -6975,6 +6992,7 @@ case shipped-0-1024 meta structures.hold_hub_search 16
 case shipped-0-1024 meta structures.hold_hub_shift_max 10
 case shipped-0-1024 meta structures.hold_hub_shift_min 5
 case shipped-0-1024 meta structures.hold_items 1
+case shipped-0-1024 meta structures.hold_join_chain 1
 case shipped-0-1024 meta structures.hold_joined 78
 case shipped-0-1024 meta structures.hold_leg_max 40
 case shipped-0-1024 meta structures.hold_reach_permille 1000
@@ -6984,7 +7002,7 @@ case shipped-0-1024 meta structures.hold_rooms_max 10
 case shipped-0-1024 meta structures.hold_rooms_min 4
 case shipped-0-1024 meta structures.hold_rough_loop_permille 600
 case shipped-0-1024 meta structures.hold_rough_loops 3
-case shipped-0-1024 meta structures.hold_row_deep_max 6
+case shipped-0-1024 meta structures.hold_row_deep_max 7
 case shipped-0-1024 meta structures.hold_row_long_max 16
 case shipped-0-1024 meta structures.hold_sink_levels 5
 case shipped-0-1024 meta structures.hold_strongrooms 1
@@ -6999,7 +7017,7 @@ case shipped-0-1024 meta structures.quarter_levels_max 3
 case shipped-0-1024 meta structures.quarter_pop_2 1000
 case shipped-0-1024 meta structures.quarter_pop_3 3000
 case shipped-0-1024 meta structures.road_reach_cells 3
-case shipped-0-1024 meta structures.rooms_dropped 65
+case shipped-0-1024 meta structures.rooms_dropped 71
 case shipped-0-1024 meta structures.split_depth 4
 case shipped-0-1024 meta structures.split_permille 350
 case shipped-0-1024 meta structures.storeys_lost_2 1
@@ -7017,39 +7035,39 @@ case shipped-0-1024 report by_state = 56/14/1/23/17
 case shipped-0-1024 report sites = 72/16/20/17/3
 case shipped-0-1024 report holds = 39/26/38/1
 case shipped-0-1024 report child_mines = 5
-case shipped-0-1024 report hold_rooms = 596/310/49/176/238
+case shipped-0-1024 report hold_rooms = 596/310/49/175/233
 case shipped-0-1024 report hold_levels = 88/88/0
 case shipped-0-1024 report hold_fit = 78/0/0
 case shipped-0-1024 report hold_rooms_p50 = 25/7/48
-case shipped-0-1024 report hold_wear = 3/3/9/1
+case shipped-0-1024 report hold_wear = 5/3/6/1
 case shipped-0-1024 report hold_shape = 49/27/6
-case shipped-0-1024 report hold_joins = 78/0
+case shipped-0-1024 report hold_joins = 78/0/40
 case shipped-0-1024 report hold_breaks = 1/1/0
 case shipped-0-1024 report hold_items = 4/3/1
 case shipped-0-1024 report levels = 198/90/6
-case shipped-0-1024 report rooms = 1721/596
-case shipped-0-1024 report rooms_by_family = 256/143/89/121/1112
+case shipped-0-1024 report rooms = 1715/596
+case shipped-0-1024 report rooms_by_family = 256/143/89/121/1106
 case shipped-0-1024 report rooms_p50_by_family = 11/19/5/1/25
 case shipped-0-1024 report rooms_p50 = 7
 case shipped-0-1024 report rooms_max = 48
 case shipped-0-1024 report built = 42/256/12
-case shipped-0-1024 report mines = 45/94/94/7109
-case shipped-0-1024 report caverns = 403/55
-case shipped-0-1024 report crypts = 403/47/19/22
+case shipped-0-1024 report mines = 45/94/94/6557
+case shipped-0-1024 report caverns = 403/112
+case shipped-0-1024 report crypts = 402/47/19/22
 case shipped-0-1024 report catacombs = 0/0
-case shipped-0-1024 report room_states = 1491/124/80/26
-case shipped-0-1024 report links = 111/772/276/51/34/2/518/7
-case shipped-0-1024 report link_states = 1634/10/25/102/0
+case shipped-0-1024 report room_states = 1486/126/77/26
+case shipped-0-1024 report links = 111/768/276/51/34/2/518/7
+case shipped-0-1024 report link_states = 1633/10/25/99/0
 case shipped-0-1024 report burrows = 2/1/4/0/4
 case shipped-0-1024 report items = 6/19/14/13/3/0/31/10
 case shipped-0-1024 report at_plots = 12
 case shipped-0-1024 report on_roads = 9
 case shipped-0-1024 report great = 94/48/59
-case shipped-0-1024 report rooms_dropped = 65
+case shipped-0-1024 report rooms_dropped = 71
 case shipped-0-1024 report frontier = 1
 case shipped-0-1024 report ground = 0/0/0/0
 case shipped-0-1024 report unplanned = 3
-case shipped-0-1024 report point_bytes = 4996/6239
+case shipped-0-1024 report point_bytes = 5098/6259
 greatrule case shipped-0-1024 chosen 94 stored 20 candidates 94 59 48 55 63 77 44 45 51 56 53 52 58 64 40 41 42 43 46 49 50 54 57 61 62 76 tried 94:20 59:19 48:22 worthy 94 59 48 55 63 77 44 45 51 56 40 43 50 54 57 61 62 also 59 48
 case shipped-0-1024 floor families 4 great_rooms 27 levels 6 structures 111 types 10 vault_items 18
 case shipped-1-1024 table structure_kit 13 0d365390a229182925228aa6a598fc86431985e72f3c3b819d15cf9d0fc3fefb
@@ -7058,9 +7076,9 @@ case shipped-1-1024 table structure_digger 7 979cf3e6bb7ca1081c79c759c5453b3da48
 case shipped-1-1024 table structure 242 d94f0df36b7186708eb1c7b08e6ec1d4f4e1aa673a5d2b225abe6585237a680c
 case shipped-1-1024 table structure_site 293 e8567f35ff168a939e7aa8616b7bef71e4041743a51fd65ab5c69a11eafe6f8e
 case shipped-1-1024 table structure_level 370 65e16b5ce3388cea1c16e5bcacbb7b1057600198c5dcc1cd2ae61cd3deb1ef37
-case shipped-1-1024 table structure_room 3192 043e045248e06862072cc9db33680f06c5937da05eba449044d46a086be67567
-case shipped-1-1024 table structure_link 3317 5269bc3444e9b300206cda58cd479f184c9fce734146e45709720968536ec831
-case shipped-1-1024 table structure_item 194 bf58a784485370d6735a73134e77345c08125da2f5fc742321a106eb023d5bbb
+case shipped-1-1024 table structure_room 3190 90b47d5af876a6d35c4cf549c98ce6db1bf3965694be779129634fba5e558cc8
+case shipped-1-1024 table structure_link 3315 565fcc6aba8b43b8600b70a07a339864daef2e616c3674a5c6fbcd332cf4b6a7
+case shipped-1-1024 table structure_item 194 d85d3c00438ad5a9d17a6cce121cba1aefa861aceca2dfd6d1428114c59b7fa3
 case shipped-1-1024 meta structures.attempts 8
 case shipped-1-1024 meta structures.burrow_cross 1
 case shipped-1-1024 meta structures.burrow_joins 2
@@ -7101,6 +7119,7 @@ case shipped-1-1024 meta structures.hold_bare 0
 case shipped-1-1024 meta structures.hold_cellar_levels 8
 case shipped-1-1024 meta structures.hold_cellar_rooms 3
 case shipped-1-1024 meta structures.hold_cellars 1
+case shipped-1-1024 meta structures.hold_den_deep_min 2
 case shipped-1-1024 meta structures.hold_floor 1
 case shipped-1-1024 meta structures.hold_floored 0
 case shipped-1-1024 meta structures.hold_forms 1
@@ -7109,6 +7128,7 @@ case shipped-1-1024 meta structures.hold_hub_search 16
 case shipped-1-1024 meta structures.hold_hub_shift_max 10
 case shipped-1-1024 meta structures.hold_hub_shift_min 5
 case shipped-1-1024 meta structures.hold_items 1
+case shipped-1-1024 meta structures.hold_join_chain 1
 case shipped-1-1024 meta structures.hold_joined 39
 case shipped-1-1024 meta structures.hold_leg_max 40
 case shipped-1-1024 meta structures.hold_reach_permille 1000
@@ -7118,7 +7138,7 @@ case shipped-1-1024 meta structures.hold_rooms_max 10
 case shipped-1-1024 meta structures.hold_rooms_min 4
 case shipped-1-1024 meta structures.hold_rough_loop_permille 600
 case shipped-1-1024 meta structures.hold_rough_loops 3
-case shipped-1-1024 meta structures.hold_row_deep_max 6
+case shipped-1-1024 meta structures.hold_row_deep_max 7
 case shipped-1-1024 meta structures.hold_row_long_max 16
 case shipped-1-1024 meta structures.hold_sink_levels 5
 case shipped-1-1024 meta structures.hold_strongrooms 8
@@ -7133,7 +7153,7 @@ case shipped-1-1024 meta structures.quarter_levels_max 3
 case shipped-1-1024 meta structures.quarter_pop_2 1000
 case shipped-1-1024 meta structures.quarter_pop_3 3000
 case shipped-1-1024 meta structures.road_reach_cells 3
-case shipped-1-1024 meta structures.rooms_dropped 15
+case shipped-1-1024 meta structures.rooms_dropped 17
 case shipped-1-1024 meta structures.split_depth 4
 case shipped-1-1024 meta structures.split_permille 350
 case shipped-1-1024 meta structures.storeys_lost_2 1
@@ -7151,38 +7171,38 @@ case shipped-1-1024 report by_state = 87/17/25/92/21
 case shipped-1-1024 report sites = 148/90/19/33/3
 case shipped-1-1024 report holds = 94/82/80/0
 case shipped-1-1024 report child_mines = 2
-case shipped-1-1024 report hold_rooms = 1103/662/97/538/554
+case shipped-1-1024 report hold_rooms = 1103/662/97/536/554
 case shipped-1-1024 report hold_levels = 191/191/0
 case shipped-1-1024 report hold_fit = 39/0/0
 case shipped-1-1024 report hold_rooms_p50 = 25/7/52
-case shipped-1-1024 report hold_wear = 79/38/70/19
+case shipped-1-1024 report hold_wear = 77/38/71/19
 case shipped-1-1024 report hold_shape = 97/85/8
-case shipped-1-1024 report hold_joins = 39/0
+case shipped-1-1024 report hold_joins = 39/0/18
 case shipped-1-1024 report hold_breaks = 25/25/3
 case shipped-1-1024 report hold_items = 18/9/8
 case shipped-1-1024 report levels = 370/163/7
-case shipped-1-1024 report rooms = 3192/1103
-case shipped-1-1024 report rooms_by_family = 332/32/79/363/2386
+case shipped-1-1024 report rooms = 3190/1103
+case shipped-1-1024 report rooms_by_family = 332/32/79/363/2384
 case shipped-1-1024 report rooms_p50_by_family = 9/9/6/1/25
 case shipped-1-1024 report rooms_p50 = 8
 case shipped-1-1024 report rooms_max = 52
 case shipped-1-1024 report built = 49/332/10
-case shipped-1-1024 report mines = 8/16/16/1958
-case shipped-1-1024 report caverns = 1358/35
-case shipped-1-1024 report crypts = 993/185/29/87
+case shipped-1-1024 report mines = 8/16/16/1587
+case shipped-1-1024 report caverns = 1358/63
+case shipped-1-1024 report crypts = 991/185/29/87
 case shipped-1-1024 report catacombs = 0/0
-case shipped-1-1024 report room_states = 2674/334/171/13
-case shipped-1-1024 report links = 242/1755/115/28/91/9/1067/10
-case shipped-1-1024 report link_states = 2998/8/98/213/0
+case shipped-1-1024 report room_states = 2673/332/172/13
+case shipped-1-1024 report links = 242/1753/115/28/91/9/1067/10
+case shipped-1-1024 report link_states = 2995/8/98/214/0
 case shipped-1-1024 report burrows = 4/1/5/0/7
 case shipped-1-1024 report items = 9/23/18/16/9/2/109/8
 case shipped-1-1024 report at_plots = 6
 case shipped-1-1024 report on_roads = 42
 case shipped-1-1024 report great = 100/107/134
-case shipped-1-1024 report rooms_dropped = 15
+case shipped-1-1024 report rooms_dropped = 17
 case shipped-1-1024 report frontier = 1
 case shipped-1-1024 report ground = 0/0/0/0
 case shipped-1-1024 report unplanned = 3
-case shipped-1-1024 report point_bytes = 7619/20792
+case shipped-1-1024 report point_bytes = 7669/20896
 greatrule case shipped-1-1024 chosen 100 stored 22 candidates 100 107 134 135 96 98 105 111 122 106 124 97 101 102 110 tried 100:22 107:22 134:24 worthy 100 107 134 135 96 98 105 111 122 106 124 also 107 134
 case shipped-1-1024 floor families 4 great_rooms 22 levels 7 structures 242 types 9 vault_items 23

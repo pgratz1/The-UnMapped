@@ -437,3 +437,52 @@ Seeds 0 to 9 at 512 (and seeds 0 to 2 at 1024): RH12 levels reaching 700 per mil
 2. `-structures-p609d-unit`: `vector3` lines first (a difference is one small rule), then the grids: T-1, T-2, T-5, T-7, T-8, T-12 and T-16 are the likely readings.
 3. `fill_grid` (T-19) and the counter order of `structures_counter_keys` (19 names).
 4. `check-world --tuning shipped --cli` on r3 worlds before any pin is recorded.
+
+## 14. P6-09d r4 (spec `p6-09d-richer-holds.md` r4: 8.2 chained orthogonal joins, 7.4 a den's least depth; lead rulings L-46, L-47)
+
+Written from the spec alone, on branch `p6/09d-r4-tests`, without reading the engine's r4 code and **without a compiler** (another agent held the build slot): the C++ files of this section have never been built. The reference ran; every golden line below is its output.
+
+### 14.1 Files
+
+- **Reference** `worldgen/tests/reference/p6_09_structures_reference.py`: `use_060_r4()` is now the default mode (`--r3`, `--r2` and `--059` select the earlier ones; `selfcheck --r3` still passes). New: the block "P6-09d r4" (`chain_block`, `chain_route`, `chain_anchor`, `chain_points`, `chain_candidates`, `chain_level`, `chain_scan`, `polyline_walk`, `r4_grid_defs`, `r4_vectors`, `r4_selfcheck`, `r4_gate`, `r4_reader_cases`, `holds_census_r4`), the den bound in `quarter_size` and `_lay_quarters`, the 8.2 room order in `build_hold_r3`, the third count of `hold_joins`, invariants 17 to 19 in `hold_invariants_r3` and `check_world` (flag `--r3-world` for a world of the r3 engine). `holds-golden` needs `--r3-golden FILE` (the golden as r3 recorded it: `git show 0caf051f:worldgen/tests/golden/p6-09d-holds.txt`) or `--no-gate`.
+- **Data** `worldgen/tests/data/holds/grids.txt` (124 grids: the 82 of r3, 14 grids `r4_<name>` each with its twin `r4_<name>_r3`, and 14 twins `r3_<name>_r3`, see T-31); the new fixture `worldgen/tests/data/holds/holds-r3/` (r3's shipped tuning: a 63-line file, with kits and `digs.txt`); `worldgen/tests/data/structures/structures-small/derive/structures.toml` (the shipped copy: `hold_row_deep_max = 7` in place of 6, and the appended lines `hold_join_chain = 1` and `hold_den_deep_min = 2`, 65 lines). `game/data/derive/structures.toml` and the copies in the other test data roots were **not** touched (the engineer's).
+- **Goldens** `p6-09d-holds.txt` (12,444 lines) and `p6-09-structures.txt` re-recorded. The gate (`r4_gate`) found **0 moved lines** among: every `table` and `row` line of the 24 r2 grids and the 29 `_r2` twins; the table lines of every r3 world case (`holds-r2-*`, `holds-off-*`, `holds-nowear-*`, `holds-tight-*` unchanged; r3's `shipped-*` lines are now the lines of `holds-r3-*`); the four hold fixture hashes; and the 174 table lines of the 29 r3 grids derived again with `hold_join_chain` 0, `hold_den_deep_min` 1, `hold_row_deep_max` 6. In `p6-09-structures.txt` all 4,944 grid, vector, kit, style and `structures-deep/-dug/-flat` table lines are unchanged; the shipped cases moved, as 19.2 says. New line kinds: `vector4` (137), `grid <name> join` (25), `case <name> joins4` (29), `reader d_st7_join_diagonal`.
+- **C++** new: `derive/p6_09d_r4_checks.hpp` (the port of 8.2, `vectors4`, the scan `hold_invariants_r4` with `JoinStats`, `den_stats`), `derive_structures_p609d_r4_unit_test.cpp` (in `-structures-p609d-unit`), `derive_structures_p609d_r4_property_test.cpp` (in `-structures-p609d-property-b`, as 19.2 says; it is one file so that it can move to a `-property-c` by one SHARD line). Amended: `p6_09_checks.hpp` (65 fields, absent values), `p6_09d_r3_checks.hpp` (`chain_block`, `polyline_walk`, `chain_straight`; with the chain on the r3 scan leaves the joins to the r4 scan; the join cover of invariant 12; the den bound; invariant 19; three counts), `p6_09d_api.hpp` (`cases_r3_512`, `cases_r3_1024`, 29 world cases, the r4 scan in `check_hold_world`), the counts in `derive_structures_p609d_test.cpp`, `_unit_test.cpp`, `_golden_test.cpp` (with the `holds-r3` cases, the `joins4` comparison and the two slow cases: seed 42 settlement 55 reworded, seed 18 settlement 23 new), `derive_structures_p609_test.cpp`, `_golden_test.cpp`, `cli_structures_p609d_test.cpp` (65 fields, 84 meta keys, 23 reader cases, 32 kept meta lines), and `derive_structures_p609d_r3_unit_test.cpp` (T-31).
+
+### 14.2 Readings (the integrator compares each with the engine's; an asterisk: the lead should rule)
+
+- **T-21\*** The third count of `hold_joins` is "joined heads whose join's `a` is not a hub" (spec 15). Ruling L-46 calls it "the forced joins". The tests follow the spec; forced joins cannot be read from the rows.
+- **T-22** o(h): the sunk plot halls of the level by part seq, then its galleries by part seq (r3's order of heads).
+- **T-23** Invariant 17, "the first point touches `a`": when no block cell of the first point lies in `a`'s cover, the point must be an end point of `a` (a hall's centroid, a gallery's first or last point). That is 8.2's "no such i" case: a hall whose centroid lies outside its cover, and a gallery whose cover does not reach its end point (a gallery of width 1 has an empty cover).
+- **T-24** A join "passes" a room when a lattice point strictly between the two end points of its stored polyline has a block cell in the cover of the hub or of a plan room of the level that is neither its `a` nor of its `b`'s group. Added rooms are not counted (invariant 12 keeps them off join covers).
+- **T-25** Not a reading, for the integrator's eye: 8.2 says a block that holds a connected and an unconnected room at the same step is blocked, that `a` is the room connected first, and that a forced join is the first candidate in key order read against connected rooms only. The reference does exactly that.
+- **T-26** The rooms a forced join **passes** are counted only at walk points strictly between its ends (0 < j < i), each room once.
+- **T-27** Invariant 19 is tested on the lesser side of a den against min(2, `hold_den_deep_min`): a den is at least two steps long whatever the bound. The den bound is not capped by `hold_row_deep_max`, and invariant 12's depth bound is the larger of the two.
+- **T-28** A candidate with c = 1 exists only for a route with a corner; p is the position in P (the hub 0, then the joined heads in join order).
+- **T-29** A sunk hall with several hall tunnels has one join link per tunnel (r3's T-15), all with the same `a` and points; the first is the tree link; `hold_joined` counts the head once.
+- **T-30** The rows of a gallery are its dwelling rows (part kind 12 with the gallery as `ref`) that are rooms, in part seq order.
+- **T-31** The spec lets the r3 grids move. Fourteen do (`R3_MOVED` in the reference; the gate proves the set). Their r3 rows are kept as twins `r3_<name>_r3` (the grid's lines and the three r3 values), and `derive_structures_p609d_r3_unit_test.cpp` reads those through `g3()`, so the r3 hand facts still stand as "absent = r3" cases. Not asked for by the spec.
+- **T-32** `hold_joins` prints three counts whatever the switches, so the line reads `x/y/0` in the r2 and r3 cases and every case's report lines move.
+- **T-33** The reader case `d_st7_join_diagonal` moves the middle point of a three-point join off both axes and expects ST7's message `structure: x<id> link <seq> is malformed`.
+- **T-34** The golden's 512 cases of r3's rows are made with a new fixture, `holds-r3`, since the hold fixtures of r3 are 50-line files.
+
+### 14.3 Measured by the reference (its own rows, not the engine's)
+
+The eight shipped golden worlds (seeds 0 to 4 at 512, 0 to 2 at 1024): 330 joins, 152 (46%) from a hub, none passing a room, **no forced join**, the longest 52 m, at most 5 joins on one hub. Dens 1,588, none under two steps (83 at r3's values), 542 (34%) two steps deep or less, above the "about a quarter" 18.2 expects: validation should measure it on the 200 worlds.
+
+### 14.4 Not covered
+
+- Nothing was compiled or run in C++. Expect small faults in the three new files.
+- No generated world of the reference holds a forced join: the forced rule rests on the grid `r4_forced` and the scene vectors.
+- `check-world --cli` and the census on the 200 calibration worlds (19.2 asks for 0 differences before any golden is recorded) were not run: there was no r4 engine. The goldens were recorded without that gate.
+- Invariant 18 on engine rows is proven only by the reader (ST14) and by the passing count against the golden's.
+- The r3 unit file was not re-run; a hand fact there that takes a bound from `shipped_tuning()` now reads `hold_row_deep_max` 7 against r3 rows.
+- The slow witnesses (seed 42 and seed 18 at 1024) were written from the spec's words; the reference had no such world.
+- Not done: the data-hash pins, `p3_data_reference.py` (it names no hold field), the `--hold-plan` picture of the CLI test, hash cases, the 2048 set.
+
+### 14.5 What integration must check first
+
+1. Compile; then `-structures-p609d-unit`: the `vector4` lines (a difference is one small rule of 8.2), then the grids by their `join` lines: T-22, T-23 and T-30 are the likely readings.
+2. `-structures-p609d`: 65 fields, the two shipped lines in `game/data/derive/structures.toml` in the order `hold_join_chain`, `hold_den_deep_min`, and the message of `d_st7_join_diagonal` (T-33).
+3. The `holds-r3-*` cases: the engine with the two fields absent and `hold_row_deep_max` 6 must give r3's table hashes.
+4. `check-world --tuning shipped --cli` on r4 worlds before any pin is recorded; a world with a forced join is worth finding for the hash cases.

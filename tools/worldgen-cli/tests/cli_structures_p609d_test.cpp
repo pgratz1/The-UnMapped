@@ -47,7 +47,7 @@ const std::vector<std::string>& hold_fields() {
     static const std::vector<std::string> f = {"hold_rich", "hold_floor", "hold_room_people", "hold_rooms_min", "hold_rooms_max", "hold_hub_permille", "hold_hub_search", "hold_wear",
                                                "hold_forms", "hold_reach_permille", "hold_leg_max", "hold_hub_shift_min", "hold_hub_shift_max", "hold_rough_loops",
                                                "hold_rough_loop_permille", "hold_row_long_max", "hold_row_deep_max", "hold_cellars", "hold_cellar_rooms",
-                                               "hold_sink_levels", "hold_items"};
+                                               "hold_sink_levels", "hold_items", "hold_join_chain", "hold_den_deep_min"};
     return f;
 }
 // A copy of the shipped data root whose derive/structures.toml has the lines of `set` replaced or appended (a later
@@ -128,7 +128,7 @@ TEST_CASE("cli P6-09d 12, 15: a shipped world has report v19 with the nine hold 
     CHECK(w.meta.at("schema_version") == "35");
     std::size_t keys = 0;
     for (const auto& [k, v] : w.meta) keys += k.rfind("structures.", 0) == 0 ? 1U : 0U;
-    CHECK(keys == 82U);
+    CHECK(keys == 84U);
     for (const std::string& l : hs::hcase_lines("shipped-0-512", "meta")) {
         const auto kv = hs::words(l);
         CAPTURE(l);

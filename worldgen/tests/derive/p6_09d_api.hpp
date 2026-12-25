@@ -17,6 +17,7 @@
 #include "p6_09_api.hpp"
 #include "p6_09d_checks.hpp"
 #include "p6_09d_r3_checks.hpp"
+#include "p6_09d_r4_checks.hpp"
 
 namespace p609dapi {
 
@@ -58,10 +59,22 @@ inline std::vector<Case> cases_r2_1024() {
     for (std::uint64_t s = 0; s < 3; ++s) out.push_back({"holds-r2-" + std::to_string(s) + "-1024", "holds-r2", s, 1024});
     return out;
 }
-// Every world case of the golden: 13 of r2's names and the eight `holds-r2-*`.
+// (r4) The r3 rows of the shipped worlds: the fixture holds-r3, r3's shipped file of 63 lines (hold_join_chain and
+// hold_den_deep_min absent, hold_row_deep_max 6). Their table lines are the r3 golden's lines of `shipped-*`.
+inline std::vector<Case> cases_r3_512() {
+    std::vector<Case> out;
+    for (std::uint64_t s = 0; s < 5; ++s) out.push_back({"holds-r3-" + std::to_string(s) + "-512", "holds-r3", s, 512});
+    return out;
+}
+inline std::vector<Case> cases_r3_1024() {
+    std::vector<Case> out;
+    for (std::uint64_t s = 0; s < 3; ++s) out.push_back({"holds-r3-" + std::to_string(s) + "-1024", "holds-r3", s, 1024});
+    return out;
+}
+// Every world case of the golden: 13 of r2's names, the eight `holds-r2-*` and (r4) the eight `holds-r3-*`.
 inline std::vector<Case> all_world_cases() {
     std::vector<Case> all = cases_512();
-    for (const auto& more : {cases_1024(), cases_r2_512(), cases_r2_1024()}) all.insert(all.end(), more.begin(), more.end());
+    for (const auto& more : {cases_1024(), cases_r2_512(), cases_r2_1024(), cases_r3_512(), cases_r3_1024()}) all.insert(all.end(), more.begin(), more.end());
     return all;
 }
 // The words that start a case's kept report lines at r3: nine hold lines after child_mines (spec 15 r3).
@@ -118,6 +131,8 @@ inline void check_hold_world(const std::string& path, const Map& t, const std::s
     const HoldKeep keep = load_hold_keep(path);
     const auto bad3 = hold_invariants_r3(h, t, &keep);
     CHECK_MESSAGE(bad3.empty(), (bad3.empty() ? std::string() : bad3[0] + " (" + d(static_cast<I64>(bad3.size())) + " problems)"));
+    const auto bad4 = hold_invariants_r4(h, t);   // (r4) invariants 10 as amended, 17 and the join part of 18, by the rows
+    CHECK_MESSAGE(bad4.empty(), (bad4.empty() ? std::string() : bad4[0] + " (" + d(static_cast<I64>(bad4.size())) + " problems)"));
     CHECK(p609api::index_problem(path).empty());
     CHECK(p609api::verify_problem(path).empty());
     // the echoed fields and the counters' plain bounds

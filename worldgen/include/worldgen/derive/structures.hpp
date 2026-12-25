@@ -170,9 +170,11 @@ void set_structure_style_field(StructureStyle& s, std::size_t i, std::int64_t v)
     X(floor_great, 0, 1, 1) X(great_add, 0, 8, 4) X(great_min, 0, 64, 12) X(great_rank, 0, 1, 1)   \
     X(great_count, 1, 8, 3)
 // P6-09d 10: the optional fields, after great_count in this order: the eight
-// of r2 and the thirteen of r3 (hold_forms on; hold_wear gains the value 2).
+// of r2, the thirteen of r3 (hold_forms on; hold_wear gains the value 2) and
+// the two of r4 (hold_join_chain, hold_den_deep_min; hold_row_deep_max ships 7).
 // Y(name, min, max, shipped, absent): a file without the line takes `absent`.
-// The absent values, with hold_wear 1, give r2 as built.
+// The absent values, with hold_wear 1, give r2 as built; the two r4 fields
+// absent and hold_row_deep_max 6 give r3 as built.
 #define WORLDGEN_STRUCTURES_HOLD_FIELDS(Y)                                                                      \
     Y(hold_rich, 0, 1, 1, 0) Y(hold_floor, 0, 1, 1, 0) Y(hold_room_people, 1, 1000000, 1000, 1000)              \
     Y(hold_rooms_min, 0, 16, 4, 4) Y(hold_rooms_max, 0, 16, 10, 10) Y(hold_hub_permille, 250, 1000, 600, 600)   \
@@ -180,10 +182,11 @@ void set_structure_style_field(StructureStyle& s, std::size_t i, std::int64_t v)
     Y(hold_reach_permille, 500, 1500, 1000, 1000) Y(hold_leg_max, 8, 64, 40, 40)                                \
     Y(hold_hub_shift_min, 0, 16, 5, 5) Y(hold_hub_shift_max, 0, 16, 10, 10) Y(hold_rough_loops, 0, 4, 3, 3)     \
     Y(hold_rough_loop_permille, 0, 1000, 600, 600) Y(hold_row_long_max, 2, 32, 16, 16)                          \
-    Y(hold_row_deep_max, 1, 16, 6, 6) Y(hold_cellars, 0, 1, 1, 0) Y(hold_cellar_rooms, 0, 16, 3, 3)             \
-    Y(hold_sink_levels, 0, 6, 5, 0) Y(hold_items, 0, 1, 1, 0)
+    Y(hold_row_deep_max, 1, 16, 7, 6) Y(hold_cellars, 0, 1, 1, 0) Y(hold_cellar_rooms, 0, 16, 3, 3)             \
+    Y(hold_sink_levels, 0, 6, 5, 0) Y(hold_items, 0, 1, 1, 0) Y(hold_join_chain, 0, 1, 1, 0)                    \
+    Y(hold_den_deep_min, 1, 4, 2, 1)
 
-inline constexpr std::size_t STRUCTURES_FIELD_COUNT = 63;
+inline constexpr std::size_t STRUCTURES_FIELD_COUNT = 65;
 inline constexpr std::int64_t HOLD_LOT_STEPS = 4;  // P6-09d 7.3: one dwelling per 4 square steps (16 m2)
 struct StructuresTuning {  // StructuresTuning{} equals the shipped file
 #define WORLDGEN_X(name, lo, hi, shipped) std::int64_t name = shipped;
@@ -203,7 +206,7 @@ void set_structures_field(StructuresTuning& t, std::size_t k, std::int64_t v) no
 [[nodiscard]] std::string structures_meta_key(std::size_t k);  // "structures.<field>"
 
 // 17.3: the eleven counters, the four of P6-09d 12 and the four of its r3
-// (82 meta keys in all).
+// (84 meta keys in all with the two fields of r4).
 struct StructuresCounters {
     std::int64_t count = 0, unplanned = 0, entry_unplaced = 0, threshold_wet = 0, ground_relaxed = 0,
                  rooms_dropped = 0, frontier = 0, great = 0, catacombs = 0, burrows = 0, burrow_unplaced = 0,

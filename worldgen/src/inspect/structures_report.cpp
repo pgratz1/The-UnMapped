@@ -76,7 +76,7 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
     std::array<std::int64_t, 3> hold_levels{}, hold_fit{}, hold_p50{};
     std::array<std::int64_t, 4> hold_wear{};  // r3: collapsed plan rooms and blocked ways too
     std::array<std::int64_t, 3> hold_shape{}, hold_breaks{}, hold_items{};
-    std::array<std::int64_t, 2> hold_joins{};
+    std::array<std::int64_t, 3> hold_joins{};  // r4: joins whose a is not a hub
     std::vector<std::int64_t> hold_counts;
     const bool rich = world.meta("structures.hold_rich").value_or(std::string()) == "1";
     for (const StructureSiteRow& s : ix.site_rows()) {
@@ -204,6 +204,15 @@ db::Result<std::string> structures_section(const db::WorldReader& world) {
                 }
                 if (room.part > 0 && room.level < -1 && other != nullptr && other->seq == 1) {
                     ++hold_joins[1];
+                }
+                if (room.part > 0 && l != nullptr && l->kind == LINK_PASSAGE && other != nullptr) {
+                    bool other_quarter = false;
+                    for (const StructureLevel& lv : ls) {
+                        other_quarter = other_quarter || (lv.level == other->level && lv.kind == LEVEL_QUARTER);
+                    }
+                    if (!(other_quarter && other->part == 0 && other->role == ROOM_CIVIC_HALL)) {
+                        ++hold_joins[2];
+                    }
                 }
             }
             for (const int level : hub_levels) {

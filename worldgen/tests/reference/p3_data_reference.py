@@ -4877,7 +4877,7 @@ def kinds_060():
         import p6_09_structures_reference as st
         KINDS_060 = dict(kinds_059())
         d = dict(KINDS_060["derive"][1])
-        d["structures"] = tuple(d["structures"]) + tuple((f[0], INT) for f in st.FIELDS_060) + tuple((f[0], INT) for f in st.FIELDS_R3)   # r3: the thirteen fields after hold_wear
+        d["structures"] = tuple(d["structures"]) + tuple((f[0], INT) for f in st.FIELDS_060) + tuple((f[0], INT) for f in st.FIELDS_R3) + tuple((f[0], INT) for f in st.FIELDS_R4)   # r3: the thirteen fields after hold_wear; r4: the two after hold_items
         KINDS_060["derive"] = ("derive", d)
     return KINDS_060
 

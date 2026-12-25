@@ -334,3 +334,60 @@ Logs: `~/.cache/the-unmapped/out/p6-09d/r3-int/` (`build.status`, `gate.status`,
 ### P6-09d r3 integration: lead confirmation (2026-12-24)
 
 The lead confirms the rulings proposed above as written: L-42 (the horror-chamber predicate for the strongroom is read before the delving levels are laid; the as-built spec states it), L-43 (the wear floor covers the whole hold, delving levels included), L-44 (the shared readings stand as built) and L-45 (the seed 42 witness asks for a damaged room, as spec 9.1 does). Left for P6-10: a hand grid for L-42's dropped-gate edge, golden lines for the seed 42 and seed 25 witnesses, and a stored form so that invariants 11 and 16 can be tested outside the reference scan.
+
+### P6-09d r4: lead rulings on the spec (2026-12-24)
+
+- **L-46** The r4 spec is approved as written. Accepted readings: added legs are not join targets (joins precede legs; a head joins the hub or an already joined head, or ends at the first connected room it meets); sunk groups are stored in join order, so room sequence numbers and wear draws move against r3 (no r3 golden with joins survives with `hold_join_chain` 1); a join may end at a dwelling row; `hold_joins` prints a third count (the forced joins); RH13's floor reads "some hold that meets RH7"; RH15 keeps its bound of 10% and calibration measures the forced share. RH14's recipe share is restated to 40% (world critic R4). Generator 0.60.0, schema 35 and report v19 stand (L-38, L-39).
+- **L-47** Left for P6-10 from the r3 read and audit: critic R2, R6, R7, R8; audit R3-A1 to R3-A5.
+
+- **L-48** (lead, 2026-12-24) The third count of `hold_joins` follows spec 15 (joined heads whose join's `a` is not a hub), not L-46's "forced joins" wording. Engine reading 1 and the tests' T-21 agree; a forced join cannot be read from the tables.
+
+## P6-09d r4 integration (2026-12-24): engine, tests and reference integrated
+
+Head before: merge 173b8adf (engine e4786875, tests and reference f4ca590f; no merge conflict: only the tests branch had edited `structures-small/derive/structures.toml`, which holds `hold_row_deep_max = 7`, `hold_join_chain = 1` and `hold_den_deep_min = 2` once each and differs from the shipped file only by the shipped file's seven header lines, as before). Spec `docs/specs/p6-09d-richer-holds.md` r4; generator 0.60.0, schema 35, world report v19. **No engine file and no rule of the reference changed in this pass, and no world byte moved since e4786875.** Preset `linux-gcc-release` only. One fix round.
+
+### Engine against reference
+
+`p6_09_structures_reference.py check-world --tuning shipped --cli` at 1024 on seeds 0 to 9, 18, 25 and 42: **0 differences on all 13 worlds**. The reference reproduces its committed goldens and grids (`selfcheck`, `holds-golden --check --no-gate`, `holds-grids --check`, `golden --check`, `grids --check`). The 124 hand grids of `data/holds`, the `vector4` lines, the `join` and `joins4` lines and the 29 world cases of `p6-09d-holds.txt` pass against the engine with no change to engine or reference, and the `holds-r3-*` cases give r3's table hashes. No golden of the stage was re-recorded.
+
+The engineer's ten readings against T-20 to T-34: no disagreement found. T-21 = engine 1 (L-48). T-22 (heads: sunk plot halls by part seq, then galleries) and T-28 (candidate keys) agree with the engine's rounds (reading 8) on every grid's `join` lines and on the 13 worlds. T-23 (a first point that touches no cover cell of `a` is an end point of `a`) = engine 5, with engine 2 for a gallery with no point. T-27 (den bound on rough quarter rooms only, not capped by `hold_row_deep_max`) = engine 7. T-29 (one join link per hall tunnel, same `a` and points) = engine 9. T-33: the engine's ST7 gives `structure: x<id> link <seq> is malformed` for `d_st7_join_diagonal`; the reader entry passes with all 23 cases. Engine readings 3, 4 and 6 (cover as section-2 gallery covers, tree parent, unstored `idx`) have no counterpart in the tests and move no stored row the reference disagrees with.
+
+### Differences found (all in the uncompiled C++ tests; all compiled at the first build)
+
+| # | Where | What | Wrong side |
+| --- | --- | --- | --- |
+| 1 | `derive_structures_p609_test.cpp:251` | looked for the golden line `meta_keys 82 `; the golden has 84 | test |
+| 2 | `derive_structures_p609d_r3_unit_test.cpp` | the r3 hand facts of `row_refs` took `hold_row_deep_max` from the shipped tuning, now 7 (foreseen in tests notes 14.4); the case sets 6 | test |
+| 3 | `derive_structures_p609d_unit_test.cpp`, the grid comparison | counted the new `grid <name> join` lines among the rows the engine must give; they are the r4 unit file's | test |
+| 4 | `cli_structures_p609d_test.cpp`, `hold_fields()` | the list of optional lines lacked the two r4 fields, so "a file without the optional lines" kept them | test |
+| 5 | `derive_structures_p609d_r3_property_test.cpp`, `census_of` | counted a join only when its `a` is the hub; with `hold_join_chain` 1 and `hold_cellars` 1 any connected room may be `a` (8.2) | test |
+| 6 | `p3_data_reference.py`, `kinds_060` | did not know the two r4 fields | reference, extended |
+
+### Proposed rulings (for the lead)
+
+- **L-49. The readings both sides share stand as built**: T-22, T-23, T-27 to T-30 and the engine's 2 to 9 as listed above; in particular a den is at least two steps on its lesser side whatever `hold_den_deep_min`, the bound acts on rough quarter rooms of population levels only, and a blocked candidate is tried again each round.
+- **L-50. `hold_joins` prints three counts in every world** (T-32), `x/y/0` with the chain off.
+
+### What moved with the tuning file
+
+`p3-01-data.txt` re-recorded by `p3_data_reference.py golden`: `game/data` fc624a32..., `geo` 7e221871..., `geo-small` 76ad1853...; the pin in `history_alliances_data_test.cpp` follows. `p3_data_reference.py --version 0.59.0 hash game/data` now refuses the checkout's root (unknown key `hold_join_chain`); no test uses that form on the shipped root. No L-M1 stamp moved. The counts 65 fields and 84 meta keys were already the tests'; only difference 1 was stale. Not recorded, by the brief: `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` and the world-file pins of the `-other` entries.
+
+### Results (`linux-gcc-release`)
+
+- Build 0 warnings, tests included; lint self-test passes, 0 findings (355 C++ files).
+- `ctest -R 'structures|p609|holds|golden|partition'` (default entries): 37 of 37 pass (591 s). Slow entries `structures|sky`: 3 of 3 pass.
+- Full default suite, `-j 3`, 3,500 s: 226 of 227 pass. `worldgen-cli-tests-other` fails on world-file pins only (`cli_golden_test.cpp:132` and `:135`, `cli_p1_generate_test.cpp` lines 92 to 175; 5 of 56 cases). `worldgen-tests-other` passes.
+- r3 identity: a copy of `game/data` with the `holds-r3` fixture tuning (under a `[derive.structures]` header), seeds 0, 2 and 25 at 1024, against `hash --detail` of the r3 worlds in `r3-calib/final/`: every line equal but `file` and `table meta` (98 lines each).
+
+### Not covered
+
+- No world of the 13 or of the reference's goldens is known to hold a forced join (not readable from tables); the forced rule rests on grid `r4_forced` and the scene vectors.
+- The slow witnesses (seed 42 settlement 55, seed 18 settlement 23) pass as worded; they have no golden line.
+- `check-world` on the 200 calibration worlds (19.2) and the den share of 18.2 (34% at two steps or less in the reference's eight worlds against "about a quarter"): validation's.
+- Not run, by the brief: other presets, MSVC, the viewer checks, `world-hashes.sh`, the other slow suites, calibration, pictures.
+
+Logs: `~/.cache/the-unmapped/out/p6-09d/r4-int/` (`build.status`, `gate.status`, `lint.log`, `ctest-sub.log`, `ctest-slow.log`, `ctest-full.log`, `ctest-cli-other.log`, `ref.log`, `cw/`, `worlds/`, `r2id/`).
+
+Lead, 2026-12-24: L-49 and L-50 are confirmed as proposed.
+
+Lead, 2026-12-24, on L-49: "whatever `hold_den_deep_min`" is to be read with T-27: the lesser side of a den is at least min(2, `hold_den_deep_min`) steps. The engine bounds the depth by the field itself (`structures_hold_rich.cpp`, the r4 7.4 line), which is 2 as shipped and 1 when absent; spec r5 7.4 says so.
