@@ -135,8 +135,9 @@ TEST_CASE("P5-07 4.1, invariant 8: the three deep kinds after wyvern, with the s
         if (k.kind != "monster") continue;
         for (const wd::Definition& d : k.definitions) ids.push_back(d.id);
     }
-    CHECK(ids == std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern", "ymrach", "ysgarth",
-                                          "zhakul"});
+    // P6-09a 3 (0.61.0): game/data holds the four new kinds too (definitions in key order)
+    CHECK(ids == std::vector<std::string>{"dragon", "giant", "griffin", "hag", "hydra", "lake_serpent", "ogre", "troll", "undead",
+                                          "wyvern", "ymrach", "ysgarth", "zhakul"});
     const std::vector<Kind> kinds = {
         {"ymrach", "Ymrach", false, 500, 4000, 60, 30, 100, 300, 600, 60, 2000, 2, 10, "Deepbane"},
         {"ysgarth", "Ysgarth", true, 350, 2500, 100, 20, 80, 150, 400, 100, 3000, 2, 2, "the Lightbearer"},

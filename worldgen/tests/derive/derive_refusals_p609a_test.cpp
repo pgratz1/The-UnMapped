@@ -90,12 +90,12 @@ TEST_CASE("P6-09a L-A37: relic-hoard: one mark for the one evil artifact of thre
 TEST_CASE("P6-09a L-A37: shipped seed 104 at 1024: a hoard lost on one cell, and both readers accept the stored marks") {
     // not P605_REQUIRE_INTEGRATED(): that macro also asks for generator 0.47.0, and this case is of 0.61.0
     REQUIRE(p605api::INTEGRATED);
-    const std::string path = p605api::generated(104, 1024, p605api::shipped(), "p609a-shipped-104-1024", 4);
+    const std::string path = p605api::generated(104, 1024, chrono_test::shipped_061(), "p609a-shipped-104-1024", 4);
     // the engine's reader (LandMarkIndex::load): the calibration's refusal was `land_mark: artifact a6 has 1 marks of kind 8`
     CHECK(p605api::index_problem(path) == "");
     const p605_f::World w = p605_f::load_world(path);
     REQUIRE(w.stored.has_value());
-    CHECK(p605_f::land_mark_tables_problem(w, *w.stored, p605api::marks_tuning(p605api::shipped())) == "");
+    CHECK(p605_f::land_mark_tables_problem(w, *w.stored, p605api::marks_tuning(chrono_test::shipped_061())) == "");
     // the shape: one event leaves several open lost holdings on one cell, and the first of them is not evil while a
     // later one is
     std::map<std::tuple<I64, I64, I64>, std::set<I64>> lost;   // (event, x, y) -> artifacts
@@ -119,7 +119,7 @@ TEST_CASE("P6-09a L-A37: shipped seed 104 at 1024: a hoard lost on one cell, and
 TEST_CASE("P6-09a L-A36: shipped seed 111 at 1024: the plans are written, load and verify, and no lane or arc has a bridge") {
     REQUIRE(p608capi::INTEGRATED);   // not the macro, which also asks for generator 0.56.0
     // before the correction the world was written and the reader refused it: `site_plan: p153 part <M> is malformed`
-    const std::string path = p608capi::generated(111, 1024, p608api::shipped(), "p609a-shipped-111-1024", 4);
+    const std::string path = p608capi::generated(111, 1024, chrono_test::shipped_061(), "p609a-shipped-111-1024", 4);
     CHECK(p608api::index_problem(path) == "");
     CHECK(p608capi::index_verify(path) == "");
     const p608_f::World w = p608_f::load_world(path);

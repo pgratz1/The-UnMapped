@@ -818,51 +818,51 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
         CHECK(open_code(path) == name(ErrorCode::not_world));
         CHECK(dbtest::dir_entries(dir.path()) == before);
     }
-    SUBCASE("user_version 36") {   // a version above this build's (28, P6-06a 2.7; 26 at P6-06 8.1; 25 at P6-04a; 24 at P6-05)
-        const auto r = WorldReader::open(variant("uv36.db", "PRAGMA user_version = 36"));
+    SUBCASE("user_version 37") {   // a version above this build's (28, P6-06a 2.7; 26 at P6-06 8.1; 25 at P6-04a; 24 at P6-05)
+        const auto r = WorldReader::open(variant("uv37.db", "PRAGMA user_version = 37"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
         // "world schema version X, this build reads Y"
-        CHECK(r.error().message == "world schema version 36, this build reads 35");
+        CHECK(r.error().message == "world schema version 37, this build reads 36");
     }
     SUBCASE("user_version 19: a schema-19 (0.39.0) world is refused (P1-07 6.1, 10.2 T5)") {
         const auto r = WorldReader::open(variant("uv19.db", "PRAGMA user_version = 19"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 19, this build reads 35");
+        CHECK(r.error().message == "world schema version 19, this build reads 36");
     }
     SUBCASE("user_version 8: a schema-8 (0.22.0) world is refused (P5-02 11.1)") {
         const auto r = WorldReader::open(variant("uv8.db", "PRAGMA user_version = 8"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 8, this build reads 35");
+        CHECK(r.error().message == "world schema version 8, this build reads 36");
     }
     SUBCASE("user_version 7: a schema-7 (0.14.0 to 0.21.0) world is refused (P3-04 r21 23.4)") {
         const auto r = WorldReader::open(variant("uv7.db", "PRAGMA user_version = 7"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 7, this build reads 35");
+        CHECK(r.error().message == "world schema version 7, this build reads 36");
     }
     SUBCASE("user_version 6: a schema-6 (0.13.0) world is refused (P3-04 9.5)") {
         const auto r = WorldReader::open(variant("uv6.db", "PRAGMA user_version = 6"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 6, this build reads 35");
+        CHECK(r.error().message == "world schema version 6, this build reads 36");
     }
     SUBCASE("user_version 5: a schema-5 (0.11.0 to 0.12.0) world is refused (P3-03 4.4)") {
         const auto r = WorldReader::open(variant("uv5.db", "PRAGMA user_version = 5"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 5, this build reads 35");
+        CHECK(r.error().message == "world schema version 5, this build reads 36");
     }
     SUBCASE("user_version 4: a schema-4 (0.9.0 to 0.10.0) world is refused (P0-02 amendment 17)") {
         const auto r = WorldReader::open(variant("uv4.db", "PRAGMA user_version = 4"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 4, this build reads 35");
+        CHECK(r.error().message == "world schema version 4, this build reads 36");
     }
     SUBCASE("meta.schema_version 23, 7 and 4") {   // 23: above this build's 22 (P6-03)
-        CHECK(open_code(variant("msv36.db", "UPDATE meta SET value = '36' WHERE key = 'schema_version'")) ==   // P6-09: above 35; P6-08d: above 34; P6-08a: above 33; P6-06a: above 28
+        CHECK(open_code(variant("msv37.db", "UPDATE meta SET value = '37' WHERE key = 'schema_version'")) ==   // P6-09a: above 36; P6-09: above 35; P6-08d: above 34; P6-08a: above 33; P6-06a: above 28
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("msv7.db", "UPDATE meta SET value = '7' WHERE key = 'schema_version'")) ==
               name(ErrorCode::unsupported_schema_version));
@@ -959,7 +959,7 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
     SUBCASE("validation order: the earlier check wins") {
         CHECK(open_code(variant("o1.db", "PRAGMA application_id = 1; PRAGMA user_version = 10")) ==
               name(ErrorCode::not_world));
-        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 36; DELETE FROM meta WHERE key = 'seed'")) ==
+        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 37; DELETE FROM meta WHERE key = 'seed'")) ==
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("o3.db", "DELETE FROM meta WHERE key = 'seed'; UPDATE meta SET value = '7' WHERE key "
                                          "= 'param.map_size'")) == name(ErrorCode::meta_key_missing));

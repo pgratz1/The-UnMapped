@@ -105,7 +105,7 @@ void check_root_templates(const wh::EventCatalogue& c, const std::string& what) 
             CHECK(k.templ.find(CLAUSE_042) == std::string::npos);
             CHECK(k.templ.find(" at its side") == std::string::npos);
         } else if (k.id <= 141) {   // P6-02 (0.44.0): 7, 8, 9, 22, 71 and 85 change again, 142 to 148 are new
-            if (k.id != 7 && k.id != 8 && k.id != 9 && k.id != 22) CHECK(sha(k.templ) == ident.at(k.id));   // every other kind as at 0.42.0 (22 and 23 keep FA-05's clause, L-3)
+            if (k.id != 7 && k.id != 8 && k.id != 9 && k.id != 22) CHECK(sha(p609a_identity::without_clauses(k.templ)) == ident.at(k.id));   // P6-09a 8.2, 20.2 step 9: 48 and 51 without their new clause;   // every other kind as at 0.42.0 (22 and 23 keep FA-05's clause, L-3)
         }
     }
     // the clause is the only change: the old template, put back, is 0.42.0's

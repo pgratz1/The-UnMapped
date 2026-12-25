@@ -145,7 +145,7 @@ void check_i1(const std::string& path, const std::string& name) {
         if (id == 71 || id == 85) {
             CHECK(templ.find("{ordered?, and |}{order:all}{ordered? fought on the winning side|}") != std::string::npos);
         } else if (id != 7 && id != 8 && id != 9 && id != 22 && id <= 141) {   // P6-02 changes 7, 8, 9, 22, 71, 85
-            CHECK(sha(templ) == ident.at(id));
+            CHECK(sha(p609a_identity::without_clauses(templ)) == ident.at(id));   // P6-09a 8.2, 20.2 step 9: 48 and 51 without their new clause
         }
     }
 }

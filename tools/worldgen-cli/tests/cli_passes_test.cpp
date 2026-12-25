@@ -185,7 +185,7 @@ TEST_CASE("cli P1-01 9.1, P1-00 10.3: a world with a pass (512, seed 42): rows, 
     const ProcessResult rep = sb.cli({"report", "--db", u8(world)});
     INFO("stderr: ", rep.err);
     REQUIRE(rep.exit_code == EXIT_OK);
-    CHECK(contains(rep.out, "\nschema_version = 35\n"));
+    CHECK(contains(rep.out, "\nschema_version = 36\n"));
     CHECK(contains(rep.out, "\ngenerator_version = " + std::string(worldgen::GENERATOR_VERSION) + "\n"));
     CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.61.0");  // P5-03; P5-03a; P5-04
     CHECK(contains(rep.out, "\n[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\nchronicle = 0\ncivilization = 0\nclimate = 0\ncreature_kind = 0\ncreature_place = 0\ncreature_rule = 0\nculture = 0\nderived_site = 0\ndungeon = 0\ndungeon_prize = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nland_mood = 0\nlayer = 1\nmeta = 17\nmonster = 0\nmonster_kind = 0\npass = " + std::to_string(rows.size()) +

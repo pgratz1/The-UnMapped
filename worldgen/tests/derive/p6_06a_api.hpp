@@ -51,7 +51,7 @@ using I64 = std::int64_t;
 using I32 = std::int32_t;
 
 inline constexpr const char* GENERATOR_SPEC = "0.61.0";   // P6-09a (P6-09d: 0.60.0)   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)                                    // P6-08c (no history change; P6-08b: 0.55.0); 1
-inline constexpr I64 SCHEMA_SPEC = 35;   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)                                                     // 2.7
+inline constexpr I64 SCHEMA_SPEC = 36; /* P6-09a (L-A2): schema 36 */   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)                                                     // 2.7
 inline constexpr const char* SCHEMA_REFUSAL = "world schema version 26, this build reads 36";   // 2.7
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v21";                 // 2.8
 inline constexpr I64 TRACE_FERRY = 4;                                                      // 2.5

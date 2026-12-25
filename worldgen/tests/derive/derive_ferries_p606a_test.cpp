@@ -128,8 +128,13 @@ TEST_CASE("P6-06a 2.6: the ferry root is the shipped data with bridge_cells 0") 
     const fs::path a = data("shipped"), b = data("ferry");
     REQUIRE(fs::is_directory(b));
     std::vector<fs::path> files;
+    // P6-09a (lead ruling L-A6): a fixture root keeps nine monster kinds and none of the stage's fields, so the
+    // ferry root is the shipped data without the four kind files, the three tuning fields of 4.3 and `kin`
     for (const auto& e : fs::recursive_directory_iterator(a)) {
-        if (e.is_regular_file()) files.push_back(fs::relative(e.path(), a));
+        if (!e.is_regular_file()) continue;
+        const fs::path rel = fs::relative(e.path(), a);
+        if (rel.parent_path().generic_string() == "monsters" && history_test::is_p609a_kind_file(rel.filename().string())) continue;
+        files.push_back(rel);
     }
     std::size_t n_b = 0;
     for (const auto& e : fs::recursive_directory_iterator(b)) n_b += e.is_regular_file() ? 1U : 0U;
@@ -143,6 +148,14 @@ TEST_CASE("P6-06a 2.6: the ferry root is the shipped data with bridge_cells 0") 
                 if (k == "bridge_cells") v = "0";
             }
             CHECK(fa == fb);
+        } else if (rel.generic_string() == "history/monsters.toml") {
+            CHECK(history_test::without_p609a_tuning(file_text(a / rel)) == file_text(b / rel));
+        } else if (rel.generic_string() == "derive/creatures.toml") {
+            std::string t = file_text(a / rel);
+            const std::size_t c = t.find("# P6-09a 4.3, 14 ");
+            REQUIRE(c != std::string::npos);
+            t.erase(c, t.find('\n', c) + 1 - c);
+            CHECK(control_root::without_kin(t) == file_text(b / rel));
         } else {
             CHECK(file_text(a / rel) == file_text(b / rel));
         }

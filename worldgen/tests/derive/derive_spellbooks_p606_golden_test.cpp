@@ -71,7 +71,7 @@ void world_case(const std::string& name, const std::string& path) {
 }
 void identity_case(const std::string& name, const std::string& path) {
     CAPTURE(name);
-    same_lines(without_land_mark(p606_f::identity_lines(name, path)), without_land_mark(with_prefix(p606_f::identity_golden(), name + " ")),
+    same_lines(p609a_identity::narrowed(without_land_mark(p606_f::identity_lines(name, path))), p609a_identity::narrowed(without_land_mark(with_prefix(p606_f::identity_golden(), name + " "))),   // P6-09a 20.2 step 9
                "identity " + name);
 }
 

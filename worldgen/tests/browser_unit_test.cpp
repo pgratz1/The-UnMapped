@@ -216,6 +216,8 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
         // FA-04 12.1: 136 to 141 in factions
         {EventGroup::factions,
          {"order_founded", "order_fought", "order_seat_lost", "order_bereft", "order_master", "order_chapter"}},
+        // P6-09a 11: 149 in monsters
+        {EventGroup::monsters, {"monster_moved"}},
     };
     std::size_t n = 0;
     for (const auto& [g, keys] : table) {
@@ -232,7 +234,7 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
     for (const auto& k : kinds) {
         CAPTURE(k.key);
         CHECK(brapi::event_group(k.key) != EventGroup::other);
-        CHECK((brapi::event_group(k.key) == EventGroup::monsters) == ((k.id >= 44 && k.id <= 56) || k.key == "monster_slain_by_hero" || (k.id >= 94 && k.id <= 96) || k.id == 99));   // P5-06 11.3; P5-07 11.1
+        CHECK((brapi::event_group(k.key) == EventGroup::monsters) == ((k.id >= 44 && k.id <= 56) || k.key == "monster_slain_by_hero" || (k.id >= 94 && k.id <= 96) || k.id == 99 || k.id == 149)); /* P6-09a 11: monster_moved */   // P5-06 11.3; P5-07 11.1
     }
     for (const std::string_view k : {std::string_view(""), std::string_view("warx"), std::string_view("Battle"),
                                      std::string_view("battle "), std::string_view("unknown_key"),

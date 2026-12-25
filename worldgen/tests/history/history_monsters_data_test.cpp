@@ -11,6 +11,7 @@
 // monster_toll_ordered, monster_overruns_unique, monsters_bold_ordered) are the built ones (r1 25 items 1 and 6,
 // the lead's ruling at integration).
 
+#include <algorithm>
 #include <doctest/doctest.h>
 
 #include "worldgen/history/data_checks.hpp"
@@ -285,13 +286,17 @@ TEST_CASE("P5-02 4.2: kind monster, the six shipped kinds in canonical order, fi
     REQUIRE_MESSAGE(l.ok(), dump(l));
     const wd::KindContent* k = l.content->find_kind("monster");
     REQUIRE(k != nullptr);
-    REQUIRE(k->definitions.size() == monsters().size());
+    // P6-09a 3 (0.61.0): the listing holds the four new kinds too (definitions in key order, so the nine are found by
+    // id); their values are the P6-09a suite's (history_monsters_p609a_test.cpp)
+    REQUIRE(k->definitions.size() == monsters().size() + p609a_kind_files().size());
     for (std::size_t i = 0; i < monsters().size(); ++i) {
         const Monster& m = monsters()[i];
         CAPTURE(m.id);
-        const wd::Definition& d = k->definitions[i];
-        CHECK(d.id == m.id);   // monster_kind.id: dragon 1 ... wyvern 6
-        REQUIRE(d.record.size() == monster_fields().size() + 1U);   // P6-09 13 (0.59.0): the optional field digs is last
+        const auto it = std::find_if(k->definitions.begin(), k->definitions.end(), [&](const wd::Definition& x) { return x.id == m.id; });
+        REQUIRE(it != k->definitions.end());
+        const wd::Definition& d = *it;
+        // P6-09 13 (0.59.0): the optional field digs follows; P6-09a 4.1: the stage's optional fields follow digs
+        REQUIRE(d.record.size() > monster_fields().size() + 1U);
         for (std::size_t f = 0; f < monster_fields().size(); ++f) CHECK(d.record.name_at(f) == monster_fields()[f]);
         CHECK(d.record.name_at(monster_fields().size()) == "digs");
         const wd::Record& r = d.record;
@@ -326,10 +331,13 @@ TEST_CASE("P5-02 4.3, 4.4, 4.5: history.monsters, site_forms and ghost_* shipped
     REQUIRE_MESSAGE(l.ok(), dump(l));
     const wd::Record& t = definition(*l.content, "history", "monsters").record;
     // pressure first; r1 4.3: prey_*; P5-03 9.4: 8; P5-03a 10.2: undead_dead_permille last
-    REQUIRE(t.size() == tuning_fields().size() + 1U + 5U + 8U + 1U + 1U + 17U);   // P5-07 4.2: sixteen deep_* fields, P5-08 12.2: deep_stir_permille last
-    CHECK(t.name_at(t.size() - 18U) == "undead_regions_ref");
-    CHECK(t.name_at(t.size() - 2U) == "deep_aid_memory");
-    CHECK(t.name_at(t.size() - 1U) == "deep_stir_permille");
+    REQUIRE(t.size() == tuning_fields().size() + 1U + 5U + 8U + 1U + 1U + 17U + 3U);   // P6-09a 4.3: three more last;   // P5-07 4.2: sixteen deep_* fields, P5-08 12.2: deep_stir_permille last
+    CHECK(t.name_at(t.size() - 21U) == "undead_regions_ref");
+    CHECK(t.name_at(t.size() - 5U) == "deep_aid_memory");
+    CHECK(t.name_at(t.size() - 4U) == "deep_stir_permille");
+    CHECK(t.name_at(t.size() - 3U) == "prey_shore_cells");   // P6-09a 4.3
+    CHECK(t.name_at(t.size() - 2U) == "curse_max_permille");
+    CHECK(t.name_at(t.size() - 1U) == "floor_after_permille");
     CHECK(t.get_int("undead_dead_permille") == 28);
     CHECK(t.name_at(0) == "pressure");
     const wd::Record& p = t.value_at(0).as_record();
@@ -388,13 +396,29 @@ TEST_CASE("P5-02 4.3, 4.4, 4.5: history.monsters, site_forms and ghost_* shipped
         CAPTURE(root);
         const Load d = load_disk(source_root() / root);
         REQUIRE_MESSAGE(d.ok(), dump(d));
+        // P6-09a (L-A6): the fixture roots keep nine kinds and hold none of the fields of 4.3
+        const bool fixture = std::string_view(root) != "game/data";
+        Files nine = history_data::shipped_files();
+        nine.at("history/monsters.toml") = without_p609a_tuning(nine.at("history/monsters.toml"));
+        const Load lf = load(nine);
+        REQUIRE_MESSAGE(lf.ok(), dump(lf));
         for (const char* kind : {"beast", "monster", "culture", "history"}) {
             CAPTURE(kind);
             const wd::KindContent* a = d.content->find_kind(kind);
-            const wd::KindContent* b = l.content->find_kind(kind);
+            const wd::KindContent* b = (fixture ? lf : l).content->find_kind(kind);
             REQUIRE(a != nullptr);
             REQUIRE(b != nullptr);
-            CHECK(*a == *b);
+            if (fixture && std::string_view(kind) == "monster") {
+                REQUIRE(a->definitions.size() + p609a_kind_files().size() == b->definitions.size());
+                for (const wd::Definition& x : a->definitions) {
+                    CAPTURE(x.id);
+                    const auto it = std::find_if(b->definitions.begin(), b->definitions.end(), [&](const wd::Definition& y) { return y.id == x.id; });
+                    REQUIRE(it != b->definitions.end());
+                    CHECK(x == *it);
+                }
+            } else {
+                CHECK(*a == *b);
+            }
         }
     }
 }
@@ -412,6 +436,7 @@ TEST_CASE("P5-02 4.1-4.3: the kinds and the fixed id are required") {
     CHECK_FALSE(load(g).ok());   // directory beasts/ missing
     Files h = history_data::shipped_files();
     for (const Monster& m : monsters()) h.erase(monster_path(m.id));
+    for (const std::string& nk : p609a_kind_files()) h.erase("monsters/" + nk);   // P6-09a 3: the four new kinds
     CHECK_FALSE(load(h).ok());   // directory monsters/ missing
 }
 
@@ -713,7 +738,8 @@ TEST_CASE("P5-02 9.3, 21.2: renaming rule 7 ravage, the forms of rules 2 to 5, {
     // D2 (the test writer's reading): kinds 48 and 49 read {@settlement}; neither kind has a role `settlement`
     // P5-03 9.5 and 13 (0.24.0): kinds 48 and 53 reworded
     CHECK(ev[47].as_record().get_string("template") ==
-          "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}.");
+          "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}"
+          "{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}.");   // P6-09a 8.2: the curse clause
     CHECK(ev[52].as_record().get_string("template") ==
           "In {@region} the {@beast} {@beast:bold} {settlement}; {dead?no one|one|#} died.");
 }

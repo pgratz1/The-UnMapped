@@ -70,44 +70,11 @@ std::string value_of(const std::string& text, const std::string& key) {
     const std::size_t from = at + key.size() + 4U;
     return t.substr(from, t.find('\n', from) - from);
 }
-// 16 I-2, 20.5: the shipped data without the four monster files and with floor_after_permille 0, in the sandbox.
+// 16 I-2, 20.5: the control root (L-A42 (a): the one assembly of p6_09a_control_root.hpp), in the sandbox.
 fs::path kinds_off_root(const Sandbox& sb) {
     const fs::path dst = sb.file("kinds-off");
-    fs::copy(game_data(), dst, fs::copy_options::recursive);
-    for (const std::string& k : new_kinds()) REQUIRE(fs::remove(dst / "monsters" / (k + ".toml")));
-    const fs::path tuning = dst / "history" / "monsters.toml";
-    std::istringstream in(read_text(tuning));
-    std::string out;
-    bool done = false;
-    for (std::string l; std::getline(in, l);) {
-        if (l.rfind("floor_after_permille", 0) == 0) {
-            l = "floor_after_permille = 0";
-            done = true;
-        }
-        out += l + "\n";
-    }
-    REQUIRE(done);
-    write_text(tuning, out);
-    // the engine's reading E-4 (lead ruling L-A20): `creatures_kin` refuses a pair whose monster kind is gone, so
-    // the kinds-off root also drops `kin` (the lines from `kin = [` to the closing `]`)
-    const fs::path creatures = dst / "derive" / "creatures.toml";
-    std::istringstream cin_(read_text(creatures));
-    std::string kept;
-    bool in_kin = false, dropped = false;
-    for (std::string l; std::getline(cin_, l);) {
-        if (!in_kin && l.rfind("kin =", 0) == 0) {
-            in_kin = l.find(']') == std::string::npos;
-            dropped = true;
-            continue;
-        }
-        if (in_kin) {
-            in_kin = l.rfind("]", 0) != 0;
-            continue;
-        }
-        kept += l + "\n";
-    }
-    REQUIRE(dropped);
-    write_text(creatures, kept);
+    control_root::write(game_data(), dst);
+    for (const std::string& k : new_kinds()) REQUIRE(!fs::exists(dst / "monsters" / (k + ".toml")));
     return dst;
 }
 // case -> line key (`table x`, `layer x`, `schema`, `file`) -> the detail line

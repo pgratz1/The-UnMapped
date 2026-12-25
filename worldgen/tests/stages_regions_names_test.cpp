@@ -929,22 +929,22 @@ TEST_CASE("P0-01 amendment 20, P1-06 r4 14.8: geo.regions.name directly after ge
     // P5-03 3 (0.24.0): hist.beasts.bold_kind, hist.monsters.fear, hist.peoples.abandon_loss, hist.relations.expel.
     // P5-03a 2 (0.25.0): hist.relations.settlers after hist.relations.expel.
     // P5-04 3 (0.26.0): hist.alliances.form, .join, .trade, .spoils and .mine after hist.relations.settlers.
-    CHECK(names[names.size() - 131] == "hist.conflict.toll");
-    CHECK(names[names.size() - 130] == "hist.renaming.chance");
-    CHECK(names[names.size() - 129] == "hist.renaming.name");
-    CHECK(names[names.size() - 113] == "hist.monsters.raid_target");
-    CHECK(names[names.size() - 109] == "hist.relations.expel");
-    CHECK(names[names.size() - 108] == "hist.relations.settlers");
-    CHECK(names[names.size() - 107] == "hist.alliances.form");
-    CHECK(names[names.size() - 106] == "hist.alliances.join");
-    CHECK(names[names.size() - 105] == "hist.alliances.trade");
-    CHECK(names[names.size() - 104] == "hist.alliances.spoils");
-    CHECK(names[names.size() - 103] == "hist.alliances.mine");
-    CHECK(names[names.size() - 87] == "hist.alliances.renew");   // P5-04a 3 (0.28.0)
-    CHECK(names[names.size() - 86] == "hist.deep.delve");   // P5-07 r2 3 (0.29.0): nine streams last
-    CHECK(names[names.size() - 78] == "hist.deep.warren_kind");
-    CHECK(names[names.size() - 88] == "hist.monsters.hero_fall");
-    CHECK(names[names.size() - 23] == "derive.routes.wander");   // P6-03 12 (0.45.0): stream 162 last; every offset above grew by 1
+    CHECK(names[names.size() - 132] == "hist.conflict.toll");
+    CHECK(names[names.size() - 131] == "hist.renaming.chance");
+    CHECK(names[names.size() - 130] == "hist.renaming.name");
+    CHECK(names[names.size() - 114] == "hist.monsters.raid_target");
+    CHECK(names[names.size() - 110] == "hist.relations.expel");
+    CHECK(names[names.size() - 109] == "hist.relations.settlers");
+    CHECK(names[names.size() - 108] == "hist.alliances.form");
+    CHECK(names[names.size() - 107] == "hist.alliances.join");
+    CHECK(names[names.size() - 106] == "hist.alliances.trade");
+    CHECK(names[names.size() - 105] == "hist.alliances.spoils");
+    CHECK(names[names.size() - 104] == "hist.alliances.mine");
+    CHECK(names[names.size() - 88] == "hist.alliances.renew");   // P5-04a 3 (0.28.0)
+    CHECK(names[names.size() - 87] == "hist.deep.delve");   // P5-07 r2 3 (0.29.0): nine streams last
+    CHECK(names[names.size() - 79] == "hist.deep.warren_kind");
+    CHECK(names[names.size() - 89] == "hist.monsters.hero_fall");
+    CHECK(names[names.size() - 24] == "derive.routes.wander");   // P6-03 12 (0.45.0): stream 162 last; every offset above grew by 1
     // P6-09 16 (0.59.0): streams 181 to 184 last, so every offset from the end grows by 4.
     // P6-08d 10 (0.58.0): streams 177 to 180 last, so every offset from the end grows by 4.
     // FA-04 11.1 (0.39.0): six more streams last (158 in all), so every offset from the end grows by 6.

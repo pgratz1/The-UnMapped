@@ -409,9 +409,9 @@ TEST_CASE("P6-09 17, 17.3: schema 35 refuses 34, and a world that ran structures
     const std::string old = copy_of("small", "schema34", "UPDATE meta SET value = '34' WHERE key = 'schema_version'; PRAGMA user_version = 34");
     auto r = worldgen::db::WorldReader::open(old);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 34, this build reads 35") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 34, this build reads 36") != std::string::npos);
     const World w = load_world(base_path("small"));
-    CHECK(w.meta.at("schema_version") == "35");
+    CHECK(w.meta.at("schema_version") == "36"); /* P6-09a (L-A2): schema 36 */
     CHECK(w.meta.at("generator_version") == VERSION);
     CHECK(w.ran());
     const Map t = shipped_tuning();

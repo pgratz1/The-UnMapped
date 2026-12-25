@@ -37,7 +37,7 @@ using p503api::V;
 inline constexpr const char* GENERATOR_SPEC = "0.61.0";   // P6-09a (P6-09d: 0.60.0)   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)  // P6-08c (no history change; P6-08b: 0.55.0); P6-08 (no history change; P6-07a: 0.53.0); P6-07b (no history change; P6-07: 0.51.0); P6-06a (no history change; P6-06: 0.49.0; P6-04a: 0.48.0; P6-05: 0.47.0; P6-04: 0.46.0; P6-03: 0.45.0)                     // header
 inline constexpr std::int64_t SCHEMA_SPEC = 15;                             // header: no schema change
 inline constexpr std::int64_t STREAMS_SPEC = 142;                           // 2: hist.artifacts.deed, .deed_act
-inline constexpr std::int64_t KINDS_SPEC = 148;   // 0.39.0 (FA-04 12.1); 135 at 0.37.0 (FA-03 11.1);                             // 6.1
+inline constexpr std::int64_t KINDS_SPEC = 149; /* P6-09a 8.1: kind 149 monster_moved */   // 0.39.0 (FA-04 12.1); 135 at 0.37.0 (FA-03 11.1);                             // 6.1
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v24";  // 10.1
 inline constexpr std::int64_t K_TYRANNY = 120, K_CORRUPTED = 117, K_BEARER = 118, K_CAST_OUT = 119;
 inline constexpr std::int64_t WARLIKE = 1, GRASPING = 3;

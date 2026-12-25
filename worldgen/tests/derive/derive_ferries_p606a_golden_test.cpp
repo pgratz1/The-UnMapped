@@ -332,7 +332,7 @@ TEST_CASE("P6-06a 5: the identity golden holds detail and history lines for its 
 TEST_CASE("P6-06a 5, invariant 4: the roads-sea world at 512 is the identity golden's but for the moving lines") {
     P606A_REQUIRE_INTEGRATED();
     const std::string path = p606aapi::generated(8, 512, p606aapi::sea_content(), "roads-sea-8-512");
-    CHECK(identity_detail(path) == identity_of("roads-sea-8-512"));
+    CHECK(p609a_identity::narrowed(identity_detail(path)) == p609a_identity::narrowed(identity_of("roads-sea-8-512")));   // P6-09a 20.2 step 9
     CHECK(p603api::index_problem(path).empty());
 }
 
@@ -372,7 +372,7 @@ TEST_CASE("P6-06a 5 (slow): the shipped worlds of seeds 0 and 1 at 1024 hold no 
         CAPTURE(name);
         const std::string path = p606aapi::generated(seed, 1024, p606aapi::shipped(), name);
         REQUIRE(p603api::index_problem(path).empty());
-        CHECK(identity_detail(path) == identity_of(name));   // 5, invariant 4
+        CHECK(p609a_identity::narrowed(identity_detail(path)) == p609a_identity::narrowed(identity_of(name)));   // 5, invariant 4
         for (const Row& r : p603api::index_rows(path)) {
             CHECK(r.trace != p603_f::TRACE_FERRY);
             if (r.kind == 1 || r.kind == 2) CHECK(r.trace != 0);   // FE1

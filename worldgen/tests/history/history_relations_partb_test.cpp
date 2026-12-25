@@ -197,7 +197,8 @@ TEST_CASE("P5-03 8.2, 11.3: the shipped entries of kinds 56 to 62 pass template_
         CHECK_FALSE(eng::template_problem(*k, k->templ).has_value());
     }
     // 9.5, 13: the templates of kinds 48 and 53
-    CHECK(cat.find("monster_raid")->templ == "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}.");
+    CHECK(cat.find("monster_raid")->templ == "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}"
+          "{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}.");   // P6-09a 8.2: the curse clause
     CHECK(cat.find("beasts_bold")->templ ==
           "In {@region} the {@beast} {@beast:bold} {settlement}; {dead?no one|one|#} died.");
 }

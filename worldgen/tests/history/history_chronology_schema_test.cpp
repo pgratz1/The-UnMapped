@@ -134,7 +134,7 @@ TEST_CASE("P3-03 5.1, 4.3, 14.1 item 7: the empty world: pages, the five empty t
           std::vector<std::vector<std::string>>{{"sqlite_autoindex_culture_1"}, {"sqlite_autoindex_race_1"}});
 }
 
-TEST_CASE("P3-03 4.4, 14.1 item 7: a version 5 file is refused: world schema version 5, this build reads 35") {
+TEST_CASE("P3-03 4.4, 14.1 item 7: a version 5 file is refused: world schema version 5, this build reads 36") {
     dbtest::TempDir dir("chronology-v5");
     for (const char* sql : {"PRAGMA user_version = 5", "UPDATE meta SET value = '5' WHERE key = 'schema_version'"}) {
         CAPTURE(std::string_view(sql));
@@ -143,7 +143,7 @@ TEST_CASE("P3-03 4.4, 14.1 item 7: a version 5 file is refused: world schema ver
         const auto r = worldgen::db::WorldReader::open(path);
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == worldgen::db::ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 5, this build reads 35");
+        CHECK(r.error().message == "world schema version 5, this build reads 36");
     }
 }
 

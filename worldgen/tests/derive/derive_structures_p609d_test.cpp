@@ -152,7 +152,7 @@ TEST_CASE("P6-09d 10, 12 (r3): 21 optional fields after great_count, eight count
                                                                 std::string("constant report_header ") + REPORT_HEADER, "constant streams " + d(STREAM_COUNT),
                                                                 "constant hold_lot_steps " + d(HOLD_LOT_STEPS), "constant fields 65"});
     CHECK(std::string(VERSION) == "0.61.0");
-    CHECK(SCHEMA == 35);
+    CHECK(SCHEMA == 36); /* P6-09a (L-A2): schema 36 */
     CHECK(std::string(REPORT_HEADER) == "# worldgen report v21");
     CHECK(STREAM_COUNT == 184);
 }
@@ -327,7 +327,7 @@ TEST_CASE("P6-09d 12 (r3): a world holds the 82 meta keys, the 21 fields echoed 
     P609D_REQUIRE_INTEGRATED();
     const World w = load_world(base_path());
     CHECK(w.meta.at("generator_version") == VERSION);
-    CHECK(w.meta.at("schema_version") == "35");
+    CHECK(w.meta.at("schema_version") == "36"); /* P6-09a (L-A2): schema 36 */
     std::size_t n = 0;
     for (const auto& [k, v] : w.meta) {
         if (k.rfind("structures.", 0) != 0) continue;

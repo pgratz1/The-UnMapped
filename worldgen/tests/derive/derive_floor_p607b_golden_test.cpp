@@ -226,7 +226,7 @@ TEST_CASE("P6-07b 11 item 1, 14.4: the identity golden on shipped 0, 1 and the F
             const std::string rest = l.substr(n.size() + 1);
             if (rest.rfind("schema ", 0) != 0 && rest.rfind("table layer ", 0) != 0) want.push_back(l);
         }
-        same_lines(identity_lines(n, path, k == 2), want, "identity " + n);
+        same_lines(p609a_identity::narrowed(identity_lines(n, path, k == 2)), p609a_identity::narrowed(want), "identity " + n);   // P6-09a 20.2 step 9
     }
 }
 

@@ -51,7 +51,8 @@ void write_text(const fs::path& p, const std::string& text) {
 fs::path scratch_root(const std::string& name, const wdr::PrizesTuning& t, bool with_new, bool no_artifacts) {
     const fs::path root = fs::path(tltest::detail::scratch().file(name));
     fs::remove_all(root);
-    fs::copy(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data", root, fs::copy_options::recursive);
+    // P6-09a (lead ruling L-A42): the control root, on which seed 0 is the 0.60.0 world this witness was chosen in
+    control_root::write(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data", root);
     std::string text = "[derive.prizes]\n";
     for (const wdr::PrizesField& f : wdr::prizes_fields()) {
         if (!with_new && (f.name == "lure_neighbours" || f.name == "floor_item")) {

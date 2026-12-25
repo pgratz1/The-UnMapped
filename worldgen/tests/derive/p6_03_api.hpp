@@ -59,9 +59,10 @@ inline bool engine_is_045() {   // P6-04 (0.46.0) and P6-05 (0.47.0) change no r
 }
 
 // --- Worlds (P6-02's content sets: the shipped data and the roads-small and roads-sea edits of history.roads) -----
-// P6-09a: the derivation stages read game/data as it is (thirteen monster kinds); the history suites read the
-// control root (chrono_test::shipped()).
-inline const wd::ContentSet& shipped() { return chrono_test::shipped_061(); }
+// P6-09a (lead ruling L-A42): the derivation suites of the stages before P6-09a run on the control root, like the
+// history suites (chrono_test::shipped()); by I-2 their shipped-world goldens hold on it. game/data as it is
+// (thirteen monster kinds) is chrono_test::shipped_061(), read by the P6-09a suites.
+inline const wd::ContentSet& shipped() { return chrono_test::shipped(); }
 inline const wd::ContentSet& small_content() { return p602api::small_content(); }
 inline const wd::ContentSet& sea_content() { return p602api::sea_content(); }
 // A content set with derive.routes fields replaced (every edited field must exist in the data).

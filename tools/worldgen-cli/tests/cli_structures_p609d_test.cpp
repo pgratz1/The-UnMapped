@@ -41,7 +41,7 @@ bool integrated() {
         }                                                                                           \
     } while (false)
 
-fs::path game_data() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"; }
+fs::path game_data() { return clitest::control_data(); }   // P6-09a L-A42: the control root
 const std::vector<std::string>& hold_fields() {
     // (r3) the eight fields of r2 and the thirteen of r3, in the file's order
     static const std::vector<std::string> f = {"hold_rich", "hold_floor", "hold_room_people", "hold_rooms_min", "hold_rooms_max", "hold_hub_permille", "hold_hub_search", "hold_wear",
@@ -125,7 +125,7 @@ TEST_CASE("cli P6-09d 12, 15: a shipped world has report v19 with the nine hold 
     CHECK(w.links == wo.links);
     CHECK(w.levels == wo.levels);
     CHECK(w.meta.at("generator_version") == "0.61.0");
-    CHECK(w.meta.at("schema_version") == "35");
+    CHECK(w.meta.at("schema_version") == "36"); /* P6-09a (L-A2): schema 36 */
     std::size_t keys = 0;
     for (const auto& [k, v] : w.meta) keys += k.rfind("structures.", 0) == 0 ? 1U : 0U;
     CHECK(keys == 84U);

@@ -289,10 +289,10 @@ TEST_CASE("P6-08d 11.1, 11.3: schema 34 refuses 33, and a world that ran sky hol
     const std::string old = copy_of("schema33", "UPDATE meta SET value = '33' WHERE key = 'schema_version'; PRAGMA user_version = 33");
     auto r = worldgen::db::WorldReader::open(old);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 33, this build reads 35") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 33, this build reads 36") != std::string::npos);
     const World w = load_world(base_path());
     CHECK(w.ran_sky());
-    CHECK(w.meta.at("schema_version") == "35");
+    CHECK(w.meta.at("schema_version") == "36"); /* P6-09a (L-A2): schema 36 */
     std::vector<std::string> keys;
     for (const auto& [k, v] : w.meta) {
         if (k.rfind("sky.", 0) == 0) {

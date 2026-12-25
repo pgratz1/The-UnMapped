@@ -276,49 +276,8 @@ inline const wd::ContentSet& named_content() {
         chrono_test::load_root(history_test::source_root() / "worldgen" / "tests" / "data" / "named-monsters");
     return c;
 }
-// 16 I-2: the shipped data without the four monster files and with floor_after_permille 0 (the test code's
-// assembly, 20.5; in memory, nothing is written).
-inline const wd::ContentSet& kinds_off_content() {
-    static const wd::ContentSet c = [] {
-        wd::MemoryDataRoot root = chrono_test::shipped_memory_root();
-        bool floor_done = false;
-        for (wd::MemoryDirectory& d : root.directories) {
-            if (d.name == "monsters") {
-                d.entries.erase(std::remove_if(d.entries.begin(), d.entries.end(),
-                                               [](const wd::MemoryEntry& f) {
-                                                   const auto& ks = new_kind_keys();
-                                                   return std::any_of(ks.begin(), ks.end(), [&](const std::string& k) {
-                                                       return f.name == k + ".toml";
-                                                   });
-                                               }),
-                                d.entries.end());
-            }
-            if (d.name == "derive") {
-                // the engine's reading E-4 (lead ruling L-A20): `creatures_kin` refuses a pair whose monster kind is
-                // gone, so the kinds-off root also drops `kin` (spec 0 says "every other file as shipped"; open for
-                // the lead, integration notes)
-                for (wd::MemoryEntry& f : d.entries) {
-                    if (f.name == "creatures.toml") replace_kin(f.bytes, "");
-                }
-            }
-            if (d.name != "history") continue;
-            for (wd::MemoryEntry& f : d.entries) {
-                if (f.name != "monsters.toml") continue;
-                const std::string key = "floor_after_permille";
-                const std::size_t at = f.bytes.find("\n" + key);
-                REQUIRE_MESSAGE(at != std::string::npos, "history/monsters.toml has no floor_after_permille");
-                const std::size_t end = f.bytes.find('\n', at + 1);
-                f.bytes.replace(at + 1, (end == std::string::npos ? f.bytes.size() : end) - at - 1, key + " = 0");
-                floor_done = true;
-            }
-        }
-        REQUIRE(floor_done);
-        auto r = wd::load_content_from_memory(wd::builtin_kinds(), root);
-        REQUIRE_MESSAGE(r.ok(), "the kinds-off root does not load:\n" << chrono_test::errors_text(r.errors));
-        return std::move(*r.value);
-    }();
-    return c;
-}
+// 16 I-2: the control root (L-A42 (a): the one assembly, control_root::files, through chrono_test).
+inline const wd::ContentSet& kinds_off_content() { return chrono_test::shipped_control(); }
 
 inline std::string generated(std::uint64_t seed, I64 size, const wd::ContentSet& content, const std::string& tag,
                              std::uint32_t threads = 1) {

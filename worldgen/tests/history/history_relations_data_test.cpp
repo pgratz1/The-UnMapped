@@ -234,7 +234,7 @@ TEST_CASE("P5-03 9.4: the new history.monsters fields after prey_might_max_permi
         if (r.name_at(i) == "prey_might_max_permille") at = i;
     }
     // P5-06 4.5: undead_regions_ref is appended after undead_dead_permille (the one + 1U)
-    REQUIRE(at + p503data::monsters_fields_024().size() + p503a::new_monsters_fields().size() + 1U + 1U + 17U == r.size());   // P5-07: sixteen deep_* fields
+    REQUIRE(at + p503data::monsters_fields_024().size() + p503a::new_monsters_fields().size() + 1U + 1U + 17U + 3U == r.size());   // P6-09a 4.3: three optional fields last;   // P5-07: sixteen deep_* fields
     for (std::size_t i = 0; i < p503data::monsters_fields_024().size(); ++i) {
         CHECK(r.name_at(at + 1 + i) == p503data::monsters_fields_024()[i].name);
         CHECK(r.get_int(p503data::monsters_fields_024()[i].name) == p503data::monsters_fields_024()[i].shipped);
@@ -273,9 +273,11 @@ TEST_CASE("P5-03 9.5, 13: raid_phrases after hoard_permille, bold_phrases after 
     for (const p503data::MonsterEdit& m : p503data::monster_edits()) {
         CAPTURE(m.kind);
         const wd::Record& r = definition(*l.content, "monster", m.kind).record;
-        CHECK(r.name_at(r.size() - 3U) == "raid_phrases");   // P6-09 13: digs is last, every offset grows by 1
-        CHECK(r.name_at(r.size() - 2U) == "slayer_epithet");  // P5-06 4.3
-        CHECK(r.name_at(r.size() - 4U) == "hoard_permille");
+        // P6-09a 4.1: the eleven optional fields of the stage follow digs, so every offset grows by 11
+        CHECK(r.name_at(r.size() - 14U) == "raid_phrases");   // P6-09 13: digs follows, every offset grows by 1
+        CHECK(r.name_at(r.size() - 13U) == "slayer_epithet");  // P5-06 4.3
+        CHECK(r.name_at(r.size() - 12U) == "digs");
+        CHECK(r.name_at(r.size() - 15U) == "hoard_permille");
         CHECK(r.get_array("raid_phrases").size() == 3U);
         if (m.kind == "undead" || m.kind == "wyvern") CHECK(r.get_int("hoard_permille") == 0);   // 9.2
     }

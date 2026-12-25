@@ -43,7 +43,7 @@ bool integrated() {
         }                                                                                          \
     } while (false)
 
-fs::path game_data() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"; }
+fs::path game_data() { return clitest::control_data(); }   // P6-09a L-A42: the control root
 std::vector<std::string> gen_args(const Sandbox& sb, const std::string& name, const fs::path& data, std::uint64_t seed, int size,
                                   const std::string& until) {
     std::vector<std::string> args = {"--out", u8(sb.file(name + ".db")), "--data", u8(data), "--seed", std::to_string(seed),

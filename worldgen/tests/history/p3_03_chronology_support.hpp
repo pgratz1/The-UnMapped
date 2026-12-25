@@ -29,6 +29,7 @@
 
 #include "../db_test_support.hpp"
 #include "../p3_01_history_data.hpp"
+#include "../p6_09a_control_content.hpp"
 #include "p3_02_names_api.hpp"
 #include "p3_02_names_support.hpp"
 #include "p3_03_chronology_api.hpp"
@@ -163,52 +164,11 @@ inline wd::MemoryDataRoot shipped_memory_root() {
     return root;
 }
 
-// The control root of P6-09a 16 I-2, assembled in memory (nothing is written): see shipped() above.
-inline const wd::ContentSet& shipped_control() {
-    static const wd::ContentSet c = [] {
-        wd::MemoryDataRoot root = shipped_memory_root();
-        bool floor_done = false;
-        for (wd::MemoryDirectory& d : root.directories) {
-            if (d.name == "monsters") {
-                d.entries.erase(std::remove_if(d.entries.begin(), d.entries.end(),
-                                               [](const wd::MemoryEntry& f) {
-                                                   return f.name == "griffin.toml" || f.name == "hag.toml" || f.name == "hydra.toml" ||
-                                                          f.name == "lake_serpent.toml";
-                                               }),
-                                d.entries.end());
-            }
-            for (wd::MemoryEntry& f : d.entries) {
-                if (d.name == "derive" && f.name == "creatures.toml") {
-                    // `kin = [` ... a closing line `]` (or one line); a kin that names a missing monster is refused
-                    const std::size_t at = f.bytes.rfind("\nkin =");
-                    REQUIRE_MESSAGE(at != std::string::npos, "derive/creatures.toml has no `kin =`");
-                    const std::size_t line_end = f.bytes.find('\n', at + 1);
-                    std::size_t end = line_end;
-                    if (f.bytes.substr(at + 1, line_end - at - 1).find(']') == std::string::npos) {
-                        const std::size_t close = f.bytes.find("\n]", at + 1);
-                        REQUIRE_MESSAGE(close != std::string::npos, "derive/creatures.toml: `kin = [` is not closed");
-                        end = f.bytes.find('\n', close + 1);
-                    }
-                    if (end == std::string::npos) end = f.bytes.size();
-                    f.bytes.replace(at + 1, end - at - 1, "");
-                }
-                if (d.name == "history" && f.name == "monsters.toml") {
-                    const std::string key = "floor_after_permille";
-                    const std::size_t at = f.bytes.find("\n" + key);
-                    REQUIRE_MESSAGE(at != std::string::npos, "history/monsters.toml has no floor_after_permille");
-                    const std::size_t end = f.bytes.find('\n', at + 1);
-                    f.bytes.replace(at + 1, (end == std::string::npos ? f.bytes.size() : end) - at - 1, key + " = 0");
-                    floor_done = true;
-                }
-            }
-        }
-        REQUIRE(floor_done);
-        auto r = wd::load_content_from_memory(wd::builtin_kinds(), root);
-        REQUIRE_MESSAGE(r.ok(), "the control root does not load:\n" << errors_text(r.errors));
-        return std::move(*r.value);
-    }();
-    return c;
-}
+// The control root of P6-09a 16 I-2 (lead ruling L-A42 (a)): the one assembly is control_root::files of
+// p6_09a_control_root.hpp; control_root::content() loads it in memory, control_root::directory() is a scratch copy.
+inline wd::MemoryDataRoot control_memory_root() { return control_root::memory_root(); }
+inline const wd::ContentSet& shipped_control() { return control_root::content(); }
+inline const fs::path& control_dir() { return control_root::directory(); }
 
 // One text edit of a shipped file: in <directory>/<file>, the first `from`
 // becomes `to` (REQUIREs that `from` occurs).

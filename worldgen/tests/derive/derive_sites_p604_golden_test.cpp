@@ -153,7 +153,7 @@ void identity_case(const std::string& name, const std::string& path) {
         if (l.rfind(name + " ", 0) == 0 && l.find(" table layer ") == std::string::npos) want.push_back(l);   // P6-07a: table layer holds the new layer
     }
     REQUIRE_FALSE(want.empty());
-    same_lines(got, want, "identity " + name);
+    same_lines(p609a_identity::narrowed(got), p609a_identity::narrowed(want), "identity " + name);   // P6-09a 20.2 step 9
 }
 Tuning fixture_tuning() {
     Tuning t = read_tuning_file(fixture_tuning_path());

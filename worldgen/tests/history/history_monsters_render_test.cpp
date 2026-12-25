@@ -159,6 +159,9 @@ const Scene& scene() {
         site(s4, "Snat Watch", 2, x1, y1, 0, 1, 0, "54");
         site(s5, "The Lair of Saelith", 1, x1, y1, 0, 0, m3, "44b");
         site(s6, "The Pit of Uguurz", 1, x1, y1, 0, 0, m4, "44c");
+        // P5-02 6.6 item 4 (the reader's rule N6 since P6-09a 10): the host's old lair ends with the overrun, ending 3.
+        // Until 0.61.0 no reader looked, and this scene left it open.
+        sql += "UPDATE site SET ended_year = " + Y + ", ending_event = " + n(s.ev["49"]) + ", ending = 3 WHERE id = " + n(s2) + ";";
         s.path = dir.file("scene.db");
         dbtest::write_file(s.path, dbtest::read_file(src));
         REQUIRE_MESSAGE(worldgen::db::testing::execute_on_file(s.path, sql).ok(), "SQL rejected");
@@ -205,15 +208,15 @@ TEST_CASE("P5-02 10.1: kinds 44 to 55 appended in the table's order, their uses,
         const char* roles;
         const char* values;
     };
-    for (const K& k : {K{44, "monster_appeared", false, 1, 0, "1:monster:8:1-1;2:lair:9:1-1;", ""},
+    for (const K& k : {K{44, "monster_appeared", false, 1, 0, "1:monster:8:1-1;2:lair:9:1-1;", "floor"},   // P6-09a 8.1: floor
                        K{45, "undead_rose", true, 1, 2, "1:monster:8:1-1;2:lair:9:1-1;", ""},
                        K{46, "monster_woke", true, 1, 0, "1:monster:8:1-1;", ""},
                        K{47, "monster_slept", true, 1, 0, "1:monster:8:1-1;2:lair:9:1-1;", ""},
-                       K{48, "monster_raid", true, 1, 1, "1:monster:8:1-1;2:civilization:3:1-1;", "dead,plunder"},
+                       K{48, "monster_raid", true, 1, 1, "1:monster:8:1-1;2:civilization:3:1-1;", "dead,plunder,curse"},   // P6-09a 8.1: curse
                        K{49, "settlement_overrun", true, 1, 1,
                          "1:monster:8:1-1;2:civilization:3:1-1;3:lair:9:1-1;", "survivors"},
                        K{50, "monster_slain", true, 1, 0, "1:monster:8:1-1;2:slayer:3:1-1;", "hunters"},
-                       K{51, "monster_driven_off", true, 1, 0, "1:monster:8:1-1;2:civilization:3:1-1;", ""},
+                       K{51, "monster_driven_off", true, 1, 0, "1:monster:8:1-1;2:civilization:3:1-1;", "maimed"},   // P6-09a 8.1: maimed
                        K{52, "monster_died", true, 1, 0, "1:monster:8:1-1;", ""},
                        K{53, "beasts_bold", false, 1, 1, "1:settlement:4:1-1;2:civilization:3:1-1;", "beast,dead"},
                        K{54, "outpost_built", true, 1, 0, "1:civilization:3:1-1;2:enemy:3:1-1;3:site:9:1-1;", ""},

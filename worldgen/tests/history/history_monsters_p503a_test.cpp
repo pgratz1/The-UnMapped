@@ -156,9 +156,12 @@ const Scene& scene() {
         add("overrun", "settlement_overrun", R, 1, {{1, 8, m6}, {2, 3, 1}, {3, 9, s0 + 7}}, {41}, {s.ev["raid"]});
         sql += "INSERT INTO site VALUES (" + n(s0 + 7) + ", 'Grakh''s Hold', 1, " + n(R) + ", " + n(x1) + ", " +
                n(y1) + ", 1, 0, " + n(m6) + ", " + n(Y) + ", " + n(s.ev["overrun"]) + ", NULL, 0, 0);";
+        // P5-02 6.6 item 4 (the reader's rule N6 since P6-09a 10): the troll's old lair ends with the overrun, ending 3
+        sql += "UPDATE site SET ended_year = " + n(Y) + ", ending_event = " + n(s.ev["overrun"]) + ", ending = 3 WHERE id = " + n(s0 + 6) + ";";
         // monster rows: id, name, kind, lair_site, born, born_event, died, death_event, slain_by, status, hoard
         auto mrow = [&](std::int64_t mid, const M& m, const std::string& death, std::int64_t slayer, std::int64_t status) {
-            const std::int64_t sid = s0 + (mid - m0);
+            // N5 (P6-09a 10): lair_site is the monster's last lair; the troll's is the overrun settlement's site
+            const std::int64_t sid = mid == m0 + 6 ? s0 + 7 : s0 + (mid - m0);
             sql += "INSERT INTO monster VALUES (" + n(mid) + ", " + q(m.name) + ", " + n(mkid.at(m.kind)) + ", " +
                    n(sid) + ", " + n(Y) + ", " + n(s.ev["born-" + m.label]) + ", " +
                    (death.empty() ? std::string("NULL, 0") : n(Y) + ", " + n(s.ev[death])) + ", " + n(slayer) + ", " +
@@ -222,7 +225,7 @@ TEST_CASE("P5-03a 7.2, 10.3: the shipped monster templates and those of 57, 58, 
         CAPTURE(key);
         const eng::KindDef* k = cat.find(key);
         REQUIRE(k != nullptr);
-        CHECK(k->templ == p504data::with_p506_templates(templ));   // P5-04 11.1: allied_battle after battle_at_pass
+        CHECK(p609a_identity::without_clauses(k->templ) == p504data::with_p506_templates(templ));   // P6-09a 8.2: 48 and 51 gained a clause (checked by the P6-09a suite);   // P5-04 11.1: allied_battle after battle_at_pass
         CHECK_FALSE(eng::template_problem(*k, k->templ).has_value());
     }
 }

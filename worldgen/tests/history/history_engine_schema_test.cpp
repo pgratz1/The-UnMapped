@@ -208,7 +208,7 @@ TEST_CASE("P3-04 9.6, 16.5: the empty world's size (34 pages, unconfirmed; EMPTY
     CHECK(static_cast<std::int64_t>(dbtest::be32(bytes, 28)) == EMPTY_WORLD_PAGES);  // header page count
 }
 
-TEST_CASE("P3-04 9.5, P5-02 11.1: version 6 and 8 files are refused: world schema version <v>, this build reads 35") {
+TEST_CASE("P3-04 9.5, P5-02 11.1: version 6 and 8 files are refused: world schema version <v>, this build reads 36") {
     dbtest::TempDir dir("engine-v6");
     int k = 0;
     for (const char* v : {"6", "8"}) {
@@ -221,7 +221,7 @@ TEST_CASE("P3-04 9.5, P5-02 11.1: version 6 and 8 files are refused: world schem
             const auto r = db::WorldReader::open(path);
             REQUIRE_FALSE(r.ok());
             CHECK(r.code() == db::ErrorCode::unsupported_schema_version);
-            CHECK(r.error().message == std::string("world schema version ") + v + ", this build reads 35");
+            CHECK(r.error().message == std::string("world schema version ") + v + ", this build reads 36");
         }
     }
 }
@@ -234,7 +234,7 @@ TEST_CASE("P3-04 9.4, 9.5: meta.history_end_year in every world kind; refused wh
         const std::string path = generated(dir, "none-" + std::to_string(span) + ".db", "none", span);
         const db::WorldReader r = open_world(path);
         CHECK(r.meta("history_end_year").value_or("<absent>") == std::to_string(span));
-        CHECK(r.meta("schema_version").value_or("") == "35");   // P5-03 16.1 (9 at P5-02, 8 at P5-12)
+        CHECK(r.meta("schema_version").value_or("") == "36"); /* P6-09a (L-A2): schema 36 */   // P5-03 16.1 (9 at P5-02, 8 at P5-12)
         for (const std::string& t : ddl_tables()) {
             CHECK_MESSAGE(rows_of(r, t).empty(), t);
         }
