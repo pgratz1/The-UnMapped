@@ -72,3 +72,45 @@ None.
 - The timeline's lair-by-year read and the section 15 library texts (viewer engineer's task) were not audited.
 - Calibration is still changing values in `game/data`; this audit covers the code and the fields, not the final numbers. A value change cannot affect determinism, only the hash pins.
 - Template wording (reading E-1) and whether `template_problem` accepts the three-word choices were not checked; a refused template fails at load on every platform alike.
+
+## Re-audit at 2b6caef9
+
+Determinism auditor, 2026-12-25. Change audited: `git diff fda0c960..2b6caef9 -- worldgen/src worldgen/include tools/worldgen-cli game/data` (engine commits e74b6d24 and 9fa879da; data commits 036aa1c0, 3ae04d22 and 672e6fd1). Under `tools/worldgen-cli` the range changes test files only, which were not read. Code reading and the lint only: nothing was configured, built or run.
+
+### Verdict
+
+**Pass with advisories.** No blocking finding. Advisory A1 is closed. New advisories A8 to A10.
+
+### Lint
+
+- `python3 -B tools/lint/determinism_lint.py --self-test`: passed, 27 snippet files, 0 failures.
+- `python3 -B tools/lint/determinism_lint.py`: 356 C++ files and 18 CMake files scanned, 0 findings.
+- No rule added.
+
+### What was checked
+
+- **Integer math.** No `float`, `double`, `<cmath>` or `<random>` in the range. `label_lakes` (`monsters_myth.cpp:89`) indexes with `size_t` and `int64`; the body counter is `uint32` and is at most the cell count (2048 x 2048). Casts are explicit; `std::min` and `std::max` take two `int64` operands; no `std::clamp`, no `std::getenv`. `plans_parts.cpp:840` narrows `use` with an explicit `static_cast<int>`, as `plan_checks.cpp:232` does.
+- **Order.** The lake bodies are numbered in the row-major order of their first cell and a cell's label does not depend on the order of the stack. `people_allow` (`monsters_myth.cpp:142`) returns a truth value that does not depend on the order of the neighbour lists. `mark_peopled` sets flags, so the order of the settlements does not matter. `roam_targets` keeps the ascending region order of the earlier `roam`. `mark_checks.cpp:203` counts earlier adjacent rows of the stored order and walks `artifact_holdings` in its stored order. No unordered container, no pointer comparison.
+- **Draws.** No new draw and no new stream. `near_people` and `own_water` only remove candidates before keyed draws (`monsters.cpp:1059`, `:1375`), so no other draw moves. `roam_targets` draws nothing; the one draw of `roam` keeps its key.
+- **P3-04 6.9.** `on_own_water`, `wasting_lies`, `people_allow` and `roam_targets` are `const` and found nothing. `on_own_water` holds a `const Site&` across no founding. In `hunts` the targets for `moved` are read before the append (`monsters.cpp:1735`) and `roam` reads its own again after it. In `raid`, `wasting_lies` is evaluated before `lay_wasting` (`monsters.cpp:1443`, `:1446`), inside one full expression with no side effect.
+- **State kept between steps.** `peopled_` is rebuilt by `mark_peopled` at the head of both callers of `people_allow` (`monsters.cpp:1047`, `monsters_myth.cpp:473`), so no stale value is read. `lake_body_` is built once in `prepare_shore` from the water layer. Both are filled under the same condition that guards their readers (some kind with the field), so neither is indexed while empty. `wasting_lies` tests `until > year`, so its answer does not depend on whether `apply_wastings` has already dropped the expired entries.
+- **Data fields.** `near_people` and `own_water` are optional booleans with default `false` (`kinds_history.cpp:1538`), and `false` leaves every earlier path untouched (`people_allow` returns true; `raid_target` skips the test; `label_lakes` and `mark_peopled` return at once). Their defaults enter the content hash as every optional field's does (L-A3). The checks `monster_myth_wild` and `monster_own_water` refuse `near_people` off a wild kind and `own_water` without prey `shore`. A caller that skips the data check gets a defined result: `near_people` is ignored for a kind that is not wild, and `own_water` narrows the prey without the shore test. `new_kind_ids` counts the two fields (`monsters.cpp:2141`).
+- **Catalogue.** The value `moved` is added after `maimed` on kind 51 and the writer fills the two in that order (`monsters.cpp:1737`). `value_untold_when_zero` covers it, so the row is stored only when 1, and N7 bounds it to 0 or 1 (`event_catalogue.cpp:3291`). No schema change is needed (FA-03a R-g7).
+- **Plans writer.** The two dry tests (`plans_character.cpp:295`, `plans_parts.cpp:544`) use `sample_polyline` and `river`, the integer functions a reader uses, on the points that are stored. A refused arc piece is skipped whole; a lane whose closing piece is wet ends at its last tested point. Nothing depends on a platform.
+- **Readers.** `former_lair_text` and `monster_block` (`history_report.cpp:4549`, `:4558`) read tables in id order and build text with `num`; no locale, no stream formatting.
+
+### Advisory A1: closed
+
+`prepare_ground` now stops with `history: monsters: monsters/<kind>.toml: lair_biomes '<key>' is not a biome` for every key of a kind with `lair_ground` `biome` that matches no `biome` row (`monsters_myth.cpp:202` to `208`), before the codes are marked. The quiet fallback to the wild cell is gone for every caller. A kind with another `lair_ground` never reads its `lair_biomes`, so it needs no check.
+
+### New advisories
+
+- **A8.** `worldgen/src/history/event_catalogue.cpp:3291`: the readers bound `moved` to 0 or 1 and `curse` to 0 to 1000 but do not tie either to the record. Nothing refuses a `monster_driven_off` with `moved` 1 and no `monster_moved` caused by it, a `monster_moved` whose cause has `moved` 0, or a raid with a `curse` row while the monster's earlier wasting on that region still lies. Two files with different bytes read as valid. Suggested: in N4, require `moved` 1 on the cause of every `monster_moved`, and the converse for every kind 51 with `moved` 1. Safe as built: the engine writes them consistently.
+- **A9.** `worldgen/src/history/monsters.cpp:1735`: `moved` comes from one call of `roam_targets` before the append and the move itself from a second call inside `roam` (`monsters_myth.cpp:347`). They agree only because nothing between them (the append, the sleep) changes `holds_settlement`, `hops`, `has_lair` or the habitat. A later change there would make the stored value and the event disagree with no error. Suggested: compute the targets once in `hunts` and pass them to `roam`, or have `roam` throw when its own answer differs from the value stored.
+- **A10.** `worldgen/src/derive/plans_parts.cpp:840`: a bridge on a lane or an arc is now a `FatalError` in the writer. It is the same on every platform, but it turns any dry-rule case the two new tests miss into a world that does not generate. Lanes are tested per step by `clear_seg` and at the closing piece; whether the per-step samples equal the samples of the stored polyline at every vertex was not traced. For validation: the seed sweep should show no such refusal.
+
+### Not checked
+
+- No build, no test, no hash comparison; MSVC is judged by reading only.
+- Whether the template parser reads the two-word choice `{moved? from| back to}` as intended (report wording, the same on every platform).
+- Tests, goldens, Python references and the viewer.
