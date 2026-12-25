@@ -1,0 +1,234 @@
+# Build and test: the full notes
+
+The build, test and continuous-integration notes as they stood in `CLAUDE.md` until 2026-12-24, moved here word for word. `CLAUDE.md` keeps a short form. Some timing figures are stale and say so; the CTest entry table stops at P6-07b (list the current entries with `ctest -N`).
+
+## Build and test
+
+Requirements: CMake 3.25 or newer, Ninja, and GCC, Clang or MSVC (Visual Studio 2022 or newer) with C++20. Everything else is vendored in `extern/`; the build never uses the network. The optional Godot extension also needs Python 3.8 or newer, and the pinned Godot editor to run it (see "Godot extension and viewer" below).
+
+### Presets
+
+| Preset | Compiler | Build type |
+| --- | --- | --- |
+| `linux-gcc-debug` | GCC | Debug (`-O1 -g`, assertions on; since 2026-12-13, because whole-world tests at `-O0` took over two hours) |
+| `linux-gcc-release` | GCC | Release |
+| `linux-clang-debug` | Clang | Debug (`-O1 -g`, assertions on; since 2026-12-13) |
+| `linux-clang-release` | Clang | Release |
+| `linux-clang-asan` | Clang | Debug (`-O1 -g`, assertions on) with AddressSanitizer and UndefinedBehaviorSanitizer; `-O1` keeps the CI job well inside its timeout and changes no world byte |
+| `windows-msvc-debug` | MSVC | Debug |
+| `windows-msvc-release` | MSVC | Release |
+
+Each preset has a configure, a build and a test preset of the same name; the test presets `linux-gcc-release-slow` and `windows-msvc-release-slow` run only the slow entries (label `slow`, see below), which the other test presets exclude. Linux presets are hidden on Windows and the reverse.
+
+### Commands
+
+Linux, from the repository root:
+
+```
+cmake --preset linux-gcc-debug
+cmake --build --preset linux-gcc-debug
+ctest --preset linux-gcc-debug
+```
+
+Replace `linux-gcc-debug` with any preset above. The build tree is `$HOME/.cache/the-unmapped/build/<source dir name>/<preset>/`; the executables below are inside it.
+
+Windows, from an "x64 Native Tools Command Prompt for VS" (or after running `vcvars64.bat`), so that `cl` and Ninja are on the path:
+
+```
+cmake --preset windows-msvc-debug
+cmake --build --preset windows-msvc-debug
+ctest --preset windows-msvc-debug
+```
+
+The build tree is `%LOCALAPPDATA%\the-unmapped\build\<source dir name>\<preset>\`.
+
+### Executables and tests
+
+| Path in the build tree | What it is |
+| --- | --- |
+| `tools/worldgen-cli/worldgen-cli` | The command-line tool: `generate`, `render`, `report`, `hash` (spec P0-04) |
+| `worldgen/tests/worldgen-tests` | doctest tests of the library: core, database layer, TOML loader, test-pattern stage, render, report and hashes |
+| `tools/worldgen-cli/tests/worldgen-cli-tests` | doctest integration tests that run `worldgen-cli` as a child process |
+| `tools/worldgen-cli/worldgen-cli-test-hooks` | `worldgen-cli` with a test-only fault hook, used by `worldgen-cli-tests`; never shipped |
+
+`ctest` runs each doctest executable as several entries, each a disjoint group of its source files (doctest `-sf=`), so that they run in parallel; the test presets run four at a time (`"jobs": 4`; `ctest --preset <preset> -j 6` overrides it). The groups are declared with `unmapped_add_doctest_shards()` (`cmake/UnmappedTestShards.cmake`) at the end of `worldgen/tests/CMakeLists.txt` and `tools/worldgen-cli/tests/CMakeLists.txt`:
+
+| CTest entry | What it runs |
+| --- | --- |
+| `worldgen-tests-elevation-golden`, `-elevation`, `-hydrology`, `-climate`, `-biomes`, `-biomes-inspect`, `-resources`, `-regions`, `-history`, `-chronology`, `-chronology-property`, `-engine`, `-engine-r12`, `-engine-worlds`, `-engine-worlds-resume`, `-peoples`, `-conflict`, `-conflict-worlds`, `-balance`, `-history-report`, `-layer-catalogue`, `-timeline`, `-renaming`, `-monsters`, `-relations` (the P5-03 files other than the two below), `-relations-golden` (the golden file), `-relations-p504a-a` and `-relations-p504a-b` (the P5-04a file and its relations-small part), `-alliances` (data, catalogue, golden and h16 files, and the P5-04a data and unit files), `-alliances-property` (the property file), `-alliances-p504a-a` and `-alliances-p504a-b` (the two parts of the P5-04a property file), `-figures` (golden, h17, reader, unit and views files), `-figures-property-a`, `-figures-property-b`, `-figures-p504a-a`, `-figures-p504a-b`, `-depths` (data, forced, reader, report and unit files), `-depths-property-a`, `-depths-property-b`, `-depths-property-c`, `-depths-property-d` (the four parts of the property file), `-depths-golden`, `-pantheon` (data, unit, reader, report and golden files), `-pantheon-property-a`, `-pantheon-property-b`, `-pantheon-property-c`, `-artifacts` (data, report and unit files), `-artifacts-reader`, `-artifacts-golden`, `-artifacts-property-a`, `-artifacts-property-b`, `-artifacts-p511a` (unit and report files), `-artifacts-p511a-property-a` (with the reader file), `-artifacts-p511a-property-b`, `-artifacts-p511a-property-c`, `-artifacts-p511a-property-d` (the golden-file case split from `-c`), `-artifacts-p511b` (unit and report files), `-artifacts-p511b-reader`, `-artifacts-p511b-property-a`, `-artifacts-p511b-property-b`, `-artifacts-p511b-property-c`, `-vassalage` (data, unit and carried files), `-vassalage-carried-b`, `-vassalage-carried-c`, `-vassalage-carried-d` (the template cases of the carried file), `-vassalage-reader` (reader and report files), `-vassalage-golden`, `-vassalage-property-a`, `-vassalage-property-b`, `-vassalage-property-c` (the shipped-tuning case split from `-b`), `-vassalage-fa01a` (the FA-01a data, template, note, reader and report file), `-vassalage-fa01a-property`, `-vassalage-fa01a-property-b` (the two parts of the FA-01a property file), `-faiths` (the FA-02 data, unit, reader and report files), `-faiths-golden`, `-faiths-property-a`, `-faiths-property-b`, `-guilds` (the FA-03 data, reader and report files), `-guilds-unit`, `-guilds-golden`, `-guilds-property-a`, `-b`, `-c`, `-d`, `-guilds-fa03a` (the FA-03a data, template, reader, report and golden file), `-guilds-fa03a-property-a`, `-guilds-fa03a-property-b`, `-orders` (the FA-04 data, reader and report files), `-orders-unit`, `-orders-golden`, `-orders-property-a`, `-b`, `-c`, `-d`, `-orders-engineer`, `-orders-fa04a` (the FA-04a data, unit, reader, report and golden files), `-orders-fa04a-property-a`, `-orders-fa04a-property-b`, `-close` (the FA-05 data, unit, reader, report and golden file), `-close-property-a`, `-close-property-b`, `-followups-p601`, `-followups-p601-property`, `-roads` (the P6-02 data, reader and report files), `-roads-unit`, `-roads-golden`, `-roads-property-a`, `-b`, `-c`, `-d`, `-routes` (the P6-03 file `derive_routes_p603_test.cpp`), `-routes-unit`, `-routes-golden`, `-routes-property-a`, `-b`, `-sites` (the P6-04 file `derive_sites_p604_test.cpp`), `-sites-unit`, `-sites-golden`, `-sites-property-a` to `-d`, `-marks` (the P6-05 file `derive_marks_p605_test.cpp`), `-marks-unit`, `-marks-golden`, `-marks-property-a`, `-b`, `-prizes` (the P6-04a file `derive_prizes_p604a_test.cpp`), `-prizes-unit`, `-prizes-golden`, `-prizes-property-a`, `-b`, `-spellbooks` (the P6-06 file `derive_spellbooks_p606_test.cpp`), `-spellbooks-unit`, `-spellbooks-golden`, `-spellbooks-property-a`, `-b`, `-ferries` (the P6-06a file `derive_ferries_p606a_test.cpp`), `-ferries-unit`, `-ferries-golden`, `-ferries-property`, `-hooks` (the P6-07 file `derive_hooks_p607_test.cpp`), `-hooks-unit`, `-hooks-golden`, `-hooks-property-a`, `-b`, `-c`, `-floor` (the P6-07b file `derive_floor_p607b_test.cpp`), `-floor-unit`, `-floor-golden`, `-floor-property`, `-engineer-a` (the files `p5_03_engineer_test.cpp` and `data_history_kinds_test.cpp`), `-engineer-b` (`p3_07_engineer_test.cpp`, `p4_05_engineer_test.cpp`), `-engineer-c` (`p5_02_engineer_test.cpp`, `conflict_engineer_test.cpp`; split from `-other` on 2026-12-01), `-markers`, `-browser` | `worldgen-tests` on that stage's test files (`-history`: the keyed draws and names tests under `worldgen/tests/history/`; `-chronology`: the golden, unit and guard files, `-chronology-property`: the property, schema and report files; `-engine-worlds`: the 512 world case and threads, `-engine-worlds-resume`: R1, resume and, in the slow suite, the 1024 cases; `-engine` also holds the skipped suite `engine-bench`; `-engine-r12`: the engine tests of spec revisions 12, 15 and 17; `-balance`: the P3-09 conflict balance tests; `-history-report`: the files `*history_report_*`, the P3-07 history report's fixture, block, corruption and 512 world tests; `-layer-catalogue`: the P4-02 generated-world test; `-renaming`: the files `*history_renaming_*`, the P5-12 renaming tests; `-timeline`: the files `*timeline_*`, the P4-01 timeline and territory tests and the P4-03 colour, holder and border tests) |
+| `worldgen-tests-other` | `worldgen-tests` on every file no group names (core, data, database, geo, pipeline, inspection; a new test file lands here until it is given a group) |
+| `worldgen-cli-tests-hydrology-elevation`, `-passes-climate`, `-biomes`, `-resources-generate`, `-regions`, `-history-settings`, `-chronology`, `-engine`, `-conflict`, `-territory`, `-routes`, `-sites`, `-marks`, `-prizes`, `-spellbooks`, `-ferries`, `-hooks`, `-floor` | `worldgen-cli-tests` on those files |
+| `worldgen-cli-tests-other` | `worldgen-cli-tests` on every other file (among them `cli_history_report_test.cpp`, the P3-07 `report --history` tests) |
+| `worldgen-tests-slow-elevation`, `-slow-engine-resume`, `-slow-peoples`, `-slow-conflict`, `-slow-climate`, `-slow-hydrology`, `-slow-engine`, `-slow-biomes-resources-regions`, `-slow-history-report` (the history report's 1024 cases), `-slow-timeline`, `-slow-renaming`, `-slow-monsters`, `-slow-relations`, `-slow-relations-b`, `-slow-alliances`, `-slow-figures`, `-slow-depths`, `-slow-pantheon`, `-slow-artifacts`, `-slow-vassalage`, `-slow-vassalage-b`, `-slow-vassalage-c`, `-slow-faiths`, `-slow-guilds`, `-slow-guilds-b`, `-slow-guilds-fa03a`, `-slow-orders`, `-slow-orders-b`, `-slow-orders-fa04a`, `-slow-close`, `-slow-followups-p601`, `-slow-roads`, `-slow-roads-b`, `-slow-routes`, `-slow-sites`, `-slow-marks`, `-slow-prizes`, `-slow-spellbooks`, `-slow-ferries`, `-slow-hooks`, `-slow-floor`, `-slow-markers`, `-slow-browser`, `-slow-other`; `worldgen-cli-tests-slow-history-regions`, `-slow-geography`, `-slow-other` | label `slow`, not run by the default test presets: the skipped `*-slow` suites (`-ts=*-slow --no-skip`) of those files (`SLOW` lines of `unmapped_add_doctest_shards()`), `-slow-other` every slow case of a file no `SLOW` line names. `ctest --preset linux-gcc-release-slow` (or `windows-msvc-release-slow`) runs them, four at a time; for another build tree, `ctest --test-dir <build tree> -L slow -j 4` (not `--preset <preset> -L slow`: the default presets exclude the label). Not registered under `linux-clang-asan` |
+| `worldgen-tests-partition`, `worldgen-cli-tests-partition` | checks with `--count` (and `--count --no-skip`) that the groups and `-other` hold every test case exactly once and that no group is empty, and that the slow entries hold every case of the `*-slow` suites exactly once with no `SLOW` entry empty (the skipped suites `engine-bench`, `peoples-bench` and `p3-08-dump` are run by hand only) |
+| `worldgen-cli-version`, `worldgen-cli-unknown-command` | two quick `worldgen-cli` checks |
+| `gdext-headless-check` | only with the extension (see below) |
+| `gdext-terrain-check`, `gdext-terrain-tests`, `gdext-prop-room-check`, `gdext-vr-script-check` | only with the extension: the 3D terrain preview's check (Terrain3D on or off), its doctest tests, the prop room's check and (Linux with Terrain3D) the dry run of `vr_view.sh` (`gdext/README.md`, "Terrain preview") |
+
+`ctest -R '^worldgen-tests'` runs the library entries only. The executables are unchanged: run one directly for the whole set or for options such as `-tc="<name>"`, `-ts=`, `-sf=` or `-s`. A group keeps a stage's files together, since its support headers cache inputs in memory per process; a group that grows past the others is split by naming fewer files. Every entry is safe to run alongside the others: scratch directories are per process (process id, or created atomically) and caches are in memory. Tests write scratch files under the build tree or the system temp directory, never into the source tree. Each `worldgen-tests-*` and `worldgen-cli-tests-*` entry has a CTest timeout of 3600 s on every preset, and `gdext-headless-check` one of 600 s (300 s until P6-05). (`gdext-terrain-check`: 1800 s since 2026-12-19; the 900 s limits quoted in the stage records above were read from build trees configured before that.)
+
+Approximate full `ctest` time on a 6-core Linux machine, with the presets' four jobs:
+
+| Preset | `ctest` |
+| --- | --- |
+| `linux-gcc-release`, `linux-clang-release` | about 55 seconds |
+| `linux-gcc-debug`, `linux-clang-debug` | `linux-gcc-debug` 2,169 s (36 minutes) at 0.44.0 with 132 entries, measured 2026-12-13 at `-O1 -g` on a machine under load (load average about 8 on 6 cores; the same suite at `-O0` took 7,731 s on a newer branch with 138 entries); the longest entries were `-orders-fa04a-property-a` 238 s, `-close-property-a` 216 s, `-guilds-fa03a-property-a` 164 s, `-faiths-golden` 156 s and `-artifacts-property-b` 153 s. `linux-clang-debug` not measured in full (stale: the old figure was about four minutes at generator 0.11.0) |
+| `linux-clang-asan` | about 8 minutes in CI (4 vCPUs; `-O1`, see below) |
+
+Measured 2026-11-19 at generator 0.11.0 on an otherwise quiet machine (`linux-gcc-release` 53 s, `linux-gcc-debug` 223 s, `linux-clang-debug` 235 s, `linux-clang-asan` 996 s). Windows times are not measured locally; CI job times vary by up to a factor of two between runs with the hosted runner's speed (`docs/reviews/ci-job-time-variance.md`). With `-j 1` it takes two to three times as long (measured at generator 0.9.0: release about two and a half minutes, `linux-clang-asan` about 44). Under `linux-clang-asan` the longest entries (`worldgen-tests-elevation-golden`, `worldgen-cli-tests-hydrology-elevation`, `worldgen-tests-hydrology`) take 6 to 7 minutes each, which is the floor however many jobs run. For quick iteration use `linux-gcc-release` or `linux-clang-release` (run a single doctest executable with `-tc=` or `-ts=` for narrower checks); run both debug presets and `linux-clang-asan` before handing work on. The other figures in this section are stale (measured at generator 0.11.0 or earlier). The `linux-clang-asan` figure predates the history stages and the `-O1` change: the preset was a plain Debug build and its CI job took about 160 minutes (build 7 to 8, `ctest` 126 to 131, `world-hashes.sh generate` 22); with `-O1 -g` (assertions still on) run 45162258612 took 21 minutes (build 11.5, `ctest` 8.1, `world-hashes.sh generate` 1.5). `-O1` changes no world byte: all sixteen cases of `world-hashes.sh expect` match the golden files with this preset.
+
+### Determinism lint
+
+`tools/lint/determinism_lint.py` (owned by the determinism auditor; see `tools/lint/README.md`) reports constructs banned in the output path. Python 3 only, no build needed. From the repository root:
+
+```
+python3 -B tools/lint/determinism_lint.py --self-test
+python3 -B tools/lint/determinism_lint.py
+```
+
+The second command scans `worldgen/` without `worldgen/tests/` and `tools/worldgen-cli/` without its `tests/` directory (`report` and `hash` text is part of the cross-platform contract), the project's CMake files for floating-point flags, and the pinned toml++ configuration. Exit status 1 means findings. CI runs both. On Windows use `py -3 -B`. The rule list and the suppression syntax are in `tools/lint/README.md`.
+
+### Cross-compiler world hashes
+
+`tools/ci/world-hashes.sh` (POSIX shell; Git Bash on Windows) holds the case list of spec P0-04 section 9 (the `empty-*` cases with `--until none`, amendment 16 (d)) and the geography cases of spec P1-00 section 14 X5 (`geo-seed-0-512`, `geo-seed-42-512`, `geo-phrase-512`, `geo-seed-1-1024`) and the history cases of spec P3-03 (`hist-span-2000-512`, `hist-races-elf-orc-1024`) and P3-04 (`hist-dense-1024`) and P5-02 (`p5-monsters-high-1024`: seed 7, `--monster-pressure high`) and FA-02 (`fa-faith-corruption-1024`: seed 105) and FA-03 (`fa-guilds-renegade-1024`: seed 12 since FA-03a) and FA-04 (`fa-orders-exile-1024`: seed 138 since FA-05) and P6-02 (`p6-sea-1024`: seed 63) and P6-03 (`p6-bridge-1024`: seed 57) and P6-05 (`p6-marks-1024`: seed 68) and P6-07 (`p6-hooks-1024`: seed 85), and is what CI runs. Every case reads the checkout's `game/data` through `--data`. For one built preset it generates the twenty-three cases and saves, per case, `<preset>-<case>.db`, `<preset>-<case>.txt` (`hash --db <file> --detail`) and `<preset>-<case>.report.txt` (`report --db <file>`), and for every case whose world has a history (every case except `empty-*` and `pattern-*`; spec P3-07 amendment 18.6) also `<preset>-<case>.history.summary.txt` and `<preset>-<case>.history.full.txt` (`report --db <file> --history --level summary`, `--level full`) and `<preset>-<case>.territory.txt` (spec P4-01 13.6: lines `<year> <sha256>`, the SHA-256 of the PNG of `render --composite territory` at year 0, floor(E/2) and the history's end year E, ascending, each year once; the PNGs are rendered into a scratch directory beside the results and deleted), into `out/<source dir name>/world-hashes/` under the build root (`out/world-hashes/` when `UNMAPPED_BUILD_ROOT` is set). It refuses an output directory inside the source tree.
+
+```
+tools/ci/world-hashes.sh local linux-gcc-release linux-clang-debug   # generate for each built preset, then compare
+tools/ci/world-hashes.sh generate linux-gcc-release                  # one preset
+tools/ci/world-hashes.sh expect linux-gcc-release                    # hash --expect against the golden files
+tools/ci/world-hashes.sh compare linux-gcc-release linux-clang-debug # compare saved results
+tools/ci/world-hashes.sh cases
+```
+
+Each preset must be built first (default build tree, or `--build-dir DIR` for `generate` and `expect`). `compare` fails when any preset's text for any case (detail lines, world report and, for a case with history, both history reports and the territory hashes) differs from the others byte for byte or is missing, names the case, the file kind (`txt`, `report.txt`, `history.summary.txt`, `history.full.txt`, `territory.txt`) and the presets of each variant, and prints a `diff -u` of at most 200 lines per differing file (then the number of lines left out), so the differing table, layer or chronicle line is visible. Line ends are not normalised: a CR written on Windows is a difference. Generating all twenty-three cases takes about a minute with a release preset (62 s with `linux-gcc-release`, measured 2026-11-22 at generator 0.20.0 on a shared machine; the cases run every implemented stage, history included); `local` with `linux-gcc-release` and `linux-clang-debug` took about ten minutes alongside a `ctest` run. The history reports add well under a second per case. The earlier figures of about two minutes with a debug preset and six with `linux-clang-asan` predate the history stages and are now low. It is not part of `ctest`, since one build tree cannot compare compilers.
+
+### Golden values
+
+- `worldgen/tests/golden/core_vectors.txt`: reference outputs of the deterministic core (spec P0-01 13.8), read by `worldgen-tests`.
+- `worldgen/tests/golden/p0-worlds.txt`: SHA-256 of the world file for each P0 case, lines `<case> <hex>` sorted by case name, LF. Read by `worldgen-cli-tests` (skipped while the file is absent) and by `world-hashes.sh expect` in CI. Recorded by the validation specialist. Since the `worldgen` kind is registered, these worlds carry the content hash of the shipped `game/data`, so a change to the shipped tuning changes them too (P1-00 6.4).
+- `worldgen/tests/golden/p1-worlds.txt`: the same for the geography cases of P1-00 14 X5, read by `world-hashes.sh expect` (a note, not a failure, while the file is absent). Recorded by the validation specialist.
+- `worldgen/tests/golden/p3-worlds.txt`: the same for the history cases, read by `world-hashes.sh expect`. Recorded by the validation specialist.
+- `worldgen/tests/golden/p1-01-elevation.txt`, `p1-02-hydrology.txt`, `p1-03-climate.txt`, `p1-04-biomes.txt`, `p1-05-resources.txt`, `p1-06-regions.txt`, `p3-01-data.txt` (content hashes of the three data roots, from `p3_data_reference.py`), `p3-02-names.txt` (keyed draws and names, from `p3_names_reference.py`), `p3-03-chronology.txt` (the chronology tables), `p3-04-engine.txt` (schedules and history tables, from `p3_engine_reference.py`), `p3-05-peoples.txt` (peoples histories, from `p3_peoples_reference.py`), `p3-06-conflict.txt` (conflict histories, from `p3_conflict_reference.py`), `p3-07-report.txt` (the history report: `<case> <level> <sha256>` for the world cases with history, the fixtures and `sample-42-1024`, plus each world case's `[stats]` lines; from `p3_report_reference.py`): each stage's golden vectors (layer and table hashes of fixture and shipped worlds), written by the test writer's independent reference in `worldgen/tests/reference/` and read by `worldgen-tests` and `worldgen-cli-tests` (the large cases by the `*-slow` suites). Never regenerated to make a C++ test pass.
+
+Golden values describe the generator's output contract. A change that alters the bytes of any world file or golden vector must bump `GENERATOR_VERSION` (`worldgen/include/worldgen/version.hpp`) and re-record the golden values in the same change; the comparison across presets must pass before they are recorded. A schema change also needs a schema version bump, a spec update and a proposals entry (hard rule 7). Golden files are LF on every platform (`.gitattributes`).
+
+### Choosing another build root
+
+Presets cannot read an optional environment variable with a fallback, so `UNMAPPED_BUILD_ROOT` is applied with `-B` and the build and test steps name the directory:
+
+```
+export UNMAPPED_BUILD_ROOT=/some/fast/disk/the-unmapped
+cmake --preset linux-gcc-debug -B "$UNMAPPED_BUILD_ROOT/build/linux-gcc-debug"
+cmake --build "$UNMAPPED_BUILD_ROOT/build/linux-gcc-debug"
+ctest --preset linux-gcc-debug --test-dir "$UNMAPPED_BUILD_ROOT/build/linux-gcc-debug"
+```
+
+Configure warns when `UNMAPPED_BUILD_ROOT` is set but the build directory is not under it. Continuous integration uses this form.
+
+### Several worktrees
+
+The default build tree includes the source directory name, so the main checkout and each git worktree get their own build trees and CMake caches. Two checkouts with the same directory name would collide; give one of them its own `UNMAPPED_BUILD_ROOT` with the `-B` form above.
+
+### Compiler flags
+
+All flags are set in `cmake/UnmappedCompilerFlags.cmake`:
+
+- No fast-math on any compiler, and floating-point contraction off (`-fno-fast-math -ffp-contract=off` on GCC and Clang, `/fp:precise` on MSVC), for every target including vendored code. Never add `-ffast-math`, `-Ofast`, `/fp:fast` or `/fp:contract`.
+- Project targets call `unmapped_project_target()`: `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wdouble-promotion` and more, or `/W4`, as errors. `-DUNMAPPED_WARNINGS_AS_ERRORS=OFF` turns off the error part for local experiments only.
+- Vendored targets call `unmapped_vendored_target()`: warnings suppressed. Their headers are `SYSTEM` includes.
+- SQLite compile options are set in one place only: the block marked `SQLITE CONFIGURATION` in `extern/CMakeLists.txt`. Runtime settings (page size, pragmas) belong in one place in `worldgen/src/db/`.
+- The two Linux debug presets build at `-O1 -g` like `linux-clang-asan` (hidden preset `debug-o1` in `CMakePresets.json`; assertions and `_GLIBCXX_ASSERTIONS` stay on, no fast-math, contraction off, no world byte moves). The Windows debug preset is still `/Od`.
+- libstdc++ assertions (`-D_GLIBCXX_ASSERTIONS`) are on for every target in Debug and sanitizer builds (`linux-gcc-debug`, `linux-clang-debug`, `linux-clang-asan`) when the standard library is libstdc++, so an out-of-range `std::vector`, `std::array` or `std::span` index aborts; Release and MSVC are unchanged and no world byte moves.
+- MSVC builds use `/bigobj` for C++: large test translation units pass the COFF section limit in Debug (error C1128); it changes the object file format only.
+- ccache is used automatically when installed (`-DUNMAPPED_USE_CCACHE=OFF` to disable).
+
+### Adding code
+
+- Library sources go in `worldgen/CMakeLists.txt`, library tests in `worldgen/tests/CMakeLists.txt` (`worldgen-tests`), CLI sources in `tools/worldgen-cli/CMakeLists.txt` and CLI integration tests in `tools/worldgen-cli/tests/CMakeLists.txt` (`worldgen-cli-tests`). A new test file runs in the `-other` CTest entry; a large one gets its own `SHARD` line in the `unmapped_add_doctest_shards()` call at the end of the same file (pattern `*<file name>`, no directory). Every new project target calls `unmapped_project_target()`.
+- Vendored libraries are linked as `unmapped::sqlite3`, `unmapped::doctest`, `unmapped::tomlplusplus` and `unmapped::stb_image_write`; with `UNMAPPED_BUILD_GDEXT=ON` also `unmapped::godot-cpp`.
+- Extension sources go in `gdext/CMakeLists.txt` (`unmapped_gdext`); scenes and resources in `game/`. See `gdext/README.md`.
+
+### Godot extension and viewer
+
+Pinned versions, in summary. The record, with the evidence for the choice, is `gdext/README.md` ("Pinned versions"); the editor's SHA-512 digests are kept only in `tools/ci/godot-4.7.2-stable.sha512`:
+
+| What | Version |
+| --- | --- |
+| Godot | **4.7.2-stable**, the newest stable Godot that Terrain3D supports: Terrain3D v1.1.0-stable (newest release, 2026-10-30) states "Supports Godot 4.5-4.8+", and Godot 4.8 is still in beta (checked 2026-11-15) |
+| godot-cpp | **10.0.0-stable**, vendored in `extern/godot-cpp/`, built for GDExtension API **4.7** |
+
+The extension is the CMake option `UNMAPPED_BUILD_GDEXT`, OFF by default; with it off nothing in the build changes. It builds with every preset except `linux-clang-asan`, where configure refuses it (a sanitized library cannot be loaded into the stock editor).
+
+Install the pinned editor once with the fetch script (never done by the build; CI runs the same script):
+
+```
+tools/ci/fetch-godot.sh                       # Linux; on Windows run it from Git Bash
+tools/ci/fetch-godot.sh --tools-dir DIR       # somewhere else; then configure with -DUNMAPPED_GODOT=<printed path>
+```
+
+It downloads the editor archive from the Godot release on GitHub, checks it and every extracted file against the SHA-512 digests in `tools/ci/godot-4.7.2-stable.sha512` (the archive digests are those of the release's `SHA512-SUMS.txt`), and installs into `~/.cache/the-unmapped/tools/godot-4.7.2-stable/` (`%LOCALAPPDATA%\the-unmapped\tools\godot-4.7.2-stable\` on Windows, with both `Godot_v4.7.2-stable_win64.exe` and the `_console.exe` the check runs), the folder CMake searches. It prints the editor's path. When the files are already there and match, it does nothing; when an installed file does not match, it stops and touches nothing. Needs curl, and unzip or Python 3. It ignores `UNMAPPED_BUILD_ROOT`, since CMake's lookup does.
+
+Changing the Godot version means changing, together: the table above, `VERSION` in `tools/ci/fetch-godot.sh`, the digests file (renamed for the version), `UNMAPPED_GODOT_VERSION` and the editor names in `gdext/CMakeLists.txt`, and `gdext/README.md`.
+
+The art (terrain textures, vegetation models, rock materials; about 282 MB) is not in the repository since 2026-12-20: `game/assets/` holds only each set's `manifest.toml`, licence texts, `.gdignore` and `CREDITS.txt`. The files live in three zip archives pinned by SHA-512 in `tools/ci/art-archives.pin` and are installed once, like the editor, by `tools/ci/fetch-art.sh` into `~/.cache/the-unmapped/assets/` (`%LOCALAPPDATA%\the-unmapped\assets\`; `--art-dir DIR` with `-DUNMAPPED_ART_ROOT=DIR` for another folder; `--from FOLDER` takes archive files you already have). The build never downloads: a configure with `UNMAPPED_BUILD_GDEXT=ON` stops with that command when an archive is missing (`-DUNMAPPED_ART_SOURCE=checkout` reads `game/assets/` of an older branch instead). A build without the extension needs no art. CI's `gdext` jobs fetch with a cache keyed on the pin file; the `build` jobs do not.
+
+```
+tools/ci/fetch-art.sh
+```
+
+Build the extension and run every test, including the headless check:
+
+```
+cmake --preset linux-gcc-debug -DUNMAPPED_BUILD_GDEXT=ON
+cmake --build --preset linux-gcc-debug
+ctest --preset linux-gcc-debug
+ctest --preset linux-gcc-debug -R gdext-headless-check -V    # the headless check alone
+```
+
+`gdext-headless-check` is registered only when the pinned editor is found (in the tools folder above, on `PATH`, or named by `-DUNMAPPED_GODOT=<path>`). It generates `--seed 42 --test-pattern` and a real `--seed 90 --map-size 512` world (and a vassal and sea world, seed 272, and an old-road world, seed 161, at 512, since P6-03, and a blight world, seed 3 from P6-05, seed 39 since P6-06), imports the project headless, runs the real viewer scene on each world and checks that it lists every layer (three, and the real world's layers from `report`, which must include `biome`, `elevation` and `rainfall`) and the composites `map`, `biomes` and `regions`, and shows, for each, the same pixels as `worldgen-cli render`. It took about 7 seconds with one world; with four history worlds it took about 98 seconds on `linux-gcc-release` and 137 on `linux-clang-debug` (generator 0.37.0); with three at 0.38.0, 97 seconds on `linux-gcc-release` on a busy machine; with four at 0.39.0, about 90 seconds; with three at 0.41.0, about 40 on `linux-gcc-release`; at 0.42.0, 47; at 0.44.0, 60 (the terrain check 265). A clean build with the extension takes about 3.5 minutes on 6 cores with an empty ccache (godot-cpp is about 1,100 files; `linux-gcc-release`, measured 2026-11-15), against under a minute without it; with a warm ccache a clean build of the same tree takes about 3 seconds.
+
+Open the viewer on a test world (Linux; the path after `--` must be absolute):
+
+```
+B=~/.cache/the-unmapped/build/$(basename "$PWD")/linux-gcc-debug
+GODOT=~/.cache/the-unmapped/tools/godot-4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64
+"$B/tools/worldgen-cli/worldgen-cli" generate --seed 42 --test-pattern --out ~/.cache/the-unmapped/out/seed42.db
+"$GODOT" --path "$B/game" -- ~/.cache/the-unmapped/out/seed42.db
+```
+
+`"$GODOT" --editor --path "$B/game"` opens the project in the editor. Never open `game/` itself: Godot always runs on the run copy `<build>/game/` (see below).
+
+### Continuous integration
+
+CI has two scopes (Paul, 2026-12-13). `stage` is the per-stage gate and the default: `determinism-lint`; `build` on `linux-gcc-release`, `linux-clang-release` and `windows-msvc-release` only, without the slow suites; `compare-hashes` over those three presets (the sanitizer preset is not in `stage`, since its job took 151 minutes in run 49138251384; it runs locally at every stage and in `full`); `gdext-linux` and `compare-gdext-hashes` for `linux-gcc-release`. `full` is the whole list below (all seven presets with the four `windows-msvc-debug` shards, the slow suites, `gdext-windows`), for the end of a phase. Pushes to `main` and pull requests run `stage`. Start either by hand:
+
+```
+gh workflow run ci.yml --ref <branch> -f scope=stage     # or scope=full
+gh run watch <run id> --exit-status
+```
+
+A `plan` job turns the scope into the build and extension matrices and the preset lists that `compare-hashes` and `compare-gdext-hashes` use, so a preset that ran and uploaded nothing still fails. The job descriptions below are those of the `full` scope.
+
+`.github/workflows/ci.yml` runs on pushes to `main`, on pull requests and by hand (`workflow_dispatch`):
+
+- `determinism-lint` (one Linux job): the two lint commands above.
+- `build` (one job per preset, all seven, on `ubuntu-latest` and `windows-latest`, 300-minute job timeout; `windows-msvc-debug` is four jobs, `windows-msvc-debug (1/4)` to `(4/4)`, 270-minute timeout (180 until FA-05: part 1 passed 180 minutes on a slow runner in the push run on the FA-04a merge, which showed as cancelled, while the same commit took 129 minutes in the run before the merge), each building the preset and running every fourth CTest entry with `ctest -I k,,4`, a step first checking with `ctest -N` that the four parts together list every entry exactly once (three jobs until FA-03, when part 1 took 174 minutes and passed its timeout while generating the hashes); only shard 1 generates, checks and uploads the world hashes, so `world-hashes-windows-msvc-debug` and `compare-hashes` are unchanged; the one-job time was 249 minutes, 219 of them `ctest`, in run 46127847316): configure, build and `ctest` (four entries at a time, from the test preset; the hosted Linux and Windows runners have 4 vCPUs for a public repository) under `$RUNNER_TEMP/unmapped`; on `linux-gcc-release` and `windows-msvc-release` only, then the slow entries (`ctest --preset <preset>-slow`); then `world-hashes.sh generate` and `expect` (a warning, not a failure, while `p0-worlds.txt` is absent); upload the case files (every `<preset>-*` file: worlds, detail lines, world reports and history reports) as artifact `world-hashes-<preset>`; finally fail if the checkout holds any generated file.
+- `compare-hashes` (Linux, after every `build` job, also when some failed, not when the run is cancelled): downloads every `world-hashes-*` artifact and runs `world-hashes.sh compare` over every build preset in `CMakePresets.json`, which compares the detail lines, the world report, the two history reports and the territory hashes of every case. A difference, or a preset with no artifact or a missing file, fails it. This job is the P0 exit check: the empty worlds are byte-identical across GCC, Clang and MSVC.
+- `gdext` (two jobs, `gdext-linux` with `linux-gcc-release` and `gdext-windows` with `windows-msvc-release`, 210-minute job timeout (150 until 2026-12-20, when `gdext-linux` ran 114 to 128 minutes and was cancelled once on `main`): `gdext-windows` takes about 94 minutes, and a job that passes its timeout shows the run as cancelled): the extension. Fetches the pinned editor with `tools/ci/fetch-godot.sh --tools-dir "$RUNNER_TEMP/unmapped/tools"` (cached per Godot version and digests file; a restored copy is re-verified), configures with `-DUNMAPPED_BUILD_GDEXT=ON -DUNMAPPED_GODOT=<editor>` into `build/<preset>-gdext`, fails straight after configure if `ctest -N` does not list `gdext-headless-check`, builds, runs `ctest`, prints the headless check's full log, then `world-hashes.sh generate` and `expect` under the label `<preset>-gdext` (artifact `gdext-world-hashes-<preset>`, a name `compare-hashes` does not download), and ends with the clean-checkout check. On failure it also lists the run copy of the project and uploads the headless check's files.
+- `compare-gdext-hashes` (Linux, after `build` and `gdext`): `world-hashes.sh compare <preset> <preset>-gdext` for both presets (the same files, history reports included), which proves that building `worldgen` position independent for the extension changes no output byte. A separate job, so that `compare-hashes` does not wait for the extension builds.
+
+Compiler cache: `gdext-linux` uses ccache (cache key: preset, GCC version, hash of `extern/godot-cpp/`; saved once per key), so a run with an unchanged godot-cpp mostly hits. `gdext-windows` uses none, and configures with `-DUNMAPPED_USE_CCACHE=OFF`: neither ccache nor sccache has been tried with this build (godot-cpp adds a public `/MP` flag to every MSVC compile), and a cache that cannot be checked here is a risk the job does not need. The release preset has no debug information, so `/Zi` against `/Z7` is not what rules it out. A cold Windows extension build is expected to take 10 to 20 minutes. The seven `build` jobs use no compiler cache.
+
+Third-party actions are pinned to full commit SHAs.
+
+### Build output lives outside the source tree
+
+Paul's checkout is inside a Dropbox folder, so nothing generated may be written into the repository directory. This is a requirement on the presets, not a habit to remember:
+
+- Every CMake preset sets `binaryDir` outside the tree. The default root is `$HOME/.cache/the-unmapped/` (`%LOCALAPPDATA%\the-unmapped\` on Windows), overridable with the `UNMAPPED_BUILD_ROOT` environment variable through `-B` (see "Choosing another build root" above). Layout under the root: `build/<source dir name>/<preset>/` for build trees (see "Several worktrees" above), `out/` for generated worlds, map images, reports and seed-sweep results (`worldgen-cli`'s default; `world-hashes.sh` uses `out/<source dir name>/world-hashes/`), `tools/` for downloaded tools such as the pinned Godot editor.
+- The top-level `CMakeLists.txt` refuses a build directory that is the source tree or inside it. CMake still writes `CMakeCache.txt` and `CMakeFiles/` into the refused directory before stopping; delete them.
+- `worldgen-cli`, tests and sweep scripts take explicit output paths and default to `out/` under the build root, never the current directory.
+- Compiled GDExtension libraries are produced under the build root and placed where the Godot project loads them by a symlink or by a path in the `.gdextension` file, not by copying binaries into `game/`. The build does this by assembling a run copy of the project in the build tree, `<build>/game/`: one link per entry of `game/`, a real `bin/` that is the extension's output directory, and Godot's own `.godot/` cache. Godot is always run on that copy, so neither the library nor the cache is written into the repository (`gdext/README.md`).
+- `.gitignore` covers the usual in-tree build directories and Godot's `.godot/` cache as a backstop only.
+
+Anything meant to be kept in the repository (golden hashes, review images attached to `docs/reviews/`) is copied in deliberately and kept small.
