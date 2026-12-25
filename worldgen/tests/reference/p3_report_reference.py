@@ -136,6 +136,7 @@ V20 = False  # FA-04 14.1 (format v20, generator 0.39.0, schema 19); V20 implies
 V21 = False  # FA-04a 8 (format v21, generator 0.41.0, schema 20); V21 implies V20 (use_version("0.41.0"))
 V22 = False  # FA-05 6 (format v22, generator 0.42.0, schema 20); V22 implies V21 (use_version("0.42.0"))
 V23 = False  # P6-02 14.1 (format v23, generator 0.44.0, schema 21); V23 implies V22 (use_version("0.44.0"))
+V24 = False  # P6-09a 12 (format v24, generator 0.61.0, schema 36); V24 implies V23 (use_version("0.61.0"))
 SUMMARY_FAITH_PINNED = 4   # FA-05 6 item 4 (digest.hpp)
 DEFAULT_INPUTS_045 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-03", "tests-r2",
                                   "report-inputs")   # the 0.44.0 inputs of p6-02/tests-r4 stamped 0.45.0 (stamp-inputs)
@@ -351,6 +352,19 @@ def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
     global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049, STAMP_050, STAMP_051, STAMP_052, STAMP_053, STAMP_054, STAMP_055, STAMP_056, STAMP_057, STAMP_058, STAMP_059, STAMP_060
+    global V24
+    if v == "0.61.0":
+        # P6-09a 12: the 0.60.0 text with the monsters' rules of 6 (p6_09a_serve: the 0.61.0 catalogue of 8.1, the
+        # model of p5_02_monsters_reference.use_061) and v24; stamped 0.61.0, schema 36
+        import p6_09a_serve as s9
+        use_version("0.60.0")
+        s9.use_061()
+        V24 = True
+        return
+    if V24:
+        import p6_09a_serve as s9
+        s9.unuse_061()
+    V24 = False
     if v == "0.60.0":
         # P6-09d (L-M1): the 0.54.0 text runs stamped 0.60.0, schema 35 (the 0.59.0 stamp and its tables)
         use_version("0.59.0")
@@ -641,12 +655,12 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return ("0.60.0" if STAMP_060 else "0.59.0" if STAMP_059 else "0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return ("0.61.0" if V24 else "0.60.0" if STAMP_060 else "0.59.0" if STAMP_059 else "0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
     """The schema version stamped into fixture meta (P1-07 6.1: 20 over the 0.39.0 tables)."""
-    return ("35" if STAMP_059 else "34" if STAMP_058 else "33" if STAMP_057 else "32" if STAMP_056 else "31" if STAMP_055 else "30" if STAMP_054 else "29" if STAMP_053 else "28" if STAMP_051 else "27" if STAMP_050 else "26" if STAMP_049 else "25" if STAMP_048 else "24" if STAMP_047 else "23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
+    return ("36" if V24 else "35" if STAMP_059 else "34" if STAMP_058 else "33" if STAMP_057 else "32" if STAMP_056 else "31" if STAMP_055 else "30" if STAMP_054 else "29" if STAMP_053 else "28" if STAMP_051 else "27" if STAMP_050 else "26" if STAMP_049 else "25" if STAMP_048 else "24" if STAMP_047 else "23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
@@ -2026,7 +2040,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v23" if V23 else "# worldgen history v22" if V22 else "# worldgen history v21" if V21 else "# worldgen history v20" if V20 else "# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v24" if V24 else "# worldgen history v23" if V23 else "# worldgen history v22" if V22 else "# worldgen history v21" if V21 else "# worldgen history v20" if V20 else "# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -2735,7 +2749,8 @@ def beast_totals_line(w):
 
 MONSTER_STATUS = {1: "awake", 2: "asleep", 3: "slain", 4: "died"}
 SITE_ENDING_WORD = {1: "slain", 2: "died", 3: "moved", 4: "lost", 5: "fell", 6: "quiet", 7: "abandoned",
-                    8: "suppressed", 9: "taken"}   # P5-08 9: 7 and 8; FA-04 14.1 item 4: 9
+                    8: "suppressed", 9: "taken",   # P5-08 9: 7 and 8; FA-04 14.1 item 4: 9
+                    10: "moved on"}                # P6-09a 12: its monster moved on (read only in a v24 world)
 
 
 def monster_raids(w, floor0=False):
@@ -2895,6 +2910,7 @@ def monster_lines(w, level):
         len(ms), sum(1 for m in ms if m[9] == 1), sum(1 for m in ms if m[9] == 2), sum(1 for m in ms if m[9] == 3),
         sum(1 for m in ms if m[9] == 4))]
     raids = monster_raids(w)
+    frag24 = p502().monster_line_fragments(w.t) if V24 else {}   # P6-09a 12
     if level == "full":
         shown, more = ms, 0
     elif len(w.t["civilization"]) > SUMMARY_LINES_CIVS:   # 12.9 (the lead's ruling): the count line only
@@ -2930,10 +2946,14 @@ def monster_lines(w, level):
             st = "slain by %s of %s" % (w.ref(FIGURE, first_role(w, m[7], "hero")), w.ref(CIV, m[8]))
         lair = w.site[m[3]]
         r, k = raids.get(m[0], (0, 0))
-        line = "  m%d %s: %s, %s, lair %s in %s, since %d e%d, raids %d, killed %d, hoard %d" % (
-            m[0], m[1], w.mkind[m[2]][2], st, w.ref(SITE, m[3]), w.ref(REGION, lair[3]), m[4], m[5], r, k, m[10])
+        # P6-09a 12 (reading T-9): `; lairs <n>` directly after the lair reference; `; maimed <n>` after `hoard <n>`
+        # and an ending, before the artifact fragment of P5-11
+        line = "  m%d %s: %s, %s, lair %s%s in %s, since %d e%d, raids %d, killed %d, hoard %d" % (
+            m[0], m[1], w.mkind[m[2]][2], st, w.ref(SITE, m[3]), frag24.get(m[0], ("", ""))[0], w.ref(REGION, lair[3]),
+            m[4], m[5], r, k, m[10])
         if m[6] is not None:
             line += ", ended %d e%d" % (m[6], m[7])
+        line += frag24.get(m[0], ("", ""))[1]
         if V12:   # P5-11 10 item 5: the hoard at E, after the line's other parts (the engine's reading 7)
             if not hasattr(w, "_p511_mon"):
                 w._p511_mon = p511().monster_fragments(artifact_rows(w))
@@ -3357,7 +3377,14 @@ def stats(w, d):
         o += [("faith_summary_pinned", str(len(faith_pins(w))))]
     if V23:   # P6-02 14.1 item 6, appended after FA-05's (full only)
         o += p602r().stats(w)
+    if V24:   # P6-09a 12, appended at the end (full only)
+        o += p502().stats_061(w.t)
     return o
+
+
+def p502():
+    import p5_02_monsters_reference as m
+    return m
 
 
 def p602r():
@@ -3433,10 +3460,11 @@ FIXTURE_NAMES_V20 = FIXTURE_NAMES_V19 + ("h29-v20",)   # FA-04 19.2 item 13
 FIXTURE_NAMES_V21 = FIXTURE_NAMES_V20 + ("h30-v21",)   # FA-04a 14.2 item 13
 FIXTURE_NAMES_V22 = FIXTURE_NAMES_V21 + ("h31-v22",)   # FA-05 16.2 item 5
 FIXTURE_NAMES_V23 = FIXTURE_NAMES_V22 + ("h32-v23",)   # P6-02 19.2 item 12
+FIXTURE_NAMES_V24 = FIXTURE_NAMES_V23 + ("h33-v24",)   # P6-09a 20.3
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V23 if V23 else FIXTURE_NAMES_V22 if V22 else FIXTURE_NAMES_V21 if V21 else FIXTURE_NAMES_V20 if V20 else FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V24 if V24 else FIXTURE_NAMES_V23 if V23 else FIXTURE_NAMES_V22 if V22 else FIXTURE_NAMES_V21 if V21 else FIXTURE_NAMES_V20 if V20 else FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}
@@ -3547,7 +3575,8 @@ def expand_fixture(fx):
         for j, (role, x) in enumerate(ps):
             parts.append((eid, j + 1, roles[role][0], roles[role][1], x))
         for j, v in enumerate(vs):
-            if not (v == 0 and vkey_of.get((kid, j + 1)) in ("landing", "gate")):   # P6-02 L-R8: no row
+            # P6-02 L-R8: no row; P6-09a 8.1: floor (44), curse (48) and maimed (51) likewise
+            if not (v == 0 and vkey_of.get((kid, j + 1)) in ("landing", "gate", "floor", "curse", "maimed")):
                 vals.append((eid, j + 1, v))
         for c in sorted(cs):
             causes.append((eid, c))

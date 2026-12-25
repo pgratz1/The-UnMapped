@@ -12,6 +12,7 @@ world report v16, streams 173 to 176). Written from the spec alone, never from t
     python3 -B worldgen/tests/reference/p6_08a_creatures_reference.py dump DB [--tuning ...] [--data DIR]
     python3 -B worldgen/tests/reference/p6_08a_creatures_reference.py census DIR [--tuning ...] [--data DIR]
     python3 -B worldgen/tests/reference/p6_08a_creatures_reference.py selfcheck [--inputs DIR]
+    (any command with --061: P6-09a 14's give-way rule, CP11 and the meta keys creatures.kin and kin_removed)
 
 What it holds:
   - the data kind `creature` (9, 10) with its field bounds and the check messages of 9 and 10.4, the two tunings
@@ -1599,12 +1600,15 @@ def candidates(ctx, inst, places, counts, friendly=True):
     ruling L-10) leaves every friendly kind out."""
     out = []
     N, gap = ctx.w.N, ctx.ct["kind_gap_cells"]
+    gone = gives_way(ctx, inst) if V061 else ()   # P6-09a 14: in every pass, the friendly pass and the floor
     nfriendly = sum(1 for p in places if ctx.kind[p[1]][6] == 3)
     fregions = {p[7] for p in places if ctx.kind[p[1]][6] == 3}   # [r4] L-18 (a): regions holding a friendly place
     for kid in sorted(inst.best):
         seq, w0, anc, cell = inst.best[kid]
         k = ctx.kind[kid]
         cap = cap_of(k[10], N)
+        if kid in gone:
+            continue
         if cap is not None and counts.get(kid, 0) >= cap:
             continue
         if inst.role == 2 and k[5] == 3:
@@ -1620,6 +1624,97 @@ def candidates(ctx, inst, places, counts, friendly=True):
             continue
         out.append((kid, seq, effective(ctx.ct, w0, counts.get(kid, 0) > 0), anc, cell))
     return out
+
+
+# --- P6-09a (docs/specs/p6-09a-named-monsters.md r1) 14: the unnamed kin give way; CP11; the meta keys of 10 ---------
+V061 = False
+KIN_MAX = 16
+
+
+def use_061():
+    global V061
+    V061 = True
+
+
+def unuse_061():
+    global V061
+    V061 = False
+
+
+def kin_text(kin):
+    """10: meta `creatures.kin`: `<creature key>:<monster key>` joined by `,` in data order; empty when absent."""
+    return ",".join("%s:%s" % (c, m) for c, m in kin)
+
+
+def parse_kin(text):
+    return [tuple(x.split(":", 1)) for x in text.split(",") if x] if text else []
+
+
+def load_kin_living(path):
+    """[(monster kind key, region of its lair_site)] for the monster rows of status 1 or 2 (alive at E), ascending
+    monster id; empty for a world without the tables."""
+    import sqlite3
+    conn = sqlite3.connect("file:" + os.path.abspath(path) + "?mode=ro&immutable=1", uri=True)
+    try:
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        if not {"monster", "monster_kind", "site"} <= tables:
+            return []
+        return [tuple(r) for r in conn.execute(
+            "SELECT k.key, s.region FROM monster m JOIN monster_kind k ON k.id = m.kind JOIN site s ON s.id = m.lair_site "
+            "WHERE m.status IN (1, 2) ORDER BY m.id")]
+    finally:
+        conn.close()
+
+
+def kin_regions(ctx, kin, living):
+    """{creature kind id: the regions holding the lair_site of a living monster of its kin's kind}."""
+    kid = {k[1]: k[0] for k in ctx.kinds}
+    out = {}
+    for c, m in kin:
+        if c in kid:
+            out.setdefault(kid[c], set()).update(r for key, r in living if key == m)
+    return out
+
+
+def gives_way(ctx, inst):
+    """14: the kinds of inst.best removed at this anchor instance: (c, k) in K and a living monster of kind k has its
+    lair_site in the region of the instance's cell (reading T-8: the instance's own cell, as 14 says, not the cell
+    the rule would give the place)."""
+    kr = getattr(ctx, "kin_regions", None)
+    if not kr:
+        return ()
+    rho = ctx.w.layers["region"][inst.cell]
+    gone = tuple(k for k in sorted(inst.best) if rho in kr.get(k, ()))
+    if gone:
+        ctx.kin_gone[id(inst)] = set(gone)
+    return gone
+
+
+def kin_removed_count(ctx, insts, places_by_inst):
+    """10, 14: the anchor instances at which at least one kind was removed for this reason and which got no place of
+    that kind (places_by_inst: id(inst) -> the kind placed there)."""
+    n = 0
+    for inst in insts:
+        gone = ctx.kin_gone.get(id(inst))
+        if gone and places_by_inst.get(id(inst)) not in gone:
+            n += 1
+    return n
+
+
+def cp11_problem(ctx, places, kin_meta, living):
+    """15.2 CP11 on stored places (and CP0 for the meta text): the first failure or None. Run after CP10 (reading
+    T-10: appended to the reader's order, as CP10 was)."""
+    kid = {k[1]: k[0] for k in ctx.kinds}
+    pairs = parse_kin(kin_meta or "")
+    mkeys = set(getattr(ctx.w, "monster_keys", ()) or ())
+    for c, m in pairs:
+        if c not in kid or (mkeys and m not in mkeys):
+            return "creature: creatures.kin names an unknown key '%s'" % (c if c not in kid else m)   # CP0
+    kr = kin_regions(ctx, pairs, living)
+    for p in places:
+        if p[7] in kr.get(p[1], ()):
+            return "creature: place %d shares a region with its named kin" % p[0]
+    return None
 
 
 def place_mood(ctx, rule, x, y):
@@ -1664,6 +1759,10 @@ def creature_places(ctx):
     w, ct = ctx.w, ctx.ct
     insts = build_instances(ctx)
     places, counts, taken, sites_done = [], {}, set(), set()
+    ctx.kin_gone = {}
+    if V061 and getattr(ctx, "kin_regions", None):   # P6-09a 14: the count reads every instance, placed at or not
+        for inst in insts:
+            gives_way(ctx, inst)
     done = set()
     FRIENDLY_PASS = {2: 0, 0: 1, 3: 2, 1: 3}
     # Lead ruling L-10: the friendly kinds in one keyed order per world (stream 175, keys (5, kind, 0, 0), ascending
@@ -1751,16 +1850,24 @@ def creature_places(ctx):
     meta = dict(floor_added=added, floor_short_places=max(0, ct["floor_places"] - len(places)),
                 floor_short_kinds=max(0, ct["floor_kinds"] - kinds), floor_short_gentle=max(0, ct["floor_gentle"] - gentle),
                 friendly_short=max(0, ct["friendly_min"] - friendly))
+    if V061:   # P6-09a 10: two new keys in a world that ran `creatures`
+        meta["kin_removed"] = kin_removed_count(ctx, insts, {})   # a removed kind is never placed at its instance
     return places, meta, insts
 
 
-def derive(w, mt, ct, defs):
+def derive(w, mt, ct, defs, kin=(), living=()):
+    """kin: [(creature key, monster key)] of derive.creatures.kin; living: load_kin_living's rows (P6-09a 14; both
+    read only with use_061())."""
     ctx = Ctx(w, mt, ct, defs)
+    if V061:
+        ctx.kin_regions = kin_regions(ctx, kin, living)
     places, fmeta, insts = creature_places(ctx)
     meta = {"moods." + n: mt[n] for n in MOODS_NAMES}
     meta.update({"moods." + k: v for k, v in ctx.mood_extra.items()})
     meta.update({"creatures." + n: ct[n] for n in CREATURES_NAMES})
     meta.update({"creatures." + k: v for k, v in fmeta.items()})
+    if V061:
+        meta["creatures.kin"] = kin_text(kin)
     return dict(ctx=ctx, land_mood=ctx.moods, creature_kind=ctx.kinds, creature_rule=ctx.rules, creature_place=places,
                 meta=meta, insts=insts)
 
@@ -2775,7 +2882,18 @@ def check_world(path, tname, data_root=None):
         if len(ctm) == len(CREATURES_NAMES):
             ct = ctm
     defs = creature_defs(tname, data_root)
-    d = derive(w, mt, ct, defs)
+    kin, living = [], []
+    if V061:   # P6-09a 14: the run's kin from meta (a 0.61.0 world), else the data root's field; the living monsters
+        living = load_kin_living(path)
+        if "creatures.kin" in w.meta:
+            kin = parse_kin(w.meta["creatures.kin"])
+        else:
+            kp = os.path.join(data_root or os.path.join(REPO, "game", "data"), "derive", "creatures.toml")
+            if os.path.exists(kp):
+                with open(kp, "rb") as f:
+                    kin = [(r["creature"], r["monster"]) for r in
+                           tomllib.load(f).get("derive", {}).get("creatures", {}).get("kin", [])]
+    d = derive(w, mt, ct, defs, kin, living)
     bad = []
     if w.stored is not None:
         if tname == "shipped" and not data_root and read_creature_dir(os.path.join(REPO, "game", "data")) is None:
@@ -2791,6 +2909,10 @@ def check_world(path, tname, data_root=None):
         p = creature_place_problem(d["ctx"], w.stored["creature_place"], int(w.meta.get("creatures.friendly_short", "0")))
         if p:
             bad.append("reader: " + p)
+        if V061:
+            p = cp11_problem(d["ctx"], w.stored["creature_place"], w.meta.get("creatures.kin", ""), living)
+            if p:
+                bad.append("reader: " + p)
     if w.hooks_stored is not None and w.stored is not None:   # 12a [r2] T26 rows against the stored hooks
         rows, _sk, _cap = t26_rows(d)
         got = [r for r in w.hooks_stored["quest_hook"] if r[1] == 26]
@@ -2980,6 +3102,9 @@ def main(argv):
     cmd = argv[0]
     opt = lambda k, dflt=None: argv[argv.index(k) + 1] if k in argv else dflt   # noqa: E731
     inputs = opt("--inputs", INPUTS)
+    if "--061" in argv:   # P6-09a 14: the give-way rule, CP11 and the two meta keys
+        use_061()
+        argv = [a for a in argv if a != "--061"]
     if cmd == "golden":
         txt = golden_text(inputs)
         if "--check" in argv:
