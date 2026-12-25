@@ -95,7 +95,8 @@ std::string events_line(const Tables& t) {
     const auto d = [](std::int64_t x) { return std::to_string(x); };
     return "events " + d(static_cast<std::int64_t>(t.event.size())) + " appeared " + d(count_kind(t, 44)) + " raid " + d(count_kind(t, 48)) +
            " driven_off " + d(count_kind(t, 51)) + " moved " + d(count_kind(t, 149)) + " floor " + d(count_value(t, 44, 1)) +
-           " curse " + d(count_value(t, 48, 3)) + " maimed " + d(count_value(t, 51, 1));
+           " curse " + d(count_value(t, 48, 3)) + " maimed " + d(count_value(t, 51, 1)) +
+           " left " + d(count_value(t, 51, 2));   // critic round 10.5: the driving-offs with moved = 1
 }
 std::string kinds_line(const Tables& t) {
     std::map<std::string, std::int64_t> id;
@@ -126,6 +127,7 @@ void check_against(const MCase& g, const Tables& t) {
     CHECK(g.stat.at("monster_floor") == std::to_string(count_value(t, 44, 1) != 0 ? 1 : 0));
     CHECK(g.stat.at("monsters_new_kinds") == kinds_line(t));
     CHECK(g.reader == "-");
+    CHECK(count_value(t, 51, 2) == count_kind(t, 149));   // critic round 10.5: one moved = 1 per monster_moved
 }
 Tables fixture_run(const MCase& g) {
     CCase c;

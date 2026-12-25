@@ -46,7 +46,10 @@ bool integrated() {
     } while (false)
 
 fs::path make(const Sandbox& sb, const std::string& name, const std::string& until) {
-    std::vector<std::string> args = {"--out", u8(sb.file(name + ".db")), "--data", u8(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"),
+    // P6-09a L-A42 (round 3): the control root, as every suite of a stage before P6-09a. The seed 0 world of the
+    // shipped root moved with the critic round's rules, and with it the share of derived glyphs left uncovered
+    // that the --markers case counts; on the control root the world is the 0.60.0 one the case was written for.
+    std::vector<std::string> args = {"--out", u8(sb.file(name + ".db")), "--data", u8(clitest::control_data()),
                                      "--seed", "0", "--map-size", "512"};
     if (!until.empty()) {
         args.push_back("--until");

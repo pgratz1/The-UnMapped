@@ -60,6 +60,16 @@ inline constexpr const char* TEMPLATE_149 = "Driven from {former}, {monster} too
 inline constexpr const char* CLAUSE_48 = "{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}";
 // reading T-3: three texts (0, 1, more), since a two-text choice gives its first text for the value 1
 inline constexpr const char* CLAUSE_51 = "{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}";
+// Critic round (docs/reviews/p6-09a-impl-notes.md 10.6; lead ruling L-A62): the wasting clause stands before the
+// literal `; ` of the dead, and 51 chooses ` from` or ` back to` on the value `moved` (a two-text choice: the first
+// text at 1).
+inline constexpr const char* CHOICE_51 = "{moved? from| back to}";
+inline constexpr const char* TEMPLATE_48 =
+    "{monster} {monster:raid} {@settlement}{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}; "
+    "{dead?no one died|one died|# died}.";
+inline constexpr const char* TEMPLATE_51 =
+    "{civilization} drove {monster}{moved? from| back to} {monster:its} lair{monster:where}"
+    "{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}.";
 
 #if defined(UNMAPPED_P609A_API)
 inline constexpr bool INTEGRATED = true;
@@ -129,18 +139,20 @@ inline std::vector<I64> ints(const std::string& s, char sep) {
 
 // --- 4.1, 4.2, 4.3 -----------------------------------------------------------------------------------------------------
 
-struct Myth {   // the eleven fields, in the record's order
+struct Myth {   // the eleven fields of 4.1 and the critic round's two (impl notes 10.1), in the record's order
     I64 id_rank = 0, habitat_min = 0, shore_weight = 0;
     std::string lair_ground = "any";
     std::vector<std::string> lair_biomes;
     std::string prey = "any";
     bool hero_only = false;
     I64 roams = 0, curse_permille = 0, curse_years = 0, floor_rank = 0;
+    bool near_people = false, own_water = false;   // L-A53, L-A54: absent = false
     friend bool operator==(const Myth&, const Myth&) = default;
 };
 inline const std::vector<std::string>& myth_fields() {
-    static const std::vector<std::string> v = {"id_rank",   "habitat_min", "shore_weight",   "lair_ground", "lair_biomes", "prey",
-                                               "hero_only", "roams",       "curse_permille", "curse_years", "floor_rank"};
+    static const std::vector<std::string> v = {"id_rank",   "habitat_min", "shore_weight",   "lair_ground", "lair_biomes",
+                                               "prey",      "hero_only",   "roams",          "curse_permille", "curse_years",
+                                               "floor_rank", "near_people", "own_water"};
     return v;
 }
 inline const std::vector<std::string>& new_kind_keys() {   // 6.1: ids 10 to 13 with the shipped data
@@ -153,10 +165,10 @@ inline const std::vector<std::string>& old_kind_keys() {   // ids 1 to 9 (invari
 }
 inline const std::map<std::string, Myth>& shipped_myth() {   // 4.2's last table
     static const std::map<std::string, Myth> m = {
-        {"griffin", {1, 0, 0, "high", {}, "any", false, 2, 0, 0, 3}},
-        {"hag", {1, 0, 0, "biome", {"wet_woodland", "fen", "marsh", "temperate_forest"}, "any", false, 0, 60, 40, 4}},
-        {"hydra", {1, 400, 0, "biome", {"fen", "marsh"}, "any", true, 0, 0, 0, 1}},
-        {"lake_serpent", {1, 120, 1000, "lake_shore", {}, "shore", false, 0, 0, 0, 2}}};
+        {"griffin", {1, 0, 0, "high", {}, "any", false, 2, 0, 0, 3, false, false}},
+        {"hag", {1, 0, 0, "biome", {"wet_woodland", "fen", "marsh", "temperate_forest"}, "any", false, 0, 60, 40, 4, true, false}},
+        {"hydra", {1, 400, 0, "biome", {"fen", "marsh"}, "any", true, 0, 0, 0, 1, false, false}},
+        {"lake_serpent", {1, 120, 1000, "lake_shore", {}, "shore", false, 0, 0, 0, 2, false, true}}};
     return m;
 }
 struct TuningField {
@@ -217,6 +229,8 @@ inline Myth myth_of(const wd::Definition& d) {
     m.curse_permille = int_field(d, "curse_permille", 0);
     m.curse_years = int_field(d, "curse_years", 0);
     m.floor_rank = int_field(d, "floor_rank", 0);
+    if (const wd::Value* v = field(d, "near_people")) m.near_people = v->as_bool();
+    if (const wd::Value* v = field(d, "own_water")) m.own_water = v->as_bool();
     return m;
 }
 inline std::map<std::string, Myth> myths_of(const wd::ContentSet& c) {

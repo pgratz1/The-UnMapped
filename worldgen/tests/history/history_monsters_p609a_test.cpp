@@ -125,6 +125,19 @@ const std::vector<DataCase>& data_cases() {
         {"range-curse", "hag", {{"curse_permille", "curse_permille = 501"}}, "curse_permille"},
         {"enum-lair-ground", "griffin", {{"lair_ground", "lair_ground = \"cave\""}}, "lair_ground"},
         {"enum-prey", "griffin", {{"prey", "prey = \"lake\""}}, "prey"},
+        // critic round (impl notes 10.1): near_people closes the chain of monster_myth_wild; monster_own_water follows it
+        {"myth-not-wild-near-people", "undead", {{"near_people", "near_people = true"}}, "near_people needs wake 'wild'"},
+        {"myth-not-wild-chain-floor-before-near", "ymrach", {{"floor_rank", "floor_rank = 1"}, {"near_people", "near_people = true"}},
+         "floor_rank needs wake 'wild'"},
+        {"near-people-wild", "griffin", {{"near_people", "near_people = true"}}, ""},
+        {"own-water-prey-any", "griffin", {{"own_water", "own_water = true"}}, "own_water needs prey 'shore'"},
+        {"own-water-prey-shore", "griffin", {{"own_water", "own_water = true"}, {"prey", "prey = \"shore\""}}, ""},
+        {"own-water-off-prey-shore", "lake_serpent", {{"own_water", "own_water = false"}}, ""},
+        {"near-people-and-own-water-not-wild", "ymrach", {{"near_people", "near_people = true"}, {"own_water", "own_water = true"}},
+         "own_water needs prey 'shore'"},
+        {"own-water-with-roams-and-overruns", "griffin",
+         {{"own_water", "own_water = true"}, {"overruns", "overruns = [\"hamlet\"]"}, {"overrun_permille", "overrun_permille = 500"}},
+         "own_water needs prey 'shore'"},
     };
     return v;
 }
@@ -158,6 +171,8 @@ const std::vector<ReaderCase>& reader_cases() {
         // the engine's reading E-10 (lead ruling L-A20): a stored 0 reads as the absent row, so there is no curse-0 case
         {"n7-curse-1001", "UPDATE event_value SET value = 1001 WHERE event = 2093 AND seq = 3;", "value curse 1001 outside 0 to 1000"},
         {"n7-maimed-2", "UPDATE event_value SET value = 2 WHERE event = 2087 AND seq = 1;", "value maimed 2 outside 0 to 1"},
+        // critic round 10.5: `moved` on the griffin's driving off (2090, the cause of the move 2091) is bounded 0 to 1
+        {"n7-moved-2", "UPDATE event_value SET value = 2 WHERE event = 2090 AND seq = 2;", "value moved 2 outside 0 to 1"},
         {"n7-floor-2", "UPDATE event_value SET value = 2 WHERE event = 2085 AND seq = 1;", "value floor 2 outside 0 to 1"},
         {"n8-second-floor", "INSERT INTO event_value VALUES (2088, 1, 1);", "a second floor appearance"},
         {"n4-cause", "UPDATE event_cause SET cause = 2089 WHERE event = 2091 AND cause = 2090;", "is not caused by its driving off"},
@@ -194,6 +209,11 @@ TEST_CASE("P6-09a 4, 8, 9, 12: the golden file's absent values, catalogue rows a
     CHECK(absent.at("monster.curse_permille") == d(none.curse_permille));
     CHECK(absent.at("monster.curse_years") == d(none.curse_years));
     CHECK(absent.at("monster.floor_rank") == d(none.floor_rank));
+    CHECK(absent.at("monster.near_people") == "false");   // critic round 10.1
+    CHECK(absent.at("monster.own_water") == "false");
+    CHECK_FALSE(none.near_people);
+    CHECK_FALSE(none.own_water);
+    CHECK(absent.size() == p609aapi::myth_fields().size() + p609aapi::tuning_fields().size() + 1U);   // and derive.creatures.kin
     for (const p609aapi::TuningField& f : p609aapi::tuning_fields()) {
         CHECK(absent.at(std::string("history.monsters.") + f.name) == d(f.absent));
     }
@@ -212,6 +232,18 @@ TEST_CASE("P6-09a 4, 8, 9, 12: the golden file's absent values, catalogue rows a
     CHECK(cat.count("value 44 1 floor 1 1 sparse") == 1U);
     CHECK(cat.count("value 48 3 curse 1 1000 sparse") == 1U);
     CHECK(cat.count("value 51 1 maimed 1 1 sparse") == 1U);
+    CHECK(cat.count("value 51 2 moved 1 1 sparse") == 1U);   // critic round 10.5 (L-A62)
+    CHECK(cat.count(std::string("choice 51 ") + p609aapi::CHOICE_51) == 1U);
+    CHECK(cat.count(std::string("template 48 ") + p609aapi::TEMPLATE_48) == 1U);
+    CHECK(cat.count(std::string("template 51 ") + p609aapi::TEMPLATE_51) == 1U);
+    {   // 10.6: the wasting clause stands before the literal `; ` of the dead; 51 holds the choice and its clause
+        const std::string t48 = p609aapi::TEMPLATE_48, t51 = p609aapi::TEMPLATE_51;
+        CHECK(t48.find(p609aapi::CLAUSE_48) != std::string::npos);
+        CHECK(t48.find(p609aapi::CLAUSE_48) < t48.find("; {dead?"));
+        CHECK(t51.find(p609aapi::CHOICE_51) != std::string::npos);
+        CHECK(t51.find(p609aapi::CHOICE_51) < t51.find(p609aapi::CLAUSE_51));
+        CHECK(t51.find(" back to {monster:its}") == std::string::npos);
+    }
     CHECK(cat.count(std::string("template 149 ") + p609aapi::TEMPLATE_149) == 1U);
     CHECK(cat.count(std::string("clause 48 ") + p609aapi::CLAUSE_48) == 1U);
     CHECK(cat.count(std::string("clause 51 ") + p609aapi::CLAUSE_51) == 1U);
@@ -251,13 +283,27 @@ TEST_CASE("P6-09a 4.1, 4.2: the shipped monster kinds, their order and the eleve
         CAPTURE(key);
         CHECK(myths.at(key) == p609aapi::Myth{});
     }
-    // the eleven fields close the record, after `digs`, in the spec's order
+    // the eleven fields and the critic round's two close the record, after `digs`, in the spec's order (impl notes
+    // 10.1: near_people and own_water follow floor_rank)
     const wd::Definition* hag = p609aapi::definition(c, "monster", "hag");
     REQUIRE(hag != nullptr);
     const std::size_t n = hag->record.size();
-    REQUIRE(n > 12U);
-    CHECK(hag->record.name_at(n - 12U) == "digs");
-    for (std::size_t i = 0; i < 11U; ++i) CHECK(hag->record.name_at(n - 11U + i) == p609aapi::myth_fields()[i]);
+    const std::size_t nf = p609aapi::myth_fields().size();
+    REQUIRE(nf == 13U);
+    REQUIRE(n > nf + 1U);
+    CHECK(hag->record.name_at(n - nf - 1U) == "digs");
+    for (std::size_t i = 0; i < nf; ++i) CHECK(hag->record.name_at(n - nf + i) == p609aapi::myth_fields()[i]);
+    // 10.1: the loader writes the default of an absent field into the record (an old kind holds both as false)
+    const wd::Definition* troll = p609aapi::definition(c, "monster", "troll");
+    REQUIRE(troll != nullptr);
+    REQUIRE(p609aapi::field(*troll, "near_people") != nullptr);
+    REQUIRE(p609aapi::field(*troll, "own_water") != nullptr);
+    CHECK_FALSE(p609aapi::field(*troll, "near_people")->as_bool());
+    CHECK_FALSE(p609aapi::field(*troll, "own_water")->as_bool());
+    // the shipped values of the critic round (L-A58, L-A59, L-A62)
+    CHECK(p609aapi::int_field(*hag, "wake_rate", -1) == 55);
+    REQUIRE(p609aapi::field(*hag, "raid_phrases") != nullptr);
+    CHECK(p609aapi::field(*hag, "raid_phrases")->as_array().at(0).as_string() == "came hungry to the doors of");
     // 4.2: the rows the spec fixes for the four kinds
     const auto w = p609aapi::biome_weights(*p609aapi::definition(c, "monster", "hydra"));
     CHECK(w == std::map<std::string, I64>{{"fen", 900}, {"marsh", 700}});
@@ -296,6 +342,24 @@ TEST_CASE("P6-09a 4.1: checks 1 to 5, the ranges and the enums refuse one edit e
             CHECK(want.at(c.name) != "-");
             CHECK_FALSE(ms.empty());
             CHECK_MESSAGE(any_has(ms, c.word), all(ms));
+        }
+        // critic round: the impl notes (10.1) give the two new messages word for word, so every message the
+        // reference lists for these cases must be among the loader's
+        const std::string nm = c.name;
+        if (nm.find("near-people") != std::string::npos || nm.find("own-water") != std::string::npos || nm.find("before-near") != std::string::npos) {
+            if (want.at(c.name) != "-") {
+                std::string rest = want.at(c.name);
+                for (;;) {
+                    const std::size_t bar = rest.find(" | ");
+                    const std::string one = rest.substr(0, bar);
+                    CHECK_MESSAGE(any_has(ms, one), one << all(ms));
+                    if (bar == std::string::npos) break;
+                    rest = rest.substr(bar + 3U);
+                }
+            }
+            // a kind that is not wild and sets near_people is refused for near_people only when no earlier field of
+            // the chain is set (the chain names its first field)
+            if (nm == "myth-not-wild-chain-floor-before-near") CHECK_FALSE(any_has(ms, "near_people needs wake"));
         }
     }
     // the edges inside the ranges are accepted
@@ -377,10 +441,16 @@ TEST_CASE("P6-09a 8, 9: a generated world's catalogue holds kind 149, its roles 
     CHECK(w.value_seq.at(w.kid.at("monster_appeared")).at("floor") == 1);
     CHECK(w.value_seq.at(w.kid.at("monster_raid")).at("curse") == 3);
     CHECK(w.value_seq.at(w.kid.at("monster_driven_off")).at("maimed") == 1);
-    for (const p508_check::Row& r : w.rows("event_kind")) {   // 8.2: the stored templates
+    CHECK(w.value_seq.at(w.kid.at("monster_driven_off")).at("moved") == 2);   // critic round 10.5
+    CHECK(w.value_seq.at(w.kid.at("monster_driven_off")).size() == 2U);
+    for (const p508_check::Row& r : w.rows("event_kind")) {   // 8.2 and the critic round's 10.6: the stored templates
         if (p508_check::I(r, 0) == p609aapi::KIND_MOVED) CHECK(p508_check::S(r, r.size() - 1U) == p609aapi::TEMPLATE_149);
-        if (p508_check::I(r, 0) == 48) CHECK(p508_check::S(r, r.size() - 1U).find(p609aapi::CLAUSE_48) != std::string::npos);
-        if (p508_check::I(r, 0) == 51) CHECK(p508_check::S(r, r.size() - 1U).find(p609aapi::CLAUSE_51) != std::string::npos);
+        if (p508_check::I(r, 0) == 48) CHECK(p508_check::S(r, r.size() - 1U) == p609aapi::TEMPLATE_48);
+        if (p508_check::I(r, 0) == 51) CHECK(p508_check::S(r, r.size() - 1U) == p609aapi::TEMPLATE_51);
+    }
+    // 10.6: the hag's first raid phrase as stored in monster_kind.raid_phrases (joined by `|`)
+    for (const p508_check::Row& r : p609a_check::table_rows(p609aapi::generated(0, 512, p609aapi::named_content(), "named"), "monster_kind")) {
+        if (p508_check::S(r, 1) == "hag") CHECK(p508_check::S(r, r.size() - 1U).rfind("came hungry to the doors of|", 0) == 0);
     }
     const std::string path = p609aapi::generated(0, 512, p609aapi::named_content(), "named");
     CHECK(p609a_check::meta_of(path, "schema_version") == d(p609aapi::SCHEMA_SPEC));
@@ -457,6 +527,28 @@ TEST_CASE("P6-09a 12: report v24 on H33, both levels, against the reference's ha
     CHECK(full.find("took a new lair at") != std::string::npos);           // kind 149's template
     CHECK(full.find("and a wasting lay on the land for 40 years") != std::string::npos);
     CHECK(full.find("its wounds closed, and it was not slain") != std::string::npos);
+    // critic round 10.6 (L-A55, L-A62): the wasting clause stands before the dead; a driving off that the move
+    // follows reads "from its lair", one that no move follows "back to its lair"
+    CHECK(full.find(", and a wasting lay on the land for 40 years; 12 died.") != std::string::npos);
+    CHECK(full.find("died, and a wasting lay") == std::string::npos);
+    CHECK(full.find("drove Aruth Goldwing from its lair") != std::string::npos);
+    CHECK(full.find("drove Zog the Many-Headed back to its lair") != std::string::npos);
+    CHECK(full.find("laid a wasting on") == std::string::npos);   // the hag's old first phrase is gone
+    // 10.5: the stored rows: moved = 1 on 2090 only; the maimed hydra's 2087 holds maimed alone
+    const p602_check::World W = p602_check::rows_of(h33_path());
+    CHECK(W.val(2090, "moved").value_or(0) == 1);
+    CHECK_FALSE(W.val(2090, "maimed").has_value());
+    CHECK(W.val(2087, "maimed").value_or(0) == 1);
+    CHECK_FALSE(W.val(2087, "moved").has_value());
+    CHECK(W.causes(2091) == std::vector<I64>{2090});
+    // the full report's value list leaves a 0 of the sparse values out
+    for (const std::string& line : split(full, '\n')) {
+        if (line.find(" e2087 ") != std::string::npos) CHECK(line.find("moved=") == std::string::npos);
+        if (line.find(" e2090 ") != std::string::npos) {
+            CHECK(line.find("moved=1") != std::string::npos);
+            CHECK(line.find("maimed=") == std::string::npos);
+        }
+    }
 }
 
 TEST_CASE("P6-09a 13 (T-5): the timeline follows a moved monster's lair, and the old lair ends with code 10") {

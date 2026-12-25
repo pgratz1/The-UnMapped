@@ -273,11 +273,12 @@ TEST_CASE("P5-03 9.5, 13: raid_phrases after hoard_permille, bold_phrases after 
     for (const p503data::MonsterEdit& m : p503data::monster_edits()) {
         CAPTURE(m.kind);
         const wd::Record& r = definition(*l.content, "monster", m.kind).record;
-        // P6-09a 4.1: the eleven optional fields of the stage follow digs, so every offset grows by 11
-        CHECK(r.name_at(r.size() - 14U) == "raid_phrases");   // P6-09 13: digs follows, every offset grows by 1
-        CHECK(r.name_at(r.size() - 13U) == "slayer_epithet");  // P5-06 4.3
-        CHECK(r.name_at(r.size() - 12U) == "digs");
-        CHECK(r.name_at(r.size() - 15U) == "hoard_permille");
+        // P6-09a 4.1: the eleven optional fields of the stage follow digs, so every offset grows by 11; the critic
+        // round's near_people and own_water (impl notes 10.1) follow those, so by 13
+        CHECK(r.name_at(r.size() - 16U) == "raid_phrases");   // P6-09 13: digs follows, every offset grows by 1
+        CHECK(r.name_at(r.size() - 15U) == "slayer_epithet");  // P5-06 4.3
+        CHECK(r.name_at(r.size() - 14U) == "digs");
+        CHECK(r.name_at(r.size() - 17U) == "hoard_permille");
         CHECK(r.get_array("raid_phrases").size() == 3U);
         if (m.kind == "undead" || m.kind == "wyvern") CHECK(r.get_int("hoard_permille") == 0);   // 9.2
     }

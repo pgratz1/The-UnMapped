@@ -25,6 +25,7 @@ using I64 = std::int64_t;
 using p508_check::I;
 using p508_check::Row;
 using p508_check::S;
+using wd_content_t = worldgen::data::ContentSet;
 
 const std::string& shipped_world(std::uint64_t seed) {
     static std::map<std::uint64_t, std::string> cache;
@@ -156,6 +157,137 @@ TEST_CASE("P6-09a 17: the named-monsters root at 512, seeds 0 to 2 (every rule a
         moved += static_cast<I64>(W.of("monster_moved").size());
     }
     CHECK_MESSAGE(moved > 0, "the fixture root moved no monster in three worlds");
+}
+
+// Critic round (docs/reviews/p6-09a-impl-notes.md 10.2 to 10.5; lead rulings L-A53 to L-A55, L-A59, L-A62). The scans
+// above already hold the rules on every world (p6_09a_checks.hpp: invariant 7 as amended, `moved`, near_people,
+// own_water); this case shows that they are not vacuous on the fixture root, and states them once more directly.
+TEST_CASE("P6-09a critic 10.2 to 10.5: a hag appears near people, a serpent raids on its own water, curse marks a new wasting, moved marks a move") {
+    P609A_REQUIRE_INTEGRATED();
+    const worldgen::data::ContentSet& content = p609aapi::named_content();
+    const I64 shore_cells = p609aapi::monsters_tuning(content).at("prey_shore_cells");
+    I64 hags = 0, hag_raids = 0, laid = 0, renewals = 0, serpent_raids = 0, across_land = 0, moved = 0, stayed = 0;
+    for (std::uint64_t seed = 0; seed < 3; ++seed) {
+        CAPTURE(seed);
+        const std::string path = p609aapi::generated(seed, 512, content, "named");
+        const p602_check::World W = p602_check::rows_of(path);
+        const p609a_check::Kinds K = p609a_check::kinds_of(path, content);
+        const auto& w = W.w();
+        const p609a_f::Grid g = p609a_check::grid_of(chrono_test::open_world(path));
+        const std::vector<I64> lab = p609a_f::lake_bodies(g);
+        std::vector<std::pair<I64, I64>> borders;
+        for (const Row& b : W.border_rows) borders.emplace_back(I(b, 0), I(b, 1));
+        // 10.2: every hag that appeared by 44 has a settlement, founded before and no ruin yet, within range_hops
+        for (const auto& [id, m] : w.monster) {
+            const auto kk = K.key.find(I(*m, 2));
+            REQUIRE(kk != K.key.end());
+            if (!K.of(I(*m, 2)).near_people || W.key(I(*m, 5)) != "monster_appeared") continue;
+            ++hags;
+            const I64 born = I(*m, 5), range = K.range_hops.at(kk->second);
+            const std::map<I64, I64> hops = p609a_f::hops_from(borders, w.ev.at(born).region);
+            std::set<I64> peopled;
+            for (const auto& [sid, u] : w.stl) {
+                if (I(*u, 7) < born && (I(*u, 13) == 0 || I(*u, 13) > born)) peopled.insert(I(*u, 4));
+            }
+            CHECK_MESSAGE(p609a_f::near_people(hops, peopled, range), "monster " << id << " appeared out of range of every settlement");
+        }
+        // 10.3, 10.4: the raids
+        std::map<std::pair<I64, I64>, I64> last;   // (monster, region) -> year of the last raid
+        for (const I64 e : W.of("monster_raid")) {
+            const auto m = w.monster.find(W.one(e, "monster"));
+            REQUIRE(m != w.monster.end());
+            const p609aapi::Myth& k = K.of(I(*m->second, 2));
+            if (k.own_water) {
+                ++serpent_raids;
+                const Row* lair = nullptr;
+                for (const auto& [sid, s] : w.site) {
+                    if (I(*s, 2) == p609aapi::LAIR && I(*s, 8) == m->first && I(*s, 10) < e && (I(*s, 12) == 0 || I(*s, 12) > e)) lair = s;
+                }
+                REQUIRE(lair != nullptr);
+                const Row& u = *w.stl.at(w.ev.at(e).settlement);
+                const bool own = p609a_f::on_own_water(g, lab, I(u, 2), I(u, 3), shore_cells,
+                                                       p609a_f::own_bodies(g, lab, I(*lair, 4), I(*lair, 5)));
+                across_land += own ? 0 : 1;
+            }
+            if (k.curse_permille > 0) {
+                ++hag_raids;
+                const std::pair<I64, I64> key{m->first, w.ev.at(e).region};
+                const auto prev = last.find(key);
+                const bool lies = prev != last.end() && prev->second + k.curse_years > w.ev.at(e).year;
+                const auto v = W.val(e, "curse");
+                if (lies) {
+                    ++renewals;
+                    CHECK_MESSAGE(!v.has_value(), "raid " << e << " renews a wasting and stores curse");
+                } else {
+                    ++laid;
+                    CHECK_MESSAGE(v.value_or(0) == k.curse_years, "raid " << e << " lays a wasting without curse = curse_years");
+                }
+                last[key] = w.ev.at(e).year;
+            } else {
+                CHECK_FALSE(W.val(e, "curse").has_value());
+            }
+        }
+        // 10.5: moved = 1 on exactly the driving-offs that a monster_moved names as its one cause
+        std::set<I64> causes_of_moves;
+        for (const I64 e : W.of("monster_moved")) {
+            REQUIRE(W.causes(e).size() == 1U);
+            causes_of_moves.insert(W.causes(e).front());
+        }
+        for (const I64 e : W.of("monster_driven_off")) {
+            const auto v = W.val(e, "moved");
+            if (causes_of_moves.count(e) != 0U) {
+                ++moved;
+                CHECK(v.value_or(0) == 1);
+            } else {
+                ++stayed;
+                CHECK_FALSE(v.has_value());   // written only when 1
+            }
+        }
+    }
+    CHECK(across_land == 0);   // L-A54: no raid across dry land
+    CHECK_MESSAGE(hags > 0, "no hag appeared in three named-root worlds");
+    CHECK_MESSAGE(hag_raids > 0, "no raid of a kind that lays a wasting");
+    CHECK_MESSAGE(laid > 0, "no wasting laid");
+    CHECK_MESSAGE(renewals > 0, "no renewal: the rule that leaves curse out was not exercised");
+    CHECK_MESSAGE(serpent_raids > 0, "no raid of an own_water kind");
+    CHECK_MESSAGE(moved > 0, "no driving off with moved = 1");
+    CHECK_MESSAGE(stayed > 0, "no driving off without a move");
+}
+
+// L-A53's target on the shipped data: no hag appears farther than its range from every settlement; L-A54's: no
+// serpent raid across land. The scan holds both (p609a_prop::scan); here the shipped worlds' counts are reported.
+TEST_CASE("P6-09a critic 10.2, 10.3: shipped seeds 0 to 9 at 512: the kinds of the two rules and their counts") {
+    P609A_REQUIRE_INTEGRATED();
+    const wd_content_t& content = p609aapi::shipped();
+    const auto myths = p609aapi::myths_of(content);
+    I64 near_kinds = 0, water_kinds = 0;
+    for (const auto& [key, m] : myths) {
+        near_kinds += m.near_people ? 1 : 0;
+        water_kinds += m.own_water ? 1 : 0;
+        if (m.own_water) CHECK(m.prey == "shore");   // 10.1: monster_own_water
+    }
+    CHECK(near_kinds == 1);    // the hag
+    CHECK(water_kinds == 1);   // the lake serpent
+    CHECK(myths.at("hag").near_people);
+    CHECK(myths.at("lake_serpent").own_water);
+    // the control root drops both with the four kind files (I-2): no kind of it sets either field
+    for (const auto& [key, m] : p609aapi::myths_of(p609aapi::kinds_off_content())) {
+        CAPTURE(key);
+        CHECK_FALSE(m.near_people);
+        CHECK_FALSE(m.own_water);
+    }
+    I64 hags = 0, serpent_raids = 0;
+    for (std::uint64_t seed = 0; seed < 10; ++seed) {
+        const std::string& path = shipped_world(seed);
+        const p602_check::World W = p602_check::rows_of(path);
+        const p609a_check::Kinds K = p609a_check::kinds_of(path, content);
+        for (const auto& [id, m] : W.w().monster) hags += K.of(I(*m, 2)).near_people ? 1 : 0;
+        for (const I64 e : W.of("monster_raid")) {
+            const auto m = W.w().monster.find(W.one(e, "monster"));
+            serpent_raids += m != W.w().monster.end() && K.of(I(*m->second, 2)).own_water ? 1 : 0;
+        }
+    }
+    MESSAGE("shipped seeds 0 to 9 at 512: " << hags << " hags, " << serpent_raids << " serpent raids (all scanned)");
 }
 
 TEST_CASE("P6-09a 17: threads 1 and 4 give the same world (every hash --detail line)") {

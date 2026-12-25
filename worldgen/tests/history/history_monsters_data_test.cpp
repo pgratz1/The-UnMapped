@@ -738,8 +738,9 @@ TEST_CASE("P5-02 9.3, 21.2: renaming rule 7 ravage, the forms of rules 2 to 5, {
     // D2 (the test writer's reading): kinds 48 and 49 read {@settlement}; neither kind has a role `settlement`
     // P5-03 9.5 and 13 (0.24.0): kinds 48 and 53 reworded
     CHECK(ev[47].as_record().get_string("template") ==
-          "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}"
-          "{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}.");   // P6-09a 8.2: the curse clause
+          "{monster} {monster:raid} {@settlement}"
+          "{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}"
+          "; {dead?no one died|one died|# died}.");   // P6-09a 8.2: the curse clause, before the dead since the critic round (L-A62)
     CHECK(ev[52].as_record().get_string("template") ==
           "In {@region} the {@beast} {@beast:bold} {settlement}; {dead?no one|one|#} died.");
 }

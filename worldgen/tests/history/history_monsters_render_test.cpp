@@ -216,7 +216,7 @@ TEST_CASE("P5-02 10.1: kinds 44 to 55 appended in the table's order, their uses,
                        K{49, "settlement_overrun", true, 1, 1,
                          "1:monster:8:1-1;2:civilization:3:1-1;3:lair:9:1-1;", "survivors"},
                        K{50, "monster_slain", true, 1, 0, "1:monster:8:1-1;2:slayer:3:1-1;", "hunters"},
-                       K{51, "monster_driven_off", true, 1, 0, "1:monster:8:1-1;2:civilization:3:1-1;", "maimed"},   // P6-09a 8.1: maimed
+                       K{51, "monster_driven_off", true, 1, 0, "1:monster:8:1-1;2:civilization:3:1-1;", "maimed,moved"},   // P6-09a 8.1: maimed; critic round: moved
                        K{52, "monster_died", true, 1, 0, "1:monster:8:1-1;", ""},
                        K{53, "beasts_bold", false, 1, 1, "1:settlement:4:1-1;2:civilization:3:1-1;", "beast,dead"},
                        K{54, "outpost_built", true, 1, 0, "1:civilization:3:1-1;2:enemy:3:1-1;3:site:9:1-1;", ""},

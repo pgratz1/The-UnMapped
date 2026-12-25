@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <initializer_list>
 #include <map>
 #include <optional>
 #include <set>
@@ -69,6 +70,89 @@ inline bool near_lake(const Grid& g, I64 x, I64 y, I64 c) {
         for (I64 xx = std::max<I64>(0, x - c); xx <= std::min(g.n - 1, x + c); ++xx) {
             if (g.water[g.at(xx, yy)] == 2) return true;
         }
+    }
+    return false;
+}
+// Critic round (docs/reviews/p6-09a-impl-notes.md 10.3; lead ruling L-A54). A lake body: a maximal set of lake cells
+// (water 2) joined through their 8 neighbours inside the map; rivers and the ocean join nothing. Label 0: no lake
+// cell; else 1.. in row-major order of each body's first cell (the numbering reaches no output).
+inline std::vector<I64> lake_bodies(const Grid& g) {
+    std::vector<I64> lab(static_cast<std::size_t>(g.n * g.n), 0);
+    I64 count = 0;
+    for (I64 y0 = 0; y0 < g.n; ++y0) {
+        for (I64 x0 = 0; x0 < g.n; ++x0) {
+            if (g.water[g.at(x0, y0)] != 2 || lab[g.at(x0, y0)] != 0) continue;
+            lab[g.at(x0, y0)] = ++count;
+            std::vector<std::pair<I64, I64>> todo = {{x0, y0}};
+            while (!todo.empty()) {
+                const auto [x, y] = todo.back();
+                todo.pop_back();
+                for (I64 yy = std::max<I64>(0, y - 1); yy <= std::min(g.n - 1, y + 1); ++yy) {
+                    for (I64 xx = std::max<I64>(0, x - 1); xx <= std::min(g.n - 1, x + 1); ++xx) {
+                        if (g.water[g.at(xx, yy)] != 2 || lab[g.at(xx, yy)] != 0) continue;
+                        lab[g.at(xx, yy)] = count;
+                        todo.emplace_back(xx, yy);
+                    }
+                }
+            }
+        }
+    }
+    return lab;
+}
+// 10.3: own(m): the bodies that hold one of the 4 neighbours (inside the map) of the lair cell.
+inline std::set<I64> own_bodies(const Grid& g, const std::vector<I64>& lab, I64 x, I64 y) {
+    std::set<I64> out;
+    for (const auto& [xx, yy] : std::initializer_list<std::pair<I64, I64>>{{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}}) {
+        if (xx < 0 || yy < 0 || xx >= g.n || yy >= g.n) continue;
+        if (lab[g.at(xx, yy)] != 0) out.insert(lab[g.at(xx, yy)]);
+    }
+    return out;
+}
+// 10.3: some cell inside the map within Chebyshev distance c of (x, y) is a lake cell of a body in `own`.
+inline bool on_own_water(const Grid& g, const std::vector<I64>& lab, I64 x, I64 y, I64 c, const std::set<I64>& own) {
+    if (own.empty()) return false;
+    for (I64 yy = std::max<I64>(0, y - c); yy <= std::min(g.n - 1, y + c); ++yy) {
+        for (I64 xx = std::max<I64>(0, x - c); xx <= std::min(g.n - 1, x + c); ++xx) {
+            if (own.count(lab[g.at(xx, yy)]) != 0U) return true;   // label 0 is never in `own`
+        }
+    }
+    return false;
+}
+// A body's name that does not depend on the numbering: "x:y" of its first cell in row-major order.
+inline std::map<I64, std::string> body_names(const Grid& g, const std::vector<I64>& lab) {
+    std::map<I64, std::string> out;
+    for (I64 y = 0; y < g.n; ++y) {
+        for (I64 x = 0; x < g.n; ++x) {
+            const I64 v = lab[g.at(x, y)];
+            if (v != 0 && out.count(v) == 0U) out[v] = std::to_string(x) + ":" + std::to_string(y);
+        }
+    }
+    return out;
+}
+// Border counts from r0 by breadth-first search (P5-02 15; r0 itself at 0; an unreachable region has no entry).
+inline std::map<I64, I64> hops_from(const std::vector<std::pair<I64, I64>>& borders, I64 r0) {
+    std::map<I64, std::set<I64>> nb;
+    for (const auto& [a, b] : borders) {
+        nb[a].insert(b);
+        nb[b].insert(a);
+    }
+    std::map<I64, I64> dist = {{r0, 0}};
+    std::vector<I64> fifo = {r0};
+    for (std::size_t i = 0; i < fifo.size(); ++i) {
+        const I64 at = fifo[i];
+        for (const I64 y : nb[at]) {
+            if (dist.count(y) != 0U) continue;
+            dist[y] = dist[at] + 1;
+            fifo.push_back(y);
+        }
+    }
+    return dist;
+}
+// 10.2 (L-A53): near(k, r): some peopled region q with hops(r, q) <= range_hops.
+inline bool near_people(const std::map<I64, I64>& hops_r, const std::set<I64>& peopled, I64 range_hops) {
+    for (const I64 q : peopled) {
+        const auto it = hops_r.find(q);
+        if (it != hops_r.end() && it->second <= range_hops) return true;
     }
     return false;
 }
@@ -162,6 +246,15 @@ inline std::map<I64, I64> wasting_growth(std::vector<Wasting>& ws, I64 Y, const 
         out[r] = std::max(p609aapi::GROWTH_FLOOR, v - std::min(curse_max, it == sum.end() ? 0 : it->second));
     }
     return out;
+}
+// 10.4 (L-A55): the raid's value `curse`: curse_years when the kind lays a wasting and none of this monster lies on the
+// region (no entry (region, monster) with until > year: the year is tested, the list may hold expired entries).
+inline I64 curse_value(const std::vector<Wasting>& ws, I64 region, I64 monster, I64 year, I64 curse_permille, I64 curse_years) {
+    if (curse_permille <= 0) return 0;
+    for (const Wasting& x : ws) {
+        if (x.region == region && x.monster == monster && x.until > year) return 0;
+    }
+    return curse_years;
 }
 // 6.8
 inline I64 floor_year(I64 E, I64 f) { return E * f / 1000; }
@@ -306,7 +399,8 @@ inline std::vector<std::string> reader_problems(const World& W) {
     // The engine's reading E-10 (lead ruling L-A20): a stored 0 reads as the absent row; the message is the engine's
     // (lead ruling L-A14): `corrupt table 'event': row <e>: value <key> <v> outside 0 to <top>`.
     for (const Range& r : {Range{"monster_appeared", "floor", 0, 1}, Range{"monster_raid", "curse", 0, 1000},
-                           Range{"monster_driven_off", "maimed", 0, 1}}) {
+                           Range{"monster_driven_off", "maimed", 0, 1},
+                           Range{"monster_driven_off", "moved", 0, 1}}) {   // critic round 10.5
         if (!has_key(W, r.key)) continue;
         const auto vs = w.value_seq.find(w.kid.at(r.key));
         if (vs == w.value_seq.end() || vs->second.count(r.value) == 0U) continue;
@@ -331,6 +425,7 @@ inline std::vector<std::string> reader_problems(const World& W) {
 struct Kinds {
     std::map<I64, std::string> key;                 // monster_kind id -> key
     std::map<std::string, p609aapi::Myth> myth;     // by key
+    std::map<std::string, I64> range_hops;          // by key (P5-02 4.2; the critic round's near_people reads it)
     std::set<std::string> deep;                     // keys of the kinds with wake = "deep" (lead ruling L-A38)
     [[nodiscard]] bool wakes_deep(I64 kind) const {
         const auto k = key.find(kind);
@@ -365,6 +460,7 @@ inline Kinds kinds_of(const std::string& path, const worldgen::data::ContentSet&
         for (const worldgen::data::Definition& def : kc.definitions) {
             const worldgen::data::Value* v = p609aapi::field(def, "wake");
             if (v != nullptr && v->as_string() == "deep") k.deep.insert(def.id);
+            k.range_hops[def.id] = p609aapi::int_field(def, "range_hops", 0);
         }
     }
     for (const Row& r : table_rows(path, "monster_kind")) k.key[I(r, 0)] = S(r, 1);
@@ -473,14 +569,62 @@ inline std::vector<std::string> violations(const World& W, const Kinds& K, I64 E
             }
         }
     }
-    // 7
-    for (const I64 e : W.of("monster_raid")) {
+    // 7 as amended by the critic round (impl notes 10.4, L-A55, L-A62): `curse` is curse_years on the raid that lays
+    // a new wasting and absent on a renewal. Every raid of such a kind sets the entry (region, monster) to
+    // year + curse_years (6.7, unchanged), so the wasting lies at a raid exactly when the monster's last raid into
+    // that region was less than curse_years before.
+    std::map<std::pair<I64, I64>, I64> last_raid;   // (monster, region) -> the year of its last raid there
+    for (const I64 e : W.of("monster_raid")) {      // ascending event id
         const auto m = w.monster.find(W.one(e, "monster"));
         if (m == w.monster.end()) continue;
         const p609aapi::Myth& k = K.of(I(*m->second, 2));
         const I64 v = W.val(e, "curse").value_or(0);
-        if (v != (k.curse_permille > 0 ? k.curse_years : 0)) {
-            out.push_back("7: raid " + d(e) + " carries curse " + d(v) + ", its kind's curse_years " + d(k.curse_years));
+        I64 want = 0;
+        if (k.curse_permille > 0) {
+            const std::pair<I64, I64> key{m->first, w.ev.at(e).region};
+            const auto prev = last_raid.find(key);
+            want = prev != last_raid.end() && prev->second + k.curse_years > w.ev.at(e).year ? 0 : k.curse_years;
+            last_raid[key] = w.ev.at(e).year;
+        }
+        if (v != want) out.push_back("7: raid " + d(e) + " carries curse " + d(v) + ", the rule gives " + d(want));
+    }
+    // critic round 10.5: `moved` is 1 if and only if the next event is the monster_moved this driving off causes
+    for (const I64 e : W.of("monster_driven_off")) {
+        const bool told = W.val(e, "moved").value_or(0) == 1;
+        const bool follows = W.has(e + 1) && W.key(e + 1) == "monster_moved" && W.causes(e + 1) == std::vector<I64>{e};
+        if (told != follows) {
+            out.push_back("6 (10.5): driving off " + d(e) + " has moved " + (told ? "1" : "0") + ", a move follows: " +
+                          (follows ? "yes" : "no"));
+        }
+    }
+    // critic round 10.2 (L-A53): a monster of a near_people kind that appeared by 44 (wild or by the floor) lies
+    // within range_hops of a region with a settlement founded before the appearance and no ruin yet at it. (The
+    // settlement's status in that very step is not stored: this is the part of "living" the rows give.)
+    for (const auto& [id, m] : w.monster) {
+        const p609aapi::Myth& k = K.of(I(*m, 2));
+        const I64 born = I(*m, 5);
+        if (!k.near_people || W.key(born) != "monster_appeared") continue;
+        const I64 r = w.ev.at(born).region;
+        const auto kk = K.key.find(I(*m, 2));
+        const auto rh = kk == K.key.end() ? K.range_hops.end() : K.range_hops.find(kk->second);
+        const I64 range = rh == K.range_hops.end() ? 0 : rh->second;
+        const auto hr = hops.find(r);
+        bool near = false;
+        for (const auto& [sid, u] : w.stl) {   // settlement: 4 region, 7 founding_event, 13 ruin_event
+            if (I(*u, 7) >= born || (I(*u, 13) != 0 && I(*u, 13) <= born)) continue;
+            I64 dist = I(*u, 4) == r ? 0 : -1;
+            if (dist < 0 && hr != hops.end()) {
+                const auto dq = hr->second.find(I(*u, 4));
+                if (dq != hr->second.end()) dist = dq->second;
+            }
+            if (dist >= 0 && dist <= range) {
+                near = true;
+                break;
+            }
+        }
+        if (!near) {
+            out.push_back("10.2: monster " + d(id) + " of a near_people kind appeared in region " + d(r) +
+                          " with no settlement within " + d(range) + " borders");
         }
     }
     // 8
@@ -592,6 +736,28 @@ inline std::vector<std::string> layer_violations(const World& W, const Kinds& K,
         const auto u = w.stl.find(w.ev.at(e).settlement);
         if (u == w.stl.end() || !p609a_f::near_lake(g, I(*u->second, 2), I(*u->second, 3), prey_shore_cells)) {
             out.push_back("4: raid " + d(e) + " of a shore kind strikes a settlement with no lake within " + d(prey_shore_cells));
+        }
+    }
+    // critic round 10.3 (L-A54): a raid of an own_water kind strikes a settlement on a lake body that the cell of
+    // the monster's lair at the raid touches ("0 raids across dry land")
+    std::vector<I64> lab;
+    for (const I64 e : W.of("monster_raid")) {
+        const auto m = w.monster.find(W.one(e, "monster"));
+        if (m == w.monster.end() || !K.of(I(*m->second, 2)).own_water) continue;
+        if (lab.empty()) lab = p609a_f::lake_bodies(g);
+        const Row* lair = nullptr;   // the monster's lair open at e: its last lair with origin_event < e not ended before e
+        for (const auto& [sid, s] : w.site) {
+            if (I(*s, 2) == p609aapi::LAIR && I(*s, 8) == m->first && I(*s, 10) < e && (I(*s, 12) == 0 || I(*s, 12) > e)) lair = s;
+        }
+        const auto u = w.stl.find(w.ev.at(e).settlement);
+        if (lair == nullptr || u == w.stl.end()) {
+            out.push_back("10.3: raid " + d(e) + " of an own_water kind has no lair or no settlement");
+            continue;
+        }
+        const std::set<I64> own = p609a_f::own_bodies(g, lab, I(*lair, 4), I(*lair, 5));
+        if (!p609a_f::on_own_water(g, lab, I(*u->second, 2), I(*u->second, 3), prey_shore_cells, own)) {
+            out.push_back("10.3: raid " + d(e) + " strikes settlement " + d(u->first) + ", which is not on a lake its lair " +
+                          d(I(*lair, 0)) + " touches");
         }
     }
     std::map<I64, I64> shore;   // 9

@@ -505,9 +505,10 @@ inline Fixture load_fixture(const std::string& name) {
             const std::size_t i = static_cast<std::size_t>(seq - 1);
             if (v == 0 && i < it->second.values.size() &&
                 (it->second.values[i] == "landing" || it->second.values[i] == "gate" ||
-                 // P6-09a 8.1: floor (44), curse (48) and maimed (51) are written only where they apply
+                 // P6-09a 8.1: floor (44), curse (48) and maimed (51) are written only where they apply; the critic
+                 // round's moved (51) likewise (impl notes 10.5)
                  it->second.values[i] == "floor" || it->second.values[i] == "curse" ||
-                 it->second.values[i] == "maimed")) {
+                 it->second.values[i] == "maimed" || it->second.values[i] == "moved")) {
                 continue;
             }
             fx.event_values.push_back({id, seq, v});

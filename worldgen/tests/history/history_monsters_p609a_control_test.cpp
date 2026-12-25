@@ -184,6 +184,7 @@ TEST_CASE("P6-09a 16 I-3: geo-small and ferry load with every new field absent; 
     for (const I64 e : W.of("monster_appeared")) CHECK_FALSE(W.val(e, "floor").has_value());
     for (const I64 e : W.of("monster_raid")) CHECK_FALSE(W.val(e, "curse").has_value());
     for (const I64 e : W.of("monster_driven_off")) CHECK_FALSE(W.val(e, "maimed").has_value());
+    for (const I64 e : W.of("monster_driven_off")) CHECK_FALSE(W.val(e, "moved").has_value());   // critic round 10.5
     for (const auto& [id, s] : W.w().site) CHECK(I(*s, 13) != p609aapi::SITE_ENDING_MOVED_ON);
     CHECK(p609a_check::meta_of(path, "creatures.kin").empty());
     CHECK(p609a_check::meta_of(path, "creatures.kin_removed") == "0");

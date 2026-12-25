@@ -423,3 +423,137 @@ change.
 ### 11.7 Not done
 
 Step 10; step 11's witness triage; `check-world` of the derived references on 0.61.0 worlds; other presets.
+
+## 12. Round 3 (2026-12-25, after the critic round; engine 0.61.0, head 8962ae49 at the start)
+
+Scope: the rules and stored texts of the impl notes' section 10 (L-A53 to L-A65). The references were written from
+that rule text, not from the C++. Logs and scripts: `~/.cache/the-unmapped/out/p6-09a/goldens3/` (`replay_all.sh`,
+`py1.sh`, `py2.sh`, `stamp3.py`, `full.sh`, `r1-summary.txt`, `r1-triage.txt`, `r1b-ctest.log`).
+
+### 12.1 References
+
+- `p5_02_monsters_reference.py`: `MYTH_ABSENT` gains `near_people`, `own_water`; `lake_bodies`, `own_bodies`,
+  `on_own_water` (10.3), `near_people_ok` and `Monsters.peopled` (10.2), `curse_value` (10.4), `moved` in
+  `driven_off` through `roam_target_list` (10.5); `APPENDED_061` and `SPARSE_061` gain (51, 2, `moved`);
+  `template_061`, `TEMPLATE_48_061`, `TEMPLATE_51_061` (10.6). Row checks: invariant 4 also demands the lair's own
+  water, 7 is the laying rule, `moved` if and only if the next event is the move it causes, and a `near_people`
+  monster born by 44 has a settlement in range.
+- `p3_data_reference.py`: the two booleans after `floor_rank`; `near_people` last in `monster_myth_wild`'s chain; the
+  check `monster_own_water` directly after it. `p3_report_reference.py`: `moved` is left out at 0.
+- `p6_09a_serve.py`: hag `wake_rate` 55 and phrase, `SHIPPED_MYTH` with the two fields, the root writer.
+  `p6_09a_h33_fixture.py`: the griffin's driving off carries `moved` 1.
+- `p6_09a_named_monsters_reference.py`: the vectors of 12.4, the reader case `n7-moved-2`, `left` on the `events` line.
+
+### 12.2 Readings
+
+- T-R3-1. A lake body is identified in the vectors by its first cell in row-major order, so no line depends on the
+  numbering (10.3 says the numbering does not reach the output).
+- T-R3-2. 10.4 tests `until > y` on the list as it stands; the row check reads the same thing from the rows: the
+  wasting of monster `m` lies on region `R` at a raid when `m`'s last raid into `R` was less than `curse_years`
+  before (every such raid sets the entry).
+- T-R3-3. "Living" (10.2) cannot be read back from the rows for the step of an appearance. The row checks (Python and
+  C++) demand a settlement within `range_hops` that was founded before the appearance and is not yet a ruin at it.
+  That is the necessary half; the exact rule is held by the replay.
+- T-R3-4. The fixture root `named-monsters` takes both new fields and the new templates and phrase (it exists to make
+  every rule fire); its `floor_after_permille` stays 600 and its raised rates are unchanged, so the hag's
+  `wake_rate` stays 4000 there.
+- T-R3-5. The browser's event detail lists `value moved 0` for a driving off without the row, by round 2's reading
+  T-R2-1 (L-R8). Five world `details` hashes of `p4-05-browser.txt` moved for that reason; it is a reader line on the
+  control root, not an I-2 fault, and it falls with T-R2-1 if the lead rules the other way.
+
+No disagreement was found between the rule text and the engine: the first replay after the reference edits gave 0
+differences, and no reference line was adjusted to the engine afterwards.
+
+### 12.3 Replay gate
+
+`p6_09a_serve.py replay`, every history table against the world file:
+
+- the 47 kept worlds of `calib2/final` (seeds 0 to 15 among them), 1024, shipped root: 47 of 47 with 0 differences.
+  Row checks on the same 47: 0 problems. They hold: a hag in 18 worlds, a hag raid in 16, a wasting laid in 16, a
+  renewal (a raid with no `curse` row) in 14, a serpent in 14, a serpent raid in 4, `moved` = 1 in 4, a floor
+  appearance in 13.
+- the twelve world cases of the golden file, generated again with the CLI at this head (shipped 0 to 4 at 512; 0, 1,
+  7, 42 at 1024; `named-monsters` 0, 1, 2 at 512): 0 differences each (the golden is recorded only behind this gate).
+- `named-monsters` seeds 0 and 1 at 1024: 0 differences. The five named-root worlds hold 811 hag raids (133 laid, 678
+  renewals), 179 serpent raids and 10 moves.
+
+### 12.4 Re-recorded, from the references only
+
+| File | Lines (new/old) | What |
+|---|---|---|
+| `golden/p6-09a-history.txt` | 494/369 | the twelve world cases and five synthetic fixtures (rules, `left`), 8 new `check` lines, `catalogue value 51 2`, `choice 51`, `template 48`, `template 51`, the `w16` grid with `bodies` (1), `same_body` (12), `own` (24), `own_prey` (20), `people` (18), `curse` (11), `moved` (12), `reader n7-moved-2`, H33's hashes and lines |
+| `golden/p3-04-engine.txt` | 20/20 | the lines `table event_kind` and `table event_kind_value` (10 each) |
+| `golden/p3-05-peoples.txt` | 68/68 | the same two tables (34 each) |
+| `golden/p3-06-conflict.txt` | 86/86 | the same two tables (43 each) |
+| `golden/p3-07-report.txt` | 5/5 | case `h33-v24`: four tables and the full report hash |
+| `golden/p4-01-timeline.txt` | 4/4 | case `h33-v24`: four tables |
+| `golden/p4-05-browser.txt` | 7/7 | `h33-v24` links and details; five world `details` hashes (T-R3-5) |
+| `golden/p4-04-markers.txt` | 0 | regenerated on eight new control-root worlds: no line differs |
+| `data/history-report/h33-v24.toml`, `.expected.txt` | 14/14, 2/2 | catalogue, hag phrase, `moved`, two sentences |
+| `data/named-monsters/` | 3 files | `report.toml` (now byte-equal to the shipped file), `hag.toml`, `lake_serpent.toml` |
+
+The P3-04/05/06 files are the served references on the control root (`kinds-off`, written again from `game/data`)
+with round 2's geography inputs; P3-07, P4-01 and P4-05 ran on round 2's stamped inputs brought to the new catalogue
+by `stamp3.py` (the value row and the two templates, checked against `template_061`). Every moved line of an older
+golden is a catalogue hash or an H33 line, apart from T-R3-5: no I-2 finding.
+
+`p3_01_history_data.hpp`: the hag and serpent listings and the two templates (the two kind listings equal the
+shipped files). `p6_09a_control_root.hpp` is unchanged: `near_people` and `own_water` occur only in `hag.toml` and
+`lake_serpent.toml`, which the control root drops; a property case asserts that no control kind sets either.
+
+### 12.5 Tests
+
+- `p6_09a_api.hpp`: `Myth` with the two fields (thirteen), `CHOICE_51`, `TEMPLATE_48`, `TEMPLATE_51`.
+  `p6_09a_checks.hpp`: the port of 10.2 to 10.5, N7 for `moved`, and the scans (run by every `p609a_prop::scan`).
+- Unit (`history_monsters_p609a_unit_test.cpp`): six cases on the vectors: bodies through corners, a river and the
+  ocean joining nothing; a lair touching nothing by a corner, nothing on the sea, two lakes; own water against
+  `near_lake`; `near`; `curse` on the laying raid only; `moved`.
+- Main: absent values, the catalogue lines, the stored templates and phrase in a world, eight data cases with the
+  two messages word for word, `n7-moved-2`, H33's sentences and rows.
+- Property: the rules stated directly on `named-monsters` 0 to 2 at 512 with witnesses of each (a renewal, a serpent
+  raid, `moved` 1 and 0), 0 raids across land; the shipped kinds of the two rules.
+- Older tests brought along: `without_clauses` reads the `moved` choice as ` back to` (identity helper); the fixture
+  writer leaves `moved` 0 out; the template pins of `history_monsters_data_test.cpp` and
+  `history_relations_partb_test.cpp`; `maimed,moved` in `history_monsters_render_test.cpp`; record offsets in
+  `history_relations_data_test.cpp`; `cli_sites_test.cpp` moved to the control root (a P6-04 file that still
+  generated from `game/data`; its glyph count failed on the moved seed 0 world).
+
+No new test file, so no new `SHARD` line.
+
+### 12.6 Suite result
+
+Full default suite on `linux-gcc-release`, one round (`r1`): 230 of 239 passed. Three of the nine red entries were
+test faults, fixed and rerun alone after a rebuild (`r1b`: `worldgen-tests-relations`,
+`worldgen-tests-named-monsters-refusals`, `worldgen-cli-tests-sites`, with the partition entries). The second full
+round was not spent. Red after that:
+
+Validation's pins only:
+
+- `worldgen-tests-alliances`: `history_alliances_data_test.cpp:342`.
+- `worldgen-tests-other`: `db_determinism_test.cpp:385`, `data_history_golden_test.cpp:46` and `:53`,
+  `stages_pipeline_test.cpp:498` and `:511`.
+- `worldgen-cli-tests-other`: `cli_golden_test.cpp:132`, `:135`; `cli_p1_generate_test.cpp:92` to `:95`, `:116`,
+  `:154`, `:171`, `:174`, `:175`.
+- `worldgen-cli-tests-history-settings`: `cli_history_settings_test.cpp:528`, `:542`, `:554`.
+- `worldgen-cli-tests-engine`: `cli_history_test.cpp:161` counts the cases of `tools/ci/world-hashes.sh` (23); the
+  script holds 24 since validation's provisional case `p6-named-1024` (54c22e09). Left for validation, with the case.
+
+The viewer engineer's:
+
+- `gdext-headless-check`: `gdext/cmake/headless_check.cmake:277`, "the seed 178 world has no order_chapter (O4);
+  choose another seed": the check world moved with the rules. The run stops there, so the checks after it
+  (`viewer_check_monsters.cpp`, `viewer_check_browser.cpp`) did not run; the impl notes (10.6) say both need `moved`
+  and the new clause position. `gdext-terrain-check`, `gdext-terrain-tests`, `gdext-prop-room-check` and
+  `gdext-vr-script-check` pass.
+
+### 12.7 For the lead
+
+- **A witness is owed.** `derive_refusals_p609a_test.cpp` (L-A37) asked seed 104 at 1024 for a hoard lost on one cell
+  with a later evil artifact. The seed 104 world no longer holds one, and none of the 47 kept worlds does. The count
+  is now a message, not a failure; the readers' acceptance of the world stays a hard check and the rule stays held by
+  the hand grid `relic-hoard`. Validation's sweep can name a new seed.
+- T-R3-5 (with T-R2-1): the browser's `value moved 0`.
+- L-A63 (N4 demanding `moved = 1`) is already held by the references' row check and the C++ scan, in both
+  directions; only the engine's reader does not demand it.
+- Not done: other presets, the slow suites (the 1024 world cases and the NM5 to NM8 witnesses of
+  `named-monsters-slow` were not run; their golden lines are recorded behind the replay gate).

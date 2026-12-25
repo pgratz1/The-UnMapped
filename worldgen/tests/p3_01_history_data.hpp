@@ -584,10 +584,10 @@ events = [
   { kind = "undead_rose", salience = 50, template = "{@causes:battle=the slaughter,battle_at_pass=the slaughter,allied_battle=the slaughter,battle_led=the slaughter,sacked=the sack|After |, }{monster} rose from {monster:its} graves{monster:where}." },
   { kind = "monster_woke", salience = 25, template = "{monster} woke again in {@region}." },
   { kind = "monster_slept", salience = 10, template = "{monster} sank into sleep in {lair}." },
-  { kind = "monster_raid", salience = 15, template = "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}." },
+  { kind = "monster_raid", salience = 15, template = "{monster} {monster:raid} {@settlement}{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}; {dead?no one died|one died|# died}." },
   { kind = "settlement_overrun", salience = 50, template = "{monster} drove the people from {@settlement} and made it {monster:its} lair; {survivors?no one escaped|one escaped|# escaped}." },
   { kind = "monster_slain", salience = 55, template = "{slayer} hunted down and slew {monster}{monster:aside}{monster:where}." },
-  { kind = "monster_driven_off", salience = 30, template = "{civilization} drove {monster} back to {monster:its} lair{monster:where}{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}." },
+  { kind = "monster_driven_off", salience = 30, template = "{civilization} drove {monster}{moved? from| back to} {monster:its} lair{monster:where}{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}." },
   { kind = "monster_died", salience = 30, template = "{monster}{monster:aside} {monster:died}{monster:where}." },
   { kind = "beasts_bold", salience = 15, template = "In {@region} the {@beast} {@beast:bold} {settlement}; {dead?no one|one|#} died." },
   { kind = "outpost_built", salience = 12, template = "{civilization} raised {site} in {@region} against {enemy}." },
@@ -1264,7 +1264,7 @@ noun = "a hag of the old wood"
 grouped = false
 wake = "wild"
 biomes = [{ biome = "wet_woodland", weight = 700 }, { biome = "fen", weight = 500 }, { biome = "marsh", weight = 500 }, { biome = "temperate_forest", weight = 250 }]
-wake_rate = 42
+wake_rate = 55
 naming_culture = "human"
 name_forms = ["Old Mother {root}", "{root} the Crone", "Black {root}", "{root} of the Reeds", "Granny {root}", "{root}"]
 lair_forms = ["The Black Hearth of {root}", "{root}'s Hovel"]
@@ -1282,7 +1282,7 @@ lifespan_years = 600
 max_alive = 2
 flare = false
 hoard_permille = 4
-raid_phrases = ["laid a wasting on", "soured the wells of", "came by night among the cradles of"]
+raid_phrases = ["came hungry to the doors of", "soured the wells of", "came by night among the cradles of"]
 slayer_epithet = "Witchbane"
 # P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
 id_rank = 1
@@ -1291,6 +1291,8 @@ lair_biomes = ["wet_woodland", "fen", "marsh", "temperate_forest"]
 curse_permille = 60
 curse_years = 40
 floor_rank = 4
+# Critic round (L-A53): a region is a candidate only within range_hops of a living settlement.
+near_people = true
 )";
 
 inline constexpr std::string_view MONSTER_HYDRA_TOML = R"(# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
@@ -1363,6 +1365,8 @@ shore_weight = 1000
 lair_ground = "lake_shore"
 prey = "shore"
 floor_rank = 2
+# Critic round (L-A54): it strikes only settlements on a lake its lair cell touches.
+own_water = true
 )";
 
 // The files of the two kinds as "<directory>/<file name>" -> text.

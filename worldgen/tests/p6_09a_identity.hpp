@@ -46,8 +46,12 @@ inline std::vector<std::string> narrowed(std::vector<std::string> lines) {
     return lines;
 }
 
-// A template without the clauses `{curse?...}` (kind 48) and `{maimed?...}` (kind 51) of P6-09a 8.2.
+// A template without the clauses `{curse?...}` (kind 48) and `{maimed?...}` (kind 51) of P6-09a 8.2, and with the
+// critic round's choice `{moved? from| back to}` of kind 51 (impl notes 10.6, L-A62) read at moved = 0, which is the
+// earlier text ` back to`.
 inline std::string without_clauses(std::string templ) {
+    const std::string choice = "{moved? from| back to}";
+    if (const std::size_t at = templ.find(choice); at != std::string::npos) templ.replace(at, choice.size(), " back to");
     for (const char* open : {"{curse?", "{maimed?"}) {
         const std::size_t a = templ.find(open);
         if (a == std::string::npos) continue;
