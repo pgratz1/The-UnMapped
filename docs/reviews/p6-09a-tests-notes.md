@@ -333,3 +333,93 @@ Not triaged to the end. By class, with the largest sites:
 - A sensible split for fresh agents: (a) trace the synthetic hashes of 10.3 first, since it decides whether the
   control holds on the seam; (b) step 9 with the small V leftovers; (c) step 8, one agent for plans and structures,
   one for the rest; (d) the report, timeline, marker and browser goldens once 10.2 is ruled.
+
+## 11. Round 2 (2026-12-25, second golden round; engine 0.61.0, head dcf1be4e at the start)
+
+Result: full default suite on `linux-gcc-release`, 230 of 234 entries pass; the four red entries fail only on
+validation's pins (11.6). No golden was written from C++ output. Logs and scripts:
+`~/.cache/the-unmapped/out/p6-09a/goldens2/` (`r1-summary.txt`, `r1-triage.txt`; one full-suite round used of three).
+
+### 11.1 The control root, one helper (L-A42 condition (a))
+
+`worldgen/tests/p6_09a_control_root.hpp` (standard library only) assembles the root from `game/data`: the four kind
+files dropped, `kin` removed, `floor_after_permille` 0. `p6_09a_control_content.hpp` loads it once in memory
+(`control_root::content()`) and gives a scratch copy (`directory()`); the CLI tests use `clitest::control_data()`.
+Moved to it: `chrono_test::shipped()` (already), the history-report worlds, timeline, markers and browser
+(`timeline_support.hpp`), every derive suite (`p603api::shipped()`), `cli_history`, `cli_history_conflict`,
+`cli_history_report`, `cli_structures_p609`, `cli_structures_p609d`, `cli_monsters_p609a`'s kinds-off root, the
+floor witness of `p6_04a_engineer_test.cpp`. Consequence to note: the derive property suites of earlier stages no
+longer run on real 0.61.0 worlds; `derive_refusals_p609a_test.cpp` and the P6-09a suites use `shipped_061()`.
+
+### 11.2 V and F lines re-recorded from the references (L-M1 extended)
+
+| Golden | Lines (new/old) | Class | How |
+|---|---|---|---|
+| `p3-04-engine.txt` | 41/30 | 10 world cases x 3 catalogue hashes, 10 `report events_monster_moved = 0`, 1 `report_events` | served reference (`p6_09a_serve`) on the control root, world cases included |
+| `p3-05-peoples.txt` | 32/24 | 8 x 3 catalogue hashes, 8 new report lines | same |
+| `p3-06-conflict.txt` | 48/36 | 12 x 3 catalogue hashes, 12 new report lines | same |
+| `p3-07-report.txt` | 278/128 | header; 46+47 report hashes (v24); 34 fixture `table meta`; 6 new stats keys x 12 worlds; case `h33-v24` | `--version 0.61.0 golden` on the 0.60.0 inputs stamped 0.61.0 |
+| `p4-01-timeline.txt` | 141/35 | 35 fixture `table meta`; case `h33-v24` (106) | reference at 0.61.0, same inputs |
+| `p4-04-markers.txt` | 48/2 | header, 1 `table meta`, `h33-v24` (46) | `--version 0.61.0` on eight real control-root worlds; every world line unchanged |
+| `p4-05-browser.txt` | 18/11 | header, `groups`, 1 `table meta`, `h33-v24` (7); 8 world `details` hashes, see 11.5 | `--version 0.61.0` |
+| `p6-02-roads.txt` | 2/2 | history header v24, `kind_count 149` | constants of the reference (its world cases cannot be replayed, 11.4) |
+| `fa-05-close.txt` | 1/1 | history header v24 | constant |
+| `p6-09-structures.txt`, `p6-09d-holds.txt` | 1/1 each | `generator_version 0.61.0` | full `golden`, no other line differs |
+| `data/history-report/h22..h32 *.expected.txt` | 2/2 each | header v24 | substitution of the header only |
+
+No line was retired: the inputs of the P3-04/05/06 world cases are geography only, so they were regenerated with the
+CLI on the control root (`--until regions`; the references check `region` against `p1-06-regions.txt`) and all 30
+world cases reproduce with only the lines above differing. `RETIRED_AT_061` is not used.
+The inputs: `goldens2/hist-inputs` (geography), `goldens2/report-inputs` (`stamp61.py`: version, schema, kind 149,
+the three values and the templates of 48 and 51 from the reference's constants and the root's `report.toml`; the
+three catalogue hashes equal the trace's reference values), `goldens2/marker-inputs`. Also generated on the control
+root, outside the repository: `p6-06a/tests/in/shipped-57-1024.db`, `p6-06a-val/sw/w25.db`.
+Reference changes: 0.61.0 branches in `p4_timeline`, `p4_markers`, `p4_browser` (kind 149 in group `monsters`);
+constants in the P6-02 to P6-09 references; `chronicle_lines` of `p3_conflict_reference.py` (KeyError 6).
+Hard-coded hashes of `history_report_v3_test.cpp` (h12-v3): from the reference at 0.61.0; the full text differs from
+0.60.0 in the header and the five closing `[stats]` lines.
+
+### 11.3 L-A43: the eleven goldens with substituted `constant` lines
+
+Each reference's `golden`, written to scratch (`gold.py`), against the committed file:
+empty diff: p6-04a-prizes, p6-06a-ferries (on a new control-root input, which also confirms I-2), p6-07a-rock,
+p6-08a-creatures, p6-08c-plans, p6-08d-sky, p6-09-structures, p6-09d-holds.
+Constant lines equal, world cases not reproducible: p6-07-hooks (142 other lines; its inputs are 0.50.0 worlds),
+p6-07b-floor (211; the inputs of the recorded versions are gone, as step 7 says), p6-02-roads (world cases pending
+without inputs; with the P6-02 inputs the replay stops on the curse clause because `p6_02_serve` is 0.60.0).
+Several references still printed stale constants before this round; they are bumped now.
+
+### 11.4 Tests changed for the stage's rules
+
+- L-A6: fixture roots keep nine kinds (`data_history_kinds_test.cpp`, `history_monsters_data_test.cpp`,
+  `derive_ferries_p606a_test.cpp`).
+- Step 9: `p6_09a_identity.hpp` (`narrowed`, `without_clauses`) is the one helper of the identity tests; it drops the
+  three catalogue lines and the history report hashes (the six lines of I-2/I-3, not I-1's longer list). Identity
+  goldens are untouched.
+- N5/N6: the hand-made scenes of `history_monsters_render_test.cpp` and `history_monsters_p503a_test.cpp` left the
+  old lair open after an overrun; the lair now ends with the overrun (ending 3) as P5-02 6.6 says.
+- A made-up kind is 150; schema refusals read 36 and 37 is the unsupported one; stats and stream offsets.
+- `derive_creatures_p608a_golden_test.cpp`: `kin_removed = 0` closes `[creatures]` on the control root.
+
+### 11.5 Ambiguity for the lead (T-R2-1)
+
+The browser's event detail lists `value floor 0` (and would list `curse`, `maimed`) for an event without the row,
+as `landing` and `gate` since L-R8; the history report leaves a 0 out (L-A20). Section 15 is silent. The browser
+reference now follows L-R8 for the three values, and its eight world `details` hashes moved for that reason; they
+equal the C++ output, computed independently. This is a reader change on the control root, not an I-2 fault (I-2
+covers `hash --detail` and the reports). If the lead wants a 0 left out of the detail, engine and reference both
+change.
+
+### 11.6 Entries red only for validation's pins (step 10)
+
+- `worldgen-tests-alliances`: `history_alliances_data_test.cpp:342` (content hash).
+- `worldgen-tests-other`: `db_determinism_test.cpp:385`, `data_history_golden_test.cpp:46` and `:53`,
+  `stages_pipeline_test.cpp:498` and `:511`.
+- `worldgen-cli-tests-other`: `cli_golden_test.cpp:132`, `:135`; `cli_p1_generate_test.cpp:92` to `:95`, `:116`,
+  `:154`, `:171`, `:174`, `:175`.
+- `worldgen-cli-tests-history-settings`: `:554` (`p3-01-data.txt`), and `:528`, `:542`, which build their
+  expectation from the same file's content hashes (three roots).
+
+### 11.7 Not done
+
+Step 10; step 11's witness triage; `check-world` of the derived references on 0.61.0 worlds; other presets.
