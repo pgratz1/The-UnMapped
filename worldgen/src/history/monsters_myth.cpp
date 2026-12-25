@@ -63,4 +63,99 @@ bool MonstersSubsystem::habitat_allows(std::size_t kind, std::int64_t region) co
     return h >= std::max<std::int64_t>(1, kinds_[kind].habitat_min);
 }
 
+// --- 6.3: the lair ground ---------------------------------------------------------------------------
+
+// The biome layer and, per kind, the biome codes of lair_biomes; read only
+// when some kind has lair_ground `biome` (2).
+void MonstersSubsystem::prepare_ground(const StepContext& ctx) {
+    const HistoryInputs& in = ctx.inputs();
+    lair_biome_.assign(kinds_.size(), {});
+    bool any = false;
+    for (std::size_t k = 0; k < kinds_.size(); ++k) {
+        if (kinds_[k].lair_ground != 2) {
+            continue;
+        }
+        any = true;
+        lair_biome_[k].assign(256, 0);
+        for (const db::BiomeRow& b : in.biomes) {
+            const bool named = std::find(kinds_[k].lair_biomes.begin(), kinds_[k].lair_biomes.end(), b.key) !=
+                               kinds_[k].lair_biomes.end();
+            if (named && b.id >= 0 && b.id < 256) {
+                lair_biome_[k][static_cast<std::size_t>(b.id)] = 1;
+            }
+        }
+    }
+    if (!any) {
+        return;
+    }
+    const std::vector<std::uint8_t>* biome = in.biome_layer.get_if<std::uint8_t>();
+    if (biome == nullptr || biome->size() != water_.size()) {
+        throw FatalError("history: monsters: the layer biome is not " + db::format_i64(map_size_) + " x " +
+                         db::format_i64(map_size_) + " u8");
+    }
+    biome_ = *biome;
+}
+
+// P5-02 6.6.1's "taken": the cells of the region's settlements and open sites, sorted.
+std::vector<std::uint32_t> MonstersSubsystem::taken_cells(const StepContext& ctx, std::int64_t region) const {
+    const State& state = ctx.state();
+    const std::int64_t n = map_size_;
+    std::vector<std::uint32_t> taken;
+    for (const Settlement& s : state.settlements()) {
+        if (s.region == region) {
+            taken.push_back(static_cast<std::uint32_t>(s.y * n + s.x));
+        }
+    }
+    for (const Site& t : sites_) {
+        if (!t.ended_year && t.region == region) {
+            taken.push_back(static_cast<std::uint32_t>(t.y * n + t.x));
+        }
+    }
+    std::stable_sort(taken.begin(), taken.end());
+    return taken;
+}
+
+// 6.3: the lair cell of a kind in a region: the first cell of its candidate
+// set under its ranking, else the wild cell of P5-02 6.6.1.
+MonstersSubsystem::Cell MonstersSubsystem::lair_cell(const StepContext& ctx, std::size_t kind,
+                                                     std::int64_t region) const {
+    const std::int64_t ground = kinds_[kind].lair_ground;
+    if (ground != 0) {
+        const std::vector<std::uint32_t> taken = taken_cells(ctx, region);
+        std::optional<std::uint32_t> best;
+        for (const std::uint32_t c : land_cells_[static_cast<std::size_t>(region - 1)]) {  // row-major: y, then x
+            if (std::binary_search(taken.begin(), taken.end(), c)) {
+                continue;
+            }
+            if (ground == 2 && lair_biome_[kind][biome_[c]] == 0) {
+                continue;
+            }
+            if (ground == 3 && !shore_cell(c)) {
+                continue;
+            }
+            if (!best) {
+                best = c;
+                continue;
+            }
+            const std::int64_t he = elevation_[c];
+            const std::int64_t hb = elevation_[*best];
+            if (ground == 1) {
+                if (he > hb) {
+                    best = c;  // ties keep the earlier cell (smaller y, then x)
+                }
+            } else {
+                const std::int64_t ae = habitability_[c];
+                const std::int64_t ab = habitability_[*best];
+                if (ae < ab || (ae == ab && he < hb)) {
+                    best = c;
+                }
+            }
+        }
+        if (best) {
+            return Cell{static_cast<std::int64_t>(*best) % map_size_, static_cast<std::int64_t>(*best) / map_size_};
+        }
+    }
+    return *wild_cell(ctx, region, false);  // never empty: it falls back to the region's seed cell
+}
+
 }  // namespace worldgen::history

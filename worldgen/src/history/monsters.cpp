@@ -472,6 +472,7 @@ void MonstersSubsystem::prepare(const StepContext& ctx) {
         }
     }
     prepare_shore(ctx);  // P6-09a 6.2: shore(r)
+    prepare_ground(ctx);  // P6-09a 6.3: the biome codes of the lair grounds
     // 6.2.1: habitat and capacity; the monster kinds' habitat likewise.
     std::vector<std::pair<std::int64_t, std::string>> biome_keys;  // (code, key)
     for (const db::BiomeRow& b : in.biomes) {
@@ -1113,7 +1114,7 @@ void MonstersSubsystem::create(StepContext& ctx, std::size_t k, std::int64_t reg
     if (lair_settlement != 0) {
         cell = Cell{state.settlement(lair_settlement).x, state.settlement(lair_settlement).y};
     } else {
-        cell = *wild_cell(ctx, region, false);
+        cell = lair_cell(ctx, k, region);  // P6-09a 6.3 (lair_ground any: the wild cell)
     }
     std::string lair = lair_name(ctx, s, k, mon.root);
     EventSpec e = point_event(ctx, risen ? "undead_rose" : "monster_appeared", region, lair_settlement);
