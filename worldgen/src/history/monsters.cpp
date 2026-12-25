@@ -426,6 +426,7 @@ void MonstersSubsystem::prepare(const StepContext& ctx) {
         keys_[i] = stream_key(in.seed, STREAM_NAMES[i]);
     }
     name_key_ = stream_key(in.seed, streams::hist_names_monster);
+    roam_key_ = stream_key(in.seed, streams::hist_monsters_roam);  // P6-09a 9
     // P5-07 3.
     const std::array<std::string_view, 9> deep_streams = {
         streams::hist_deep_delve,        streams::hist_deep_wake,        streams::hist_deep_kind,
@@ -1716,6 +1717,7 @@ void MonstersSubsystem::hunts(StepContext& ctx, std::int64_t id) {
             m.status = MonsterStatus::asleep;
             m.sleeping_event = ev;
             m.drive_until = checked_add(ctx.year(), tuning_.drive_years);
+            roam(ctx, id, ev);  // P6-09a 6.6: a roaming kind takes a new lair
             return;
         }
         // P5-06 7.7: a failed hunt led by a hero may kill the hero; either

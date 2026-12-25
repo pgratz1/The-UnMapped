@@ -181,4 +181,72 @@ bool MonstersSubsystem::near_lake(std::int64_t settlement, std::int64_t x, std::
     return near_lake_[i] != 0;
 }
 
+// --- 6.6: roaming -----------------------------------------------------------------------------------
+
+// Directly after the monster_driven_off `driven` of monster `id`: a kind
+// with roams > 0 that holds no settlement takes a new lair in a region
+// within roams borders, drawn by habitat; the old lair ends with code 10.
+void MonstersSubsystem::roam(StepContext& ctx, std::int64_t id, std::int64_t driven) {
+    const std::size_t k = monster(id).kind;
+    const std::int64_t reach = kinds_[k].roams;
+    if (reach <= 0 || monster(id).holds_settlement) {
+        return;
+    }
+    // 1. The targets, ascending id, collected before anything changes (6.9).
+    std::vector<std::int64_t> targets;
+    std::vector<std::int64_t> weights;
+    const std::size_t nk = kinds_.size();
+    for (std::int64_t r = 1; r <= region_count_; ++r) {
+        const auto ri = static_cast<std::size_t>(r - 1);
+        const std::int64_t d = monster(id).hops[ri];
+        if (d < 1 || d > reach || islet_[ri] != 0 || has_lair(r) || !habitat_allows(k, r)) {
+            continue;
+        }
+        targets.push_back(r);
+        weights.push_back(std::min<std::int64_t>(habitat_kind_[ri * nk + k], 1000000));
+    }
+    if (targets.empty()) {
+        return;  // it sleeps where it is; nothing is drawn
+    }
+    // 2. The region.
+    const std::int64_t region = targets[weighted(ctx.draw(roam_key_, static_cast<std::uint64_t>(id), 0, 0), weights)];
+    // 3. The new lair.
+    const auto s = static_cast<std::int64_t>(sites_.size()) + 1;
+    if (s > MAX_SITES) {
+        throw FatalError("history: bound: sites exceed 1000000");
+    }
+    const Cell cell = lair_cell(ctx, k, region);
+    const std::string root = monster(id).root;
+    std::string name = lair_name(ctx, s, k, root);
+    const std::int64_t old = monster(id).lair;
+    // 4. The event.
+    EventSpec e;
+    e.kind = "monster_moved";
+    e.year = ctx.year();
+    e.end_year = ctx.year();
+    e.region = region;
+    e.settlement = 0;
+    e.participants = {Participant{"monster", EntityType::monster, id}, Participant{"lair", EntityType::site, s},
+                      Participant{"former", EntityType::site, old}};
+    e.causes = {driven};
+    const std::int64_t ev = ctx.append(e);
+    Site x;
+    x.id = s;
+    x.kind = 1;
+    x.name = std::move(name);
+    x.region = region;
+    x.x = cell.x;
+    x.y = cell.y;
+    x.monster = id;
+    x.origin_year = ctx.year();
+    x.origin_event = ev;
+    sites_.push_back(std::move(x));
+    ++lair_count_[static_cast<std::size_t>(region - 1)];
+    // 5. The old lair ends; its sleep, hoard and memories stay.
+    end_site(old, ctx.year(), ev, 10);
+    Monster& w = monster(id);
+    w.lair = s;
+    w.hops = hops_from(region);
+}
+
 }  // namespace worldgen::history
