@@ -584,10 +584,10 @@ events = [
   { kind = "undead_rose", salience = 50, template = "{@causes:battle=the slaughter,battle_at_pass=the slaughter,allied_battle=the slaughter,battle_led=the slaughter,sacked=the sack|After |, }{monster} rose from {monster:its} graves{monster:where}." },
   { kind = "monster_woke", salience = 25, template = "{monster} woke again in {@region}." },
   { kind = "monster_slept", salience = 10, template = "{monster} sank into sleep in {lair}." },
-  { kind = "monster_raid", salience = 15, template = "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}." },
+  { kind = "monster_raid", salience = 15, template = "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}." },
   { kind = "settlement_overrun", salience = 50, template = "{monster} drove the people from {@settlement} and made it {monster:its} lair; {survivors?no one escaped|one escaped|# escaped}." },
   { kind = "monster_slain", salience = 55, template = "{slayer} hunted down and slew {monster}{monster:aside}{monster:where}." },
-  { kind = "monster_driven_off", salience = 30, template = "{civilization} drove {monster} back to {monster:its} lair{monster:where}." },
+  { kind = "monster_driven_off", salience = 30, template = "{civilization} drove {monster} back to {monster:its} lair{monster:where}{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}." },
   { kind = "monster_died", salience = 30, template = "{monster}{monster:aside} {monster:died}{monster:where}." },
   { kind = "beasts_bold", salience = 15, template = "In {@region} the {@beast} {@beast:bold} {settlement}; {dead?no one|one|#} died." },
   { kind = "outpost_built", salience = 12, template = "{civilization} raised {site} in {@region} against {enemy}." },
@@ -697,6 +697,8 @@ events = [
   { kind = "landfall", salience = 55, template = "{telling?landing from |coming ashore from |crossing the sea from }{site}, {civilization} founded {settlement}{peopled? on a shore where others dwelt|, the first of its people in those lands}." },
   { kind = "sea_route_opened", salience = 30, template = "{builder} and {partner} opened a sea route between {from} and {to}{telling?, their ships plying the water| for their trade|}." },
   { kind = "road_abandoned", salience = 15, template = "{way?the road|the sea route} between {from} and {to} {reason?was abandoned when its town fell|was given up when its town was lost|fell out of use when its realm ended|fell into disuse}." },
+  # P6-09a 8.1, 8.2 (generator 0.61.0): kind 149 and the clauses `curse` and `maimed` (mirrors game/data).
+  { kind = "monster_moved", salience = 35, template = "Driven from {former}, {monster} took a new lair at {lair} in {@region}." },
 ]
 )";
 
@@ -894,6 +896,11 @@ deep_aid_max = 2
 deep_aid_memory = 30
 # P5-08 12.2 (generator 0.30.0): the deep stirs in quiet steps (0: off).
 deep_stir_permille = 700
+# P6-09a 4.3 (generator 0.61.0): the shore prey's reach, the cap of the wastings on one region, and the
+# share of the span after which the floor acts (0: off).
+prey_shore_cells = 4
+curse_max_permille = 150
+floor_after_permille = 800
 )";
 
 inline constexpr std::string_view BEAST_BEAR_TOML = R"(# Beast species (spec P5-02 4.1). Generator 0.24.0.
@@ -1215,6 +1222,149 @@ raid_phrases = ["came up burning beneath", "set the deep halls aflame under", "f
 slayer_epithet = "Flamebreaker"
 )";
 
+// P6-09a 4.2 (generator 0.61.0): the four kinds of the stage, byte for byte game/data/monsters/<key>.toml.
+inline constexpr std::string_view MONSTER_GRIFFIN_TOML = R"(# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
+[monster.griffin]
+name = "Griffin"
+noun = "a great griffin of the peaks"
+grouped = false
+wake = "wild"
+biomes = [{ biome = "alpine", weight = 700 }, { biome = "highland_moor", weight = 500 }]
+wake_rate = 90
+naming_culture = "human"
+name_forms = ["{root} Goldwing", "{root} Stormcrest", "{root} of the High Airs", "{root} the Sky-King", "{root}"]
+lair_forms = ["{root}'s Aerie", "The High Nest of {root}"]
+might = 900
+range_hops = 3
+raid_permille = 170
+toll_min_permille = 5
+toll_max_permille = 30
+kill_max = 25
+overruns = []
+overrun_permille = 0
+active_years = 50
+rewake_ppm = 4000
+lifespan_years = 1500
+max_alive = 3
+flare = false
+hoard_permille = 30
+raid_phrases = ["stooped on the herds of", "carried off the gold of", "harried the high pastures of"]
+slayer_epithet = "Skyhunter"
+# P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
+id_rank = 1
+lair_ground = "high"
+roams = 2
+floor_rank = 3
+)";
+
+inline constexpr std::string_view MONSTER_HAG_TOML = R"(# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
+[monster.hag]
+name = "Hag"
+noun = "a hag of the old wood"
+grouped = false
+wake = "wild"
+biomes = [{ biome = "wet_woodland", weight = 700 }, { biome = "fen", weight = 500 }, { biome = "marsh", weight = 500 }, { biome = "temperate_forest", weight = 250 }]
+wake_rate = 42
+naming_culture = "human"
+name_forms = ["Old Mother {root}", "{root} the Crone", "Black {root}", "{root} of the Reeds", "Granny {root}", "{root}"]
+lair_forms = ["The Black Hearth of {root}", "{root}'s Hovel"]
+might = 250
+range_hops = 1
+raid_permille = 160
+toll_min_permille = 10
+toll_max_permille = 40
+kill_max = 30
+overruns = []
+overrun_permille = 0
+active_years = 200
+rewake_ppm = 8000
+lifespan_years = 600
+max_alive = 2
+flare = false
+hoard_permille = 4
+raid_phrases = ["laid a wasting on", "soured the wells of", "came by night among the cradles of"]
+slayer_epithet = "Witchbane"
+# P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
+id_rank = 1
+lair_ground = "biome"
+lair_biomes = ["wet_woodland", "fen", "marsh", "temperate_forest"]
+curse_permille = 60
+curse_years = 40
+floor_rank = 4
+)";
+
+inline constexpr std::string_view MONSTER_HYDRA_TOML = R"(# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
+[monster.hydra]
+name = "Hydra"
+noun = "a hydra of many heads"
+grouped = false
+wake = "wild"
+biomes = [{ biome = "fen", weight = 900 }, { biome = "marsh", weight = 700 }]
+wake_rate = 125
+naming_culture = "orcish"
+name_forms = ["{root} the Many-Headed", "{root} the Undying", "{root} Fenmaw", "{root}"]
+lair_forms = ["The Mire of {root}", "{root}'s Wallow"]
+might = 3500
+range_hops = 1
+raid_permille = 80
+toll_min_permille = 30
+toll_max_permille = 110
+kill_max = 180
+overruns = ["hamlet"]
+overrun_permille = 1000
+active_years = 80
+rewake_ppm = 2500
+lifespan_years = 0
+max_alive = 1
+flare = false
+hoard_permille = 6
+raid_phrases = ["crawled out of the fen upon", "fouled the waters of", "fell upon"]
+slayer_epithet = "Hydrabane"
+# P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
+id_rank = 1
+habitat_min = 400
+lair_ground = "biome"
+lair_biomes = ["fen", "marsh"]
+hero_only = true
+floor_rank = 1
+)";
+
+inline constexpr std::string_view MONSTER_LAKE_SERPENT_TOML = R"(# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
+[monster.lake_serpent]
+name = "Lake Serpent"
+noun = "a great serpent of the lake"
+grouped = false
+wake = "wild"
+biomes = []
+wake_rate = 1000
+naming_culture = "elven"
+name_forms = ["{root} the Long", "{root} Coldcoil", "{root} of the Deep Water", "{root}"]
+lair_forms = ["The Drowned Cave of {root}", "{root}'s Water"]
+might = 2500
+range_hops = 1
+raid_permille = 150
+toll_min_permille = 20
+toll_max_permille = 90
+kill_max = 120
+overruns = []
+overrun_permille = 0
+active_years = 25
+rewake_ppm = 2500
+lifespan_years = 0
+max_alive = 1
+flare = false
+hoard_permille = 10
+raid_phrases = ["rose from the lake against", "dragged down the boats of", "took the fishers of"]
+slayer_epithet = "Serpentbane"
+# P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
+id_rank = 1
+habitat_min = 120
+shore_weight = 1000
+lair_ground = "lake_shore"
+prey = "shore"
+floor_rank = 2
+)";
+
 // The files of the two kinds as "<directory>/<file name>" -> text.
 inline const std::vector<std::pair<std::string, std::string_view>>& monster_files() {
     static const std::vector<std::pair<std::string, std::string_view>> v = {
@@ -1225,6 +1375,10 @@ inline const std::vector<std::pair<std::string, std::string_view>>& monster_file
         {"beasts/wolf.toml", BEAST_WOLF_TOML},
         {"monsters/dragon.toml", MONSTER_DRAGON_TOML},
         {"monsters/giant.toml", MONSTER_GIANT_TOML},
+        {"monsters/griffin.toml", MONSTER_GRIFFIN_TOML},
+        {"monsters/hag.toml", MONSTER_HAG_TOML},
+        {"monsters/hydra.toml", MONSTER_HYDRA_TOML},
+        {"monsters/lake_serpent.toml", MONSTER_LAKE_SERPENT_TOML},
         {"monsters/ogre.toml", MONSTER_OGRE_TOML},
         {"monsters/troll.toml", MONSTER_TROLL_TOML},
         {"monsters/undead.toml", MONSTER_UNDEAD_TOML},
