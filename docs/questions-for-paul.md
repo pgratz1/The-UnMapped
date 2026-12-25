@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 524, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 530, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -22,6 +22,17 @@ None.
 | --- | --- | --- | --- |
 
 ## 2. Decided
+
+### P6-08e organic mood and mark edges (answered by Paul in the session, 2026-12-25: "I agree with the recommendations on these as well"; spec `docs/specs/p6-08e-organic-edges.md` r1 section 28)
+
+| # | Question | Recommendation | Answer |
+| --- | --- | --- | --- |
+| Q-P6-08e-1 | How strongly should running water bound a mark: every brook, or only real rivers? | By size: a brook stops a small mark (a raid, a plague pit) and only slows a blight; a great river stops all but the largest blight. | Paul, 2026-12-25: as recommended; pictures from the first build still go to him, and he may change an answer then |
+| Q-P6-08e-2 | Open water: does a mood lie on a lake or the sea at all? | Only the shallows near the shore; it does not cross a lake or a strait unless the blight is very large. | Paul, 2026-12-25: as recommended; pictures from the first build still go to him, and he may change an answer then |
+| Q-P6-08e-3 | One rule for everything, or only for corrupted ground? | One rule for all marks and moods of radius 3 and more: enchanted and hallowed ground and the marks of battles, plagues and sacks follow the land too. | Paul, 2026-12-25: as recommended; pictures from the first build still go to him, and he may change an answer then |
+| Q-P6-08e-4 | Should the size stay about what it is today? | Yes: the same area on average, never under 40% of the old disc; on open flat ground a mark stays round and reaches a tenth farther. | Paul, 2026-12-25: as recommended; pictures from the first build still go to him, and he may change an answer then |
+| Q-P6-08e-5 | Uphill and down: a spread fills the low ground first and stops at crests. Same for every mood? | Yes for now. (A later choice could let hallowed ground prefer heights.) | Paul, 2026-12-25: as recommended; pictures from the first build still go to him, and he may change an answer then |
+| Q-P6-08e-6 | Should a blight's dead core (the blighted waste) follow the same shape? | Yes: the core is the same spread with a smaller budget. | Paul, 2026-12-25: as recommended; pictures from the first build still go to him, and he may change an answer then |
 
 ### P6-09d richer holds (answered by Paul in the session, 2026-12-23 and 2026-12-24)
 
