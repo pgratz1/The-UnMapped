@@ -288,9 +288,18 @@ void Builder::arcs() {
                         }
                         piece.push_back(sm.samples[q]);
                         Line l{std::move(piece), STREET_ARC, w, 0, ps_.founder_race};
+                        // P6-09a (L-A28): an arc is dry (10.3: no bridge). The run p..q was tested at the arc's
+                        // samples, but a reader samples the stored piece, whose first point is a sample inside
+                        // a chord, so its samples can round onto other metres. A piece with a river sample
+                        // among its own samples is not laid.
+                        const std::vector<PlanVec> own = sample_polyline(l.points).samples;
+                        if (std::any_of(own.begin(), own.end(), [this](PlanVec m) { return river(m); })) {
+                            p = q + 1;
+                            continue;
+                        }
                         // 10.3 step 4: the piece's samples are marked (integration reading R-2: the samples of the
                         // stored piece, as a reader recomputes them, not the arc's samples p..q)
-                        for (const PlanVec m : sample_polyline(l.points).samples) {
+                        for (const PlanVec m : own) {
                             mark_disc(m, w);
                         }
                         index_line(l);

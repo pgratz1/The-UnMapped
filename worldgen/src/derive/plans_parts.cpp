@@ -538,7 +538,16 @@ void Builder::lanes() {
             }
         }
         if (end) {
-            pts.push_back(*end);
+            // P6-09a (L-A28): a lane is dry (P6-08 9.3). The closing piece (p, end) ends on a sample of the
+            // tested step (p, e), and a reader samples the stored piece, whose samples can round onto other
+            // metres. When one of them is river, the lane ends at its last point p and has not joined.
+            const std::vector<PlanVec> closing{p, *end};
+            const Sampled cs = sample_polyline(closing);
+            if (std::any_of(cs.samples.begin(), cs.samples.end(), [this](PlanVec q) { return river(q); })) {
+                joined = false;
+            } else {
+                pts.push_back(*end);
+            }
         }
         if (plan_len2(pts.back() - p0) < (2 * step) * (2 * step)) {
             ++out_.lanes_short;
@@ -828,6 +837,9 @@ PlanResult Builder::build() {
         add_part(PART_STREET, l.use, l.race, l.width, seq_of_owner(l.ref), l.points);
     }
     for (const Line& l : bridges_) {
+        if (!plan_use_valid(PART_BRIDGE, static_cast<int>(l.use))) {  // P6-09a (L-A28): lanes and arcs are dry
+            throw FatalError("plans: a bridge on a dry street in plan " + db::format_i64(ps_.plan));
+        }
         add_part(PART_BRIDGE, l.use, l.race, l.width, first_street + l.ref, l.points);
     }
     if (!plots_.empty() && static_cast<std::int64_t>(out_.parts.size()) + 1 != plot_seq.front()) {

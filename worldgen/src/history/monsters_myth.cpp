@@ -77,6 +77,15 @@ void MonstersSubsystem::prepare_ground(const StepContext& ctx) {
         }
         any = true;
         lair_biome_[k].assign(256, 0);
+        // Audit A1 (L-A35): a key that names no biome row is fatal here too, for a caller that skipped
+        // check_history_data (its check monster_lair_biomes); else the lair would quietly fall back.
+        for (const std::string& key : kinds_[k].lair_biomes) {
+            if (std::none_of(in.biomes.begin(), in.biomes.end(),
+                             [&key](const db::BiomeRow& b) { return b.key == key; })) {
+                throw FatalError("history: monsters: monsters/" + kinds_[k].key + ".toml: lair_biomes '" + key +
+                                 "' is not a biome");
+            }
+        }
         for (const db::BiomeRow& b : in.biomes) {
             const bool named = std::find(kinds_[k].lair_biomes.begin(), kinds_[k].lair_biomes.end(), b.key) !=
                                kinds_[k].lair_biomes.end();
