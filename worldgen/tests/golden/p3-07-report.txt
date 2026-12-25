@@ -1,11 +1,11 @@
-# P3-07 history report golden values (docs/specs/p3-07-history-report.md 14.4), generator 0.60.0.
+# P3-07 history report golden values (docs/specs/p3-07-history-report.md 14.4), generator 0.61.0.
 # Written by worldgen/tests/reference/p3_report_reference.py golden; never edited by hand.
 #   <case> <level> <sha256 of report --history --level <level>>   (sample-42-1024: summary only)
 #   <case> stats <key> <value>     the [stats] lines of each world case, in block order
 #   <fixture> table <name> <hex>   hash --detail's table lines of the reference's copy of a fixture
 # Cases ascending; per case: levels (full, summary), stats, tables.
-civs4-seed-0-1024 full f1f068dbfb3ddf9d231ddc26f845b4d49d2a300b37f7883b5f6931e3361d6409
-civs4-seed-0-1024 summary c690e83d79129cd57ab381a4faed651a7f60248cc842ebc0993a9ccd69694eb3
+civs4-seed-0-1024 full adb771b06c9b4d0eca754662a493d2b0b17da8f56e158fb9a379ce62c6e11442
+civs4-seed-0-1024 summary 11eca95e2905aab72b228e4c710f069f294e36ebf832ddf283cfa383a4cacdd8
 civs4-seed-0-1024 stats end_year 6000
 civs4-seed-0-1024 stats ages 6
 civs4-seed-0-1024 stats phases 39
@@ -166,6 +166,7 @@ civs4-seed-0-1024 stats events_voyage 6
 civs4-seed-0-1024 stats events_landfall 1
 civs4-seed-0-1024 stats events_sea_route_opened 2
 civs4-seed-0-1024 stats events_road_abandoned 24
+civs4-seed-0-1024 stats events_monster_moved 0
 civs4-seed-0-1024 stats events_caused 3321
 civs4-seed-0-1024 stats cause_links 4371
 civs4-seed-0-1024 stats events_per_1000_simulated_years 2101
@@ -578,8 +579,13 @@ civs4-seed-0-1024 stats enriched_settlements_at_end 21
 civs4-seed-0-1024 stats landmasses_peopled_at_end 2
 civs4-seed-0-1024 stats road_events 80
 civs4-seed-0-1024 stats road_summary_pinned 12
-civs4-seed-12-1024 full e19d88719e5ae1d8a5e3830c7f74cb0329f3cc2e4913d1383fc198addb543634
-civs4-seed-12-1024 summary c10fbbe0426a1197865074dd73bea812c43d99d598b76bcdb57dca351fd57693
+civs4-seed-0-1024 stats monsters_moved 0
+civs4-seed-0-1024 stats monsters_maimed 0
+civs4-seed-0-1024 stats wastings_laid 0
+civs4-seed-0-1024 stats monster_floor 0
+civs4-seed-0-1024 stats monsters_new_kinds 0
+civs4-seed-12-1024 full ae539742305e8615c2f2c438377cb2f29c80a73a3fe854ad223172dfba8d277c
+civs4-seed-12-1024 summary f28762c156564f4a57b53a83f52634751131a149ecaa28fc5d64654f2583328e
 civs4-seed-12-1024 stats end_year 6000
 civs4-seed-12-1024 stats ages 6
 civs4-seed-12-1024 stats phases 67
@@ -740,6 +746,7 @@ civs4-seed-12-1024 stats events_voyage 0
 civs4-seed-12-1024 stats events_landfall 0
 civs4-seed-12-1024 stats events_sea_route_opened 0
 civs4-seed-12-1024 stats events_road_abandoned 46
+civs4-seed-12-1024 stats events_monster_moved 0
 civs4-seed-12-1024 stats events_caused 4446
 civs4-seed-12-1024 stats cause_links 5894
 civs4-seed-12-1024 stats events_per_1000_simulated_years 2016
@@ -1152,8 +1159,13 @@ civs4-seed-12-1024 stats enriched_settlements_at_end 19
 civs4-seed-12-1024 stats landmasses_peopled_at_end 1
 civs4-seed-12-1024 stats road_events 109
 civs4-seed-12-1024 stats road_summary_pinned 11
-civs4-seed-3-1024 full e9e348030c37c09667a2db2c49424b96f21d1d3d4ea56483a9bcb53d0353edc8
-civs4-seed-3-1024 summary 9d1b98b1adfd98d9fef6515f8796b6bf55a925b4d64fba78df6c594060e4cc7d
+civs4-seed-12-1024 stats monsters_moved 0
+civs4-seed-12-1024 stats monsters_maimed 0
+civs4-seed-12-1024 stats wastings_laid 0
+civs4-seed-12-1024 stats monster_floor 0
+civs4-seed-12-1024 stats monsters_new_kinds 0
+civs4-seed-3-1024 full 26f819c15ed282fbc51b70032b75d4b2eeceebc992971a736d922dbef5b64e6d
+civs4-seed-3-1024 summary 71c65f4f836ca7e09f68f543a9d7e3e8e02a98f379da7efe98c133839634454f
 civs4-seed-3-1024 stats end_year 6000
 civs4-seed-3-1024 stats ages 6
 civs4-seed-3-1024 stats phases 45
@@ -1314,6 +1326,7 @@ civs4-seed-3-1024 stats events_voyage 2
 civs4-seed-3-1024 stats events_landfall 1
 civs4-seed-3-1024 stats events_sea_route_opened 1
 civs4-seed-3-1024 stats events_road_abandoned 22
+civs4-seed-3-1024 stats events_monster_moved 0
 civs4-seed-3-1024 stats events_caused 3439
 civs4-seed-3-1024 stats cause_links 4498
 civs4-seed-3-1024 stats events_per_1000_simulated_years 2063
@@ -1726,8 +1739,13 @@ civs4-seed-3-1024 stats enriched_settlements_at_end 17
 civs4-seed-3-1024 stats landmasses_peopled_at_end 2
 civs4-seed-3-1024 stats road_events 67
 civs4-seed-3-1024 stats road_summary_pinned 8
-civs4-seed-7-1024 full 6b5307a8c62d4cd6373f1bec5825944016961150349228decbb15688f728174d
-civs4-seed-7-1024 summary 48dad23b6e436cd6c546095971de733f9c7cb60d79b78085732c55cb3d374e49
+civs4-seed-3-1024 stats monsters_moved 0
+civs4-seed-3-1024 stats monsters_maimed 0
+civs4-seed-3-1024 stats wastings_laid 0
+civs4-seed-3-1024 stats monster_floor 0
+civs4-seed-3-1024 stats monsters_new_kinds 0
+civs4-seed-7-1024 full bb843d54b617e1bb736d01a994cc7395dc4d7278e679504269adb8829477c2db
+civs4-seed-7-1024 summary ae35a1cb2c250cf6303d3bd0b23e9e608c94f268aa10fe7fc74c5883d4949fef
 civs4-seed-7-1024 stats end_year 6000
 civs4-seed-7-1024 stats ages 6
 civs4-seed-7-1024 stats phases 58
@@ -1888,6 +1906,7 @@ civs4-seed-7-1024 stats events_voyage 0
 civs4-seed-7-1024 stats events_landfall 0
 civs4-seed-7-1024 stats events_sea_route_opened 0
 civs4-seed-7-1024 stats events_road_abandoned 16
+civs4-seed-7-1024 stats events_monster_moved 0
 civs4-seed-7-1024 stats events_caused 2411
 civs4-seed-7-1024 stats cause_links 3150
 civs4-seed-7-1024 stats events_per_1000_simulated_years 1284
@@ -2300,8 +2319,13 @@ civs4-seed-7-1024 stats enriched_settlements_at_end 18
 civs4-seed-7-1024 stats landmasses_peopled_at_end 1
 civs4-seed-7-1024 stats road_events 48
 civs4-seed-7-1024 stats road_summary_pinned 6
-geo-phrase-512 full 04f041e4386e3abfd69d70c5832e2d930a83d6381546d62c66eca0164578d0a4
-geo-phrase-512 summary 1c1db6af6488e1f30399f2055262270fccdba4e772101714a574f13879605821
+civs4-seed-7-1024 stats monsters_moved 0
+civs4-seed-7-1024 stats monsters_maimed 0
+civs4-seed-7-1024 stats wastings_laid 0
+civs4-seed-7-1024 stats monster_floor 0
+civs4-seed-7-1024 stats monsters_new_kinds 0
+geo-phrase-512 full 7811fd0f9ce000debe02d2988bbd2b27b30dbe9653aa9716da69c87a7616d601
+geo-phrase-512 summary de21be261dad69d2c20c85e7e472d2d243803cae207ac31bde18c5824e1c622d
 geo-phrase-512 stats end_year 6000
 geo-phrase-512 stats ages 6
 geo-phrase-512 stats phases 25
@@ -2462,6 +2486,7 @@ geo-phrase-512 stats events_voyage 0
 geo-phrase-512 stats events_landfall 0
 geo-phrase-512 stats events_sea_route_opened 0
 geo-phrase-512 stats events_road_abandoned 11
+geo-phrase-512 stats events_monster_moved 0
 geo-phrase-512 stats events_caused 775
 geo-phrase-512 stats cause_links 991
 geo-phrase-512 stats events_per_1000_simulated_years 616
@@ -2874,8 +2899,13 @@ geo-phrase-512 stats enriched_settlements_at_end 10
 geo-phrase-512 stats landmasses_peopled_at_end 1
 geo-phrase-512 stats road_events 29
 geo-phrase-512 stats road_summary_pinned 6
-geo-seed-0-512 full 4ddf24e0f1940391cbd615202655f79b67a5bdbec1b11d61950a78b96519393e
-geo-seed-0-512 summary 356ebf58bbd93b1d498d1b733c6a92581046b1d3d908f5de908c6a8bb3796b41
+geo-phrase-512 stats monsters_moved 0
+geo-phrase-512 stats monsters_maimed 0
+geo-phrase-512 stats wastings_laid 0
+geo-phrase-512 stats monster_floor 0
+geo-phrase-512 stats monsters_new_kinds 0
+geo-seed-0-512 full f570d9ad3bea0d90b88c4e2bc6610c83257c23e9efd8a679ca751b67cec62b82
+geo-seed-0-512 summary 35f59bfb4e9721d18e60d2d04fb1489188a6fe3d1717da672285876f12282561
 geo-seed-0-512 stats end_year 6000
 geo-seed-0-512 stats ages 6
 geo-seed-0-512 stats phases 18
@@ -3036,6 +3066,7 @@ geo-seed-0-512 stats events_voyage 0
 geo-seed-0-512 stats events_landfall 0
 geo-seed-0-512 stats events_sea_route_opened 0
 geo-seed-0-512 stats events_road_abandoned 3
+geo-seed-0-512 stats events_monster_moved 0
 geo-seed-0-512 stats events_caused 444
 geo-seed-0-512 stats cause_links 563
 geo-seed-0-512 stats events_per_1000_simulated_years 404
@@ -3448,8 +3479,13 @@ geo-seed-0-512 stats enriched_settlements_at_end 7
 geo-seed-0-512 stats landmasses_peopled_at_end 1
 geo-seed-0-512 stats road_events 12
 geo-seed-0-512 stats road_summary_pinned 5
-geo-seed-1-1024 full 7da5a71bbb96d1b4cc3823a3fcaf2de748d0834278ead53fc5fbc29dc8ed1e57
-geo-seed-1-1024 summary 1bcb388ab373286b70e1cfb6793a77e300785602d648214c5943e892aa028a66
+geo-seed-0-512 stats monsters_moved 0
+geo-seed-0-512 stats monsters_maimed 0
+geo-seed-0-512 stats wastings_laid 0
+geo-seed-0-512 stats monster_floor 0
+geo-seed-0-512 stats monsters_new_kinds 0
+geo-seed-1-1024 full 023d9f31746148d375890166f819fcfed6b461c5e1d118dec25ec1019025eefa
+geo-seed-1-1024 summary 99dfcc8f267c362eefb243b720287168034e5c450312c5166076fa7efd4a0cea
 geo-seed-1-1024 stats end_year 6000
 geo-seed-1-1024 stats ages 6
 geo-seed-1-1024 stats phases 42
@@ -3610,6 +3646,7 @@ geo-seed-1-1024 stats events_voyage 0
 geo-seed-1-1024 stats events_landfall 0
 geo-seed-1-1024 stats events_sea_route_opened 0
 geo-seed-1-1024 stats events_road_abandoned 13
+geo-seed-1-1024 stats events_monster_moved 0
 geo-seed-1-1024 stats events_caused 1834
 geo-seed-1-1024 stats cause_links 2259
 geo-seed-1-1024 stats events_per_1000_simulated_years 1167
@@ -4022,8 +4059,13 @@ geo-seed-1-1024 stats enriched_settlements_at_end 10
 geo-seed-1-1024 stats landmasses_peopled_at_end 1
 geo-seed-1-1024 stats road_events 34
 geo-seed-1-1024 stats road_summary_pinned 4
-geo-seed-42-512 full 2e5c90b1553960d8a641a768a51e9360f5258223bebbf227fe152ec59b46abcb
-geo-seed-42-512 summary 9d9de43b4c4371d5b646e55a825363b49e436a7291a3e73877c74baf7f53e2cc
+geo-seed-1-1024 stats monsters_moved 0
+geo-seed-1-1024 stats monsters_maimed 0
+geo-seed-1-1024 stats wastings_laid 0
+geo-seed-1-1024 stats monster_floor 0
+geo-seed-1-1024 stats monsters_new_kinds 0
+geo-seed-42-512 full de4f56437549c811688c5b950868dade61eecc0a30283d096124c84a9d37683e
+geo-seed-42-512 summary 4b742c22346ba240255381234b81eab0ebaf100cf28ae47182d10008d36a5619
 geo-seed-42-512 stats end_year 6000
 geo-seed-42-512 stats ages 6
 geo-seed-42-512 stats phases 26
@@ -4184,6 +4226,7 @@ geo-seed-42-512 stats events_voyage 0
 geo-seed-42-512 stats events_landfall 0
 geo-seed-42-512 stats events_sea_route_opened 0
 geo-seed-42-512 stats events_road_abandoned 12
+geo-seed-42-512 stats events_monster_moved 0
 geo-seed-42-512 stats events_caused 1002
 geo-seed-42-512 stats cause_links 1302
 geo-seed-42-512 stats events_per_1000_simulated_years 774
@@ -4596,8 +4639,13 @@ geo-seed-42-512 stats enriched_settlements_at_end 6
 geo-seed-42-512 stats landmasses_peopled_at_end 1
 geo-seed-42-512 stats road_events 28
 geo-seed-42-512 stats road_summary_pinned 5
-h1-war-and-ruin full 68b7e4d595cc4048127d3b2c5fdd71197847959716b7efd19e81ef111d8868bf
-h1-war-and-ruin summary 7762046cf660d18548ae691bd5ad3b8e54f1408a2c7c812dc64a075ab5b00e64
+geo-seed-42-512 stats monsters_moved 0
+geo-seed-42-512 stats monsters_maimed 0
+geo-seed-42-512 stats wastings_laid 0
+geo-seed-42-512 stats monster_floor 0
+geo-seed-42-512 stats monsters_new_kinds 0
+h1-war-and-ruin full 04ee0a3a8bffd11d6159949ea60e613da3515a2db425122741d796e3a64b88e0
+h1-war-and-ruin summary de1d6cea100ae1f7fa6691e56a285d73de0993846c3591cef4943293d119c2c4
 h1-war-and-ruin table age 9116eb4919a98390f67a008d1f8ab54982a9f1eee385ac647f62554001223567
 h1-war-and-ruin table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h1-war-and-ruin table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4631,7 +4679,7 @@ h1-war-and-ruin table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7
 h1-war-and-ruin table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h1-war-and-ruin table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h1-war-and-ruin table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h1-war-and-ruin table meta 7d68d37388fc261f3233703c2a1913eeb1dd9dc16c8cb9141b743d84a3dfff3e
+h1-war-and-ruin table meta fc05c0899b653a64711e4c660b49b40996b4f727f7e9739ce840056de2718c29
 h1-war-and-ruin table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h1-war-and-ruin table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h1-war-and-ruin table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4674,8 +4722,8 @@ h1-war-and-ruin table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6
 h1-war-and-ruin table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h1-war-and-ruin table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h1-war-and-ruin table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h10-floor full 0ee13b1a23a0e01858dbd09ee477d72656ff015d480cca6a2f145f022c786c8c
-h10-floor summary 54de5cf6c70765d4f2b68dd58779fc859014208ceed95cf13253e38f64ed6b2d
+h10-floor full 91e4098958bdc4d7083f1e97042ac1541eb9ac643a062c75795a86c41467c508
+h10-floor summary efe8d5434d345bcaec862b0856da784986c869bb1921693eeecaeec455a80f52
 h10-floor table age f38659b36e583295c6509d4c11e14d27cd384fe7e14f805cf3fc786322779c83
 h10-floor table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h10-floor table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4709,7 +4757,7 @@ h10-floor table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356
 h10-floor table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h10-floor table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h10-floor table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h10-floor table meta 5e6f796e4f56156ae540ac7a6a32b70a248e3603c659f8979e3fac53572b4224
+h10-floor table meta b41d450b20cb198a97f11fe54acdf21b2f382d67d7977b932e3f5c26cb52fa36
 h10-floor table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h10-floor table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h10-floor table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4752,8 +4800,8 @@ h10-floor table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1e
 h10-floor table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h10-floor table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h10-floor table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h11-v2 full d90b8c737e4db742b42136c9dc186c2386ded30e311c0521aeaaf1bcc95936d4
-h11-v2 summary fe81b18c030ecf21ace4a4f3f462aced59df3b7d56256e71c0ff2ab650261c1d
+h11-v2 full 7af3a1d0303e4680a420cdb2b74370d120f83c3623b93301f18fec570e46990a
+h11-v2 summary c3fb67a9b089197e6f2391ddebee39b31274585d1ee130d5c2532f8589cc3f28
 h11-v2 table age 63103b78e261cd4bff1c3f58546cedea9d4e5d97e180b6fe53e1c5bc78f5386e
 h11-v2 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h11-v2 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4787,7 +4835,7 @@ h11-v2 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735
 h11-v2 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h11-v2 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h11-v2 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h11-v2 table meta 0d920be0d6d87a94f0a48283561ddcf09a6e8afc5c24510211e93dc6dbcc3b71
+h11-v2 table meta e7c5875f2ce39d1f48cef25fb69c1bbc2390d3a979454ae3c50b4fc982873079
 h11-v2 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h11-v2 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h11-v2 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4830,8 +4878,8 @@ h11-v2 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb47
 h11-v2 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h11-v2 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h11-v2 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h12-v3 full 165b37fff27ec10cd76c021738295dd3e0ccc5d7859b9cac83c75a67cfc5975a
-h12-v3 summary b9ad937789f1a205ec052e22d990efb8e9ba309eb7956efe6db0df644bda1a3e
+h12-v3 full bfac1cc0db8b95ed2bfc53edbb8f996d86fcb6ff988e1fe66e118cabb0d2de2c
+h12-v3 summary 458961a0b685fe40c7d0a4275e12add9046f8699b299755ba15102f2a1be3335
 h12-v3 table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h12-v3 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h12-v3 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4865,7 +4913,7 @@ h12-v3 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735
 h12-v3 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h12-v3 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h12-v3 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h12-v3 table meta ad5751ff4e30fd961be5a0751482ec33fa39721be6fc1cb160de05fba80d8194
+h12-v3 table meta 61f9df91efdc465166fc9a6d4b30f16a59af13f6e2dd23128882022c5a813fa4
 h12-v3 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h12-v3 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h12-v3 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4908,8 +4956,8 @@ h12-v3 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb47
 h12-v3 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h12-v3 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h12-v3 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h13-v4 full a00956cac7f302d85536ebc18ceaa3cbf37e24fa99e64a4747234d541fe7e1d5
-h13-v4 summary 7e89aef3919cafe60e6e2d82f674dea9ffa5b05821c556a49595ce2552af4295
+h13-v4 full 8146575d8e0d6e24633b533455cb889e7b77f85ed148baffb267ddfa10e2a4a6
+h13-v4 summary 55c3c0ab58ae13c9e33b2a009ebed228c21efa6086b1940096ee9fb22e87cd47
 h13-v4 table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h13-v4 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h13-v4 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4943,7 +4991,7 @@ h13-v4 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735
 h13-v4 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h13-v4 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h13-v4 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h13-v4 table meta 791b0ec186e331c134c691cf9048a356949437053ba654f8c3598c33080991ac
+h13-v4 table meta 35dc1496e04a7d11b1e9b6d1ebd34e1a74b25d9feddb9a73bb3ab4dfe3ff1fc3
 h13-v4 table monster e6d7aff6e112702ad21e6eff825a9928abeef1bd24e8b49a68bb419aed53dfb7
 h13-v4 table monster_kind c6dbd86cf085ccb9d68481bfbf486b27071771c5e7120fa260c3a6e85422eda6
 h13-v4 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4986,8 +5034,8 @@ h13-v4 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb47
 h13-v4 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h13-v4 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h13-v4 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h14-v5 full 4e1d2ecd957cdb74611fa5725bd16e3f8f98ec028066583c04d5206bcb550b74
-h14-v5 summary c566489d46b67daf9633377445211ca54bd861a092da41612e2d3b98f726fc02
+h14-v5 full 9e1c063a12d7038fbf10acd82489c0c429d6070ebd19547264d83ed567114429
+h14-v5 summary def74e7f74053f4f865ba2a0a341cdd6eabb8990c81a41e7152033c67e03d22c
 h14-v5 table age 2144dd58a78262847933b7e86083c0cf2a7365d7811eabcd86445c3d2b8be7a8
 h14-v5 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h14-v5 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5021,7 +5069,7 @@ h14-v5 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735
 h14-v5 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h14-v5 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h14-v5 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h14-v5 table meta 61e3a6e44233db292a28cdd09e912a1075bb3146cf02a1a3182cca428222457e
+h14-v5 table meta dfb06507bf7763f1ba29d9d3ec932c0b44539379101c3d9416037ae6eaa48cd9
 h14-v5 table monster 2e2ac3eee9fbbe5d953e7367638d7ba5c22208c0fb47631b3202221422146966
 h14-v5 table monster_kind 797f5b052a267d4c02f53d2fa5eda608444825b68b7e11c44ab0079d02b14c0c
 h14-v5 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5064,8 +5112,8 @@ h14-v5 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb47
 h14-v5 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h14-v5 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h14-v5 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h15-v6 full af655bd5c1ea84f017a0711d08793f4dba34993a4550e8252ce9742aa747bf44
-h15-v6 summary 0a1fe3d671eefebf7b79c7ef778599330ffcfdb0fd948b815e403132907f50bb
+h15-v6 full 5a66c14de528677260864df7f18e6246e887b425cc4ac39016d5c9e88880c54b
+h15-v6 summary 53b10bdabdb7fccc557777a771c4c61617b23e64f7ddf85e138ec80b09b9905b
 h15-v6 table age 87c6d1e5d330fa9f54145fedef8de36c75bda6c85e8d0a8ebf06799a4937265c
 h15-v6 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h15-v6 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5099,7 +5147,7 @@ h15-v6 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735
 h15-v6 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h15-v6 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h15-v6 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h15-v6 table meta 8865d45008fb97b41a8ea9175732d780b65e35b3c04bde0944580b48d9ce134a
+h15-v6 table meta 8a77f83f7d29c770ff2a599842b65654be766766c04ac4b31d5e725696c214cf
 h15-v6 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h15-v6 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h15-v6 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5142,8 +5190,8 @@ h15-v6 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb47
 h15-v6 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h15-v6 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h15-v6 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h16-alliances full 341e228811b30c03d1d479a3ed28e3f57b44fcf11b01fb39798f7784ffa4305f
-h16-alliances summary 165a7aa5c3cac9838303dc7160d4e48fbec64653ba7536e045faf95657ca5e9c
+h16-alliances full 2312ecd26cbd6baba1ecde20ccfdbc2b1bf8054e2a5836d49fa6e4106b40a915
+h16-alliances summary c71bebca5d496b0a06858985955c5f8cf878074657fa106f6baf4eba05c212f5
 h16-alliances table age dbb5fee7b2586a1f36bf648410a60cb8514e71fa9b8601cebd96cc593e7932e4
 h16-alliances table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h16-alliances table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5177,7 +5225,7 @@ h16-alliances table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744
 h16-alliances table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h16-alliances table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h16-alliances table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h16-alliances table meta b7a624941aedfea365a174e6e793aeafbc288760538c3e8fd21c552146ba4613
+h16-alliances table meta c5ab41c2344d43801de9717cec0b0b85cf6bc1ddfb5338eddc2d5a591969cf03
 h16-alliances table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h16-alliances table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h16-alliances table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5220,8 +5268,8 @@ h16-alliances table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e0
 h16-alliances table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h16-alliances table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h16-alliances table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h17-figures full 9e9bf106819c8829bfbe6ab3d84915c7137f3447446974823a22d5ffa12bda88
-h17-figures summary ce436e00c623be3ec1da778d177ab75b4f62dd789317d93b3b18e7ccdbb8a984
+h17-figures full afda357294697a5742425e089743c3e2d4cbdccd21d9e3e896cac87ac8bf6fa8
+h17-figures summary 5513aea7131afa269d1b9ec03fde901e1b0c98a66492d3f33cf9f53c80590dc2
 h17-figures table age dbb5fee7b2586a1f36bf648410a60cb8514e71fa9b8601cebd96cc593e7932e4
 h17-figures table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h17-figures table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5255,7 +5303,7 @@ h17-figures table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f74423
 h17-figures table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h17-figures table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h17-figures table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h17-figures table meta b7a624941aedfea365a174e6e793aeafbc288760538c3e8fd21c552146ba4613
+h17-figures table meta c5ab41c2344d43801de9717cec0b0b85cf6bc1ddfb5338eddc2d5a591969cf03
 h17-figures table monster d409525b590ba6fed063b2e191c59131ccb72b77579327af7519e5e0689d1238
 h17-figures table monster_kind 7f78dddb8714810d32f129a4e57922ab1426910d9a988c82c7dce36a61f1cdde
 h17-figures table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5298,8 +5346,8 @@ h17-figures table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b
 h17-figures table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h17-figures table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h17-figures table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h18-v9 full 04559a76aebc72fa8c2e307a92f01a82ff7d3c19694a921cc4150590fb22d3d8
-h18-v9 summary 39c5e36858a002b8241c3d818369d738d2003dfb1bcc7926939b4952623cec2d
+h18-v9 full a76e4d931d76bab8cb9feec179409bab184c8e43acea1e1b18ce4287c5315862
+h18-v9 summary fd1ebaeb8a14275585f19fa7fcf5a9cb869b0850a44330d40948e2c06dd3026f
 h18-v9 table age dbb5fee7b2586a1f36bf648410a60cb8514e71fa9b8601cebd96cc593e7932e4
 h18-v9 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h18-v9 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5333,7 +5381,7 @@ h18-v9 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735
 h18-v9 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h18-v9 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h18-v9 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h18-v9 table meta 669d9d968b47ec85978a41749e38c3e0c8b8012f408612becdee4b41351709ef
+h18-v9 table meta fb484c8d49cf63985f53d5c8413da7e5b47deaf8154576c834747abf1b8a4d83
 h18-v9 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h18-v9 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h18-v9 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5376,8 +5424,8 @@ h18-v9 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb47
 h18-v9 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h18-v9 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h18-v9 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h19-v10 full 4d8c923d58bf29572daf016396bb6b3a6ae8d62e7f09938ef79d8fa7672885d8
-h19-v10 summary 88f7d95fe9152dff7c8640992d8dfa708e4593b834549c9af3aa195e1aa888b6
+h19-v10 full 5902d547ad4130b8a3d75310bc21481e53b1fda5f85b2a5d3d88674d1f1d6a1f
+h19-v10 summary 31030da55d9a488a46766e7c92c354de5c18c2a9b212fdeaedf0852f0a11d2c8
 h19-v10 table age 7433531ffd69165eecc8bdcc646013ad24648375088f7a342bc1a4aed13efd3b
 h19-v10 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h19-v10 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5411,7 +5459,7 @@ h19-v10 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h19-v10 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h19-v10 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h19-v10 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h19-v10 table meta de2e92e95b7ca6d6fa78898610f76052edd54ceb488ad2937ece42ba2310bb18
+h19-v10 table meta c6801239d89b5933d816ae3b2d6634c5514653fa8929eb660656a61b266e1d73
 h19-v10 table monster 05dccce0f1519d74ea83363bc45c4591fa4428774c90f7d8738efa95124c5ed3
 h19-v10 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h19-v10 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5454,8 +5502,8 @@ h19-v10 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h19-v10 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h19-v10 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h19-v10 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h2-minimal full 5cc61abd3150737f2624471be111c72702f0db6bff0b3768de2c7548b0934a8d
-h2-minimal summary 0c5c02c476fb1c76f03a2f8be67382c1b1290771a40cee8df090cd27d1f85963
+h2-minimal full 11b12d05d03fd8ccde86974fe03722f5e924d1bf3f21602434e987cc69841667
+h2-minimal summary 275fb892750dbb5168be4ce13612321fedc56f87ce4968f04f6c129e03dfa817
 h2-minimal table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h2-minimal table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h2-minimal table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5489,7 +5537,7 @@ h2-minimal table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235
 h2-minimal table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h2-minimal table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h2-minimal table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h2-minimal table meta 30e2ec22914c974dffdde8633e8fb23bcac72b231dd06ceaac817aeb73c19b1c
+h2-minimal table meta e81003498063acd684bd6ca907c5591646f337b6d060936d116f4313babb337a
 h2-minimal table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h2-minimal table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h2-minimal table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5532,8 +5580,8 @@ h2-minimal table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1
 h2-minimal table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h2-minimal table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h2-minimal table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h20-v11 full 523b2e845fceefa3e53c55a225a4859f858e57a24bf6b42527799d985dbfd644
-h20-v11 summary 888e8919f56f5cd9825e7a05e65cc08d6eb967f2b762046bd6221eeefc7cd4e9
+h20-v11 full a16da363f871f49bd0d3cce87b9b25f2da73d6329751972f192f400da6aa342a
+h20-v11 summary c393fa6d5904fff84906938c757e3ba954fa1331b97b01747a563fab187e7af9
 h20-v11 table age 13a318017a0205cb3efb8712755e152a2b0965155cf11141613e419c06cc5962
 h20-v11 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h20-v11 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5567,7 +5615,7 @@ h20-v11 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h20-v11 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h20-v11 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h20-v11 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h20-v11 table meta 7f22a19416131a81edc60acd8967a498a3c633d17af6e500d681a74cdf70e459
+h20-v11 table meta e829d3a2684ee9dfc69c986d721871eef067048d87b7592c24ac45dfd9795211
 h20-v11 table monster 46588f2214c17ec502a1398b5b0e90eb38600dbb5448435851008300b3b4e18f
 h20-v11 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h20-v11 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5610,8 +5658,8 @@ h20-v11 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h20-v11 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h20-v11 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h20-v11 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h21-v12 full 19fa27f14613434a6398ee0c95cfe10225c1656d9f86c196e63a7b0f528cf2ea
-h21-v12 summary a8720b424e1fdde2fe9d5e154f0d5f245bed810cff23601871cb2a9eb66f61c7
+h21-v12 full e30c694005178ac13d458c49dd8140334d7f6c7aa32c0d8757bbd93518add1f8
+h21-v12 summary 52913e72fd0ed20c8799e5c1b3b5b9944fba9f1de9bc1f19abcfeb5a56f2ccb2
 h21-v12 table age 3fce9703264e73cdbd19a387074dbca8bd98b576c8245f8aa37d1c3e4996a5a3
 h21-v12 table artifact a45a7840088ce44f8c72c25f985e9900016933bd028d8fb3cdc624e1545d8e6f
 h21-v12 table artifact_holding c431ca7cf034420d51b84af4f8341d0ebdc87c3fbf8fe5a99c4a0ed0381f66a1
@@ -5645,7 +5693,7 @@ h21-v12 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h21-v12 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h21-v12 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h21-v12 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h21-v12 table meta 7467a57d12317adb56ffaddb683a526ec5be4cbd667e3b43b83704ec10484ca7
+h21-v12 table meta 28486a10a14487e3a0d68b95966f8d8d9c5af8cf6b0a341b76f001ed54a30dfe
 h21-v12 table monster 1b4a14cb043026d3540c2c5eb3c8fce399378ac532d469514122e03daa357903
 h21-v12 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h21-v12 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5688,8 +5736,8 @@ h21-v12 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h21-v12 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h21-v12 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h21-v12 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h22-v13 full 6f9c0a937b776f9515354513a64520477f302796ad819caca0d1c60af8310ac1
-h22-v13 summary d1ff3a75d4bba12f1136ead60d0b89e1c752645324522cc98d4fb831e0fe85cb
+h22-v13 full c42a1a0cdb5416f475bcf9418c9c167ca371c2a807d6e0b2effb26fb29e726b1
+h22-v13 summary 4c25f6ee22e4be8fc3475452e4582b479b66e374a52e22798a4646d5d6e0f503
 h22-v13 table age 3c57ce6f10bb25298cbeabd11360b82d4c2ba970d8bc20e57ba05bd6eff488f8
 h22-v13 table artifact 881c5928495cc0ebf393338a407f4c61af542f52fe4a27bf4a3598feaa409cce
 h22-v13 table artifact_holding d730a6c094b1e52c51b39fb13cf99b614c6f5099ca6d70f8e46ffa5459dabe15
@@ -5723,7 +5771,7 @@ h22-v13 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h22-v13 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h22-v13 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h22-v13 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h22-v13 table meta 2ccef5eab70f26d50f5fc2b89c270fb0027be17326dde1e0309b35ba22ad3247
+h22-v13 table meta 1617cdef10610ba502a2f1600482a52c3b23c7471bd3b75cd5e706284a3bb8a8
 h22-v13 table monster 1726618ec4d52e30814f744b324ec62b6d82ba23bd0c14279b50a422695cbced
 h22-v13 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h22-v13 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5766,8 +5814,8 @@ h22-v13 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h22-v13 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h22-v13 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h22-v13 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h23-v14 full 6613ddf54bef6afbb46a016318ecc7f1c1a8a02f727fcb890638f1e6568374d1
-h23-v14 summary e4639c695b795b12f5d4fda8d819b1a7000d6e8249f00b36d88a197f4da93801
+h23-v14 full f0509073d6680a7cbe40253617d93accf4cb656c1bc3915be8dea7e83785bc75
+h23-v14 summary 46448db8c4b4273aa6931a18254d85c6f845735b345bff957debf53eff7b3fae
 h23-v14 table age 1daca784c97cb60fede5cab79e56b77412b7bfdb764d40ba24d65cc9cb160d3b
 h23-v14 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h23-v14 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -5801,7 +5849,7 @@ h23-v14 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h23-v14 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h23-v14 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h23-v14 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h23-v14 table meta 1b92e2dad66660a8793e8a60c0f01f18fcc1442a94c82c309b2d963f8cc8fb9c
+h23-v14 table meta f4d3c4a9336d4dc286445422bfa3e650edba9e3a702189ca00d55c1f31f87ee8
 h23-v14 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h23-v14 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h23-v14 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5844,8 +5892,8 @@ h23-v14 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h23-v14 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h23-v14 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h23-v14 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h24-v16 full 04419edb4d95d6433c5c1f268a39c75a99958a197425c0f30462bf573fcc092c
-h24-v16 summary 8618f97af846e1987343badcd37f17f0766f852c3e12ae410c666c8c92387abd
+h24-v16 full 0c4f39fd0881e86c6e3389ca1f22c424435bcf17fa04d39f0cbbd1f8fef4aabd
+h24-v16 summary bbfaadb63065f6989dd2b5b2f98d29d5fe2c9df00d36c452fd6b9e527d3d9ed2
 h24-v16 table age 52074f67f2f585ac9ff2c597e57951f97c845eb36dd65946e03db3c788c558a7
 h24-v16 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h24-v16 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -5879,7 +5927,7 @@ h24-v16 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h24-v16 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h24-v16 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h24-v16 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h24-v16 table meta ed932e7d4bc5afa8e0c6cdce028ac3639a902f48c69336828ea840662f514d51
+h24-v16 table meta e40b9ae011056caf47092e8e44f3afbd6f4f113d06e37c65571a43be5fd2f4b5
 h24-v16 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h24-v16 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h24-v16 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5922,8 +5970,8 @@ h24-v16 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h24-v16 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h24-v16 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h24-v16 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h25-v16 full 2bec5c12012d33875f041492551c56fc5c0563e710f9696d6f1667e07addcd1e
-h25-v16 summary 4761984081dd97636456e760cbc0a4d1cb3a7bd54bb66d2960900c04369dacf6
+h25-v16 full fd172cfec20ff93d86e677753fa18b85a917c9e6ca3819dbd44cef0ad181ef8f
+h25-v16 summary f26a064453cade5ce70237773fc0f1dc4b087124b333c977c22e51dcd3aa774d
 h25-v16 table age 52074f67f2f585ac9ff2c597e57951f97c845eb36dd65946e03db3c788c558a7
 h25-v16 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h25-v16 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -5957,7 +6005,7 @@ h25-v16 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h25-v16 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h25-v16 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h25-v16 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h25-v16 table meta ed932e7d4bc5afa8e0c6cdce028ac3639a902f48c69336828ea840662f514d51
+h25-v16 table meta e40b9ae011056caf47092e8e44f3afbd6f4f113d06e37c65571a43be5fd2f4b5
 h25-v16 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h25-v16 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h25-v16 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6000,8 +6048,8 @@ h25-v16 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h25-v16 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h25-v16 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h25-v16 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h26-v17 full 87bef8eab7252e699c89f3dd37f3152231f607ba6acae104f833e5940cb60583
-h26-v17 summary 4e34c391bf6752d78ddb4e09e512509ec60dceb1423e9fc48e88c39f3e70f140
+h26-v17 full 153fa9024ddbe1547bbf0860820d43e9669a9545982e015b2a55228abc20ba28
+h26-v17 summary 2153899952653df9511cac7b970d0cbe72dceb91e271b399f34216d77ed473e6
 h26-v17 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
 h26-v17 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h26-v17 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -6035,7 +6083,7 @@ h26-v17 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h26-v17 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h26-v17 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h26-v17 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h26-v17 table meta 694befe0bbdfca16e8c10cf78480260d797bba8794c9b795500a9f39f21324e2
+h26-v17 table meta c7f3723f0ea7623017f5a2fcaf5e860a4268f56a304174c3d1e77df988a36acb
 h26-v17 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h26-v17 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h26-v17 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6078,8 +6126,8 @@ h26-v17 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h26-v17 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h26-v17 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h26-v17 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h27-v19 full 45c2f87c6db27eff742bbe8c54acd314814a5251f0291b5840cee8de938eee80
-h27-v19 summary d4209ec20af17a4225489777c6b3b4eafdd4858d6f1e3d5a44c99f66004c3de0
+h27-v19 full 1d36ac7cd9eef3ee219e9375d866a8ecaaee3e5aedb035bf94b3abfd29677357
+h27-v19 summary f3ddc8c1f44bcd4ceeffdbb03a6f7a6f81c31609a1ab18b4c753c0d7fa7569c7
 h27-v19 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
 h27-v19 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h27-v19 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -6113,7 +6161,7 @@ h27-v19 table guild_kind 4e1c50c39f1cf11b46494cd3967f26f0d72e72d77c517d92401e788
 h27-v19 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h27-v19 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h27-v19 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h27-v19 table meta 694befe0bbdfca16e8c10cf78480260d797bba8794c9b795500a9f39f21324e2
+h27-v19 table meta c7f3723f0ea7623017f5a2fcaf5e860a4268f56a304174c3d1e77df988a36acb
 h27-v19 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h27-v19 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h27-v19 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6156,8 +6204,8 @@ h27-v19 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h27-v19 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h27-v19 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h27-v19 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h28-v19 full 32c32d6f6779158f13f44e008de75d807bbdf5092e5dd72082c6cf48e859cd71
-h28-v19 summary c2f32dae697d35102507e0e7ee9e005e72999e29e0ee42f431c7df8ce59266bc
+h28-v19 full df7c7d97a9cf9dcb322813d0ca81a9bad610076a60a4bf76b59ba88575c99e85
+h28-v19 summary f976b0bbbcf976f9d734084812f77bcdf887e93e31caa81a178f9210a00178c4
 h28-v19 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
 h28-v19 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h28-v19 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -6191,7 +6239,7 @@ h28-v19 table guild_kind 4e1c50c39f1cf11b46494cd3967f26f0d72e72d77c517d92401e788
 h28-v19 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h28-v19 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h28-v19 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h28-v19 table meta 694befe0bbdfca16e8c10cf78480260d797bba8794c9b795500a9f39f21324e2
+h28-v19 table meta c7f3723f0ea7623017f5a2fcaf5e860a4268f56a304174c3d1e77df988a36acb
 h28-v19 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h28-v19 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h28-v19 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6234,8 +6282,8 @@ h28-v19 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h28-v19 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h28-v19 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h28-v19 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h29-v20 full 88147cabf808ef4d1c755e154739a7cce12cf85e599a0de42b943c0f4993019e
-h29-v20 summary dc1874c60abf818de0e5357cc7e374c07e34fb9b5729269fbbbda8dc110912da
+h29-v20 full 7cfeb3c853859591209b8bec9f570b6a0b50b760f9e06847cfd6fbbb428da47b
+h29-v20 summary 0adb5b18975027b6621d24b99cc9e014dee56479abd77cdb426b294b80591fd3
 h29-v20 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
 h29-v20 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h29-v20 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -6269,7 +6317,7 @@ h29-v20 table guild_kind 4e1c50c39f1cf11b46494cd3967f26f0d72e72d77c517d92401e788
 h29-v20 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h29-v20 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h29-v20 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h29-v20 table meta 694befe0bbdfca16e8c10cf78480260d797bba8794c9b795500a9f39f21324e2
+h29-v20 table meta c7f3723f0ea7623017f5a2fcaf5e860a4268f56a304174c3d1e77df988a36acb
 h29-v20 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h29-v20 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h29-v20 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6312,8 +6360,8 @@ h29-v20 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h29-v20 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h29-v20 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h29-v20 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h3-runaway full e9541e50d26dec2409612be23dbe62ad498578c1223ad9def458a9ad7d281359
-h3-runaway summary 129ab6095e0c18748b2f5ac66509451d8f8a349f5cd12ed1c02b592917db97fb
+h3-runaway full 0b9965f11b6e89896891c64be3e9b0d5f2997a3be369b1878972bbcf519fcaeb
+h3-runaway summary af033a2ffdaea22531087c54a67bf4f93697ac4c63ec3f4e236dd5df163c7ddd
 h3-runaway table age 4692c4e364190e2c0f12563ebdfe210bb76c387b9b12e63111e617b69eae5de7
 h3-runaway table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3-runaway table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -6347,7 +6395,7 @@ h3-runaway table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235
 h3-runaway table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h3-runaway table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h3-runaway table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h3-runaway table meta a09f925bcbc9bc48303b01e8ff14e7084a9adc0e250da2094620c6f22d605ba1
+h3-runaway table meta dcf12805ec505d7c35d6f79964496221056c05d1fd8d5accf8dece016d517a5b
 h3-runaway table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h3-runaway table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3-runaway table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6390,8 +6438,8 @@ h3-runaway table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1
 h3-runaway table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h3-runaway table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h3-runaway table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h30-v21 full 0497002e65fa524a04aebce44609cf0b356802b09a30dd4358834040ea68da66
-h30-v21 summary 4ca5800080c24f1bb082277943d14e58b9b8c6b049056cdbc5a03b4b93e648ff
+h30-v21 full aff401e8c54349c6bf34402d5d160eaed7ef21b23407d80757c46dca9191098a
+h30-v21 summary 9bc150b4acd515d5b23d7146c52ac28e427c1c712aad0d336ecb9df36521c242
 h30-v21 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
 h30-v21 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h30-v21 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -6425,7 +6473,7 @@ h30-v21 table guild_kind 4e1c50c39f1cf11b46494cd3967f26f0d72e72d77c517d92401e788
 h30-v21 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h30-v21 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h30-v21 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h30-v21 table meta 694befe0bbdfca16e8c10cf78480260d797bba8794c9b795500a9f39f21324e2
+h30-v21 table meta c7f3723f0ea7623017f5a2fcaf5e860a4268f56a304174c3d1e77df988a36acb
 h30-v21 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h30-v21 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h30-v21 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6468,8 +6516,8 @@ h30-v21 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h30-v21 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h30-v21 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h30-v21 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h31-v22 full cc2f40ed65839c53dec449dd7ade0d9e60daeb6dd493c141181237c3d931d889
-h31-v22 summary d711f5b207995f584e6298623736ef9762f00e875aa7a9967668f708f8489b1b
+h31-v22 full 1e8180e0821e2c3cc093d9ab3489da1f3308be5e897a748ea2847555c3bb72d3
+h31-v22 summary 2c08a695fbcef0fb3156e53788bb03b81f18dc820b76a694efa7fbd4fa458d92
 h31-v22 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
 h31-v22 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h31-v22 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -6503,7 +6551,7 @@ h31-v22 table guild_kind 4e1c50c39f1cf11b46494cd3967f26f0d72e72d77c517d92401e788
 h31-v22 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h31-v22 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h31-v22 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h31-v22 table meta 694befe0bbdfca16e8c10cf78480260d797bba8794c9b795500a9f39f21324e2
+h31-v22 table meta c7f3723f0ea7623017f5a2fcaf5e860a4268f56a304174c3d1e77df988a36acb
 h31-v22 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h31-v22 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h31-v22 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6546,8 +6594,8 @@ h31-v22 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h31-v22 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h31-v22 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h31-v22 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h32-v23 full 827b7a34eb5ae0be91f477694c973a021000c063f07dcbb2f3e46fe749f5c5b5
-h32-v23 summary c7a8a73f44e8aba7f437a6b3878caf879ce3a42c085b2e640f97862903d99b6d
+h32-v23 full d73a4a2d79959656cac2fce137c30c39235a80ba6268c7d473e9d7d57a1250c0
+h32-v23 summary 2ce5e4ba4a43b88e43fa65d0f48f0f5a7f138f7b0520a9e6eb8d096c3149a0f7
 h32-v23 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
 h32-v23 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h32-v23 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -6581,7 +6629,7 @@ h32-v23 table guild_kind 4e1c50c39f1cf11b46494cd3967f26f0d72e72d77c517d92401e788
 h32-v23 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h32-v23 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h32-v23 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h32-v23 table meta 694befe0bbdfca16e8c10cf78480260d797bba8794c9b795500a9f39f21324e2
+h32-v23 table meta c7f3723f0ea7623017f5a2fcaf5e860a4268f56a304174c3d1e77df988a36acb
 h32-v23 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h32-v23 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h32-v23 table pass ed44fde6092fab792a13a6f1e937eb306d5ee025ca10fe9bfd10fb4ea4d70a88
@@ -6624,8 +6672,86 @@ h32-v23 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h32-v23 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h32-v23 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h32-v23 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h3b-runaway-1000 full e988d86d3363af55babdb4075c195b602a365c41a8062db7aa013e532df2c0c6
-h3b-runaway-1000 summary 7be52804f2716533907e2f6cf5cdeb184e0cb06375190f9f6f7ae8eb18b6a4ab
+h33-v24 full 2ec9b1c462b77e550b56e3f78f04d6dc15b48bc0b1791d7afb0755fe247e9bd5
+h33-v24 summary 49a08e65064442e89f965d86dfbaeb6bd6aec6e3a30f7279ef82e67d99c8b8a5
+h33-v24 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
+h33-v24 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
+h33-v24 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
+h33-v24 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
+h33-v24 table beast c25e2e4a197b47019e76356208b3f8661a616f157f30dc5973016ebdab6108da
+h33-v24 table beast_population ad7d8ff6004f25d5a5c85d1a864410378a3aa38328ab3d280b74881ce22e0137
+h33-v24 table biome cc4fdf74804fdb6bc0658e1881e11c96c6e421b339de09da0b498e5046d776ac
+h33-v24 table book 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
+h33-v24 table chronicle 220dde27afee4d537cac96d85d6546f825153b90e828931b74e103807541bc42
+h33-v24 table civilization 996d650d9eff26ef8361095f21c9851f093ca426a290cf2aa9763cfa2d2701d4
+h33-v24 table climate 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h33-v24 table creature_kind 220dde27afee4d537cac96d85d6546f825153b90e828931b74e103807541bc42
+h33-v24 table creature_place 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
+h33-v24 table creature_rule e48d939f60d90eb530fe27e3605e548e51c7232e13baddfdfeaa4e04fb478319
+h33-v24 table culture 4baeca8a6b5289022be301e62e42b0ae2f2b3a29f143b53d19476594a8df8eca
+h33-v24 table derived_site cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
+h33-v24 table dungeon aae89fc0f03e2959ae4d701a80cc3915918c950b159f6abb6c92c1433b1a8534
+h33-v24 table dungeon_prize a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
+h33-v24 table event ccc061a9053294de27a76a9356b1366b17177bf12fb581937aff64f9746680af
+h33-v24 table event_cause d4f8327f7cc6128b62c856aa6379dce3902f278cdbc897e677f7f0ae1945fa51
+h33-v24 table event_kind ecae4b2db17301fc03e15e05531f2dfb675101166657d18901613ce58141acfd
+h33-v24 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+h33-v24 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
+h33-v24 table event_participant 69d65cae002ac0e20cedc03dd20b077134254c6838f9150d802211150e233b19
+h33-v24 table event_site 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h33-v24 table event_value 385188f7945004b361c791f796a9646b2100abc965c18f84311a6cbcdab36cab
+h33-v24 table faction 9dbca0b9061fbe39f1151288ae477d9b675059fc06c912000914196e1c55f11a
+h33-v24 table figure 50e718e9ca2edf9322563655ae911a417189a8cf5d79ed3a817e0f001da1c678
+h33-v24 table god c0ce893a3ab569077f965209ab651ecff981d0b361ff8bd9b1afb13a17cc61fa
+h33-v24 table guild_kind 4e1c50c39f1cf11b46494cd3967f26f0d72e72d77c517d92401e788edf588179
+h33-v24 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
+h33-v24 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
+h33-v24 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
+h33-v24 table meta ae05ff290d1bb081d432d918fa43f708e459a385375737891e65bf843a052369
+h33-v24 table monster 73d82800fe9240e49c70b0dd6ded6e49fd82077827532244db7051ec84df95f8
+h33-v24 table monster_kind afb9a15934a4d51d50ae939841328bbca1fb697d0762bc930807d4f3b33a9ef7
+h33-v24 table pass ed44fde6092fab792a13a6f1e937eb306d5ee025ca10fe9bfd10fb4ea4d70a88
+h33-v24 table phase a7e205a801abb61f98dc1ae13a632ae9fc49e1d9c27609f8e700c7b80f73110e
+h33-v24 table plan_kit 6e3989bfdab9675089a296f8b974431cbf419dc763f2e14620cd2b8b03b7d741
+h33-v24 table plan_part 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
+h33-v24 table quest_hook a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
+h33-v24 table quest_hook_param 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h33-v24 table quest_template aae89fc0f03e2959ae4d701a80cc3915918c950b159f6abb6c92c1433b1a8534
+h33-v24 table quest_template_param f0a0278e4372459cca6159cd5e71cfee638302a7b9ca9b05c34181ac0a65ac5d
+h33-v24 table race 051dbe3e2b371410f31909152d4752dd9428faff63c5eb8518e3b0c9b558ce90
+h33-v24 table race_biome 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h33-v24 table race_relation f9f7760f784bfaad860d742c14acd7ec03eae217d276175e0330d3df4fe49a42
+h33-v24 table region 34992ae04fae77c5f617ac91cbfd4e4c67e3de499ce1a4e07162b689015c9184
+h33-v24 table region_biome 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h33-v24 table region_border 03247319c926a3f18e0f5b5f2d161a158c23abdf49909362514df5ee65eb90ea
+h33-v24 table region_control 1d5e156f0d95ad1a5a744a10d6c1ad4e91591647b456442120b0b338aa6ec5a2
+h33-v24 table region_name 11cfef82be6f6145bde1c9f944ac86fe377da4cd9cf369ecb5362ebfdc9ab300
+h33-v24 table relation 5bd2ecf6227d9cb784013d8675f98e2e9eb0a00e2afcb8ea2caf3e9c15a7270c
+h33-v24 table road 5eb6da0e0e522104c6d50b0748e6893762f7f2c00a7163a46ccbb535bfd61a0d
+h33-v24 table rock_district a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
+h33-v24 table settlement f9772ce0fc61796efadf79323d49d3fce8aa4901826d7ccef3e11cbe629a4d5c
+h33-v24 table settlement_census c3c6c3a6c7af0a401dd38bf1d111139c259b8adb8faa74732720732c5c7948e2
+h33-v24 table settlement_race 6734d9c29c814dc30a914ae6854176af88d7293cdda1a53b1a1b0c0613c62e7c
+h33-v24 table site 11f49575855da5562c85313cca7f90c87f89048c5fde296bd6dc4222d49d75c8
+h33-v24 table site_layout d86e8112f3c4c4442126f8e9f44f16867da487f29052bf91b810457db34209a4
+h33-v24 table site_plan cbb032642036ec7043fa4529f06c9c9d8b12fa70ea6799a19ca8321a808d86fa
+h33-v24 table sky_constellation a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
+h33-v24 table sky_day 220dde27afee4d537cac96d85d6546f825153b90e828931b74e103807541bc42
+h33-v24 table sky_line 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h33-v24 table sky_star a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
+h33-v24 table sky_tide f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
+h33-v24 table spellbook 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
+h33-v24 table structure 9d4ac218fb54041e3a70a8e14db1ea1af9f570f4842b4702ef9323f1ad8f0ec4
+h33-v24 table structure_digger d86e8112f3c4c4442126f8e9f44f16867da487f29052bf91b810457db34209a4
+h33-v24 table structure_item f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
+h33-v24 table structure_kit 9d4ac218fb54041e3a70a8e14db1ea1af9f570f4842b4702ef9323f1ad8f0ec4
+h33-v24 table structure_level 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
+h33-v24 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h33-v24 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h33-v24 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
+h33-v24 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
+h3b-runaway-1000 full 7d4e94adcbc089214be5bc693c68868c710a7963dd2c73b7e6a0192229bf4c62
+h3b-runaway-1000 summary ed01df9529bc2add0c2046246bd1b88c54fcdd293638575ca42d2e65a2dadf86
 h3b-runaway-1000 table age 4692c4e364190e2c0f12563ebdfe210bb76c387b9b12e63111e617b69eae5de7
 h3b-runaway-1000 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3b-runaway-1000 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -6659,7 +6785,7 @@ h3b-runaway-1000 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f
 h3b-runaway-1000 table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h3b-runaway-1000 table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h3b-runaway-1000 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h3b-runaway-1000 table meta 2091f42f94c7d439ce8075a065951fd707e0d650e8c5f1dc52066b94f0137edd
+h3b-runaway-1000 table meta 7c8aedd4d8bc784d12afb0806c844de898736a127dbbf838f6629a117cf902de
 h3b-runaway-1000 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h3b-runaway-1000 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3b-runaway-1000 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6702,8 +6828,8 @@ h3b-runaway-1000 table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f
 h3b-runaway-1000 table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h3b-runaway-1000 table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h3b-runaway-1000 table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h3c-share-ties full 8336f5b50b4c3dbba89445922b9ee4fa598109ceb03e426e0a2a25f5f04a1dcc
-h3c-share-ties summary c57be5a4ce26e1c2c76e299c85029faa70c799b3f80db230de8258aa0d01ba5a
+h3c-share-ties full eae565e789a05ecf80e5ea1a9949c60033d133ebce27f3de720fca58ffa6d58c
+h3c-share-ties summary 158ce0aca22d1b077df3d88509bcd687a2b3d2851bf9d50a4a230bbe6904f3e8
 h3c-share-ties table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h3c-share-ties table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3c-share-ties table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -6737,7 +6863,7 @@ h3c-share-ties table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f74
 h3c-share-ties table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h3c-share-ties table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h3c-share-ties table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h3c-share-ties table meta 3519f3d765db0e24e246964eadbd3c9df894c00e2f8b010afa068c65431d28a4
+h3c-share-ties table meta 99cbe5b40badaa14ff519cbf60540bf7318fa675d40d5b0fa1a7e59d7899fe17
 h3c-share-ties table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h3c-share-ties table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3c-share-ties table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6780,8 +6906,8 @@ h3c-share-ties table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e
 h3c-share-ties table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h3c-share-ties table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h3c-share-ties table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h4-budget full 03046976976c0edf84b20c77a069b163d3088b5858d6be3e346f9915f90f25d0
-h4-budget summary 40c54a16d54071691811c50f77a68e054cbc41af07b1b068594036d738e2cf6d
+h4-budget full b3875de9295a9ca96fec44667918d6afef5e73e42a8f332427b0f3898397b32d
+h4-budget summary e2f05090b1e9e4274116a22ca0f2f3ba99e4058447b13234de081f1450310247
 h4-budget table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h4-budget table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h4-budget table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -6815,7 +6941,7 @@ h4-budget table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356
 h4-budget table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h4-budget table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h4-budget table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h4-budget table meta bfda272094c79629bf928c28800b865f9263ae97fd29e5a00a8bed80cc1644c8
+h4-budget table meta dbbe99e5bb65827571983768d8a585b06ef30d66a49a1f3489a88e5fe727af31
 h4-budget table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h4-budget table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h4-budget table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6858,8 +6984,8 @@ h4-budget table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1e
 h4-budget table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h4-budget table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h4-budget table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h5-saturated full a9aa507ca26a77a102490efd8226f5431330f62dacacc6b59b96b9bc1dac06ef
-h5-saturated summary cb18f5e248ac4b051ba939b85a19ed211d4209d44022d13b35c034dc1df0a457
+h5-saturated full 4f47e73e55b74fa8d6524f60ff4a34d3c1bcb2497f2bab013f5109c45c1720fd
+h5-saturated summary 3e0a1eb023092ea7ffbf49c5ce11d250ccfe984783d88b7171012a3c8b4b0337
 h5-saturated table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h5-saturated table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h5-saturated table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -6893,7 +7019,7 @@ h5-saturated table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442
 h5-saturated table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h5-saturated table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h5-saturated table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h5-saturated table meta b60204bbbb3575d0676e49f7ab0a342351f55f0fe1dfc0c054b2e6c44f5d17b4
+h5-saturated table meta f178bb1c3f33943e0502172763eb21aab163d30d6b7315e843fe8420658f5d40
 h5-saturated table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h5-saturated table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h5-saturated table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -6936,8 +7062,8 @@ h5-saturated table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06
 h5-saturated table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h5-saturated table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h5-saturated table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h6-notes full 6f4e8eeab40d0dd1c63f85116f1bdd8d5714903b5e7b12039ef9c054dc3c03f7
-h6-notes summary 65b333773c2025f78bc1d95c818f55041a902a53fe58b31120de825ed31a5236
+h6-notes full 566903019438520c74817306f5e1847d86db66302729eb21cca11392cfe574ae
+h6-notes summary 3c97fedafd1d791386c7e906ce30d016af1bf1b4465d1fe123eea5af15fe321c
 h6-notes table age f38659b36e583295c6509d4c11e14d27cd384fe7e14f805cf3fc786322779c83
 h6-notes table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h6-notes table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -6971,7 +7097,7 @@ h6-notes table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f74423567
 h6-notes table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h6-notes table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h6-notes table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h6-notes table meta 119460c2fd0e9341ae778494b1dd3a5c496177883273213f80027959b3d4f6c4
+h6-notes table meta aac7cc0dac8f0b13c2cba3d06f07e06f5b6a7aac8900c4b679ab62eeda51da30
 h6-notes table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h6-notes table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h6-notes table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -7014,8 +7140,8 @@ h6-notes table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb
 h6-notes table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h6-notes table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h6-notes table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h7-runs full c2b0c82721296a1ca41eb5fcf72d0dbccedeef75a3cecb577acd27e7f78c15de
-h7-runs summary 93ef5478dbf49224a888d9ca5b63737f79a95ca8eb47c9520f266a27e6e1ebd0
+h7-runs full f62ae19326fad8b0a52405d552e08c6e18d088d619762b0929d3d914858d0b8c
+h7-runs summary 49db620f7db00429ce6cd63d3d5a0845eb2c54d7b138402a053011da099cb9aa
 h7-runs table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h7-runs table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h7-runs table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -7049,7 +7175,7 @@ h7-runs table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f744235673
 h7-runs table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h7-runs table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h7-runs table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h7-runs table meta 839f0681c3c86641d26dc889972b79f7981b971b60897dea0e8964d656985fd4
+h7-runs table meta d3976411a1dadf31bcbc934857b9abecf643e7927839f291bfc7bada7d59a94f
 h7-runs table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h7-runs table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h7-runs table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -7092,8 +7218,8 @@ h7-runs table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb4
 h7-runs table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h7-runs table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h7-runs table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h8-frames full 0f6c02b7b05265b59581af3c92db61ef4a2b9074b0b85cc8fafc4101e9513b1e
-h8-frames summary 88e1a064093ae622365fecfcac4d183b39288da9e15d8c55f9a133c4e5e0035d
+h8-frames full 398815516470d143f1fb519ba9efabc75ecf3ba32b4b96e3fe5f9686597aaeda
+h8-frames summary e62e7dfdbaaf03f50d428ce91933ba498d6eba002610637dee2342a355adc649
 h8-frames table age 4692c4e364190e2c0f12563ebdfe210bb76c387b9b12e63111e617b69eae5de7
 h8-frames table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h8-frames table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -7127,7 +7253,7 @@ h8-frames table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356
 h8-frames table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h8-frames table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h8-frames table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h8-frames table meta 7f62457da8a2cd3b898a06dbe3d3935b3b7fad0cf6ca84927ec736eda726b557
+h8-frames table meta fb849ad57bdb84217765be482313fec713991aa3ed7e9a950943f9818a5f2b8d
 h8-frames table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h8-frames table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h8-frames table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -7170,8 +7296,8 @@ h8-frames table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1e
 h8-frames table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h8-frames table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h8-frames table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-h9-realms full 02e80822b03721c725cd0c46bb6c308458ff0aedef8260cc5f136774c0ab8987
-h9-realms summary 88ba6207b8875aaf5b5cbb0bfb28a6e93208b7488b632efdd2492f7a7d339136
+h9-realms full e96ee1e866f8889a2c6e119ef555202aeb500fe9b2096935f98db4bb4d934043
+h9-realms summary 5937d4c7c57aa60751d07f882aeef29f5fa2af84f7fc04d6e1d7e55c95952df2
 h9-realms table age 63103b78e261cd4bff1c3f58546cedea9d4e5d97e180b6fe53e1c5bc78f5386e
 h9-realms table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h9-realms table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -7205,7 +7331,7 @@ h9-realms table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356
 h9-realms table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 h9-realms table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 h9-realms table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h9-realms table meta 32f8c0e1f5b1d875969571d2a496f3892833e65855c4af0ad428512cbabc4658
+h9-realms table meta f56f520492b14d72c29c07006c547707341e0058558ddbe03fa653e9cf9b94c0
 h9-realms table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h9-realms table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h9-realms table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -7248,8 +7374,8 @@ h9-realms table structure_link b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1e
 h9-realms table structure_room b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
 h9-realms table structure_site f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h9-realms table structure_style 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
-hist-dense-1024 full da8a3b266fa5e25470299dc4d56e9b17a28eaf2629c69cd1164967667a6c9a8c
-hist-dense-1024 summary cecc837d51347b0b52ae628770bf64d107c5bfabcab332f37f7b37f7c7dfe9a6
+hist-dense-1024 full 30dceb669ad602f2287242a8a701e5b1f4afebaa34defde48f209f8b9840fc4e
+hist-dense-1024 summary b53ad65b753c6802125a1876a106c187fe1625058cf09ba9113418fe5cf34d03
 hist-dense-1024 stats end_year 6000
 hist-dense-1024 stats ages 6
 hist-dense-1024 stats phases 17
@@ -7410,6 +7536,7 @@ hist-dense-1024 stats events_voyage 5
 hist-dense-1024 stats events_landfall 1
 hist-dense-1024 stats events_sea_route_opened 0
 hist-dense-1024 stats events_road_abandoned 10
+hist-dense-1024 stats events_monster_moved 0
 hist-dense-1024 stats events_caused 1003
 hist-dense-1024 stats cause_links 1220
 hist-dense-1024 stats events_per_1000_simulated_years 713
@@ -7822,8 +7949,13 @@ hist-dense-1024 stats enriched_settlements_at_end 7
 hist-dense-1024 stats landmasses_peopled_at_end 2
 hist-dense-1024 stats road_events 39
 hist-dense-1024 stats road_summary_pinned 8
-hist-races-elf-orc-1024 full 4000abeea9b425b8b8dc7a2d28ef01c53a284c2eee021b163f4797c6ac5aa183
-hist-races-elf-orc-1024 summary 1a58e3cc5ce45f09cdf661d064d81ae4308a9254820c6ec75da958442063a0ec
+hist-dense-1024 stats monsters_moved 0
+hist-dense-1024 stats monsters_maimed 0
+hist-dense-1024 stats wastings_laid 0
+hist-dense-1024 stats monster_floor 0
+hist-dense-1024 stats monsters_new_kinds 0
+hist-races-elf-orc-1024 full 1a22f1b05b59b3e15096bbedcc75dc5a7b9f43be61073eac85067a70eac205bf
+hist-races-elf-orc-1024 summary 756bbb5296665ceabf0b72396223d536856cd212010035e425a727108b017967
 hist-races-elf-orc-1024 stats end_year 6000
 hist-races-elf-orc-1024 stats ages 2
 hist-races-elf-orc-1024 stats phases 4
@@ -7984,6 +8116,7 @@ hist-races-elf-orc-1024 stats events_voyage 1
 hist-races-elf-orc-1024 stats events_landfall 1
 hist-races-elf-orc-1024 stats events_sea_route_opened 0
 hist-races-elf-orc-1024 stats events_road_abandoned 0
+hist-races-elf-orc-1024 stats events_monster_moved 0
 hist-races-elf-orc-1024 stats events_caused 225
 hist-races-elf-orc-1024 stats cause_links 276
 hist-races-elf-orc-1024 stats events_per_1000_simulated_years 513
@@ -8396,8 +8529,13 @@ hist-races-elf-orc-1024 stats enriched_settlements_at_end 2
 hist-races-elf-orc-1024 stats landmasses_peopled_at_end 2
 hist-races-elf-orc-1024 stats road_events 5
 hist-races-elf-orc-1024 stats road_summary_pinned 2
-hist-span-2000-512 full 50ca69141e99af96796405661fa963bba69a0fe7e2dfcdf8b3aeb34b290bb268
-hist-span-2000-512 summary 2f6b758a576d78ccb9c5a6249af244dd7a2b7239bdb24d8b8d9574fede3b1c26
+hist-races-elf-orc-1024 stats monsters_moved 0
+hist-races-elf-orc-1024 stats monsters_maimed 0
+hist-races-elf-orc-1024 stats wastings_laid 0
+hist-races-elf-orc-1024 stats monster_floor 0
+hist-races-elf-orc-1024 stats monsters_new_kinds 0
+hist-span-2000-512 full e50237e119f42a20cec34840acd778efc59ad18da2206c1f5208482b382eaca7
+hist-span-2000-512 summary f3006b49a6d3700fa4f0aeefe08a46becca2765c209cda150f081be0af36ca7c
 hist-span-2000-512 stats end_year 2000
 hist-span-2000-512 stats ages 6
 hist-span-2000-512 stats phases 14
@@ -8558,6 +8696,7 @@ hist-span-2000-512 stats events_voyage 0
 hist-span-2000-512 stats events_landfall 0
 hist-span-2000-512 stats events_sea_route_opened 0
 hist-span-2000-512 stats events_road_abandoned 1
+hist-span-2000-512 stats events_monster_moved 0
 hist-span-2000-512 stats events_caused 289
 hist-span-2000-512 stats cause_links 364
 hist-span-2000-512 stats events_per_1000_simulated_years 902
@@ -8970,9 +9109,14 @@ hist-span-2000-512 stats enriched_settlements_at_end 6
 hist-span-2000-512 stats landmasses_peopled_at_end 1
 hist-span-2000-512 stats road_events 8
 hist-span-2000-512 stats road_summary_pinned 4
-sample-42-1024 summary 342836e08e2d1850ef7116dff1528b2becbb9a283c5fb508467b47555e6878e6
-seed-0-1024 full df8f10aa7c0755c93905df792b46f6c73a034c8cee7fff22e0fca9b6165fa8d1
-seed-0-1024 summary a60d4e255276e270f2c61317860a876c4a2a7be92f48ed1bffacf7dbbfdb93cb
+hist-span-2000-512 stats monsters_moved 0
+hist-span-2000-512 stats monsters_maimed 0
+hist-span-2000-512 stats wastings_laid 0
+hist-span-2000-512 stats monster_floor 0
+hist-span-2000-512 stats monsters_new_kinds 0
+sample-42-1024 summary bf347ffa3a9e7fff9637508ec8c807afcfc43580437206fc09d528822a95d2e6
+seed-0-1024 full 885f872a5ee40ee58ef593c51ced4bc35135685e8f5e1fcc4bfd2555fc61f8dd
+seed-0-1024 summary 068ff1bef75d6f15434237aa11d801defb7bb6ad2353171bc55ab5c99177bd2e
 seed-0-1024 stats end_year 6000
 seed-0-1024 stats ages 6
 seed-0-1024 stats phases 19
@@ -9133,6 +9277,7 @@ seed-0-1024 stats events_voyage 2
 seed-0-1024 stats events_landfall 1
 seed-0-1024 stats events_sea_route_opened 0
 seed-0-1024 stats events_road_abandoned 2
+seed-0-1024 stats events_monster_moved 0
 seed-0-1024 stats events_caused 691
 seed-0-1024 stats cause_links 855
 seed-0-1024 stats events_per_1000_simulated_years 679
@@ -9545,3 +9690,8 @@ seed-0-1024 stats enriched_settlements_at_end 6
 seed-0-1024 stats landmasses_peopled_at_end 2
 seed-0-1024 stats road_events 17
 seed-0-1024 stats road_summary_pinned 5
+seed-0-1024 stats monsters_moved 0
+seed-0-1024 stats monsters_maimed 0
+seed-0-1024 stats wastings_laid 0
+seed-0-1024 stats monster_floor 0
+seed-0-1024 stats monsters_new_kinds 0

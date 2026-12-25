@@ -1,6 +1,6 @@
 # P6-09 site plans: golden vectors (docs/specs/p6-09-site-plans.md r2, section 27.3).
 # Written by worldgen/tests/reference/p6_09_structures_reference.py golden; never from C++ output.
-constant generator_version 0.60.0
+constant generator_version 0.61.0
 constant schema 36
 constant report_header # worldgen report v21
 constant streams 184

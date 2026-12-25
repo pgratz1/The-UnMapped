@@ -58,7 +58,7 @@ STAMP_054 = True   # P6-08 (L-M1): schema 30 (the tables plan_kit, plan_part, si
 STAMP_052 = True   # P6-07b (L-M1): schema 28 unchanged; no rule here changes
 VERSION = "0.61.0" if STAMP_061 else "0.60.0" if STAMP_060 else "0.59.0" if STAMP_059 else "0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0"
 SCHEMA = 36 if STAMP_061 else 35 if STAMP_059 else 34 if STAMP_058 else 33 if STAMP_057 else 32 if STAMP_056 else 31 if STAMP_055 else 30 if STAMP_054 else 29 if STAMP_053 else 28 if STAMP_051 else 27 if STAMP_050 else 26 if STAMP_049 else 25 if STAMP_048 else 24 if STAMP_047 else 23 if STAMP_046 else 22 if STAMP_045 else 21
-HEADER = "# worldgen history v23"
+HEADER = "# worldgen history v24"   # P6-09a (L-M1 as L-A1): v24 (P6-02: v23)
 GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-02-roads.txt")
 DATA_DIR = os.path.join(REPO, "worldgen", "tests", "data", "roads")
 
@@ -68,7 +68,7 @@ P31 = 1 << 31                       # 11.1's "2^31"
 
 STREAMS = ("hist.roads.build", "hist.roads.harbour", "hist.roads.voyage")   # 10.1: 159 to 161
 STREAM_COUNT = 165 if STAMP_048 else 164 if STAMP_046 else 162 if STAMP_045 else 161
-KIND_COUNT = 148
+KIND_COUNT = 149   # P6-09a 8.1 (L-M1 as L-A1): 148 until 0.60.0
 SITE_HARBOUR = 10
 SITE_ENDING_LOST, SITE_ENDING_FELL = 4, 5
 GLYPH_HARBOUR = 28 - 1              # 14.4: glyph 27; the next free is 28

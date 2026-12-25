@@ -139,9 +139,9 @@ geo-seed-0-512 table beast_population f00d1674da7d581fe5078d3de80beee71b0aa9588e
 geo-seed-0-512 table civilization 27ec24369ab458129adaf56be18208a93c6092329e25fb898fcfda7c547c0193
 geo-seed-0-512 table event bd9bb75fd7b36adcd9a81120c3f8671174c18669c445e292776b1aef4ef187e6
 geo-seed-0-512 table event_cause e83a6e9263a6143b7cf37b0d51301c302647360e41ce5d2f20b9f3bdf7893042
-geo-seed-0-512 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-geo-seed-0-512 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-geo-seed-0-512 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+geo-seed-0-512 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+geo-seed-0-512 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+geo-seed-0-512 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 geo-seed-0-512 table event_participant 86ceec87400a6f070dd3705656cd630ed6710d1e52cab3e6e2b9a0c5ca762e00
 geo-seed-0-512 table event_value 0b7b0040d1811cf83b140cc3787f647a871cc707c8e3ac9114916218551b060f
 geo-seed-0-512 table monster c4a2ab589f7bbdf11007316646b7a1cff9f6f06ed65bce08a8a1d5b9364e372f
@@ -311,6 +311,7 @@ geo-seed-0-512 report events_voyage = 0
 geo-seed-0-512 report events_landfall = 0
 geo-seed-0-512 report events_sea_route_opened = 0
 geo-seed-0-512 report events_road_abandoned = 3
+geo-seed-0-512 report events_monster_moved = 0
 geo-seed-0-512 report civilizations = 6
 geo-seed-0-512 report civilizations_alive = 6
 geo-seed-0-512 report settlements = 43
@@ -1130,9 +1131,9 @@ geo-seed-42-512 table beast_population b95eba60671702d536caf1308fe528ebf4783b7d1
 geo-seed-42-512 table civilization 68ea0b38bf536e63537e712b59a74ec6132b15e573eaabb026f2f016f43374b9
 geo-seed-42-512 table event fbdd03c783fac175c347f7e171a25fa3a92ecb6b3ac1da2c1a83d4e5226acc4b
 geo-seed-42-512 table event_cause ead045483f2402f55114a53ef40e32e5844433ae80f54ae7d09a20c5e01d537d
-geo-seed-42-512 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-geo-seed-42-512 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-geo-seed-42-512 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+geo-seed-42-512 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+geo-seed-42-512 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+geo-seed-42-512 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 geo-seed-42-512 table event_participant 64ecb937b502bbf3e8dea32da19d6f5f871f938dcd8a284c8a7c70e662e80533
 geo-seed-42-512 table event_value b3d002b3e76bd0d5922ac2ead72ab2eeb01dd253d0ae37cb8a0f112a069b4011
 geo-seed-42-512 table monster 6aacf291779d69f9c11c041832fca78fa88f1d9ee54d1a763cdf8f109dc7c017
@@ -1302,6 +1303,7 @@ geo-seed-42-512 report events_voyage = 0
 geo-seed-42-512 report events_landfall = 0
 geo-seed-42-512 report events_sea_route_opened = 0
 geo-seed-42-512 report events_road_abandoned = 12
+geo-seed-42-512 report events_monster_moved = 0
 geo-seed-42-512 report civilizations = 9
 geo-seed-42-512 report civilizations_alive = 8
 geo-seed-42-512 report settlements = 62
@@ -2774,9 +2776,9 @@ geo-phrase-512 table beast_population 9741d5ecd35855a2111e263e3ddc6e20442d2c73ea
 geo-phrase-512 table civilization 4dd3a70c306e003eec7545c45eac47811c0be3e7015b19b95e580c483f79230a
 geo-phrase-512 table event ae968a339e5700bc76d0b77074cfc405072b8389a2691371ccba8657c4f54463
 geo-phrase-512 table event_cause dc9e1b69ee96a0573991d74f3e232c1de4455cbbe402064d7f43b8e22df8afd7
-geo-phrase-512 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-geo-phrase-512 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-geo-phrase-512 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+geo-phrase-512 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+geo-phrase-512 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+geo-phrase-512 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 geo-phrase-512 table event_participant ade59a97715779c61167cc7e283d4b94bff4833f6d01474cebadbdf102cc9050
 geo-phrase-512 table event_value 29b44c0e33d1e4b67ecdb8dd26b16f351f0103957a200033daf0b23e80cf5328
 geo-phrase-512 table monster e9bca65c5ab505db5a7710f803c613078515800804632ce915845c3259e224c8
@@ -2946,6 +2948,7 @@ geo-phrase-512 report events_voyage = 0
 geo-phrase-512 report events_landfall = 0
 geo-phrase-512 report events_sea_route_opened = 0
 geo-phrase-512 report events_road_abandoned = 11
+geo-phrase-512 report events_monster_moved = 0
 geo-phrase-512 report civilizations = 7
 geo-phrase-512 report civilizations_alive = 7
 geo-phrase-512 report settlements = 47
@@ -4138,9 +4141,9 @@ geo-seed-1-1024 table beast_population abe37d51ad14e85d90183aa63ac9cd1ef2dce7e8e
 geo-seed-1-1024 table civilization 4205dcd8fd6fdd59e046bb5bc62d2d1f420598746dbffd84ba1444b74fc70058
 geo-seed-1-1024 table event 554815df1bd07029457e0be4cf47297f733a52111dd061d102a8c8681406f565
 geo-seed-1-1024 table event_cause cbcafdc054ec28b1c6fad2267c11ee2222e11d9ccae3c46282ad955c0f2904eb
-geo-seed-1-1024 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-geo-seed-1-1024 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-geo-seed-1-1024 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+geo-seed-1-1024 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+geo-seed-1-1024 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+geo-seed-1-1024 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 geo-seed-1-1024 table event_participant dd76f90cb74c4a99b73316b6af7ddaac6d3304585f7f3d6374d96a2995c16761
 geo-seed-1-1024 table event_value 4e31040ff36f0d61910af60709df2b07447d2a6ab3a92097bcf050cea5ab89ac
 geo-seed-1-1024 table monster 6b3a2318d8bc508701afe17c169f3188168b0ed5dc0b5d8fd10af5d0c5829743
@@ -4310,6 +4313,7 @@ geo-seed-1-1024 report events_voyage = 0
 geo-seed-1-1024 report events_landfall = 0
 geo-seed-1-1024 report events_sea_route_opened = 0
 geo-seed-1-1024 report events_road_abandoned = 13
+geo-seed-1-1024 report events_monster_moved = 0
 geo-seed-1-1024 report civilizations = 14
 geo-seed-1-1024 report civilizations_alive = 13
 geo-seed-1-1024 report settlements = 141
@@ -6316,9 +6320,9 @@ hist-span-2000-512 table beast_population 47adedb8a3c9d4d08f6fbf3edc20688be3e965
 hist-span-2000-512 table civilization 3a7f3a4faae2345c6cb6d34e293ab9d9394c43ebadf38d8714c0b864a3b85f98
 hist-span-2000-512 table event 13cbbe26f3d646589f6f482f9bc3260ab915f9adad259bd7e7d3048404fe8b52
 hist-span-2000-512 table event_cause 3892656fa176f801a348dc2dafc8385a1c6ff519217a9a44f45ba34e7b881b5a
-hist-span-2000-512 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-hist-span-2000-512 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-hist-span-2000-512 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+hist-span-2000-512 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+hist-span-2000-512 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+hist-span-2000-512 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 hist-span-2000-512 table event_participant fce52d602cc3e32e437b2d036bf43c42e9274d7dc84a43ccf06ad5441101699e
 hist-span-2000-512 table event_value d7c5c5ed72e8f7468f4a71bcc4faaf69ea4f4ee2f6cfef877bfe35c20cc596ef
 hist-span-2000-512 table monster 3a254dab4dd7622c4a4b6111678518d2f320cbec06e539f424701d4ffa5f93ee
@@ -6488,6 +6492,7 @@ hist-span-2000-512 report events_voyage = 0
 hist-span-2000-512 report events_landfall = 0
 hist-span-2000-512 report events_sea_route_opened = 0
 hist-span-2000-512 report events_road_abandoned = 1
+hist-span-2000-512 report events_monster_moved = 0
 hist-span-2000-512 report civilizations = 7
 hist-span-2000-512 report civilizations_alive = 7
 hist-span-2000-512 report settlements = 32
@@ -6986,9 +6991,9 @@ hist-races-elf-orc-1024 table beast_population c1a84e3d314f9ddfda31159d928b38b3a
 hist-races-elf-orc-1024 table civilization de24680ef2e6a85ffdc96c9a53e2d0154e736398696f829d0791511d6874a3e3
 hist-races-elf-orc-1024 table event 9f7e00f9925ef9f4cde2034dca643ff05aa2d1c73b4649c93affce90bd557225
 hist-races-elf-orc-1024 table event_cause 2acead434cfcceff33fe3f672cdb4010d985cfa642e006f3b9455e508f9f6de9
-hist-races-elf-orc-1024 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-hist-races-elf-orc-1024 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-hist-races-elf-orc-1024 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+hist-races-elf-orc-1024 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+hist-races-elf-orc-1024 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+hist-races-elf-orc-1024 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 hist-races-elf-orc-1024 table event_participant a70d118a61b8ed2ca92ee1a76d435972fc5ece5e599c86d8151fdccf183a69fc
 hist-races-elf-orc-1024 table event_value da60f3dc2ab705a8f5b0171104e0d30badc35aedcf638f030a610f2994544b41
 hist-races-elf-orc-1024 table monster 35c32d83a3981baa2552425fa4a139820419f6e353c991448b790dd10f7b32c7
@@ -7158,6 +7163,7 @@ hist-races-elf-orc-1024 report events_voyage = 1
 hist-races-elf-orc-1024 report events_landfall = 1
 hist-races-elf-orc-1024 report events_sea_route_opened = 0
 hist-races-elf-orc-1024 report events_road_abandoned = 0
+hist-races-elf-orc-1024 report events_monster_moved = 0
 hist-races-elf-orc-1024 report civilizations = 3
 hist-races-elf-orc-1024 report civilizations_alive = 3
 hist-races-elf-orc-1024 report settlements = 50
@@ -7631,9 +7637,9 @@ hist-dense-1024 table beast_population 451d8ad76f4c0eb73c7a0abc06a1c6e9451ab6be8
 hist-dense-1024 table civilization 00baf83a9e50b44db0d757719e235059cbc77f3fa2af23e0cebf0f2e771f6199
 hist-dense-1024 table event 8149d0e776a9fd50ad5ee2b2a07f3920a0e2e0c1b3b8a815b7055651d1a3ee5a
 hist-dense-1024 table event_cause a270093b3ff8655c35b88d89906c54c3dcf553a5c305fb6d556aac9638d9c56a
-hist-dense-1024 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-hist-dense-1024 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-hist-dense-1024 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+hist-dense-1024 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+hist-dense-1024 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+hist-dense-1024 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 hist-dense-1024 table event_participant 725df3d921a35e89b6a6395077804d100799e855200aeda15391de9b1e11a156
 hist-dense-1024 table event_value cd6c27ce5561fcc3c00946b998821f2ddf62ba4d6e7ba9465476c5aff561ab24
 hist-dense-1024 table monster bb1521aae158838168576486b8518be7fb673f1dc9536d669c090b16f2190ee1
@@ -7803,6 +7809,7 @@ hist-dense-1024 report events_voyage = 5
 hist-dense-1024 report events_landfall = 1
 hist-dense-1024 report events_sea_route_opened = 0
 hist-dense-1024 report events_road_abandoned = 10
+hist-dense-1024 report events_monster_moved = 0
 hist-dense-1024 report civilizations = 11
 hist-dense-1024 report civilizations_alive = 11
 hist-dense-1024 report settlements = 119
@@ -8990,9 +8997,9 @@ hist-conflict-42-1024 table beast_population 1caacf72407d866d84ed9be19b97eec623e
 hist-conflict-42-1024 table civilization 0e5bc6ed0c4a724285dc05ebad4d48feeb920d8ebd85acc42fa329f11b43d141
 hist-conflict-42-1024 table event 0e3bc7bf50392d25d51c43953b9e8220ef6acda57fd1482ee1c4562b7c7520f6
 hist-conflict-42-1024 table event_cause c382a8fb792ef462ecb89a54bb9da46ec78d40ae69225d4c493d96a10bb6e6d0
-hist-conflict-42-1024 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-hist-conflict-42-1024 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-hist-conflict-42-1024 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+hist-conflict-42-1024 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+hist-conflict-42-1024 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+hist-conflict-42-1024 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 hist-conflict-42-1024 table event_participant 8376767e4ee4367686a409fcc7f79d6cfecfe4abbb6e40eec68e9554700727d2
 hist-conflict-42-1024 table event_value fff69f65c5dfa7eefd85dec31116986e7766e1d351bea22a59fae4210459dfa1
 hist-conflict-42-1024 table monster 6dcf0ddb42fbb8ff717d655e14e8f0f9497a26351bdeb1b967f3546c932f8a1e
@@ -9162,6 +9169,7 @@ hist-conflict-42-1024 report events_voyage = 3
 hist-conflict-42-1024 report events_landfall = 1
 hist-conflict-42-1024 report events_sea_route_opened = 0
 hist-conflict-42-1024 report events_road_abandoned = 23
+hist-conflict-42-1024 report events_monster_moved = 0
 hist-conflict-42-1024 report civilizations = 14
 hist-conflict-42-1024 report civilizations_alive = 10
 hist-conflict-42-1024 report settlements = 132
@@ -11058,9 +11066,9 @@ hist-conflict-turbulent-512 table beast_population a3b6b3e2c4ce61b6b12e29a59a1a5
 hist-conflict-turbulent-512 table civilization 0904e437548e5b84f5843d82e1aa5afa4bbdbd3b12020ec8d3a5b9084a487800
 hist-conflict-turbulent-512 table event 51acfe445cf503dba809af1db6baa95286a8e1654d218f76e165be80cd1c42a1
 hist-conflict-turbulent-512 table event_cause c2c47c4758cd4cb9298622276afadc5aa21fa2f620c1b2406a771bc015148420
-hist-conflict-turbulent-512 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-hist-conflict-turbulent-512 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-hist-conflict-turbulent-512 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+hist-conflict-turbulent-512 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+hist-conflict-turbulent-512 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+hist-conflict-turbulent-512 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 hist-conflict-turbulent-512 table event_participant 9dc774eaa6308afefe48a0b5861298ecee075ccd9674e419b069bf4060d51352
 hist-conflict-turbulent-512 table event_value cf10fe77bec32dae1bac10d72a98149cfb60e35aa11a78925154ad207a385937
 hist-conflict-turbulent-512 table monster 86ff0864e9e175b6493cad4469acbeb4f921158c3390e80d6df14651780929a2
@@ -11230,6 +11238,7 @@ hist-conflict-turbulent-512 report events_voyage = 0
 hist-conflict-turbulent-512 report events_landfall = 0
 hist-conflict-turbulent-512 report events_sea_route_opened = 0
 hist-conflict-turbulent-512 report events_road_abandoned = 10
+hist-conflict-turbulent-512 report events_monster_moved = 0
 hist-conflict-turbulent-512 report civilizations = 10
 hist-conflict-turbulent-512 report civilizations_alive = 8
 hist-conflict-turbulent-512 report settlements = 69
@@ -13304,9 +13313,9 @@ hist-conflict-civs4-512 table beast_population ad646965aac7dc7a21009bcfcb3739fe7
 hist-conflict-civs4-512 table civilization decd6ee38dbb1a885c22fa003168a01e530d25c04fb4f85e39050eaad464f015
 hist-conflict-civs4-512 table event 9b3dc81b7a135be905a9d4de0fa3e7c56918fb240927e3d144fcc40d5f766f1c
 hist-conflict-civs4-512 table event_cause 45bf3889607730dbffb72e4aed35006c0fa2d669406bceff8127cc793332d770
-hist-conflict-civs4-512 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-hist-conflict-civs4-512 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-hist-conflict-civs4-512 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+hist-conflict-civs4-512 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+hist-conflict-civs4-512 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+hist-conflict-civs4-512 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 hist-conflict-civs4-512 table event_participant 83199038e6ff1ffd21b377d4d8b0ded8b6792acc39761ffcc0abc9a5704ebe56
 hist-conflict-civs4-512 table event_value 69617b17061c05c5c3488b26258469fb966f62a8e98dd16bb13dcf9d0c04bd11
 hist-conflict-civs4-512 table monster cf8671ca2d8fbef6a5acb5f6d0e7b532e3614a8fe679ff782a2e9049913a1dfb
@@ -13476,6 +13485,7 @@ hist-conflict-civs4-512 report events_voyage = 0
 hist-conflict-civs4-512 report events_landfall = 0
 hist-conflict-civs4-512 report events_sea_route_opened = 0
 hist-conflict-civs4-512 report events_road_abandoned = 7
+hist-conflict-civs4-512 report events_monster_moved = 0
 hist-conflict-civs4-512 report civilizations = 11
 hist-conflict-civs4-512 report civilizations_alive = 7
 hist-conflict-civs4-512 report settlements = 75
@@ -15237,9 +15247,9 @@ hist-conflict-flight table beast_population a41dfe082b4ad49b1eacf18c3238fa701b4b
 hist-conflict-flight table civilization 99469ee667fe4395f967bb3dab3609b403d8d92899fd12d6516fb6fcc273a8d4
 hist-conflict-flight table event fca9e98514e7485da59edc74fa0740008c66237556deea044ab1168ddc89e0f4
 hist-conflict-flight table event_cause 35b4a2e4a1b5cb42f11c6965c2c8156603a3dde9511fa06052d1561d4b4065b3
-hist-conflict-flight table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-hist-conflict-flight table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-hist-conflict-flight table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+hist-conflict-flight table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+hist-conflict-flight table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+hist-conflict-flight table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 hist-conflict-flight table event_participant d3f37d0f3d26335a75c678cddaff8e4cec1c1d060ab233e61f1bc8556da60ce4
 hist-conflict-flight table event_value f2c5ffcc353f7e81595b666faf14215eca3597222b4aa9af4feec1f58778f4f6
 hist-conflict-flight table monster a82d5992cb7ab9a7a175a56f112a68bb7d69344c23129a5237f2dd9c027c0e05
@@ -15409,6 +15419,7 @@ hist-conflict-flight report events_voyage = 0
 hist-conflict-flight report events_landfall = 0
 hist-conflict-flight report events_sea_route_opened = 0
 hist-conflict-flight report events_road_abandoned = 1
+hist-conflict-flight report events_monster_moved = 0
 hist-conflict-flight report civilizations = 9
 hist-conflict-flight report civilizations_alive = 6
 hist-conflict-flight report settlements = 56
@@ -16677,9 +16688,9 @@ hist-conflict-73-1024 table beast_population 069d6393b0da9beb4d740ea07f86140083f
 hist-conflict-73-1024 table civilization edb279a524aa7a3d3094c0452ee8514b3f44b8dd6fe91cd6af0e796f32fc30a0
 hist-conflict-73-1024 table event e63af346758ccc603bd9e44c46b65feb3d7b4e47af985a67328957745aa87b98
 hist-conflict-73-1024 table event_cause d08a19bab66f4bb0ed00a759f5fa72023a12aadd648462569d399af2a92551c4
-hist-conflict-73-1024 table event_kind 6b000600883b2ce45fe5c8ec0c68977b2c4ca1b8111492e6f3e5d405cd4a9d7a
-hist-conflict-73-1024 table event_kind_role a375019438a5bfe15996e07a32fa8f1a0a20398d72f157a9d56857f836271a7c
-hist-conflict-73-1024 table event_kind_value 754bc9e7ea4a7b8b5bdb4b5350ceee3249458cb23f524fc9da277b4476b3cc7d
+hist-conflict-73-1024 table event_kind 172e38c667293337b41a2ed9f2df31f88db56cbe656fd30f3cf8694b670278e5
+hist-conflict-73-1024 table event_kind_role 90979d5db49eb9cadd8e95e436c7365ddbcb8fd7889610e94e6bfcfebc86e895
+hist-conflict-73-1024 table event_kind_value 49f4c2da2b694bb6139fa33a023d6c0e86f004c45e1b6c1214de3440212219d5
 hist-conflict-73-1024 table event_participant 78366a7b0d55640f04e8891e6d75de34ef5c67875d297e88e3b48cc35b70d50f
 hist-conflict-73-1024 table event_value 0715d0c6dd22f48dcde96e14640eccb65d0379d52ddcc42278d33e75f8723c03
 hist-conflict-73-1024 table monster 95da964ead0c094f5d831d18c8b6ecf6ede1bee98b0804d069828a2736c5d0f7
@@ -16849,6 +16860,7 @@ hist-conflict-73-1024 report events_voyage = 0
 hist-conflict-73-1024 report events_landfall = 0
 hist-conflict-73-1024 report events_sea_route_opened = 0
 hist-conflict-73-1024 report events_road_abandoned = 18
+hist-conflict-73-1024 report events_monster_moved = 0
 hist-conflict-73-1024 report civilizations = 20
 hist-conflict-73-1024 report civilizations_alive = 17
 hist-conflict-73-1024 report settlements = 183

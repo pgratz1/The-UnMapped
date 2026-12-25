@@ -53,7 +53,7 @@ import p3_names_reference as nr  # noqa: E402  (keyed draws, pick)
 
 VERSION = "0.59.0"
 VERSION_BEFORE = "0.58.0"
-SCHEMA = 35
+SCHEMA = 36   # P6-09a (L-M1 as L-A1): schema 36 (P6-09: 35)
 REPORT_HEADER = "# worldgen report v18"
 STREAM_COUNT = 184
 STREAMS = ((181, "derive.structures.shape"), (182, "derive.structures.grow"), (183, "derive.structures.wear"),
@@ -269,7 +269,7 @@ def use_060():
     if V060:
         return
     V060 = True
-    VERSION, VERSION_BEFORE, REPORT_HEADER = "0.60.0", "0.59.0", "# worldgen report v19"
+    VERSION, VERSION_BEFORE, REPORT_HEADER = "0.61.0", "0.59.0", "# worldgen report v21"   # P6-09a (L-M1 as L-A1): the report header is v21 (P6-09d: v19)
     FIELDS.extend(FIELDS_060)
     FIELD_NAMES.extend(f[0] for f in FIELDS_060)
     COUNTERS = COUNTERS_059 + COUNTERS_060

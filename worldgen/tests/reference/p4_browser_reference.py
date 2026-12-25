@@ -201,19 +201,22 @@ GROUP_KEYS_039[11] = GROUP_KEYS_037[11] + ("order_founded", "order_fought", "ord
 GROUP_KEYS_044 = dict(GROUP_KEYS_039)
 GROUP_KEYS_044[12] = ("road_built", "pass_improved", "harbour_built", "voyage", "landfall", "sea_route_opened",
                       "road_abandoned")
+# P6-09a 8.1, 15 (0.61.0): kind 149 monster_moved in `monsters` (5); no new group, ALL_GROUPS unchanged
+GROUP_KEYS_061 = dict(GROUP_KEYS_044)
+GROUP_KEYS_061[5] = GROUP_KEYS_044[5] + ("monster_moved",)
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
-    if v == "0.44.0":
-        GROUP_KEYS = GROUP_KEYS_044
+    if v in ("0.44.0", "0.61.0"):
+        GROUP_KEYS = GROUP_KEYS_061 if v == "0.61.0" else GROUP_KEYS_044
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
                        "figures", "gods", "artifacts", "factions", "roads")
         GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
         ALL_GROUPS = 0x1FFF
-        assert sum(len(x) for x in GROUP_KEYS.values()) == 148 and len(GROUP_OF) == 148
+        assert sum(len(x) for x in GROUP_KEYS.values()) == len(GROUP_OF) == (149 if v == "0.61.0" else 148)
         return
     if v in ("0.37.0", "0.39.0"):
         GROUP_KEYS = GROUP_KEYS_039 if v == "0.39.0" else GROUP_KEYS_037
@@ -454,7 +457,11 @@ class Browser:
         vals = [(self.vkeys[(e[3], v[1])], v[2]) for v in sorted(w.vals.get(eid, []))]
         # P6-02 L-R8 as built: HistoryView::load reads a missing landing or gate row as 0 and lists it
         have = {v[1] for v in w.vals.get(eid, [])}
-        sparse = [(q, k) for (kd, q), k in self.vkeys.items() if kd == e[3] and k in ("landing", "gate") and q not in have]
+        # P6-09a 8.1 ("the rule of L-R8; every reader reads a missing row as 0"), reading T-R2-1: the event detail
+        # lists floor, curse and maimed as 0 like landing and gate; only the history report leaves a 0 out (L-A20)
+        s061 = prr.p502().SPARSE_061 if prr.V24 else ()
+        sparse = [(q, k) for (kd, q), k in self.vkeys.items()
+                  if kd == e[3] and (k in ("landing", "gate") or (kd, q) in s061) and q not in have]
         if sparse:
             seqs = sorted([(v[1], (self.vkeys[(e[3], v[1])], v[2])) for v in w.vals.get(eid, [])] +
                           [(q, (k, 0)) for q, k in sparse])
@@ -1521,6 +1528,10 @@ def main(argv):
         elif v == "0.44.0":   # P6-02 14.3: group 12 `roads`, harbours in the search, report v23
             prr.use_version("0.44.0")
             use_groups("0.44.0")
+            GENERATOR_VERSION = "0.44.0"
+        elif v == "0.61.0":   # P6-09a 15: kind 149 in `monsters`; the 0.44.0 rules, report v24, schema 36
+            prr.use_version("0.61.0")
+            use_groups("0.61.0")
             GENERATOR_VERSION = "0.44.0"
         elif v == "0.60.0":   # P6-09d (L-M1): no browser change; the 0.44.0 rules stamped 0.60.0, schema 35
             prr.use_version("0.60.0")

@@ -147,7 +147,7 @@ def use_052():
     if V052:
         return
     V052 = True
-    VERSION, REPORT_HEADER = "0.60.0", "# worldgen report v19"   # P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1); P6-08d (L-M1): 0.58.0, v17
+    VERSION, REPORT_HEADER = "0.61.0", "# worldgen report v21"   # P6-09a (L-M1 as L-A1): 0.61.0, v21; P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1); P6-08d (L-M1): 0.58.0, v17
     FIELDS = FIELDS + FIELDS_052_NEW
     FIELD_NAMES = tuple(f[0] for f in FIELDS)
     NEW_052 = tuple(f[0] for f in FIELDS_052_NEW)
@@ -169,7 +169,7 @@ def use_057():
     if V057:
         return
     V057 = True
-    SCHEMA, SCHEMA_REFUSAL = 35, "world schema version 27, this build reads 35"   # P6-09 (L-M1); P6-08d (L-M1): 34
+    SCHEMA, SCHEMA_REFUSAL = 36, "world schema version 27, this build reads 36"   # P6-09a (L-M1 as L-A1): 36; P6-09 (L-M1); P6-08d (L-M1): 34
     STAGE_INDEX = 17   # P6-08a 3 [r2]: ..., spellbooks 12, rock 13, plans 14, moods 15, creatures 16, hooks 17
     CATALOGUE = CATALOGUE + (T26,)
     TPL = {c[0]: c for c in CATALOGUE}

@@ -39,7 +39,7 @@ template 139 f67af80220cf687b0fe535bd413d147c2c6b5f0e09daea58535613605dd4295d
 constant OCCASION_LATE_YEARS 100
 constant SUMMARY_FAITH_PINNED 4
 constant SUMMARY_ORDER_PINNED 12
-constant header # worldgen history v23
+constant header # worldgen history v24
 case orders-small-0-512 orders-small 0 512
 table factions 4 7bd0a3c1068bd554424c781f6438dfc4d8510afc80d4d3f55e0e325959511bfa
 table sworn 4 86f38a02af19c6ea13fed2f32017e603d9dfc4c8225e87cfeb284d7eb8a1bb2f

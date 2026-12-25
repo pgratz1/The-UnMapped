@@ -55,8 +55,8 @@ import p6_03_routes_reference as r3  # noqa: E402  (road chains)
 
 VERSION = "0.61.0"   # P6-09a (L-M1 as L-A1): 0.61.0, schema 36, v21; P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1) (P6-08d: 0.58.0, 34, v17); P6-08d (L-M1): the golden carries the current version (P6-08a: 0.57.0, 33, v16)
 VERSION_BEFORE = "0.56.0"
-SCHEMA = 35
-REPORT_HEADER = "# worldgen report v19"   # P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18)
+SCHEMA = 36
+REPORT_HEADER = "# worldgen report v21"   # P6-09a (L-M1 as L-A1): 0.61.0, schema 36, v21; P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18)
 STREAM_COUNT = 176
 STREAMS = ((173, "derive.moods.focus"), (174, "derive.creatures.fill"), (175, "derive.creatures.kind"),
            (176, "derive.creatures.count"))

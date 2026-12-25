@@ -3416,6 +3416,9 @@ def chronicle_lines(res, inp):
     roles = {(r[0], r[1]): r[2] for r in res["event_kind_role"]}
     vkeys = {(v[0], v[1]): v[2] for v in res["event_kind_value"]}
     pref = {CIV: "c", SETTLEMENT: "s", RACE: "ra", GOD: "g", REGION: "rg"}
+    # P6-09a: the later entity types, as browser_support.hpp names them (figure, faith, monster, site); a world of
+    # game/data names them from P5-02 and P5-06 on (it raised KeyError 6 here)
+    pref.update({6: "f", 7: "fa", 8: "m", 9: "si"})
     out = []
     for e, text in zip(res["event"], sentences(res, inp)):
         span = "%d" % e[1] if e[1] == e[2] else "%d-%d" % (e[1], e[2])
