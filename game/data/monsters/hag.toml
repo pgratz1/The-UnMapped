@@ -5,7 +5,7 @@ noun = "a hag of the old wood"
 grouped = false
 wake = "wild"
 biomes = [{ biome = "wet_woodland", weight = 700 }, { biome = "fen", weight = 500 }, { biome = "marsh", weight = 500 }, { biome = "temperate_forest", weight = 250 }]
-wake_rate = 42
+wake_rate = 55
 naming_culture = "human"
 name_forms = ["Old Mother {root}", "{root} the Crone", "Black {root}", "{root} of the Reeds", "Granny {root}", "{root}"]
 lair_forms = ["The Black Hearth of {root}", "{root}'s Hovel"]
