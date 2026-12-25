@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "worldgen/data/schema.hpp"
+#include "worldgen/db/schema.hpp"
 #include "worldgen/derive/creatures.hpp"
 #include "worldgen/derive/moods.hpp"
 
@@ -115,8 +116,8 @@ Schema derive_creatures_schema() {
                                    const std::string& c = list[i].as_record().get_string("creature");
                                    for (std::size_t j = 0; j < i; ++j) {
                                        if (list[j].as_record().get_string("creature") == c) {
-                                           return "kin[" + std::to_string(i) + "]: '" + c + "' repeats kin[" +
-                                                  std::to_string(j) + "]";
+                                           return "kin[" + db::format_u64(i) + "]: '" + c + "' repeats kin[" +
+                                                  db::format_u64(j) + "]";
                                        }
                                    }
                                }

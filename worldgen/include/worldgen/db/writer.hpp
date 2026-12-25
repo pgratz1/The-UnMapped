@@ -1108,6 +1108,10 @@ public:
     // history_end_year). The last value set wins; meta is written in
     // ascending key order with every other key.
     void set_stage_meta_integer(std::string_view key, std::int64_t value);
+    // The same for a text value (P6-09a 10: creatures.kin). The text is
+    // printable ASCII without control characters, at most 4096 bytes; it may
+    // be empty.
+    void set_stage_meta_text(std::string_view key, std::string_view value);
 
     // The seed set so far, or 0 if none (stages derive their streams from it).
     [[nodiscard]] std::uint64_t seed() const noexcept;

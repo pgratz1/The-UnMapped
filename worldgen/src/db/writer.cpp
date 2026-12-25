@@ -1904,6 +1904,26 @@ void WorldWriter::set_stage_meta_integer(std::string_view key, std::int64_t valu
     s.stage_meta[k] = format_i64(value);
 }
 
+void WorldWriter::set_stage_meta_text(std::string_view key, std::string_view value) {
+    WriterState& s = detail::live_state(state_.get(), "set_stage_meta_text");
+    const std::string k(key);
+    const bool owned = key == META_CONTENT_HASH || key == META_FORMAT || key == META_GENERATOR_VERSION ||
+                       key == META_HISTORY_END_YEAR || key == META_SCHEMA_VERSION || key == META_SEED ||
+                       key == META_SEED_PHRASE || key == META_STAGES;
+    if (!is_valid_meta_key(key) || key.find('.') == std::string_view::npos ||
+        key.substr(0, META_PARAM_PREFIX.size()) == META_PARAM_PREFIX || owned) {
+        fatal_text("WorldWriter::set_stage_meta_text: '" + k + "' is not a stage meta key");
+    }
+    bool plain = value.size() <= 4096;
+    for (const char c : value) {
+        plain = plain && c >= 0x20 && c < 0x7F;
+    }
+    if (!plain) {
+        fatal_text("WorldWriter::set_stage_meta_text: the value of '" + k + "' is not plain text");
+    }
+    s.stage_meta[k] = std::string(value);
+}
+
 std::uint64_t WorldWriter::seed() const noexcept {
     return state_ != nullptr && state_->seed ? *state_->seed : 0U;
 }

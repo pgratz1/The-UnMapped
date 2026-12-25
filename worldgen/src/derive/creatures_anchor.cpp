@@ -103,6 +103,8 @@ public:
         scale_ = std::max<std::int64_t>(1, scale);
     }
 
+    void use_kin(std::span<const CreatureKin> kin) { set_kin(kin); }
+
     CreaturesOutput run() {
         site_instances();
         bridge_instances();
@@ -115,6 +117,14 @@ public:
         CreaturesOutput out;
         out.floor = floor();
         out.places = std::move(places_);
+        // P6-09a 14: the anchor instances at which a kind gave way.
+        for (const Instance& inst : instances_) {
+            bool gave_way = false;
+            for (const Raw& r : inst.raws) {
+                gave_way = gave_way || kin_blocked(r);
+            }
+            out.kin_removed += gave_way ? 1 : 0;
+        }
         return out;
     }
 
@@ -160,6 +170,41 @@ private:
     std::vector<std::int64_t> friendly_regions_;  // [r4] L-18: regions of the friendly places, in placing order
     std::vector<Instance> instances_;
     std::vector<db::CreaturePlaceTableRow> places_;
+    // P6-09a 14: per creature kind (index id - 1), empty or one flag per
+    // region id: 1 where a living named kin has its lair_site.
+    std::vector<std::vector<std::uint8_t>> kin_regions_;
+
+    void set_kin(std::span<const CreatureKin> kin) {
+        kin_regions_.assign(in_.kinds.size(), {});
+        const std::size_t regions = in_.regions.size() + 1;
+        for (const CreatureKin& pair : kin) {
+            std::vector<std::uint8_t>& flags = kin_regions_[static_cast<std::size_t>(pair.creature - 1)];
+            for (const db::MonsterRow& m : in_.history->monsters) {  // ascending id
+                if (m.kind != pair.monster || (m.status != 1 && m.status != 2) || m.lair_site == 0) {
+                    continue;
+                }
+                for (const db::SiteRow& s : in_.history->sites) {
+                    if (s.id == m.lair_site && s.region >= 1 && static_cast<std::size_t>(s.region) < regions) {
+                        if (flags.empty()) {
+                            flags.assign(regions, 0);
+                        }
+                        flags[static_cast<std::size_t>(s.region)] = 1;
+                    }
+                }
+            }
+        }
+    }
+
+    // 14: the raw's kind gives way at its cell: the cell's region holds the
+    // lair of a living named monster of its kin.
+    [[nodiscard]] bool kin_blocked(const Raw& r) const {
+        const auto ki = static_cast<std::size_t>(r.kind - 1);
+        if (ki >= kin_regions_.size() || kin_regions_[ki].empty()) {
+            return false;
+        }
+        const std::size_t region = in_.region_layer[r.cell];
+        return region < kin_regions_[ki].size() && kin_regions_[ki][region] != 0;
+    }
 
     [[nodiscard]] const db::CreatureKindTableRow& kind(std::int64_t id) const {
         return in_.kinds[static_cast<std::size_t>(id - 1)];
@@ -589,6 +634,9 @@ private:
     [[nodiscard]] bool kept(const Raw& r) const {
         const auto ki = static_cast<std::size_t>(r.kind - 1);
         const db::CreatureKindTableRow& k = in_.kinds[ki];
+        if (kin_blocked(r)) {  // P6-09a 14: in every pass and the floor
+            return false;
+        }
         if (k.world_max > 0 && counts_[ki] >= checked_mul(k.world_max, scale_)) {
             return false;
         }
@@ -874,7 +922,7 @@ private:
 
 }  // namespace
 
-CreaturesOutput derive_creatures(const CreaturesInput& input, const CreaturesTuning& t) {
+CreaturesOutput derive_creatures(const CreaturesInput& input, const CreaturesTuning& t, std::string_view kin) {
     if (input.history == nullptr) {
         fail("input precondition: no history");
     }
@@ -890,7 +938,15 @@ CreaturesOutput derive_creatures(const CreaturesInput& input, const CreaturesTun
             fail("input precondition: creature kinds are not 1 to n");
         }
     }
-    return Builder(input, t).run();
+    std::string problem;
+    const std::optional<std::vector<CreatureKin>> pairs =
+        creature_kin_from(kin, input.kinds, input.history->monster_kinds, problem);
+    if (!pairs) {
+        fail("input precondition: " + problem);
+    }
+    Builder builder(input, t);
+    builder.use_kin(*pairs);
+    return builder.run();
 }
 
 CreatureEligibility creature_eligibility(const CreaturesInput& input, const CreaturesTuning& t) {
@@ -982,7 +1038,8 @@ void run_creatures(StageContext& context) {
     in.moods = context.land_moods();
     in.kinds = data.kinds;
     in.rules = data.rules;
-    const derive::CreaturesOutput out = derive::derive_creatures(in, t);
+    const std::string kin = derive::creatures_kin_text(context.content());  // P6-09a 4.3, 14
+    const derive::CreaturesOutput out = derive::derive_creatures(in, t, kin);
     for (const db::CreatureKindTableRow& k : data.kinds) {
         context.write_creature_kind(k);
     }
@@ -1000,6 +1057,8 @@ void run_creatures(StageContext& context) {
     context.set_meta_integer(derive::CREATURES_META_SHORT_KINDS, out.floor.short_kinds);
     context.set_meta_integer(derive::CREATURES_META_SHORT_GENTLE, out.floor.short_gentle);
     context.set_meta_integer(derive::CREATURES_META_FRIENDLY_SHORT, out.floor.friendly_short);
+    context.set_meta_text(derive::CREATURES_META_KIN, kin);  // P6-09a 10
+    context.set_meta_integer(derive::CREATURES_META_KIN_REMOVED, out.kin_removed);
 }
 
 }  // namespace worldgen::stages

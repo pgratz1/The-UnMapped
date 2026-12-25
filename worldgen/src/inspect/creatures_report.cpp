@@ -326,6 +326,7 @@ db::Result<std::string> creatures_section(const db::WorldReader& world) {
                num(meta_int(world, std::string(derive::CREATURES_META_SHORT_PLACES))) + "/" +
                num(meta_int(world, std::string(derive::CREATURES_META_SHORT_KINDS))) + "/" +
                num(meta_int(world, std::string(derive::CREATURES_META_SHORT_GENTLE))) + "\n";
+        out += "kin_removed = " + num(meta_int(world, std::string(derive::CREATURES_META_KIN_REMOVED))) + "\n";  // v21
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the creatures section"};

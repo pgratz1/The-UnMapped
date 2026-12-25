@@ -281,8 +281,34 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
             seen.push_back(&p);
         }
     }
+    // CP0 (P6-09a 14): the keys of creatures.kin are kinds of this world.
+    std::string kin_problem;
+    const std::optional<std::vector<CreatureKin>> kin =
+        creature_kin_from(w.meta.kin, kinds, in.history->monster_kinds, kin_problem);
+    if (!kin) {
+        return P + "meta: " + std::string(CREATURES_META_KIN) + ": " + kin_problem;
+    }
+    // CP11 (P6-09a 14): no place of a kin kind in a region that holds the
+    // lair_site of a living monster of its named kind. Places ascending.
+    for (const db::CreaturePlaceTableRow& p : places) {
+        for (const CreatureKin& pair : *kin) {
+            if (p.kind != pair.creature) {
+                continue;
+            }
+            for (const db::MonsterRow& m : in.history->monsters) {
+                if (m.kind != pair.monster || (m.status != 1 && m.status != 2) || m.lair_site == 0) {
+                    continue;
+                }
+                for (const db::SiteRow& s : in.history->sites) {
+                    if (s.id == m.lair_site && s.region == p.region) {
+                        return P + "place " + num(p.id) + " shares a region with its named kin";
+                    }
+                }
+            }
+        }
+    }
     // CP7
-    const CreaturesOutput out = derive_creatures(in, w.meta.tuning);
+    const CreaturesOutput out = derive_creatures(in, w.meta.tuning, w.meta.kin);
     for (std::size_t i = 0; i < places.size(); ++i) {
         if (i >= out.places.size() || !(out.places[i] == places[i])) {
             return P + "places disagree at p" + num(places[i].id);
@@ -303,6 +329,10 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
         if (v.first != v.second) {
             return P + "meta: " + std::string(key) + " is " + num(v.first) + " and does not fit the places";
         }
+    }
+    if (w.meta.kin_removed != out.kin_removed) {  // P6-09a 10
+        return P + "meta: " + std::string(CREATURES_META_KIN_REMOVED) + " is " + num(w.meta.kin_removed) +
+               " and does not fit the places";
     }
     return std::nullopt;
 }

@@ -619,6 +619,10 @@ void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
     state_->pipeline.writer().set_stage_meta_integer(key, value);
 }
 
+void StageContext::set_meta_text(std::string_view key, std::string_view value) {
+    state_->pipeline.writer().set_stage_meta_text(key, value);
+}
+
 // --- Pipeline ------------------------------------------------------------------------
 
 namespace detail {
