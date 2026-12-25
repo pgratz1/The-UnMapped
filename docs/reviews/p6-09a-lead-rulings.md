@@ -121,3 +121,9 @@ Source: `docs/reviews/p6-09a-world-critic.md` section 8 (pass, nothing blocking;
 - **L-A68. Seed 154 stands** (four wakings take eleven holds and both dwarf realms survive). G-6's bound of 8 is restated as reported-only in the as-built spec.
 
 - **L-A69. `prey_shore_cells` = 16 stands** (672e6fd1; the field is in `history/monsters.toml`). 59.4% of serpents raid, no raid crosses land. G-9 is restated from 77 to 78 raids in the median world (measured 77.5; 12 gives the same and misses G-10 too). These are the stage's final values: no further tuning round.
+
+## Rulings at the final values (2026-12-26)
+
+- **L-A70. The re-audit at 2b6caef9 passes** (4b37e226; A1 closed). A8 (readers only range-check `moved` and `curse`) and A9 (`moved` and the move come from two `roam_targets` calls) go to the P6-10 list beside A2 to A7 and L-A63. A10 (a bridge on a lane or arc stops generation): validation states in its review that every world of its sweeps generates; the 200 default worlds at the final values did.
+- **L-A71. The viewer's check worlds stand** (5f3f7519): real world 415, ruin books 283, a ninth world 322 for the lake serpent's N0 (about 10 s, accepted). T143 is unchanged from L-A50. The `guild_barred` hook has no check world now (23 of 420 seeds hold it): accepted for this stage, a witness goes to the P6-10 list.
+- **L-A72. Spec table 4.3 still lists `prey_shore_cells` 4:** the as-built spec corrects it.
