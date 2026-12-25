@@ -1,6 +1,6 @@
 # P6-09b The great matter
 
-Stage spec, **r1**. Generator **0.62.0** (P6-09a is 0.61.0), schema **37** (eight new tables, section 14), world report format **v22**, history report format v24 unchanged. **No history byte changes and no earlier derived table changes** (section 20). **No stream and no draw** (185 streams stay).
+Stage spec, **r2** (2026-12-24, with Paul's decisions on Q-P6-09b-1 to 6; revision notes at the end). Generator **0.62.0** (P6-09a is 0.61.0), schema **37** (eight new tables, section 14), world report format **v22**, history report format v24 unchanged. **No history byte changes and no earlier derived table changes** (section 20). **No stream and no draw** (185 streams stay).
 
 Section numbers of other specs are written "P6-07 5.3"; plain numbers are this spec's. Values marked † are starting values that the calibration (22) may move; every other value is fixed by this spec.
 
@@ -44,13 +44,13 @@ Committed rows, through `StageContext` as P6-07 3: `region`, `region_name`, `reg
 - Stage **`matter`**, the twentieth and **last**, after `hooks` (it reads the final hooks). `STAGE_NAMES` and `implemented_stages()` gain it last; listed in `meta.stages`; `generate --until hooks` (or earlier) skips it and leaves its eight tables empty.
 - Precondition: `matter: input precondition: no region rows` (P6-06 L-B4). A world in which `hooks` or `structures` did not run cannot reach this stage.
 - Suggested files: `worldgen/src/derive/matter.cpp` (stage, choice, ladder, order of rows, meta), `matter_kinds.cpp` (5, 6), `matter_compose.cpp` (8 to 12), `matter_title.cpp` (10.4), `matter_internal.hpp`, `matter_checks.cpp` (15); public `worldgen/derive/matter.hpp`, `worldgen/stages/matter.hpp`; reader `worldgen/inspect/matter_index.hpp` (`src/inspect/matter_index.cpp`); report `src/inspect/matter_report.cpp`; data kind in `src/data/kinds_matter.cpp`.
-- One thread. Order of work: candidates of kinds 1 to 11 in number order (5); scores (6); the choice and the ladder (7); for each chosen matter in rank order: actors (8), places (9), events (10.1), keys and great dungeons (10.2, 11; rank 1 only for keys), hooks (12), title (10.4); sort and write (14.2); meta (14.3).
+- One thread. Order of work: candidates of kinds 1 to 11 in number order (5); scores (6); the choice and the ladder (7; a ladder candidate is composed as rank 1 before it is accepted, 7.2); for each chosen matter in rank order: actors (8), places (9), events (10.1), keys and great dungeons (10.2, 11; rank 1 only for keys), hooks (12), title (10.4); sort and write (14.2); meta (14.3).
 
 ## 4. Rules common to all kinds
 
 1. Each kind yields **candidates** from its source rows, scanned in ascending id of the table named. A candidate is (kind, subject, state, heart, defining event, X, core actors, bonus B).
 2. **One candidate per (kind, subject).**
-3. **State** (what "unresolved" means now): **1 at large** (it acts or may act), **2 contained** (sealed, hidden or watched; it holds only while someone keeps it so), **3 lost** (the harm is done and stands: a hold taken, a people reduced, a realm fallen). A state-3 candidate is eligible for rank 1 only when `allow_lost` is 1 (Q-P6-09b-2); it is always eligible as a lesser matter.
+3. **State** (what "unresolved" means now): **1 at large** (it acts or may act), **2 contained** (sealed, hidden or watched; it holds only while someone keeps it so), **3 unredressed** (the harm is done and stands: a hold taken, a people reduced, a realm fallen). An unredressed matter is one to undo or avenge, never one that cannot be completed, and the stored hooks for it must name what can still be done. (This stage stores no hook of its own, 12: the sentence binds the hooks linked by `matter_hook` and the quest line the runtime writes; the census reports every state-3 great matter that has neither a linked hook nor an actor of role 1 or 3, GM11.) The state was called "lost" in r1; Paul accepted such matters as great matters (Q-P6-09b-2, 2026-12-24) and the word was changed because "lost" reads as unwinnable. A state-3 candidate is eligible for rank 1 only when `allow_unredressed` is 1; it is always eligible as a lesser matter.
 4. **Heart**: one place, in one of four forms: 1 a site s (cell of s; `settlement` = s.`settlement`), 2 a settlement u, 3 a region R (its seed cell), 4 a bare cell (region, x, y) with no entity. A candidate whose heart cannot be formed is dropped (`matter.skipped` +1).
 5. **Defining event**: never 0; a candidate without one is dropped (`matter.skipped` +1).
 6. A kind whose data `enabled` is 0 yields no candidate.
@@ -120,7 +120,7 @@ Why this shape: "largest" is read as the weight a thing has in the record (how m
 ### 7.1 Regular choice
 
 1. Build every candidate of K1 to K11 (5) with the shipped thresholds; score each.
-2. The **eligible set** for rank 1: candidates with S ≥ `worthy_score`, without the state-3 ones when `allow_lost` is 0.
+2. The **eligible set** for rank 1: candidates with S ≥ `worthy_score`, without the state-3 ones when `allow_unredressed` is 0.
 3. The great matter is the first of that set in the total order. `matter.floor` = 0.
 
 ### 7.2 The ladder ("no boring worlds")
@@ -136,7 +136,18 @@ When the eligible set is empty, in this order, the first step that gives a candi
 
 K13 has a candidate in every world with a `civilization` row. A world with none has no matter: no `matter` row, `matter.kind` 0 (not seen in any generated world; a history founds at least one realm). The ladder draws nothing.
 
-A matter from the ladder is composed like any other (8 to 12), so it too has its approach, its keys in several regions and its great dungeons. Whether it is worth the name is measured, not assumed (22, GM2 and GM12).
+**A matter from the ladder meets the full richness floor** (Paul, 2026-12-24: "no boring worlds, we don't want the player to invest in a character for a world and then find out that there isn't much to do in that world"). This holds for every step, the floor kinds K12 and K13 included.
+
+- **Floor test.** A candidate passes when, composed as rank 1 (8 to 11, with it as M₁), it has at least 3 places in at least 2 distinct regions, at least 2 actors, at least 2 keys and at least 3 stored events (the five counts of invariant 9).
+- **Next rung.** On each step the step's candidates are walked in the total order and the first that passes the floor test is taken. A step none of whose candidates passes gives no candidate, and the next step is tried. Steps 3 and 4 have at most one candidate each, so a K12 that fails goes to step 4.
+- **Widening (step 4 only).** When K13's candidate c fails the test it is taken all the same (`matter.floor` 4) and its composition is widened, `matter.widened` = 1, by these rules in this order, each applied only while a count it names is short:
+  1. *Realms*, while places < 3, regions < 2 or actors < 2: each other `civilization` row in ascending (`founded_year`, id) whose seat place (4.8) is not yet a place and, when only the regions are short, lies in a region not among the places: the realm joins the actors (role 5 when live, else 7; `event` as 8.2) and its seat place joins the places with role 6 and ref (3, id).
+  2. *Regions*, while places < 3 or regions < 2: each `region` row in ascending id that is not the region of a place: a place of form 3 at its seed cell, role 6, ref 0, 0.
+  3. *Events*, while the stored events number fewer than 3: the events not yet stored that name (1, c.`race`) as a participant, in ascending id, then any event not yet stored, in ascending id; role 2. X, the score, `origin_event` and the actors do not change.
+  
+  Widened actors and places are laid after all others of the matter, in the order added. Keys are not widened: step 3 of 10.2 already takes findables up to `keys_floor`. K13's core gives two actors (the realm and its race) in every world. So with the shipped tuning the floor holds after widening in every world with at least 3 `region` rows, 3 `event` rows and 2 findables (P6-07b gives four); only a world short of those rows ends with `matter.thin` 1.
+
+A matter from the ladder is otherwise composed like any other (8 to 12), so it too has its approach, its keys in several regions and its great dungeons. Whether it is worth the name is still measured and judged, not assumed (22, GM2 and GM12).
 
 ### 7.3 Lesser matters (Q-P6-09b-4)
 
@@ -312,7 +323,7 @@ Required where the kind `derive` is. Every field is optional, an absent field gi
 | Field | Type | Shipped | Meaning |
 | --- | --- | --- | --- |
 | `enabled` | int(0, 1) | 1 | 0: the stage writes `matter_kind` only |
-| `allow_lost` | int(0, 1) | 1 | 4.3 |
+| `allow_unredressed` | int(0, 1) | 1 | 4.3 (r1: `allow_lost`) |
 | `worthy_score` | int(0, 10000) | 450† | 7.1 |
 | `lesser_max` | int(0, 8) | 3 | 7.3 |
 | `lesser_min_score` | int(0, 10000) | 300† | 7.3 |
@@ -377,7 +388,7 @@ The table is `matter`, not `great_matter`, because it also holds the lesser matt
 
 ### 14.3 Meta keys
 
-In key (byte) order, each required in a world that ran the stage: the tuning fields `matter.<field>` of 13.2, and the counts `matter.candidates` (7.1 step 1), `matter.floor` (0 to 4), `matter.great_free`, `matter.great_keyless`, `matter.great_tied` (rows of `matter_dungeon` with `matter` 1), `matter.hooks` (links of matter 1), `matter.keys_short`, `matter.kind` (the great matter's kind; 0 none), `matter.lesser`, `matter.margin` (S of rank 1 minus S of the next candidate in the total order, 0 when there is none or on the ladder steps 2 to 4), `matter.score`, `matter.skipped`, `matter.thin` (15, GM-floor), `matter.title_fallback`. No field of 13.2 shares a name with a count.
+In key (byte) order, each required in a world that ran the stage: the tuning fields `matter.<field>` of 13.2, and the counts `matter.candidates` (7.1 step 1), `matter.floor` (0 to 4), `matter.great_free`, `matter.great_keyless`, `matter.great_tied` (rows of `matter_dungeon` with `matter` 1), `matter.hooks` (links of matter 1), `matter.keys_short`, `matter.kind` (the great matter's kind; 0 none), `matter.lesser`, `matter.margin` (S of rank 1 minus S of the next candidate in the total order, 0 when there is none or on the ladder steps 2 to 4), `matter.score`, `matter.skipped`, `matter.thin` (invariant 9), `matter.title_fallback`, `matter.widened` (0 or 1, 7.2; 1 only with `matter.floor` 4). No field of 13.2 shares a name with a count.
 
 ### 14.4 `hash --detail` lines that move
 
@@ -395,7 +406,7 @@ One reader path: `MatterIndex::load` (report and viewer load through it); the hi
 | GM3 | `matter` ids contiguous from 1; codes in range; child rows in key order with contiguous `seq` from 1; every matter has place 1 of role 1 and at least one event; keys only for matter 1 | `<table>: m<id> is out of place` |
 | GM4 | subject, events, chronicle, each place's site, settlement, region and structure, each actor, each key's ref, each `matter_dungeon.structure` (a great one, and every great one present), each `matter_hook.hook` resolve to a row of their type; a place's cell is its entity's cell (forms 1 to 3); a key's `place` is a place of its matter | `<table>: m<id> names a missing <column>` |
 | GM5 | the kind's eligibility test of 5 holds at E for each matter's (kind, subject), under the shipped thresholds for `floor` 0 and 1 and lesser matters, the relaxed ones for `floor` 2; tested alone before GM7 | `matter: m<id> does not hold at E` |
-| GM6 | `floor` of matter 1 is the ladder step the recomputation reaches; no lesser matter is of a floor kind | `matter: m1 has floor <f>` |
+| GM6 | `floor` of matter 1 is the ladder step the recomputation reaches, floor test included (7.2); no lesser matter is of a floor kind | `matter: m1 has floor <f>` |
 | GM7 | every row of `matter`, `matter_place`, `matter_actor`, `matter_event`, `matter_key`, `matter_dungeon` and `matter_hook` equals the recomputation (5 to 12), the title byte for byte | `<table>: rows disagree at m<id>` (`matter_dungeon: rows disagree at x<structure>`) |
 | GM8 | the counts of 14.3 equal the recomputation | `meta: matter.<key> is <v> and does not fit the matters` |
 
@@ -432,7 +443,7 @@ public:
     bool ran() const;
 };
 std::string_view matter_kind_word(int kind);     // the key
-std::string_view matter_state_word(int state);   // "", "at large", "contained", "lost"
+std::string_view matter_state_word(int state);   // "", "at large", "contained", "unredressed"
 std::string_view matter_actor_word(int role);    // "", "threat", "bearer", "heir", "warden", "witness", "patron", "fallen", "people", "party"
 std::string_view matter_place_word(int role);    // "", "heart", "approach", "stronghold", "key place", "record", "seat", "scar"
 std::string_view matter_tie_word(int tie);       // "free", "heart", "holds a key", "near", "on its land", "kin"
@@ -473,6 +484,7 @@ hooks_by_tie = <1>/<2>/<3>
 lesser = <n>
 lesser_kinds = <key>[,<key>…]                       (rank order; empty when none)
 thin = <matter.thin>
+widened = <matter.widened>
 ```
 
 **`worldgen-cli report --db W --matter [--out PATH] [--force]`**: a readable dossier, part of the cross-platform text contract: for each matter in rank order a heading `great matter: <title>` or `lesser matter <rank>: <title>`, the line `<label>; <state word>; score <S>[; floor <f>]`, then the blocks `actors:`, `places:`, `events:` (each event rendered by `render_event` with its year), `keys:` (matter 1), `great dungeons:` (matter 1: every row of `matter_dungeon` with its tie word and owner site name) and `hooks:` (`<template title>: <giver> -> <target>`), one indented line per row with names resolved as the history report resolves them. A world without the stage gives `ErrorCode::history_missing` (exit 3) with the message `the world has no great matter record`.
@@ -503,7 +515,7 @@ thin = <matter.thin>
 6. **Composition**: place 1 is the heart; no two places of a matter are equal (9.1); no entity is an actor twice in one matter; every key's place has role 4 or equals an earlier place; events ascend and number at most `events_max`.
 7. **Keys**: matter 1 has at least `keys_floor` keys unless `matter.keys_short` > 0; class-3 keys exist only when classes 1 and 2 gave fewer than `keys_floor`; no item is a key twice; the subject artifact is never a key.
 8. **Great dungeons**: `matter_dungeon` has exactly one row per great structure; a row is free exactly when no tie of 11 holds for the great matter and no lesser matter's heart lies in it.
-9. **The floor of richness** (hard unless `matter.thin` = 1): matter 1 has at least 3 places in at least 2 regions, at least 2 actors, at least 2 keys and at least 3 events. `matter.thin` is 1 exactly when one of these fails; it must be 0 in every default world (GM12).
+9. **The floor of richness** (hard unless `matter.thin` = 1): matter 1 has at least 3 places in at least 2 regions, at least 2 actors, at least 2 keys and at least 3 events. `matter.thin` is 1 exactly when one of these fails; it must be 0 in every default world (GM12). With `matter.floor` 1 to 3 the floor always holds (the floor test of 7.2); with `matter.floor` 4 it holds unless the widening ran out of rows; `matter.widened` is 1 only with `matter.floor` 4.
 10. **Hooks**: every `matter_hook` row satisfies its tie and no smaller one.
 11. **Determinism**: two runs identical; the thread count of earlier stages changes nothing; no stream is added.
 
@@ -528,8 +540,8 @@ Against 0.61.0, every seed, every data root: every layer and every table of sche
 | # | Target | Bound | Floor for the poorest world |
 | --- | --- | --- | --- |
 | GM1 | a great matter | in every world (hard, invariant 2) | — |
-| GM2 | the ladder | `matter.floor` 0 in at least 90% of worlds; steps 3 or 4 (a floor kind) in at most 3%; step 4 in none | reported: every ladder world with its step, kind and title |
-| GM3 | kinds of the great matter | no kind in more than 30% of worlds; at least 8 of the 11 regular kinds each in at least 2% (4 worlds); every regular kind seen as a great or lesser matter in at least one world of 200 (else named) | — |
+| GM2 | the ladder | `matter.floor` 0 in at least 90% of worlds; steps 3 and 4 together (a floor kind) in at most 3 worlds of 100; step 4 in none (the bounds Paul accepted, Q-P6-09b-6); `matter.widened` 0 in every world | every ladder world meets the full richness floor (hard, 7.2); reported: every ladder world with its step, kind, title and five counts |
+| GM3 | kinds of the great matter | all eleven regular kinds count (Q-P6-09b-1); no kind first in more than 3 worlds of 10 (30%); at least 8 of the 11 regular kinds each in at least 2% (4 worlds); every regular kind seen as a great or lesser matter in at least one world of 200 (else named) | — |
 | GM4 | score | median of matter 1 reported (expected 700 to 1,100); `matter.margin` 0 with `floor` 0 (a tie on score, broken by kind) in at most 5% of worlds; the share of worlds won on base alone (generic terms and bonus together below 100) at most 5% | the lowest winning score, with its seed |
 | GM5 | places of matter 1 | median at least 6; distinct regions median at least 3 | at least 3 places in 2 regions (hard, invariant 9) |
 | GM6 | actors of matter 1 | median at least 4; at least 2 distinct realms among them in at least 80% of worlds | at least 2 |
@@ -537,8 +549,8 @@ Against 0.61.0, every seed, every data root: every layer and every table of sche
 | GM8 | great dungeons | at least one tied to matter 1 in at least 60% of worlds; all of a world's great dungeons tied to matter 1 in at most 40% (some stay free); tie 1 (the heart is a great dungeon) reported, expected 15 to 40%; shares per tie reported | reported: worlds with no great dungeon tied |
 | GM9 | hooks | matter 1 has a linked hook in at least 90% of worlds; median at least 3; at most half of a world's hooks linked to matter 1, at the median | reported: worlds with none |
 | GM10 | lesser matters | median 3; at least one in at least 95% of worlds | reported |
-| GM11 | state of matter 1 | at large, contained and lost each in at least 15% of worlds | — |
-| GM12 | **the poorest world** | richness = places + actors + keys + events of matter 1; median reported (expected 22 or more) | **at least 10 in every world and `matter.thin` 0 in every world** (hard); validation names the poorest world, its kind, title and counts; a miss is reported, not restated |
+| GM11 | state of matter 1 | at large, contained and unredressed each in at least 15% of worlds | reported: every unredressed great matter with neither a linked hook nor an actor of role 1 or 3 (4.3), by seed and title |
+| GM12 | **the poorest world** | richness = places + actors + keys + events of matter 1; median reported (expected 22 or more) | **at least 10 in every world and `matter.thin` 0 in every world** (hard); validation reports the poorest world's great matter (fewest places, actors, keys and events together; ties by seed) by seed and title, with its kind, state, `floor` and the four counts, for the lead and Paul to judge, and beside it the poorest ladder world when there is one; a miss is reported, not restated |
 | GM13 | titles | `title_fallback` 0 in every default world; the same title in two of 200 worlds: none; the commonest form at most 60% of its kind's titles | — |
 | GM14 | other sets | reported, no bound: 512 seeds 0 to 19, `civs4` 20, `turbulent` 20, `--monster-pressure low` and `high` 20 each, single-race worlds 10, 2048 seeds 0 to 9; GM1 and invariant 9 are hard in all | — |
 
@@ -548,7 +560,7 @@ Against 0.61.0, every seed, every data root: every layer and every table of sche
 
 **Reference** (test writer, from this spec alone): `worldgen/tests/reference/p6_09b_matter_reference.py`, reading a world file's stored tables: commands `golden`, `check-world [--cli]` (recomputes the eight tables and the dossier, compares; gate: 0 differences on 30 worlds at 1024 and 10 at 512 before any shipped-world line is recorded), `candidates` (every candidate with its score, for the calibration) and `census` (the rows of 22).
 
-**Hand fixtures** (`worldgen/tests/data/matter/`): one per kind, `k01-horror-awake` … `k13-elder-seat`, each a hand-made world in the format of the H fixtures extended with the derived rows this stage reads, built through the test seam `MatterInput`; each holds one eligible subject and one subject that fails each clause of its test by one (a sealed horror for K1, c = `relic_min_corruptions` − 1 for K3, a war of `war_min_years` − 1 for K8, and so on). Besides: `order-ties` (two candidates of equal score: kind, then subject type, then subject decide), `ladder-1` to `ladder-4` (each step reached, step 4 on a world with one realm and no ruin), `lesser` (kind, core-set and heart exclusions each refusing one candidate; `lesser_max` 0), `lost-off` (`allow_lost` 0 passes over a state-3 leader), `keys` (region and holder spreading; the subject artifact refused; a great key; a floor key; `keys_short`), `great` (each tie 1 to 5, a free structure, a lesser matter's heart taking a free one, a tied structure with no item), `hooks` (each tie; a hook linked to two matters), `titles` (every placeholder, an empty one skipping its form, the wrap of the index, the 96-byte limit, the fallback, the `the` rule), `places` (each role; a duplicate place folded; forms 1 to 4; a realm with no capital; an ended realm's ruin).
+**Hand fixtures** (`worldgen/tests/data/matter/`): one per kind, `k01-horror-awake` … `k13-elder-seat`, each a hand-made world in the format of the H fixtures extended with the derived rows this stage reads, built through the test seam `MatterInput`; each holds one eligible subject and one subject that fails each clause of its test by one (a sealed horror for K1, c = `relic_min_corruptions` − 1 for K3, a war of `war_min_years` − 1 for K8, and so on). Besides: `order-ties` (two candidates of equal score: kind, then subject type, then subject decide), `ladder-1` to `ladder-4` (each step reached, step 4 on a world with one realm and no ruin), `ladder-floor` (7.2: on step 1 a leader that fails the floor test by one count is passed over for the next candidate, once for each of the five counts; a step with no passing candidate goes to the next; a K12 that fails goes to step 4; a K13 that fails is widened by each of the three rules in turn; a world too small for the widening ends with `matter.thin` 1), `lesser` (kind, core-set and heart exclusions each refusing one candidate; `lesser_max` 0), `unredressed-off` (`allow_unredressed` 0 passes over a state-3 leader), `keys` (region and holder spreading; the subject artifact refused; a great key; a floor key; `keys_short`), `great` (each tie 1 to 5, a free structure, a lesser matter's heart taking a free one, a tied structure with no item), `hooks` (each tie; a hook linked to two matters), `titles` (every placeholder, an empty one skipping its form, the wrap of the index, the 96-byte limit, the fallback, the `the` rule), `places` (each role; a duplicate place folded; forms 1 to 4; a realm with no capital; an ended realm's ruin).
 
 **Golden files**: new `worldgen/tests/golden/p6-09b-matter.txt` (from the reference: the kind data and its checks, the tuning fields, the score vectors, every fixture's rows, the reader cases, and for shipped seeds 0 to 4 at 512 and 0, 1, 7 and 42 at 1024 the hash of each of the eight tables, of the `[great_matter]` block and of the dossier); new `p6-09b-identity.txt` (20). Golden lines that carry the generator or schema version are re-recorded by L-M1 (as extended by P6-09a 20.1), the gate being that no other line of that golden differs. The world-file pins and `p3-01-data.txt` move with the new data kind and tuning file; all test data roots that carry `derive/` gain `derive/matter.toml` and `matters/`.
 
@@ -581,7 +593,7 @@ Five default entries and one slow entry.
 - R-6: the title is the only text stored; it is built from stored names by code.
 - R-7: `quest_hook` is not altered; the link is a table, so the hooks stage and its goldens do not move.
 - R-8: a standing war (K8) is a situation in a frozen world, not a clock: nothing worsens while the player waits (design 5).
-- For the lead to file in `proposals.md`: "Schema 37: the great matter (P6-09b): tables `matter_kind`, `matter`, `matter_place`, `matter_actor`, `matter_event`, `matter_key`, `matter_dungeon`, `matter_hook`; type code 24 structure"; "Design section 5: the great matter is one of eleven kinds chosen by score, with a ladder; it is stored with actors, places, events, keys and its great dungeons, free great dungeons are marked, and up to three lesser matters are stored beside it"; "Design section 6: the version table needs row 37; the derived-record list needs the matter tables"; "Design section 12, 'Great matters: one or several': lesser matters are stored as runners-up (pending Q-P6-09b-4)".
+- For the lead to file in `proposals.md`: "Schema 37: the great matter (P6-09b): tables `matter_kind`, `matter`, `matter_place`, `matter_actor`, `matter_event`, `matter_key`, `matter_dungeon`, `matter_hook`; type code 24 structure"; "Design section 5: the great matter is one of eleven kinds chosen by score, with a ladder; it is stored with actors, places, events, keys and its great dungeons, free great dungeons are marked, and up to three lesser matters are stored beside it"; "Design section 6: the version table needs row 37; the derived-record list needs the matter tables"; "Design section 12, 'Great matters: one or several': lesser matters are stored as runners-up (Q-P6-09b-4, decided)"; "Design section 9: the great matter has three states, at large, contained and unredressed; an unredressed matter is one where evil has already won somewhere, to undo or avenge".
 
 ## 25. What the runtime may assume
 
@@ -590,7 +602,7 @@ Five default entries and one slow entry.
 - A key **bears on** the matter and lies where the row says. The record does not say that the key is needed, in what order, or what it does.
 - `matter_dungeon` says which great dungeons the great matter uses and how, which a lesser matter's heart lies in, and which are free for other quest lines.
 - `matter_hook` says which hooks are about the matter.
-- The record states the unresolved situation. It does **not** script steps, an ending, a reward or a deadline, name a speaker, or say whether resolving it is good; a contained matter may be resolved by breaking what contains it (design 9: only by the player's choice).
+- The record states the unresolved situation. It does **not** script steps, an ending, a reward or a deadline, name a speaker, or say whether resolving it is good; a contained matter may be resolved by breaking what contains it (design 9: only by the player's choice). An unredressed matter (state 3) can always be completed, by undoing or avenging the harm (4.3).
 - The game never announces it (design 5); nothing stored here is shown to the player by rule.
 
 ## 26. Points for the lead
@@ -598,7 +610,7 @@ Five default entries and one slow entry.
 1. **Event keys and roles.** The rules name kinds and roles by key (`deep_woken`, `hold_lost`, `artifact_corrupted`, `monster_raid`, `hero_slain`, `people_expelled`, `war_declared`, `vassal_rebelled`, `cult_suppressed`, `cult_hidden`, `cult_uncovered`, `blight`, `divine_monster`; roles `monster`, `artifact`, `figure`, `civilization`, `faction`, `god`, `rebel`, `overlord`). The engineer confirms each against the compiled catalogue before coding and reports any that differs; a difference is a spec correction, not a reading.
 2. **Subject types 20 and 24** are new in a stored column outside `quest_hook_param`; 24 is new altogether.
 3. **Stage order.** `matter` runs last because it reads the final hooks. P6-09c (outlaw camps) and P6-08e (edges) come after this stage in the plan; if P6-09c adds hooks, `matter` must still run after `hooks`, and its `matter_hook` rows will move then.
-4. **Meta keys**: 31 tuning keys and 14 counts, 45 `matter.*` keys.
+4. **Meta keys**: 31 tuning keys and 15 counts, 46 `matter.*` keys.
 5. **K7 will be common and K6 rare**; the starting bases reflect that, and GM3 is the check. If three sweeps cannot bring every kind under 30%, the likely fix is a threshold (K7's ρ ≥ 2), not a base.
 6. **K11 rests on `land_mark.event`** equalling the blight event for source M11; the engineer confirms it in `marks.cpp`.
 7. **`world-hashes.sh` gains a file kind**, so `compare` covers the dossier on every platform; CI needs no other change.
@@ -608,10 +620,19 @@ Five default entries and one slow entry.
 
 ## 27. Questions for Paul
 
-The spec is written on the recommendations.
+All six are **decided** (Paul, 2026-12-24; proposals entry "P6-09b the great matter: Paul's decisions (2026-12-24)"), all as recommended. The answers:
+
+- Q-P6-09b-1: **decided.** All eleven kinds count; no kind first in more than 3 worlds of 10 (GM3).
+- Q-P6-09b-2: **decided, yes** ("if written well 'lost' could be very compelling, 'lost' can maybe be even better in some cases than 'could fall'"), on the understanding that the player can still complete such a matter by undoing or avenging the harm. The state is renamed **unredressed** so that it does not read as unwinnable (4.3).
+- Q-P6-09b-3: **decided.** Found, not told; only the tools (viewer, report, dossier) show it.
+- Q-P6-09b-4: **decided.** Up to three lesser matters.
+- Q-P6-09b-5: **decided.** Great dungeons are tied by fit; the rest are stored free.
+- Q-P6-09b-6: **decided, accepted with a condition**: "no boring worlds, we don't want the player to invest in a character for a world and then find out that there isn't much to do in that world". A matter from any step of the ladder meets the full richness floor (7.2); the last two steps together in at most 3 worlds of 100 and the last in none (GM2); the poorest world's great matter is reported by seed and title for judgement (GM12).
+
+The questions as put in r1:
 
 - **Q-P6-09b-1 Which kinds count.** Eleven: a horror awake in a lost hold; a horror sealed; a dark relic that has corrupted more than once; regalia in a monster's hoard; a scourge nobody could end; a people at its last refuge; a fallen realm unavenged; a war still open at the end; a dominion over vassals; a faith driven into hiding; a great blight. *Recommendation:* all eleven; the calibration keeps any one from being the great matter in more than three worlds in ten. Say if any should never be a world's great matter (the weakest claims are the dominion and the open war) — it would stay as a lesser matter.
-- **Q-P6-09b-2 May a matter be already lost.** A hold taken, a people reduced or a realm fallen is a matter where evil has won somewhere; the design's own examples are of this sort. *Recommendation:* yes; the record stores whether it is at large, contained or lost, and `allow_lost` 0 would bar lost ones from first place.
+- **Q-P6-09b-2 May a matter be already lost.** A hold taken, a people reduced or a realm fallen is a matter where evil has won somewhere; the design's own examples are of this sort. *Recommendation:* yes; the record stores whether it is at large, contained or unredressed (r1: "lost"), and `allow_unredressed` 0 would bar unredressed ones from first place.
 - **Q-P6-09b-3 Told at the start, or found.** The design says the game never announces it. The viewer, the report and the dossier show it in full, since they are tools. *Recommendation:* found; nothing is stored for telling it, and the world-creation screen shows at most the title's kind word, or nothing.
 - **Q-P6-09b-4 Lesser matters.** Up to three runners-up of other kinds, about other subjects and other places, stored like the great one but without keys, for smaller quest lines. *Recommendation:* yes; it costs a few rows and leaves "one or several" to playtests without another schema change.
 - **Q-P6-09b-5 Great dungeons by fit, not by force.** A great dungeon joins the great matter only by one of five bonds (it is the heart, it holds a bound relic, it lies near, it lies on an actor's land, it was an actor's place); the rest are stored as free. The aim is at least one tied in six worlds of ten and some free in six of ten. *Recommendation:* by fit; forcing all three in would bolt unrelated places onto the story.
@@ -628,3 +649,4 @@ The spec is written on the recommendations.
 ## Revision notes
 
 - r1: first version.
+- r2 (2026-12-24): Paul's decisions on Q-P6-09b-1 to 6, all as recommended (27). State 3 renamed from "lost" to **unredressed** (4.3, `matter_state_word`, tuning field `allow_unredressed` in place of `allow_lost`, GM11, fixture `unredressed-off`), with the rule that such a matter is one to undo or avenge. Quiet worlds (7.2): every ladder candidate must pass the floor test before it is taken, a failing step goes to the next rung, and a failing K13 is widened with no draw; new count `matter.widened` (46 meta keys), report line `widened`, fixture `ladder-floor`; GM2 with Paul's bounds, GM11 and GM12 with their reports by seed and title. No section renumbered; no table or column changed.
