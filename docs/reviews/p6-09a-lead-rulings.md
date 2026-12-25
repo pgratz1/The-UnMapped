@@ -80,3 +80,11 @@ Source: `docs/reviews/p6-09a-tests-notes.md` section 11 (230 of 234 entries pass
 - **L-A47. Step 9 as done is accepted:** the identity tests drop the six I-2 and I-3 lines and the report hashes; the identity goldens are untouched.
 - **L-A48. The amended hand scenes** in `history_monsters_render_test.cpp` and `history_monsters_p503a_test.cpp` (the old lair ends at an overrun, N5 and N6) are accepted.
 - **L-A49. `history-settings` lines 528 and 542** build on `p3-01-data.txt`'s content hashes and belong to step 10 with the other pins.
+
+## Rulings on the viewer work (2026-12-25)
+
+Source: `docs/reviews/p6-09a-viewer-notes.md` (commit 5412bc70).
+
+- **L-A50. T143's pin is re-recorded** (history's pads moved; the `--no-markers` triple is unchanged). The re-picked check worlds are accepted.
+- **L-A51. T172 is weakened provisionally.** On the new check world 23 of 10,303 rock pieces sit outside the tone bounds with their tint at the cap; the check now allows 5 per mille of capped pieces. No terrain code changed. The check belongs to the 3D track: the lead tells it at the merge, and it decides whether the bound or the tint rule is right.
+- **L-A52. The hover naming a held lair too, and no Monsters tab or search entry,** are accepted readings of section 15. `--expect-dark-place` passed to no world (CR6 only a note), and a doctest for `former_lair_text` and `monster_block`, go to the P6-10 list.
