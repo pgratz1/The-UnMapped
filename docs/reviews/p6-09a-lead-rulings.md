@@ -111,3 +111,11 @@ Source: `docs/reviews/p6-09a-impl-notes.md` section 10 and the appendix of `docs
 - **L-A63. Reader check N4 demanding `moved = 1`** on a driving-off that causes a move in its year goes to the P6-10 list (a reader check moves no byte).
 - **L-A64. F6: nothing is changed.** No direct mechanism exists (48 of 4,387 new-kind raids hit a settlement with a mine); the same rules gave 597 to 634 mines and 62 to 74 holds lost across the sweeps of this round, against 646 and 88 at base. The lead's recommendation to Paul becomes: accept, and re-measure at the phase close.
 - **L-A65. F13:** the fragments are human-culture roots from before this stage, shown by the griffin's bare `{root}` name form; to the P6-10 list with the name tables.
+
+## Rulings on the critic's re-read (2026-12-26)
+
+Source: `docs/reviews/p6-09a-world-critic.md` section 8 (pass, nothing blocking; F1 to F5 fixed).
+
+- **L-A66. R1 is taken in this stage: the serpent's `prey_shore_cells` rises from 4 to 16.** Towns 6 to 25 cells from a serpent's own lake were out of its reach in 4 of 10 idle serpents. It is one data value, measured by one sweep of the 200 worlds; the bound of L-A60 (at least 40% of serpents raid) stays, and the new share is reported. If the sweep shows a guard of section 19 newly missed, the value falls back to 12 with a second sweep; no third.
+- **L-A67. R2 (an idle serpent needs a prize) and R4 (the floor is always a hydra at about year 4800) go to the P6-10 list** beside F7 and F9. R3, R5 and R6 are notes; R6's wording points ("its" for a hag, an order named for a wyrm after a hag's slaying) go to the P6-10 text pass.
+- **L-A68. Seed 154 stands** (four wakings take eleven holds and both dwarf realms survive). G-6's bound of 8 is restated as reported-only in the as-built spec.

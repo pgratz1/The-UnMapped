@@ -118,3 +118,81 @@ So the count of kinds is a poor measure of dullness here: the world with the few
 ## 7. Against the design doc
 
 Nothing contradicts section 5. It lists hydras, hags, griffins and lake serpents as creatures of place and says history "is reopened once, at the end of phase P6, for the new named monsters"; the nouns keep the named one apart from its lesser kin ("a hydra of many heads" against "a hydra of the deep fen"). One line is strained by F3: "A named monster has a lair, a territory, a hoard and a kill list". Eleven of 24 hags have only the lair.
+
+## 8. Re-read after the rule round
+
+2026-12-25, second critic. Generator 0.61.0, schema 36, 1024, shipped data with `near_people`, `own_water` and the new raid template. Read-only.
+
+**What was read.** The 47 kept worlds in `~/.cache/the-unmapped/out/p6-09a/calib2/final/` (seeds 0 to 15, 36, 39, 44, 45, 48, 56, 59, 69, 72, 81, 84, 90, 98, 102, 104, 110 to 112, 121, 123, 129 to 131, 140, 152, 154, 156, 164, 187, 195, 199): every hag (27), lake serpent (14), griffin (63) and hydra (34) by script from the world files (lair cell and biome, nearest living settlement at the appearance, raids, targets, the stored `curse`, `moved` and `floor` values, dungeon, prize and hook rows, each serpent's own lake body rebuilt from layer `water`), and a full history report of each world written to scratch and searched by monster name and event kind. Read line by line: seeds 0, 4, 7, 59, 72, 112, 123, 130, 140 and 154. Pooled figures are the calibration's `table.md` (200 worlds). **Not read:** no map image; the griffin and hydra only for the move line and the floor.
+
+### 8.1 Verdict
+
+Pass: all five findings of the first round are fixed in the text and in the worlds, nothing is blocking, and one new finding (R1, the serpent's shore distance) is worth a decision before history closes.
+
+### 8.2 F1 to F5
+
+| | State | Evidence in the 47 worlds |
+| --- | --- | --- |
+| F1 digits | fixed | 0 raid lines with a digit below 10 (151 hag raids) |
+| F2 "back to its lair" then "driven from" | fixed | 4 moves, all 4 preceded by "drove ... from its lair"; 115 other drivings-off keep "back to" |
+| F3 hag not near people | fixed | 27 hags: nearest living settlement at the appearance 10 to 191 cells, 20 of 27 within 100 cells (it was 263 to 492 for the deedless ones); 24 of 27 raid (it was 13 of 24) |
+| F4 wasting repeated | fixed | 46 wasting clauses on 151 hag raids, none while that hag's wasting already lay on the region; "laid a wasting on" occurs 0 times |
+| F5 serpent across land | fixed | 35 serpent raids, 0 on a settlement off the lair's own lake body |
+
+- **F1, F4.** Seed 4, the same events as the first review: 2062 e44 "Old Mother Geard soured the wells of Elaenaedell, and a wasting lay on the land for 40 years; one died."; 2071 e48 "Old Mother Geard came by night among the cradles of Elaenaedell; two died."; 2074 e49 "Old Mother Geard came hungry to the doors of Lomo, and a wasting lay on the land for 40 years; seven died." (Lomo is in another region, so this is a new wasting); 2077 e52 "Old Mother Geard came hungry to the doors of Lomo; eight died."
+- **F2.** Seed 7, 2104, e103 "The Realm of Rasglae drove Meas the Sky-King from its lair in Illwood." then e104 "Driven from Meas' Aerie, Meas the Sky-King took a new lair at the High Nest of Meas in the Drear Pikes." The same pair at seed 12 (5919, e3136, e3137), seed 15 (5586, e835, e836) and seed 111 (5867, e2397, e2398).
+- **F5.** Seed 2, Safel Coldcoil, 21 raids, all on Guk-Snogg, 16 cells from the lair on the same lake; seed 6, Sethenie the Long, 9 raids on three goblin holes of one lake of 9,283 cells; seed 164, Thotheli the Long, three raids on Meslae. Seed 0's Vifaegli and seed 4's Rafa, the two that crossed land in the first round, now never raid (see 8.4).
+
+**The hag's wording reads well.** "Came hungry to the doors of" is the best of her three phrases and says nothing about a wasting, so it sits beside the clause without an echo. With the clause before the dead the sentence has the right order: the deed, the blight, the count. A raid under a wasting already laid says nothing about it, and nothing is missed: seed 130, Old Mother Geant, has fourteen raids in 62 years and the clause four times (5796 e705, 5798 e709, 5830 e724, 5838 e730, the last two years after the first one on Dealdwuston ran out), which reads as a blight that is laid, lapses and is laid again. One line jars a little (R5).
+
+### 8.3 Hags
+
+They are now a menace near people. All 27 lairs are in fen (4), marsh (2) or temperate forest (21). Deeds: 151 raids and 3,910 dead in the 47 worlds; a hag empties a settlement in 7 of 27 lives (16 flights), raises a hero in 12, and three slayers found an order. Seed 130's Old Mother Geant raids eight settlements of two realms, carries off the Black Hauberk of Drozz (5856, e771) and sleeps on it at the present; seed 110's Hunwos of the Reeds lairs ten cells from Ithofaelo, raids it five times and empties it. Being near people also gets them killed: pooled, 118 of 154 ended hags die by a hunt, and four of the 27 last twenty years or less (seed 72, Old Mother Serbrul: appears 5902, two raids, slain 5907). That is a fair fate for a might of 250.
+
+**Three hags still do nothing** (R3): seed 7 m4 Old Mother Eder (1125 to 1725, one settlement in reach at 91 cells), seed 44 m8 Granny Gadhad (2459 to 3059, four in reach at 20, 27, 64 and 76 cells), seed 112 m2 Cold the Crone (1350 to 1950, one in reach at 57 cells). The cause is not distance. Each is born in a quiet phase that outlasts its 600 years (seed 7 phase 300 to 2064; seed 44 phase 2259 to 3108; seed 112 phase 150 to 2127), and no monster raids in a quiet phase: 0 of the 3,822 raids of the 47 worlds fall in one, although quiet phases are 74% of all years. 15 of the 27 hags are born in a quiet phase; the twelve of them that raid live to see it end.
+
+### 8.4 Serpents in a lonely lake
+
+Ten of the 14 kept serpents never raid. In the chronicle such a serpent is an empty row: one appearance and then only sleep and waking. Seed 7, Nolorie: "made its lair in East Moor" (1950, e48), then eleven lines of "sank into sleep in Nolorie's Water" and "woke again in East Moor" down to 5924, no cause but the previous line, no person named. Seed 0's Vifaegli has nine such lines, seed 72's Thifaeso nine.
+
+At the place it is better than that, and here the lead's reading holds. Every one of the ten is alive at the present, so the lair is a named place with its monster in it (dungeon row with the serpent as inhabitant; "The Drowned Cave of Vifaegli", "Nolorie's Water"), and nine of the ten carry a `lair_near_town` hook from a standing town 15 to 117 cells away. What it lacks is anything to win or to learn: hoard 0, no prize row, goal 0, one level, and no line of history that a townsman could tell. "A legend" needs one told deed; as built the legend is a name on a lake (R2).
+
+**The lake is less lonely than the rule thinks** (R1). For four of the ten a living settlement within the serpent's reach stands a short walk from its own lake and is never touched, because the shore test is 4 cells (64 m): seed 140, Keek Pit at 6 cells from the water (founded 3326, standing); seed 0, Koudinbai Hold at 10 and Thairngra at 11; seed 4, Aeslir at 17; seed 12, Moud at 24 and Nurinkhard at 25. Seed 0's serpent wakes in 4284 and in 5607 beside two dwarf holds 160 m from its shore and takes no fisher. A player standing in Keek Pit sees the lake.
+
+### 8.5 The floor worlds
+
+Thirteen kept (seeds 1, 36, 45, 59, 84, 90, 98, 121, 123, 131, 156, 187, 199). In one world the late hydra does not read as arbitrary: its line is the same as any wild appearance ("Kro'thuz, a hydra of many heads, made its lair in Wrecker's Wood.", seed 123, 4809, e377; `floor=1` shows only in the braces), wild appearances never have a cause, and every one of the thirteen then acts: 3 to 16 raids, a settlement overrun in three (seeds 1, 36, 121), a hero in at least five, and seed 123's is slain by Nano Hydrabane in 5003 after three raids. Seed 90's Uguuk Fenmaw raids Hord nine times, kills the hero and takes their relic (5003).
+
+Two things a reader of several worlds would see (R4). The year: all thirteen appear between 4800 and 4824, four of them in 4800 or 4801, and it is tied to nothing in the world (seed 59: the age runs 4148 to 5015 and a flare-up began in 4798). And the kind: always a hydra. In three of the thirteen the hydra then waits about a thousand years: seed 59 first raid 5939, seed 121 5816, seed 131 5801. Those read as "a thing in the fen that nobody met until the last age", which is acceptable.
+
+### 8.6 Seed 154
+
+Kept, and a dramatic world, not a broken one. Four wakings (5195 Khomtork under Kaili Hold; 5420 the Eyeless of Throli; 5719 Thraik Stonegnawer under Hinthrid; 5871 Grourdor the Deep-Coiled under Brailidir) take eleven holds from two dwarf realms in 723 years, and both realms stand at the present: the Hold of Dund with 11 settlements and 26,464 people, the Brundgroud Throne with 13 and 46,649, the second largest realm of the world. The chain can be walked: e853 "Where the last seam ran out beneath Brailidir, the Brundgroud Throne under Grudinmi II broke into the old dark and woke Grourdor"; Tumthround Hold falls in 5892 (e874) and the Dreaming Teeth become "the Deeps of Grourdor" (e875); Dourd, the Throne's first hold of 3279, falls in 5909 (e930) and the wyrm carries four relics to its hoard (e936 to e939), among them three rune-weapons forged in answer to the wakings; Grodnon falls in 5918; the wyrm sleeps in 5921 and is asleep on the hoard at the present. Four regions carry the names (the Sunken Peaks, the Sunken Steppe, the Deeps of Throli, the Deeps of Grourdor), two wyrms are still alive, and in 5894 the Throne opens the Mines of Tambru Deep in the Deeps of Grourdor two years after losing the hold beside it (e879), which is the dwarves exactly. It is the darkest world of the set and the one I would most want to walk. The only wear is the template: seven of the eleven lines begin "After the raids, ... rose from below into" or its two variants.
+
+### 8.7 New findings
+
+**Should fix in this stage, or decide to leave**
+
+**R1. The serpent's shore is 64 m wide, and towns a short walk from the lake are safe.** Evidence in 8.4: 4 of the 10 idle kept serpents (seeds 0, 4, 12, 140) have a living settlement in reach at 6 to 25 cells from their own lake. `own_water` did its work (no raid across land); what now makes the serpent idle is `prey_shore_cells = 4` applied to the settlement's centre cell, while a town's ground is larger than that. This needs history bytes, so it has no later slot. I did not measure it over the 200 worlds; the kept sample suggests the share of serpents that raid would rise from 45% towards 60% with a shore of 12 to 16 cells, still on the serpent's own lake.
+
+**P6-10**
+
+**R2. A serpent that never raids leaves a name and nothing else.** Ten of 14 kept (25 of 64 pooled): hoard 0, no prize, goal 0, and a chronicle of sleep and waking only (up to eleven lines, seed 7). It joins F7 in the tenants-and-prizes work: a living serpent with no hoard wants a modest prize of its own kind (what the lake drowned) so that the `lair_near_town` hook leads to something. The sleep and waking lines of a monster that has never raided could also be left out of the summary levels.
+
+**R4. The floor is one kind at one year.** All thirteen floor worlds: a hydra, between 4800 and 4824. Harmless in one world, visible across worlds. A year drawn over a span of several centuries, keyed by the seed, would hide it; so would letting `floor_rank` rotate by seed. (The first review's F9 named year 3,600; in these worlds it is 4,800.)
+
+**Notes**
+
+**R3. The three idle hags are idle because of the quiet phase,** not the distance (8.3). `near_people` cannot reach this: a kind with a 600-year life born early in a quiet phase of 850 to 1,950 years dies before anything may raid. Pooled, a hag raids in 95.2% of hag worlds, over the lead's bound of 85%, so nothing need change; the three leave empty lairs (dungeon rows with no inhabitant, goal or prize at seeds 7, 44 and 112), which F7 already covers. If it is ever touched: no wild appearance of a `near_people` kind in a quiet phase that has more than its lifespan left.
+
+**R5. "Among the cradles" with a large toll.** The phrase is drawn like the others, so it meets tolls it does not fit: seed 130, 5796, e705 "came by night among the cradles of Dealdwuston, and a wasting lay on the land for 40 years; 57 died."; e711 "among the cradles of Grark-Skrob; 51 died". "Soured the wells of Gneeneegg Hole; 100 died" (e770) and "came hungry to the doors of Mirefa ...; 119 died" (seed 72, e739) carry the number well. Tolls of 40 to 119 are common for hags near towns of some thousands; with one died or four died the cradle line is the darkest in the report.
+
+**R6. Carried over, unchanged by the round.** The hag is still "its" ("Old Mother Geant ... carried the Black Hauberk of Drozz ... off ... to its hoard", seed 130, e771; first review F12). "Cold the Crone" (seed 112) is one more name that is an English word (F13, with the name tables at P6-10). A hero who slays a hag founds "the Wardens of the Slain Wyrm" (seed 4, e66): the order's name form does not know the kind.
+
+**R7. Nothing else broke.** None of the 1,015 new-kind raids falls on a settlement already ruined, and no serpent raid falls off the lake; all 46 wasting clauses are on hag raids; `moved` is stored on exactly the four drivings-off that cause a move; hag lives range from 5 to 600 years instead of the uniform 600 of the first round (F14 is eased for the hag by her being hunted). The rule moved hags late: 9 of 27 appear after year 5400, where the people are, and none before year 80.
+
+### 8.8 Suggestions
+
+1. R1: raise `prey_shore_cells` for the lake serpent to between 12 and 16 (one data value, one sweep to re-measure NM8), or record the decision to leave it.
+2. R2 and F7 together at P6-10: a prize for a living new-kind monster with no hoard, capped per world as the empty holds are.
+3. R4 at P6-10 if history is reopened for any other reason; otherwise accept.
