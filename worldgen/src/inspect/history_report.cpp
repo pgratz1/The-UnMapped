@@ -2501,6 +2501,9 @@ private:
             add(escape_history_text(role.role) + "=" + std::string(word(PREFIX, p.entity_type, 1)) + num(p.entity_id));
         }
         for (std::size_t i = 0; i < e.values.size(); ++i) {
+            if (e.values[i] == 0 && history::value_untold_when_zero(k.key, k.values[i])) {
+                continue;  // P6-09a 8.1: floor, curse and maimed are listed only where they apply
+            }
             add(escape_history_text(k.values[i]) + "=" + num(e.values[i]));
         }
         std::string s = event_span(e.row) + " e" + num(e.row.id) + " " + escape_history_text(k.key) + "/" +

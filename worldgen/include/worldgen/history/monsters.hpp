@@ -70,7 +70,9 @@ struct BeastDef {
     friend bool operator==(const BeastDef&, const BeastDef&) = default;
 };
 
-// A monster definition (P5-02 4.2); id = 1, 2, ... in canonical id order.
+// A monster definition (P5-02 4.2); id = 1, 2, ... over the definitions
+// sorted by (id_rank, canonical id order) (P6-09a 6.1; every rank 0 is the
+// canonical order).
 struct MonsterKindDef {
     std::int64_t id = 0;
     std::string key;
@@ -99,6 +101,19 @@ struct MonsterKindDef {
     std::int64_t hoard_permille = 0;
     std::vector<std::string> raid_phrases;  // P5-03 9.5
     std::string slayer_epithet;             // P5-06 4.3
+    // P6-09a 4.1 (generator 0.61.0): eleven optional fields; the defaults
+    // are the absent values, which give the rules of 0.60.0.
+    std::int64_t id_rank = 0;                // 6.1
+    std::int64_t habitat_min = 0;            // 6.2
+    std::int64_t shore_weight = 0;           // 6.2
+    std::int64_t lair_ground = 0;            // 6.3: 0 any, 1 high, 2 biome, 3 lake_shore
+    std::vector<std::string> lair_biomes;    // 6.3: biome keys
+    bool prey_shore = false;                 // 6.4: prey = shore
+    bool hero_only = false;                  // 6.5
+    std::int64_t roams = 0;                  // 6.6
+    std::int64_t curse_permille = 0;         // 6.7
+    std::int64_t curse_years = 0;            // 6.7
+    std::int64_t floor_rank = 0;             // 6.8
 
     friend bool operator==(const MonsterKindDef&, const MonsterKindDef&) = default;
 };
@@ -148,6 +163,10 @@ struct MonstersTuning {
     std::int64_t deep_aid_memory = 30;
     // P5-08 12.2 (generator 0.30.0): the deep's stir in quiet steps; 0 off.
     std::int64_t deep_stir_permille = 0;
+    // P6-09a 4.3 (generator 0.61.0): the defaults are the absent values.
+    std::int64_t prey_shore_cells = 4;
+    std::int64_t curse_max_permille = 150;
+    std::int64_t floor_after_permille = 0;
 
     friend bool operator==(const MonstersTuning&, const MonstersTuning&) = default;
 };
@@ -157,6 +176,9 @@ struct MonstersTuning {
 [[nodiscard]] MonstersTuning monsters_tuning_from(const data::ContentSet& content);
 [[nodiscard]] std::vector<BeastDef> beast_defs_from(const data::ContentSet& content);
 [[nodiscard]] std::vector<MonsterKindDef> monster_kind_defs_from(const data::ContentSet& content);
+// P6-09a 6.1: sorts hand-made kinds by (id_rank, their order) and numbers
+// them 1, 2, ... (a stable sort; what monster_kind_defs_from does).
+void number_monster_kinds(std::vector<MonsterKindDef>& kinds);
 
 // chance_ppb of P5-02 3: (u >> 32) < min(2^32, floor(max(0, p) 2^32 / 10^9)).
 [[nodiscard]] bool chance_ppb(std::uint64_t u, std::int64_t p);

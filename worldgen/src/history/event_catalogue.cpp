@@ -216,8 +216,9 @@ EventCatalogue build_compiled() {
     // P5-02 10.1 (generator 0.23.0): kinds 44 to 55, beasts, monsters and
     // sites.
     const auto monster_role = [] { return role(1, "monster", EntityType::monster, 1, 1); };
+    // P6-09a 8.1 (generator 0.61.0): value floor on 44, curse on 48, maimed on 51.
     c.kinds.push_back(KindDef{44, "monster_appeared", false, 1, 0,
-                              {monster_role(), role(2, "lair", EntityType::site, 1, 1)}, {}, 0, {}});
+                              {monster_role(), role(2, "lair", EntityType::site, 1, 1)}, {"floor"}, 0, {}});
     c.kinds.push_back(KindDef{45, "undead_rose", true, 1, 2,
                               {monster_role(), role(2, "lair", EntityType::site, 1, 1)}, {}, 0, {}});
     c.kinds.push_back(KindDef{46, "monster_woke", true, 1, 0, {monster_role()}, {}, 0, {}});
@@ -225,7 +226,7 @@ EventCatalogue build_compiled() {
                               {monster_role(), role(2, "lair", EntityType::site, 1, 1)}, {}, 0, {}});
     c.kinds.push_back(KindDef{48, "monster_raid", true, 1, 1,
                               {monster_role(), role(2, "civilization", EntityType::civilization, 1, 1)},
-                              {"dead", "plunder"}, 0, {}});
+                              {"dead", "plunder", "curse"}, 0, {}});
     c.kinds.push_back(KindDef{49, "settlement_overrun", true, 1, 1,
                               {monster_role(), role(2, "civilization", EntityType::civilization, 1, 1),
                                role(3, "lair", EntityType::site, 1, 1)},
@@ -233,7 +234,8 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{50, "monster_slain", true, 1, 0,
                               {monster_role(), role(2, "slayer", EntityType::civilization, 1, 1)}, {"hunters"}, 0, {}});
     c.kinds.push_back(KindDef{51, "monster_driven_off", true, 1, 0,
-                              {monster_role(), role(2, "civilization", EntityType::civilization, 1, 1)}, {}, 0, {}});
+                              {monster_role(), role(2, "civilization", EntityType::civilization, 1, 1)}, {"maimed"}, 0,
+                              {}});
     c.kinds.push_back(KindDef{52, "monster_died", true, 1, 0, {monster_role()}, {}, 0, {}});
     c.kinds.push_back(KindDef{53, "beasts_bold", false, 1, 1,
                               {role(1, "settlement", EntityType::settlement, 1, 1),
@@ -541,6 +543,11 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{148, "road_abandoned", true, 1, 1,
                               {civ(1, "builder"), civ(2, "partner", 0, 1), stl(3, "from"), stl(4, "to")},
                               {"reason", "way", "years", "telling"}, 0, {}});
+    // P6-09a 8.1 (generator 0.61.0): kind 149, a driven-off monster takes a new lair.
+    c.kinds.push_back(KindDef{149, "monster_moved", true, 1, 0,
+                              {role(1, "monster", EntityType::monster, 1, 1), site_role(2, "lair"),
+                               site_role(3, "former")},
+                              {}, 0, {}});
     return c;
 }
 
@@ -1027,7 +1034,16 @@ bool catalogue_holds_value(const EventCatalogue& c, std::string_view kind, std::
     return k != nullptr && k->value_seq(value) > 0;
 }
 
+bool value_untold_when_zero(std::string_view kind, std::string_view value) noexcept {
+    return (kind == "monster_appeared" && value == "floor") || (kind == "monster_raid" && value == "curse") ||
+           (kind == "monster_driven_off" && value == "maimed");
+}
+
 bool value_omitted_when_zero(std::string_view kind, std::string_view value) noexcept {
+    // P6-09a 8.1: floor, curse and maimed are written only where they apply.
+    if (value_untold_when_zero(kind, value)) {
+        return true;
+    }
     return (kind == "battle" || kind == "allied_battle" || kind == "battle_led") &&
            (value == "landing" || value == "gate");
 }

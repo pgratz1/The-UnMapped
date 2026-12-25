@@ -39,7 +39,7 @@ struct GroupRow {
 };
 
 // 4.4, by key; P5-02's kinds 44 to 55 in group monsters (section 9).
-constexpr std::array<GroupRow, 148> GROUPS = {{
+constexpr std::array<GroupRow, 149> GROUPS = {{
     {"awakening", EventGroup::realms},
     {"civ_founded", EventGroup::realms},
     {"civ_seceded", EventGroup::realms},
@@ -91,6 +91,7 @@ constexpr std::array<GroupRow, 148> GROUPS = {{
     {"settlement_overrun", EventGroup::monsters},
     {"monster_slain", EventGroup::monsters},
     {"monster_driven_off", EventGroup::monsters},
+    {"monster_moved", EventGroup::monsters},  // P6-09a 8.1
     {"monster_died", EventGroup::monsters},
     {"beasts_bold", EventGroup::monsters},
     {"outpost_built", EventGroup::monsters},

@@ -107,7 +107,28 @@ Schema derive_creatures_schema() {
                                }
                                return derive::creatures_friendly_problem(t);
                            }});
-    return Schema(tuning_fields(derive::creatures_fields()), std::move(checks));
+    // P6-09a 4.3 (generator 0.61.0): the optional list kin, last. That each
+    // key names a definition is checked by history::check_history_data.
+    checks.push_back(Check{"creatures_kin", [](const Record& r) -> std::optional<std::string> {
+                               const std::vector<Value>& list = r.get_array("kin");
+                               for (std::size_t i = 0; i < list.size(); ++i) {
+                                   const std::string& c = list[i].as_record().get_string("creature");
+                                   for (std::size_t j = 0; j < i; ++j) {
+                                       if (list[j].as_record().get_string("creature") == c) {
+                                           return "kin[" + std::to_string(i) + "]: '" + c + "' repeats kin[" +
+                                                  std::to_string(j) + "]";
+                                       }
+                                   }
+                               }
+                               return std::nullopt;
+                           }});
+    std::vector<Field> fields = tuning_fields(derive::creatures_fields());
+    const Schema pair(std::vector<Field>{
+        Field::required("creature", Type::string(32)),
+        Field::required("monster", Type::string(32)),
+    });
+    fields.push_back(Field::optional("kin", Type::array(Type::record(pair), 0, 16), Value::array({})));
+    return Schema(std::move(fields), std::move(checks));
 }
 
 }  // namespace worldgen::data

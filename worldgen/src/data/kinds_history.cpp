@@ -1279,7 +1279,65 @@ std::optional<std::string> check_monster_wild_habitat(const Record& r) {
             return std::nullopt;
         }
     }
+    if (r.get_int("shore_weight") > 0) {  // P6-09a 4.1 check 1: or a shore habitat
+        return std::nullopt;
+    }
     return std::string("a wild monster needs a biome with a weight above 0");
+}
+
+// P6-09a 4.1 check 2 (the half that needs no other kind; that every entry
+// names a biome definition is checked by history::check_history_data).
+std::optional<std::string> check_monster_lair_biomes(const Record& r) {
+    const std::vector<Value>& list = r.get_array("lair_biomes");
+    const bool biome = r.get_string("lair_ground") == "biome";
+    if (!list.empty() && !biome) {
+        return std::string("lair_biomes needs lair_ground 'biome'");
+    }
+    if (list.empty() && biome) {
+        return std::string("lair_ground 'biome' needs lair_biomes");
+    }
+    for (std::size_t j = 0; j < list.size(); ++j) {
+        for (std::size_t k = 0; k < j; ++k) {
+            if (list[k].as_string() == list[j].as_string()) {
+                return "lair_biomes[" + uint_text(j) + "] '" + list[j].as_string() + "' repeats lair_biomes[" +
+                       uint_text(k) + "]";
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+// P6-09a 4.1 check 3.
+std::optional<std::string> check_monster_curse_pair(const Record& r) {
+    if ((r.get_int("curse_permille") > 0) != (r.get_int("curse_years") > 0)) {
+        return std::string("curse_permille and curse_years must both be 0 or both above 0");
+    }
+    return std::nullopt;
+}
+
+// P6-09a 4.1 check 4: the first such field in the order of the record.
+std::optional<std::string> check_monster_myth_wild(const Record& r) {
+    if (r.get_string("wake") == "wild") {
+        return std::nullopt;
+    }
+    const char* field = r.get_int("habitat_min") > 0             ? "habitat_min"
+                        : r.get_int("shore_weight") > 0          ? "shore_weight"
+                        : r.get_string("lair_ground") != "any"   ? "lair_ground"
+                        : r.get_int("roams") > 0                 ? "roams"
+                        : r.get_int("floor_rank") > 0            ? "floor_rank"
+                                                                 : nullptr;
+    if (field == nullptr) {
+        return std::nullopt;
+    }
+    return std::string(field) + " needs wake 'wild'";
+}
+
+// P6-09a 4.1 check 5.
+std::optional<std::string> check_monster_roams_no_overrun(const Record& r) {
+    if (r.get_int("roams") > 0 && !r.get_array("overruns").empty()) {
+        return std::string("a roaming monster overruns nothing");
+    }
+    return std::nullopt;
 }
 
 // P5-07 4.1: a deep kind wakes only from a mine, so it has no biomes.
@@ -1455,11 +1513,28 @@ Schema monster_schema() {
         // P5-06 4.3 (generator 0.27.0).
         Field::required("slayer_epithet", Type::string(24, epithet_grammar())),
         Field::optional("digs", Type::integer(0, 1), Value::integer(0)),  // P6-09 13
+        // P6-09a 4.1 (generator 0.61.0): eleven optional fields; absent gives the earlier rule.
+        Field::optional("id_rank", Type::integer(0, 100), Value::integer(0)),
+        Field::optional("habitat_min", Type::integer(0, 10000000), Value::integer(0)),
+        Field::optional("shore_weight", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("lair_ground", Type::enumeration({"any", "high", "biome", "lake_shore"}), Value::string("any")),
+        Field::optional("lair_biomes", Type::array(Type::string(32), 0, 8), Value::array({})),
+        Field::optional("prey", Type::enumeration({"any", "shore"}), Value::string("any")),
+        Field::optional("hero_only", Type::boolean(), Value::boolean(false)),
+        Field::optional("roams", Type::integer(0, 4), Value::integer(0)),
+        Field::optional("curse_permille", Type::integer(0, 500), Value::integer(0)),
+        Field::optional("curse_years", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("floor_rank", Type::integer(0, 100), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"monster_biomes", [](const Record& r) { return check_habitat_repeats(r, "biomes"); }},
         Check{"monster_wild_habitat", [](const Record& r) { return check_monster_wild_habitat(r); }},
         Check{"monster_deep_biomes", [](const Record& r) { return check_monster_deep_biomes(r); }},  // P5-07 4.1
+        // P6-09a 4.1 checks 2 to 5.
+        Check{"monster_lair_biomes", [](const Record& r) { return check_monster_lair_biomes(r); }},
+        Check{"monster_curse_pair", [](const Record& r) { return check_monster_curse_pair(r); }},
+        Check{"monster_myth_wild", [](const Record& r) { return check_monster_myth_wild(r); }},
+        Check{"monster_roams_no_overrun", [](const Record& r) { return check_monster_roams_no_overrun(r); }},
         Check{"monster_toll_ordered", [](const Record& r) { return check_monster_toll_ordered(r); }},
         Check{"monster_overruns_unique", [](const Record& r) { return check_monster_overruns_unique(r); }},
         Check{"monster_bare_form_last", [](const Record& r) { return check_monster_bare_form_last(r); }},
@@ -1547,6 +1622,10 @@ Schema history_monsters_schema() {
         i("deep_aid_memory", 0, 500),
         // P5-08 12.2 (generator 0.30.0).
         i("deep_stir_permille", 0, 1000),
+        // P6-09a 4.3 (generator 0.61.0): three optional fields.
+        Field::optional("prey_shore_cells", Type::integer(1, 32), Value::integer(4)),
+        Field::optional("curse_max_permille", Type::integer(0, 500), Value::integer(150)),
+        Field::optional("floor_after_permille", Type::integer(0, 1000), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"monsters_bold_ordered",
