@@ -4,6 +4,23 @@
 # 42 at 512 and 0 and 7 at 1024 (`generate --seed S --map-size N --data game/data`, default settings).
 # I-2 and I-3 compare all lines but file, schema, table meta, table event_kind, table event_kind_role and
 # table event_kind_value; I-1 compares the lines of the tables and layers named in spec 16.
+# Lead ruling L-A16: the `# report` lines below are the SHA-256 of the 0.60.0 reports of the five worlds
+# (`report --db W`, `report --db W --history --level summary`, `--level full`), which I-2 also compares.
+# report shipped-0-512 world b3bceb9e0df92fa63bd3e619ef43139ca4e4a743c078e3b467d976abc5b31fd3
+# report shipped-0-512 history-summary 356ebf58bbd93b1d498d1b733c6a92581046b1d3d908f5de908c6a8bb3796b41
+# report shipped-0-512 history-full 4ddf24e0f1940391cbd615202655f79b67a5bdbec1b11d61950a78b96519393e
+# report shipped-1-512 world 43476ddcb9604bf712b17efa48adb20a7ccd492fdea0df767ecd82e14fc375d0
+# report shipped-1-512 history-summary e298a12136cefaa9f91bc95191bacfaf0ede777b7a507fe5d3604f3573c89f68
+# report shipped-1-512 history-full 21cd52554625c83165d8dc13a0fe5b94b6ea6ae8cbc998498052eb0c0d3f36ce
+# report shipped-42-512 world 9868537056f83eaf6a8424b01c03dfa934e66759526d44f90ce1b8da52f0d9d0
+# report shipped-42-512 history-summary 9d9de43b4c4371d5b646e55a825363b49e436a7291a3e73877c74baf7f53e2cc
+# report shipped-42-512 history-full 2e5c90b1553960d8a641a768a51e9360f5258223bebbf227fe152ec59b46abcb
+# report shipped-0-1024 world 5d52708aca5522ef59f6bbd6262fe7ae72173512d6e3b5b4151792332b5dfc15
+# report shipped-0-1024 history-summary a60d4e255276e270f2c61317860a876c4a2a7be92f48ed1bffacf7dbbfdb93cb
+# report shipped-0-1024 history-full df8f10aa7c0755c93905df792b46f6c73a034c8cee7fff22e0fca9b6165fa8d1
+# report shipped-7-1024 world 24e44cbf25129f7df00819230d499ad4e3d442bbdc3a13ce8ffd3ce73a130f7d
+# report shipped-7-1024 history-summary dd61e5600d6bdf4adbd63b7b303a7b26cafdc84d09a15be6b9004e562bebb96e
+# report shipped-7-1024 history-full 452cd6bca8a6c93b4baf04f4f2baf23c3e9c88584cf1860c3fcb2e61b042dce4
 shipped-0-512 file 9c99586e4509587ea4b5a93f1dd5ca9cdbe5f2d861ed949646b481f54a89baa1
 shipped-0-512 schema c1c19e979e3a949bd9f5a3a389b65f6a6156b5d26001302dde654137d77731d5
 shipped-0-512 table age 3a5762b264358b02b80ab57069635a56be8f32e5e8b6fb8fb4c9cff813475882

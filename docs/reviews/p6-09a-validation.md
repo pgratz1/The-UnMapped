@@ -157,3 +157,62 @@ Under `~/.cache/the-unmapped/out/p6-09a/base/`:
   block of the full history report) for seeds 0 to 199; the 200 world files were deleted (section 19 does not need
   them: the stage's worlds are new histories).
 - `base-table.md`, `cost.txt`, `sweep.sh`, the build logs.
+
+## Merge-gate run, stopped early (2026-12-25, head caa2a214, generator 0.61.0)
+
+The lead stopped this run after steps 1 and 2: the world critic found rule defects that are fixed in this stage, so
+world bytes move again. **No pin was recorded, no suite, hash comparison or sweep was run.** Only `linux-gcc-release`
+is built (up to date at caa2a214, 0 warnings); the `linux-clang-release` build was interrupted at 318 of 677 targets.
+
+### Step 1: L-A16, the 0.60.0 report hashes in the identity golden
+
+`worldgen/tests/golden/p6-09a-identity.txt` gains 17 comment lines: two of header and fifteen
+`# report <case> <world|history-summary|history-full> <sha256>`, the SHA-256 of the three 0.60.0 reports of each of
+the five identity worlds. They are comments because the identity tests count the detail lines
+(`history_monsters_p609a_control_test.cpp` `ko == kn` and `now.size() == old.size()`, `cli_monsters_p609a_test.cpp`
+likewise) and both parsers skip `#` lines. No detail line changed (the diff is 17 added lines). The recorder
+`p6_09a_identity.py` writes the lines itself and gained `--data`, since `game/data` is no longer that of 0.60.0:
+
+```
+git archive 3dd974bb game/data | tar -x -C <scratch>
+python3 -B worldgen/tests/reference/p6_09a_identity.py record --cli ~/.cache/the-unmapped/out/p6-09a/base/worldgen-cli-0.60.0 --out <scratch>/id --data <scratch>/game/data
+```
+
+The fifteen hashes equal `sha256sum` of the kept files under `~/.cache/the-unmapped/out/p6-09a/base/identity/`.
+Not run after the edit: the two test entries that read the file (no suite was run).
+
+### Step 2: hash case `p6-named-1024` (provisional: the seed must be chosen again after the rule round)
+
+From the 200 per-world lines of the fix round (`~/.cache/the-unmapped/out/p6-09a/calib/fix200/<seed>.json`, key
+`nm`). **No seed of 0 to 199 holds all seven witnesses** (four kinds, a move, a maiming, a wasting); 12 worlds hold
+all four kinds. Eight seeds hold six: 7 and 12 (no maiming), 43, 47, 97 and 138 (no lake serpent), 162 and 164 (no
+move). 12 and 138 are cases already, 7 is pinned table by table in `p6-09a-history.txt`, and 164 holds more than 162
+(two griffins, two maimings, twelve serpent raids, three new-kind monsters alive at E). Candidate: **seed 164**,
+missing a move (149), which `fa-guilds-renegade-1024` and `fa-orders-exile-1024` hold. Added to
+`tools/ci/world-hashes.sh` (24 cases) and `docs/build-and-test.md`; no line in `p3-worlds.txt` yet, so `expect`
+fails on this case until step 10. The rule round changes histories: repeat the scan on the new 200 worlds and
+correct the seed and the comment in the script before any pin is recorded.
+
+The existing cases with a default world at 1024, from the same lines (rows of each kind; counts of events):
+
+| Case (default seed at 1024) | griffin | hag | hydra | lake serpent | 149 (moves) | `maimed` 51 | 48 with `curse` | floor |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `geo-seed-1-1024` (1) | 0 | 2 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `fa-faith-corruption-1024` (105) | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `fa-guilds-renegade-1024` (12) | 4 | 1 | 1 | 1 | 1 | 0 | 6 | 0 |
+| `fa-orders-exile-1024` (138) | 4 | 1 | 1 | 0 | 3 | 1 | 4 | 0 |
+| `p6-bridge-1024` (57) | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| `p6-hooks-1024` (85) | 1 | 2 | 1 | 1 | 0 | 0 | 14 | 0 |
+| `p6-marks-1024` (68) | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
+| `p6-sea-1024` (63) | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 0 |
+| `p6-named-1024` (164) | 2 | 1 | 1 | 1 | 0 | 2 | 1 | 0 |
+
+No case holds a floor appearance. Not measured (their settings are not in the sweep; the run was stopped before the
+cases were generated): `hist-dense-1024`, `hist-races-elf-orc-1024`, `hist-span-2000-512`, `p5-monsters-high-1024`
+and the three `geo-*-512` cases; the eight `empty-*` and `pattern-*` cases have no history.
+
+### Not done (steps 3 to 9)
+
+The five-preset build, `world-hashes.sh local` and `expect`, the pins of step 10, the default and slow suites, the
+gdext entries, `check-world` of the derivation references on the kept 0.61.0 worlds (L-A42 (c), L-A46; the kept
+world files predate e74b6d24 and need regenerating in any case), the sample world, the spec-19 re-measurements.
