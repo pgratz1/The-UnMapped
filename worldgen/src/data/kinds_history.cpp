@@ -1325,11 +1325,20 @@ std::optional<std::string> check_monster_myth_wild(const Record& r) {
                         : r.get_string("lair_ground") != "any"   ? "lair_ground"
                         : r.get_int("roams") > 0                 ? "roams"
                         : r.get_int("floor_rank") > 0            ? "floor_rank"
+                        : r.get_bool("near_people")              ? "near_people"
                                                                  : nullptr;
     if (field == nullptr) {
         return std::nullopt;
     }
     return std::string(field) + " needs wake 'wild'";
+}
+
+// P6-09a critic round (L-A54): own_water narrows the shore prey.
+std::optional<std::string> check_monster_own_water(const Record& r) {
+    if (r.get_bool("own_water") && r.get_string("prey") != "shore") {
+        return std::string("own_water needs prey 'shore'");
+    }
+    return std::nullopt;
 }
 
 // P6-09a 4.1 check 5.
@@ -1525,6 +1534,9 @@ Schema monster_schema() {
         Field::optional("curse_permille", Type::integer(0, 500), Value::integer(0)),
         Field::optional("curse_years", Type::integer(0, 1000), Value::integer(0)),
         Field::optional("floor_rank", Type::integer(0, 100), Value::integer(0)),
+        // P6-09a critic round (L-A53, L-A54): two more; absent gives the earlier rule.
+        Field::optional("near_people", Type::boolean(), Value::boolean(false)),
+        Field::optional("own_water", Type::boolean(), Value::boolean(false)),
     };
     std::vector<Check> checks{
         Check{"monster_biomes", [](const Record& r) { return check_habitat_repeats(r, "biomes"); }},
@@ -1534,6 +1546,7 @@ Schema monster_schema() {
         Check{"monster_lair_biomes", [](const Record& r) { return check_monster_lair_biomes(r); }},
         Check{"monster_curse_pair", [](const Record& r) { return check_monster_curse_pair(r); }},
         Check{"monster_myth_wild", [](const Record& r) { return check_monster_myth_wild(r); }},
+        Check{"monster_own_water", [](const Record& r) { return check_monster_own_water(r); }},
         Check{"monster_roams_no_overrun", [](const Record& r) { return check_monster_roams_no_overrun(r); }},
         Check{"monster_toll_ordered", [](const Record& r) { return check_monster_toll_ordered(r); }},
         Check{"monster_overruns_unique", [](const Record& r) { return check_monster_overruns_unique(r); }},

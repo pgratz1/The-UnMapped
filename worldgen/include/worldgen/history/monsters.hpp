@@ -114,6 +114,9 @@ struct MonsterKindDef {
     std::int64_t curse_permille = 0;         // 6.7
     std::int64_t curse_years = 0;            // 6.7
     std::int64_t floor_rank = 0;             // 6.8
+    // P6-09a critic round (L-A53, L-A54); absent gives the earlier rule.
+    bool near_people = false;                // a region is a candidate only within range_hops of a living settlement
+    bool own_water = false;                  // the shore prey lies on a lake the lair cell touches
 
     friend bool operator==(const MonsterKindDef&, const MonsterKindDef&) = default;
 };
@@ -511,7 +514,18 @@ private:
     [[nodiscard]] std::vector<std::uint32_t> taken_cells(const StepContext& context, std::int64_t region) const;
     [[nodiscard]] Cell lair_cell(const StepContext& context, std::size_t kind, std::int64_t region) const;
     [[nodiscard]] bool near_lake(std::int64_t settlement, std::int64_t x, std::int64_t y) const;
+    // Critic round (L-A53, L-A54): the peopled regions of this step, the
+    // near_people test, the lake bodies and the own_water test.
+    void mark_peopled(const StepContext& context);
+    [[nodiscard]] bool people_allow(std::size_t kind, std::int64_t region) const;
+    void label_lakes();
+    [[nodiscard]] bool on_own_water(std::int64_t monster, std::int64_t x, std::int64_t y) const;
+    struct RoamTargets {
+        std::vector<std::int64_t> regions, weights;
+    };
+    [[nodiscard]] RoamTargets roam_targets(std::int64_t monster) const;
     void roam(StepContext& context, std::int64_t monster, std::int64_t driven_event);
+    [[nodiscard]] bool wasting_lies(std::int64_t region, std::int64_t monster, std::int64_t year) const;
     void lay_wasting(std::int64_t region, std::int64_t monster, std::int64_t until, std::int64_t permille,
                      std::int64_t event);
     void apply_wastings(std::int64_t year);
@@ -600,6 +614,8 @@ private:
     // codes, near_lake per settlement (-1 not yet computed), the wastings in
     // the order laid, and the key of hist.monsters.roam.
     std::vector<std::uint8_t> water_;
+    std::vector<std::uint32_t> lake_body_;  // per cell: 0, or the 1-based id of its lake body (own_water kinds only)
+    std::vector<std::uint8_t> peopled_;     // per region: 1 with a living settlement (near_people kinds only)
     std::vector<std::int64_t> shore_;
     std::vector<std::uint8_t> biome_;
     std::vector<std::vector<std::uint8_t>> lair_biome_;

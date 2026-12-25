@@ -46,6 +46,126 @@ void MonstersSubsystem::prepare_shore(const StepContext& ctx) {
             ++shore_[static_cast<std::size_t>(r - 1)];
         }
     }
+    label_lakes();
+}
+
+// Critic round (L-A54): the lake bodies, only when some kind has own_water.
+// A body is a set of lake cells joined through their 8 neighbours inside the
+// map; bodies are numbered from 1 in the row-major order of their first cell.
+void MonstersSubsystem::label_lakes() {
+    lake_body_.clear();
+    if (std::none_of(kinds_.begin(), kinds_.end(), [](const MonsterKindDef& k) { return k.own_water; })) {
+        return;
+    }
+    const std::int64_t n = map_size_;
+    lake_body_.assign(water_.size(), 0);
+    std::uint32_t bodies = 0;
+    std::vector<std::size_t> stack;
+    for (std::size_t first = 0; first < water_.size(); ++first) {
+        if (water_[first] != WATER_LAKE || lake_body_[first] != 0) {
+            continue;
+        }
+        ++bodies;
+        lake_body_[first] = bodies;
+        stack.assign(1, first);
+        while (!stack.empty()) {
+            const std::size_t c = stack.back();
+            stack.pop_back();
+            const auto x = static_cast<std::int64_t>(c) % n;
+            const auto y = static_cast<std::int64_t>(c) / n;
+            for (std::int64_t yy = std::max<std::int64_t>(0, y - 1); yy <= std::min(n - 1, y + 1); ++yy) {
+                for (std::int64_t xx = std::max<std::int64_t>(0, x - 1); xx <= std::min(n - 1, x + 1); ++xx) {
+                    const auto d = static_cast<std::size_t>(yy * n + xx);
+                    if (water_[d] == WATER_LAKE && lake_body_[d] == 0) {
+                        lake_body_[d] = bodies;
+                        stack.push_back(d);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Critic round (L-A54): the settlement cell (x, y) lies on the monster's own
+// water: some lake cell within prey_shore_cells (Chebyshev, inside the map)
+// of it belongs to a body that holds a 4-neighbour of the lair's cell.
+bool MonstersSubsystem::on_own_water(std::int64_t monster_id, std::int64_t x, std::int64_t y) const {
+    const std::int64_t n = map_size_;
+    const Site& lair = sites_[static_cast<std::size_t>(monster(monster_id).lair - 1)];
+    std::uint32_t own[4] = {0, 0, 0, 0};
+    const auto body_at = [&](std::int64_t cx, std::int64_t cy) -> std::uint32_t {
+        return cx < 0 || cy < 0 || cx >= n || cy >= n ? 0U : lake_body_[static_cast<std::size_t>(cy * n + cx)];
+    };
+    own[0] = body_at(lair.x, lair.y - 1);
+    own[1] = body_at(lair.x - 1, lair.y);
+    own[2] = body_at(lair.x + 1, lair.y);
+    own[3] = body_at(lair.x, lair.y + 1);
+    if (own[0] == 0 && own[1] == 0 && own[2] == 0 && own[3] == 0) {
+        return false;  // the lair touches no lake: no prey
+    }
+    const std::int64_t c = tuning_.prey_shore_cells;
+    for (std::int64_t yy = std::max<std::int64_t>(0, y - c); yy <= std::min(n - 1, y + c); ++yy) {
+        for (std::int64_t xx = std::max<std::int64_t>(0, x - c); xx <= std::min(n - 1, x + c); ++xx) {
+            const std::uint32_t b = lake_body_[static_cast<std::size_t>(yy * n + xx)];
+            if (b != 0 && (b == own[0] || b == own[1] || b == own[2] || b == own[3])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// --- Critic round (L-A53): near people ---------------------------------------------------------------
+
+// peopled(r) for this step: the region holds a settlement that a raid could
+// strike (6.4.1's candidates before range and prey: standing, visible, owned).
+// Computed only when some kind has near_people.
+void MonstersSubsystem::mark_peopled(const StepContext& ctx) {
+    peopled_.clear();
+    if (std::none_of(kinds_.begin(), kinds_.end(), [](const MonsterKindDef& k) { return k.near_people; })) {
+        return;
+    }
+    peopled_.assign(static_cast<std::size_t>(region_count_), 0);
+    const State& state = ctx.state();
+    for (const Settlement& s : state.settlements()) {  // ascending id; the order does not matter
+        const bool standing = s.status == SettlementStatus::thriving || s.status == SettlementStatus::declining;
+        if (standing && ctx.visible(s) && s.owner_civ >= 1 && s.region >= 1 && s.region <= region_count_) {
+            peopled_[static_cast<std::size_t>(s.region - 1)] = 1;
+        }
+    }
+}
+
+// A near_people kind may appear in region r only when a peopled region lies
+// within range_hops borders of r (r itself at 0), the hops of hops_from(r).
+bool MonstersSubsystem::people_allow(std::size_t kind, std::int64_t region) const {
+    const MonsterKindDef& def = kinds_[kind];
+    if (!def.near_people) {
+        return true;
+    }
+    if (peopled_.empty()) {
+        return false;  // mark_peopled runs first; a kind added later would never appear
+    }
+    std::vector<std::int64_t> seen{region};
+    std::size_t level_begin = 0;
+    for (std::int64_t h = 0;; ++h) {
+        const std::size_t level_end = seen.size();
+        for (std::size_t i = level_begin; i < level_end; ++i) {
+            if (peopled_[static_cast<std::size_t>(seen[i] - 1)] != 0) {
+                return true;
+            }
+        }
+        if (h >= def.range_hops || level_begin == level_end) {
+            return false;
+        }
+        for (std::size_t i = level_begin; i < level_end; ++i) {
+            for (const GeoView::Neighbour& nb : neighbours_[static_cast<std::size_t>(seen[i] - 1)]) {
+                if (std::find(seen.begin(), seen.end(), nb.region) == seen.end()) {
+                    seen.push_back(nb.region);
+                }
+            }
+        }
+        level_begin = level_end;
+    }
 }
 
 // A land cell with a 4-neighbour inside the map that is lake (spec 0).
@@ -195,15 +315,19 @@ bool MonstersSubsystem::near_lake(std::int64_t settlement, std::int64_t x, std::
 // Directly after the monster_driven_off `driven` of monster `id`: a kind
 // with roams > 0 that holds no settlement takes a new lair in a region
 // within roams borders, drawn by habitat; the old lair ends with code 10.
-void MonstersSubsystem::roam(StepContext& ctx, std::int64_t id, std::int64_t driven) {
+// 6.6 step 1: the targets of a roaming, ascending id, with their weights;
+// empty for a kind that does not roam or a monster that holds a settlement.
+// It reads nothing that the driving-off event or the sleep after it changes,
+// so the hunt asks it before that event to store the value moved (L-A55).
+MonstersSubsystem::RoamTargets MonstersSubsystem::roam_targets(std::int64_t id) const {
+    RoamTargets out;
     const std::size_t k = monster(id).kind;
     const std::int64_t reach = kinds_[k].roams;
     if (reach <= 0 || monster(id).holds_settlement) {
-        return;
+        return out;
     }
-    // 1. The targets, ascending id, collected before anything changes (6.9).
-    std::vector<std::int64_t> targets;
-    std::vector<std::int64_t> weights;
+    std::vector<std::int64_t>& targets = out.regions;
+    std::vector<std::int64_t>& weights = out.weights;
     const std::size_t nk = kinds_.size();
     for (std::int64_t r = 1; r <= region_count_; ++r) {
         const auto ri = static_cast<std::size_t>(r - 1);
@@ -214,6 +338,15 @@ void MonstersSubsystem::roam(StepContext& ctx, std::int64_t id, std::int64_t dri
         targets.push_back(r);
         weights.push_back(std::min<std::int64_t>(habitat_kind_[ri * nk + k], 1000000));
     }
+    return out;
+}
+
+void MonstersSubsystem::roam(StepContext& ctx, std::int64_t id, std::int64_t driven) {
+    const std::size_t k = monster(id).kind;
+    // 1. The targets, collected before anything changes (6.9).
+    const RoamTargets found = roam_targets(id);
+    const std::vector<std::int64_t>& targets = found.regions;
+    const std::vector<std::int64_t>& weights = found.weights;
     if (targets.empty()) {
         return;  // it sleeps where it is; nothing is drawn
     }
@@ -259,6 +392,14 @@ void MonstersSubsystem::roam(StepContext& ctx, std::int64_t id, std::int64_t dri
 }
 
 // --- 6.7: the wasting -------------------------------------------------------------------------------
+
+// Critic round (L-A55): the monster's wasting still lies on the region in
+// year y (an entry with until > y; expired entries drop only in apply_wastings).
+bool MonstersSubsystem::wasting_lies(std::int64_t region, std::int64_t monster_id, std::int64_t year) const {
+    return std::any_of(wastings_.begin(), wastings_.end(), [=](const Wasting& w) {
+        return w.region == region && w.monster == monster_id && w.until > year;
+    });
+}
 
 // The entry (region, monster) set or replaced in place.
 void MonstersSubsystem::lay_wasting(std::int64_t region, std::int64_t monster_id, std::int64_t until,
@@ -329,14 +470,15 @@ bool MonstersSubsystem::floor_appearance(StepContext& ctx) {
     }
     std::stable_sort(order.begin(), order.end(),
                      [this](std::size_t a, std::size_t b) { return kinds_[a].floor_rank < kinds_[b].floor_rank; });
+    mark_peopled(ctx);
     const std::size_t nk = kinds_.size();
     for (const std::size_t k : order) {
         std::int64_t best = 0;
         std::int64_t best_h = 0;
         for (std::int64_t r = 1; r <= region_count_; ++r) {
             const auto ri = static_cast<std::size_t>(r - 1);
-            if (islet_[ri] != 0 || !caps_allow(k, r) || !habitat_allows(k, r)) {
-                continue;
+            if (islet_[ri] != 0 || !caps_allow(k, r) || !habitat_allows(k, r) || !people_allow(k, r)) {
+                continue;  // people_allow: critic round (L-A53)
             }
             const std::int64_t h = habitat_kind_[ri * nk + k];
             if (best == 0 || h > best_h) {

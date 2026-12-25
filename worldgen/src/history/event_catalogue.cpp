@@ -234,7 +234,7 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{50, "monster_slain", true, 1, 0,
                               {monster_role(), role(2, "slayer", EntityType::civilization, 1, 1)}, {"hunters"}, 0, {}});
     c.kinds.push_back(KindDef{51, "monster_driven_off", true, 1, 0,
-                              {monster_role(), role(2, "civilization", EntityType::civilization, 1, 1)}, {"maimed"}, 0,
+                              {monster_role(), role(2, "civilization", EntityType::civilization, 1, 1)}, {"maimed", "moved"}, 0,
                               {}});
     c.kinds.push_back(KindDef{52, "monster_died", true, 1, 0, {monster_role()}, {}, 0, {}});
     c.kinds.push_back(KindDef{53, "beasts_bold", false, 1, 1,
@@ -1036,7 +1036,7 @@ bool catalogue_holds_value(const EventCatalogue& c, std::string_view kind, std::
 
 bool value_untold_when_zero(std::string_view kind, std::string_view value) noexcept {
     return (kind == "monster_appeared" && value == "floor") || (kind == "monster_raid" && value == "curse") ||
-           (kind == "monster_driven_off" && value == "maimed");
+           (kind == "monster_driven_off" && (value == "maimed" || value == "moved"));  // moved: critic round, L-A55
 }
 
 bool value_omitted_when_zero(std::string_view kind, std::string_view value) noexcept {

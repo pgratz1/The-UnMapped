@@ -370,6 +370,8 @@ std::vector<MonsterKindDef> monster_kind_defs_from(const data::ContentSet& conte
         k.curse_permille = r.get_int("curse_permille");
         k.curse_years = r.get_int("curse_years");
         k.floor_rank = r.get_int("floor_rank");
+        k.near_people = r.get_bool("near_people");  // critic round (L-A53)
+        k.own_water = r.get_bool("own_water");      // critic round (L-A54)
         out.push_back(std::move(k));
     }
     number_monster_kinds(out);  // P6-09a 6.1
@@ -1042,6 +1044,7 @@ bool MonstersSubsystem::wild_appearance(StepContext& ctx) {
     }
     const std::int64_t years = ctx.years();
     const std::size_t nk = kinds_.size();
+    mark_peopled(ctx);  // P6-09a critic round (L-A53)
     for (std::size_t k = 0; k < nk; ++k) {
         const MonsterKindDef& def = kinds_[k];
         if (def.wake != 1) {
@@ -1051,6 +1054,9 @@ bool MonstersSubsystem::wild_appearance(StepContext& ctx) {
             const auto ri = static_cast<std::size_t>(r - 1);
             const std::int64_t h = habitat_kind_[ri * nk + k];
             if (islet_[ri] != 0 || !habitat_allows(k, r) || !caps_allow(k, r)) {  // P6-09a 6.2: H >= max(1, habitat_min)
+                continue;
+            }
+            if (!people_allow(k, r)) {  // critic round (L-A53): no candidate, no draw
                 continue;
             }
             std::int64_t p = floor_div(checked_mul(def.wake_rate, h), 10);
@@ -1366,6 +1372,9 @@ std::int64_t MonstersSubsystem::raid_target(StepContext& ctx, std::int64_t id) c
         if (def.prey_shore && !near_lake(sid, s.x, s.y)) {
             continue;  // P6-09a 6.4: a shore kind strikes only by a lake
         }
+        if (def.own_water && !on_own_water(id, s.x, s.y)) {
+            continue;  // critic round (L-A54): and only on a lake its lair touches
+        }
         std::int64_t w = prey_weight(s.kind, def.might, h);
         if (state.civ(s.owner_civ).capital == sid) {
             w = floor_div(checked_mul(w, tuning_.prey_capital_permille), 1000);
@@ -1426,10 +1435,12 @@ void MonstersSubsystem::raid(StepContext& ctx, std::int64_t id) {
     EventSpec e = point_event(ctx, "monster_raid", t.region, target);
     e.participants = {Participant{"monster", EntityType::monster, id},
                       Participant{"civilization", EntityType::civilization, c}};
-    // P6-09a 6.7, 8.1: the value curse, stored only for a kind with a wasting.
+    // P6-09a 6.7, 8.1: the value curse, stored only by the raid that lays a
+    // new wasting (critic round, L-A55): a raid into a region where this
+    // monster's wasting still lies renews it and stores no value.
     const std::int64_t curse = def.curse_permille > 0 ? def.curse_years : 0;
     const std::int64_t raid_region = t.region;
-    e.values = {dead, plunder, curse};
+    e.values = {dead, plunder, (curse > 0 && !wasting_lies(raid_region, id, y)) ? curse : 0};
     e.causes = std::move(causes);
     const std::int64_t ev = ctx.append(e);
     if (curse > 0) {
@@ -1719,7 +1730,10 @@ void MonstersSubsystem::hunts(StepContext& ctx, std::int64_t id) {
             EventSpec e = point_event(ctx, "monster_driven_off", region, 0);
             e.participants = {Participant{"monster", EntityType::monster, id},
                               Participant{"civilization", EntityType::civilization, c}};
-            e.values = {maimed ? 1 : 0};  // P6-09a 8.1: stored only when 1
+            // P6-09a 8.1: each stored only when 1. moved (critic round, L-A55): the
+            // roaming of 6.6 that follows this event will take a new lair.
+            const bool moves = !roam_targets(id).regions.empty();
+            e.values = {maimed ? 1 : 0, moves ? 1 : 0};
             e.causes = {r.event};
             const std::int64_t ev = ctx.append(e);
             Monster& m = monster(id);
@@ -2125,7 +2139,7 @@ std::vector<std::int64_t> MonstersSubsystem::new_kind_ids() const {
     for (const MonsterKindDef& k : kinds_) {  // ascending id
         if (k.id_rank != 0 || k.habitat_min != 0 || k.shore_weight != 0 || k.lair_ground != 0 ||
             !k.lair_biomes.empty() || k.prey_shore || k.hero_only || k.roams != 0 || k.curse_permille != 0 ||
-            k.curse_years != 0 || k.floor_rank != 0) {
+            k.curse_years != 0 || k.floor_rank != 0 || k.near_people || k.own_water) {
             out.push_back(k.id);
         }
     }
