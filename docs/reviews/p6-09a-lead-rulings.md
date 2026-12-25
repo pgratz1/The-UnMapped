@@ -13,3 +13,11 @@ Rulings by the lead on the points of spec `docs/specs/p6-09a-named-monsters.md` 
 - **L-A9 (point 9).** The slow suites run once on `linux-gcc-release` before the merge.
 - **L-A10 (point 10).** P6-09b (spec r2) and P6-09c are specified against 0.61.0 worlds.
 - **L-A11 (caps).** Calibration at most three sweeps; step 11's triage at most two rounds; a miss is reported, not looped on. Paul's floor rule applies: the calibration names the poorest world by seed for each of the four kinds.
+
+## Rulings on the test writer's ambiguities (2026-12-24; `p6-09a-tests-notes.md` section 4)
+
+- **L-A12 (A-1).** Check 4 is read as written: `hero_only` is not one of its fields, so a kind of any `wake` may set it.
+- **L-A13 (A-2).** A "new kind" for `monsters_new_kinds` is a monster kind that sets at least one of the fields this stage adds to a value other than its absent value; the stat prints one count per such kind in kind id order, joined by `/`, and `0` when the data has none. No kind key is hard-coded. The reference follows this at integration.
+- **L-A14 (A-3).** Where the spec gives no message text (ranges, enums, N7), the engine words the message in the style of the neighbouring checks and names the field; integration brings the reference's wording into line with the engine's and lists each text in the integration notes. Message texts are not world bytes.
+- **L-A15 (A-4).** Accepted: the N6 reader case uses a lair of ending 3; an older reader check may fire first on a corrupted case, and the test then compares the port only.
+- **L-A16 (validation's note).** I-2 compares history reports as well as detail lines. The 0.60.0 reports of the five identity worlds are kept under `~/.cache/the-unmapped/out/p6-09a/base/`; validation adds their SHA-256 to `p6-09a-identity.txt` from those files before the control gate, so the gate does not rest on a cache folder.
