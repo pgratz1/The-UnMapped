@@ -51,3 +51,14 @@ Source: `docs/reviews/p6-09a-calibration.md` (three sweeps, the cap; final value
 - **L-A33. Stale copies and the stopped reference check** (`p6_09a_serve.py` `SHIPPED_TUNING` and kind tables, `p3_data_reference.py` line 4884, `p6_09a_api.hpp` line 169; `p6_09a_named_monsters_reference.py check` stopping on `culture.dwarven.naming.order_forms`; `ctl.sh shipped` needing `SHIPPED=1`) go to the test writer with steps 6 to 9.
 - **L-A34. `kin_removed` median 0** against the spec's expected 1 to 3 is recorded in the as-built spec as measured; no rule change.
 - **L-A35. Audit advisory A1 is fixed in this stage:** an unknown key in a monster's `lair_biomes` is fatal at load. A2 to A7 go to the P6-10 list.
+
+## Rulings on the report-refusal fixes (2026-12-25)
+
+Source: `docs/reviews/p6-09a-impl-notes.md` section 9 (commit e74b6d24).
+
+- **L-A36. The dry rule for lanes and arcs is accepted as a correction of the plans writer** (P6-08 9.3, P6-08c 10.3 were always the rule; the writer tested one polyline and stored another). The as-built spec of this stage records it; the plans Python references gain the rule from the impl notes, and the test writer adds a case from seed 111. An open-water sample on a stored lane or arc stays untested and goes to the P6-10 list.
+- **L-A37. The `land_mark` reader fix is accepted** (several artifacts lost in one event on one cell; the nth row names the nth artifact). The test writer adds a reader case from seed 104's shape.
+- **L-A38. "One open lair per region" does not bind deep wakings.** A deep kind wakes from a mine and makes no caps test, as built since P5-02. The engine stands; the property test `lairs … are open together in region` is narrowed to lairs of kinds that wake `wild` (or the pair is skipped when either monster woke deep). The reader is unchanged.
+- **L-A39. G-8 for the ysgarth is restated.** Nothing takes its place: deep wakings fell from 129 to 109 because mines fell from 646 to 597 under the new kinds' raids, and its share of deep wakings is as expected (34 of 109). G-8 for the three deep kinds reads "share of deep wakings within 85% of base"; the fall of mines is reported to the world critic, who judges whether the worlds read poorer.
+- **L-A40. NM1's floor is hard at 1024 and above.** At 512 a world whose living cap is full from early on has no candidate region; the as-built spec says so.
+- **L-A41. A1's throw in `prepare_ground`:** if a hand-made test world with partial biome rows trips it in the full suite, the test world gains the rows; the throw stays.
