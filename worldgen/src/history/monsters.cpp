@@ -1359,6 +1359,9 @@ std::int64_t MonstersSubsystem::raid_target(StepContext& ctx, std::int64_t id) c
         if (h < 0 || h > def.range_hops) {
             continue;
         }
+        if (def.prey_shore && !near_lake(sid, s.x, s.y)) {
+            continue;  // P6-09a 6.4: a shore kind strikes only by a lake
+        }
         std::int64_t w = prey_weight(s.kind, def.might, h);
         if (state.civ(s.owner_civ).capital == sid) {
             w = floor_div(checked_mul(w, tuning_.prey_capital_permille), 1000);

@@ -158,4 +158,27 @@ MonstersSubsystem::Cell MonstersSubsystem::lair_cell(const StepContext& ctx, std
     return *wild_cell(ctx, region, false);  // never empty: it falls back to the region's seed cell
 }
 
+// --- 6.4: the shore prey ----------------------------------------------------------------------------
+
+// near_lake(u): a lake cell within prey_shore_cells (Chebyshev) of the
+// settlement's cell, inside the map. Kept per settlement (cells do not move).
+bool MonstersSubsystem::near_lake(std::int64_t settlement, std::int64_t x, std::int64_t y) const {
+    const auto i = static_cast<std::size_t>(settlement - 1);
+    if (near_lake_.size() <= i) {
+        near_lake_.resize(i + 1, -1);
+    }
+    if (near_lake_[i] < 0) {
+        const std::int64_t c = tuning_.prey_shore_cells;
+        const std::int64_t n = map_size_;
+        bool found = false;
+        for (std::int64_t yy = std::max<std::int64_t>(0, y - c); yy <= std::min(n - 1, y + c) && !found; ++yy) {
+            for (std::int64_t xx = std::max<std::int64_t>(0, x - c); xx <= std::min(n - 1, x + c) && !found; ++xx) {
+                found = water_[static_cast<std::size_t>(yy * n + xx)] == WATER_LAKE;
+            }
+        }
+        near_lake_[i] = found ? 1 : 0;
+    }
+    return near_lake_[i] != 0;
+}
+
 }  // namespace worldgen::history
