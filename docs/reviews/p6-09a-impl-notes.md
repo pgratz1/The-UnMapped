@@ -124,3 +124,165 @@ So G-8 measures a re-draw of all wakings and about 15% fewer of them, not a crow
 - 200 worlds at 1024 (`calib/fix200/`): 0 refused by the world report or either history level. Against `calib/final/`: 0 of the 198 worlds there differ (per-world line, world report, stats block); seeds 104 and 111 are new lines. The 2048 seeds 0 to 9 (`calib/fix2048/`): 0 refused, 0 of 9 differ, seed 4 new.
 - The calibration table moves only by the two added worlds (198 to 200 read), for example G-2 82.5 to 83, G-9 77 to 76.5, NM6 22.7% to 23.0%, NM5 maimed 16.2% to 16.0%, ysgarth 32 worlds unchanged. No value was tuned.
 - CTest `named-monsters`: 5 of 7 pass. `worldgen-tests-named-monsters` fails on stale shipped values (`floor_after_permille` 800 against the test's 600, the lake serpent's fields; L-A33). `-property-a` fails in "17: --monster-pressure high, seeds 0 to 3 at 512", seed 0: `2: lairs 12 and 14 are open together in region 6`. Lair 14 is the lair of a zhakul woken from a mine (`deep_woken`, 4603) in the region of a griffin's lair (4528 to 4620). A deep waking makes no `caps_allow` test (P5-07), so the test's invariant 2 is too wide for deep lairs; history is untouched by this change. For the lead and the test writer.
+
+## 10. Critic round (L-A53 to L-A58; 2026-12-25)
+
+Commits: the rules, the data, the calibrated values, these notes. Files: `worldgen/src/history/monsters.cpp`,
+`monsters_myth.cpp`, `event_catalogue.cpp`, `worldgen/include/worldgen/history/monsters.hpp`,
+`worldgen/src/data/kinds_history.cpp`; data `game/data/monsters/hag.toml`, `lake_serpent.toml`,
+`game/data/history/report.toml` and its three identical copies under `worldgen/tests/data/{geo,geo-small,ferry}/history/`.
+The root `worldgen/tests/data/named-monsters/` (the test writer's) is not touched.
+
+### 10.1 Two optional fields of kind `monster` (thirteen now)
+
+| Field | Type | Absent | Meaning |
+| --- | --- | --- | --- |
+| `near_people` | boolean | `false` | 10.2 |
+| `own_water` | boolean | `false` | 10.3 |
+
+They follow `floor_rank` in the schema, in this order. The loader adds the default of an absent field to the record, so
+the content hash includes both defaults (L-A3) and moves for every root. Load checks, both record checks in
+`kinds_history.cpp` beside the stage's other record checks (`data_checks.cpp` holds only the checks that need another
+definition, and neither of these does):
+
+- `monster_myth_wild` (check 4) gains `near_people` as the last field of its chain, after `floor_rank`: message
+  `near_people needs wake 'wild'`.
+- new check `monster_own_water`, directly after `monster_myth_wild`: `own_water = true` with `prey` other than `shore`
+  gives `own_water needs prey 'shore'`.
+
+`new_kind_ids` (the meta key `monsters_new_kinds`) counts a kind with either field set. No new meta key, no new draw,
+no new stream.
+
+### 10.2 `near_people` (L-A53): a kind wakes near people
+
+Words. A settlement is *living* in a step when it passes the candidate test of P5-02 6.4.1 before range and prey:
+status thriving or declining, visible (`created_step` below the engine's serial, as `StepContext::visible`),
+`owner_civ >= 1`, and `1 <= region <= region_count`. A region is *peopled* when it holds a living settlement.
+`near(k, r)` for a kind `k` with `near_people`: some peopled region `q` has `hops(r, q) <= range_hops_k`, where `hops`
+is the breadth-first border count of `hops_from(r)` (P5-02 15; `r` itself at 0). For a kind without the field
+`near(k, r)` is true.
+
+Where it applies, and nowhere else:
+
+1. **Wild appearance (P5-02 6.3.1, P6-09a 6.2).** The peopled regions are computed once at the start of
+   `wild_appearance` from the state as it stands (after `rise` of the same step failed, so nothing has been created
+   in between). A region is a candidate of kind `k` when `islet == 0`, `H_k(r) >= max(1, habitat_min_k)`, the caps
+   allow, **and `near(k, r)`**. A region that is not a candidate gets no draw; the draws of the others are unchanged
+   (`hist.monsters` WAKE keyed by region and kind id). The loop order (kinds ascending id, regions ascending id) and
+   the first success ending the step's attempts are unchanged.
+2. **The floor (6.8).** The peopled regions are computed again at that point (same state: `wild_appearance` created
+   nothing). A region is a candidate of floor kind `k` only when `near(k, r)` also holds; a floor kind with no
+   candidate is passed over for the next in `floor_rank` order, as before.
+
+It does not apply to roaming (6.6), to a monster sent by a god, or to `rise`. The test is made once, at the
+appearance: the people may leave later. The lair cell rule (6.3) is unchanged.
+
+### 10.3 `own_water` (L-A54): a shore kind strikes only on its own water
+
+A *lake body* is a maximal set of cells of layer `water` with the value 2 (lake) joined through their **8**
+neighbours inside the map. (Rivers and the ocean are not part of a body and do not join two bodies.) A body *touches*
+a cell `c` when it holds one of the **4** neighbours of `c` inside the map (the neighbours of `shore_cell`, spec 0).
+`own(m)` is the set of bodies that touch the cell of monster `m`'s current lair (at most 4).
+
+P6-09a 6.4, amended: a settlement `u` at cell `(x, y)` is a candidate of a kind with `prey = shore` and `own_water`
+only if some cell `(xx, yy)` with `max(|xx - x|, |yy - y|) <= prey_shore_cells`, inside the map, is a lake cell of a
+body in `own(m)`. (This implies 6.4's `near_lake(u)`; both tests are made.) If `own(m)` is empty, the lair touching
+no lake (the fallback cell of 6.3), the monster has no candidate. With no candidate there is no RAID_TARGET draw,
+as before. Everything else of 6.4.1 (range in hops, weights, the capital factor, ascending id) is unchanged.
+
+The implementation numbers the bodies once in `prepare` (row-major order of each body's first cell, only when some
+kind has the field); the numbering does not reach the output.
+
+### 10.4 The raid value `curse` (L-A55, F4a): stored only by the raid that lays a new wasting
+
+At a raid of monster `m` (kind with `curse_permille > 0`) into region `R` in year `y`: *the wasting lies* when the
+list of 6.7 holds an entry `(R, m)` with `until > y` (tested on the list as it is at the raid: entries that expired
+are dropped only where 6.2.2 applies the wastings, so the year test is made explicitly). The event's value `curse`
+is `curse_years` when no wasting of `m` lies on `R`, else 0 (no row, as 8.1's rule for 0). The state rule of 6.7 is
+unchanged: every such raid sets or replaces the entry with `until = y + curse_years` and the raid's event id. So a
+reader can no longer read a renewal from the value: a raid with no `curse` row by a monster whose kind has a wasting
+is a renewal. The digest's `wastings_laid` counts the new layings only (it counts raids with `curse > 0`).
+
+**Stored, not report text.** The values are rows of `event_value`; it is this stage's own value.
+
+### 10.5 The value `moved` on `monster_driven_off` (L-A55, F2)
+
+Kind 51 `monster_driven_off` has the values `maimed` (seq 1) and **`moved` (seq 2)**. `moved` is 1 when the roaming
+of 6.6 that follows this event takes a new lair, that is when the kind has `roams > 0`, the monster holds no
+settlement, and 6.6 step 1 finds at least one target region; else 0. It is computed directly before the event is
+appended, from the same state 6.6 reads (the event and the sleep change nothing 6.6 step 1 reads), so `moved = 1`
+if and only if the next event is the `monster_moved` this event causes. Like `maimed` it is written only when 1,
+read as 0 when missing, left out of the full report's value list at 0, and bounded 0 to 1 by reader check N7
+(`value_untold_when_zero`). A catalogue change with no schema bump beyond this stage's 36 (FA-03a R-g7).
+No reader check ties `moved` to the following `monster_moved`; N4 already demands the converse cause. Proposed for
+the spec: N4 also demands `moved = 1` on that cause.
+
+**Stored, not report text**, and the template of `monster_driven_off` is older than this stage (P5-02; the stage had
+added its `maimed` clause). With `moved = 0` the sentence is the earlier one byte for byte, so no old world's report
+changes; I-2 and I-3 pass.
+
+### 10.6 Templates (`history.report`; stored in `event_kind.template`) and the hag's phrase
+
+| Kind | Before | After |
+| --- | --- | --- |
+| `monster_raid` | `{monster} {monster:raid} {@settlement}; {dead?no one died\|one died\|# died}{curse?\|, and a wasting lay on the land for a year\|, and a wasting lay on the land for # years}.` | `{monster} {monster:raid} {@settlement}{curse?\|, and a wasting lay on the land for a year\|, and a wasting lay on the land for # years}; {dead?no one died\|one died\|# died}.` |
+| `monster_driven_off` | `{civilization} drove {monster} back to {monster:its} lair{monster:where}{maimed?…}.` | `{civilization} drove {monster}{moved? from\| back to} {monster:its} lair{monster:where}{maimed?…}.` (a two-text choice: the first text at 1, the second otherwise) |
+
+F1's cause: the report writer spells a number only when every number of its clause is 1 to 9 (P3-04 r19 22.1), and a
+clause is cut only by `; ` or `, ` in a *literal*, not inside a choice. The two choices stood in one clause, so the 40
+of the wasting turned the dead into digits. The clause moves before the literal `; `, which puts the two numbers in
+two clauses; the report writer is unchanged. A raid of any other kind (no `curse`) reads as before, byte for byte.
+
+`game/data/monsters/hag.toml`, `raid_phrases[0]`: `laid a wasting on` becomes `came hungry to the doors of` (F4b; the
+count of phrases is unchanged, so the phrase draw is unchanged; the text is stored in `monster_kind.raid_phrases`,
+this stage's own row).
+
+Examples (seed 4 and seed 7 at 1024, the final values; `calib2/final/4.full.txt`, `7.full.txt`):
+
+- before: `Old Mother Geard laid a wasting on Lomo; 7 died, and a wasting lay on the land for 40 years.` After:
+  `Old Mother Geard came hungry to the doors of Lomo, and a wasting lay on the land for 40 years; seven died.`
+- a renewal (the wasting of the same hag still lies on the region): `Old Mother Geard came by night among
+  the cradles of Elaenaedell; two died.` (seed 4, e48, nine years after e44 laid it)
+- before: `The Realm of Rasglae drove Meas the Sky-King back to its lair in Illwood.` then `Driven from Meas' Aerie,
+  Meas the Sky-King took a new lair at the High Nest of Meas in the Drear Pikes.` After: `The Realm of Rasglae drove
+  Meas the Sky-King from its lair in Illwood.` and the second sentence unchanged.
+
+For the viewer engineer: `viewer_check_monsters.cpp` looks for the clause followed by a full stop, and
+`viewer_check_browser.cpp` lists the values left out at 0 by name (`floor`, `curse`, `maimed`); both need `moved` and
+the new clause position.
+
+### 10.7 L-A57 (F13): nothing changed
+
+"Dont", "Brick", "Tint" are roots drawn from the human culture's syllables (`naming_culture = "human"`), shown bare
+by the griffin's fifth name form `{root}`. The stage added no syllable or name table; its only name data are the
+forms. Nothing was removed. If the bare names are still unwanted, the lever in this stage's data is to drop the form
+`{root}` from `griffin.toml` (four forms; it changes the form draw of every griffin, hence world bytes).
+
+### 10.8 L-A56 (F6): the trace, and a lever proposed (nothing changed)
+
+Measured on the 200 final worlds of this round (`calib2/meas.py`, `f6.py`) and on the earlier sweeps' per-world lines.
+
+1. **The new kinds do not take the mines directly.** Of their 4,387 raids, 189 fall on a dwarf realm (griffin 81,
+   hydra 64, hag 35, serpent 9) and 48 on a settlement that holds a mine at the time. They made 295 settlements flee,
+   2 of them dwarf-founded, 1 with a mine. A mine ends only when its town is no longer standing or changes owner
+   (P5-04 6.12), and opens only for a standing town of 200 people of a mining race in an ore region the realm owns
+   (`mine_openings`); no rule of the new kinds touches either.
+2. **Mines follow the regions the dwarves hold.** Against the earlier sweep with few new monsters (`calib/m0`,
+   same seeds, 197 worlds): mines 656 to 591, regions held by dwarves at E 510 to 451, standing dwarf settlements
+   1,756 to 1,621. Mines per dwarf-held region are unchanged (1.29, 1.31). Paired per world the mine difference is
+   -0.33 (standard error 0.14) and the region difference -0.30 (0.13). Why dwarves hold fewer regions is not found:
+   it is not flight (above), not the shunning of P5-02 7.2 (only an overrun lair shuns, and the new kinds overrun
+   nothing), and the new kinds raise no hero that slays a deep horror (6 deep horrors slain by heroes, all raised
+   by old kinds' raids). What remains is the indirect course of the realms' histories.
+3. **A good part of F6 is the spread between sweeps.** The same rules give 597 and 603 mines (before the round), 634
+   (final) and 619 (sweep 2), against 646 at base; holds lost 62, 62, 69 and 74 against 88, in 35, 35, 34 and 38
+   worlds against 48. Each new draw changes a whole history, so two sweeps differ like independent samples: the
+   standard error of a 200-world sum is about 28 mines and 17 holds. The fall in holds lost (88 to 62 to 74) is
+   one to one and a half of those.
+
+**Lever proposed, inside the new kinds' rules:** a boolean `spares_mines` on a kind (absent false): a settlement that
+holds an open mine is no candidate of 6.4.1 for that kind. Estimate: it removes about 48 raids and 1 flight per 200
+worlds, so at most one or two mines and no measurable number of holds. A wider form, sparing every settlement of a
+mining race, removes 189 raids (4% of the new kinds' raids) and 2 flights and leaves the dwarves outside the new
+monsters' stories. I do not expect either to bring back the 20 to 26 holds; I would leave the rules as they are and
+measure holds lost again at the phase close over more seeds (400 worlds halve the error).

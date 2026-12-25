@@ -321,3 +321,83 @@ roots `root0` (spec values), `rp1`, `rs1` (final), `rs2`, `rs3`; `cost.txt`; the
 | 19.3 kin_removed | absent | 0/1/11/2/3/4/5/6/7/9 | 0/1/10/2/3/4/5/6/7 | 0/1/10/2/3/4/5/7/8 | 0/1/10/2/3/4/5/6/7/8 |
 | 19.4 world file bytes, median | 7454720 | 7458816 | 7475200 | 7442432 | 7450624 |
 | 19.4 world file bytes, most | 8159232 (seed 103) | 8093696 (seed 105) | 8077312 (seed 98) | 8200192 (seed 196) | 8200192 (seed 196) |
+
+## Critic round re-calibration (L-A58; 2026-12-25)
+
+After the rules of L-A53 to L-A55 (`docs/reviews/p6-09a-impl-notes.md` section 10). Two sweeps of the 200 default
+worlds at 1024, three jobs, with `tools/census/p6_09a_guards.py` (copy of `sweep.sh` writing to
+`~/.cache/the-unmapped/out/p6-09a/calib2/`), then `calib/an.py` and the round's own `calib2/meas.py` (hag distance,
+serpent water, F6 counts), `calib2/serp.py` and `calib2/f6.py`. Generator 0.61.0, schema 36; no world file is pinned.
+
+### Values
+
+| File | Field | Before the round | Sweep 1 | Sweep 2 | Final |
+| --- | --- | --- | --- | --- | --- |
+| `hag.toml` | `near_people` | absent | true | true | **true** |
+| | `wake_rate` | 42 | 55 | 72 | **55** |
+| | `raid_permille` | 160 | 160 | 130 | 160 |
+| | `raid_phrases[0]` | laid a wasting on | came hungry to the doors of | same | same |
+| `lake_serpent.toml` | `own_water` | absent | true | true | **true** |
+| | `near_people` | absent | absent | true | absent |
+| | `rewake_ppm` | 2500 | 2500 | 4000 | 2500 |
+
+**The final values are sweep 1's.** Sweep 2 tried to lift the hag's share of worlds and the serpent's share of raiders
+and was worse on balance: `near_people` on the serpent cut its worlds from 32.0% to 20.5% (the edge of NM1) without
+lifting its raiders (46.3%), a fifth region lay under a wasting in one year (NM7's bound is 4), T16 rose to 2.35 and
+the maimed share fell to 13.0%. No third sweep (the cap). The kept worlds in `calib2/final/` are sweep 1's own files;
+seeds 4 and 199 were generated again from the committed data and are byte-identical to them.
+
+### The round's targets
+
+| Target | Before | Sweep 1 = final | Sweep 2 |
+| --- | --- | --- | --- |
+| L-A53: hag worlds in which a hag raids, at least 85% | 93 of 134 (69.4%) | **99 of 104 (95.2%)** | 108 of 114 (94.7%) |
+| hags that raid | 13 of 24 in the nineteen kept worlds | 149 of 159 (93.7%) | 175 of 191 (91.6%) |
+| L-A53: hags appearing with no living settlement within `range_hops` | 13 of 24 in the nineteen | **0 of 159** | 0 of 191 |
+| L-A54: serpent raids across dry land, 0 | 6 of 36 in the nineteen | **0 of 189** | 0 of 136 |
+| serpents that raid (reported) | 45 of 63 (71.4%) | **29 of 64 (45.3%)** | 19 of 41 (46.3%) |
+
+Hag worlds without a hag raid (final): seeds 44, 58, 112, 120, 170. The "living settlement" of the distance measure
+is read from `settlement.founded_year` and `ruined_year` at the appearance year.
+
+The serpent (final, `serp.py`): of 64 serpents, 25 never have a settlement on their own lake within one border while
+they live, 2 only before they appeared, and 37 have one; 29 of the 37 raid. So the rule sets a ceiling near 58% that
+no value of the serpent reaches past: 71.4% was reached only with the raids across land. Larger lakes help little
+(lake bodies of 1,600 cells or more: 25 of 35 with prey; smaller: 12 of 29). **NM8's 70% cannot be met under L-A54
+with the allowed values**; the lead rules on the bound or on a rule that puts the lair on a peopled lake.
+
+### Spec section 19 on the final values (`calib2/final/table.md`), rows that changed state
+
+| # | Target | Bound | Section above | Now | State |
+| --- | --- | --- | --- | --- | --- |
+| NM8 | serpent worlds whose serpent raided | at least 70% | 71.4% | 45.3% (29 of 64) | met to **missed** (by L-A54, above) |
+| G-6 | holds lost in one world | at most 8 | 4 | 11 (seed 154) | met to **missed** (a deep kind; no value of this round reaches it; sweep 2 has the same world at 11) |
+| G-8 | worlds with a zhakul | at least 22 | 23 | 20 | met to **missed** (at the edge before; 19 in sweep 2) |
+| G-16 | no report refused | hard | 3 refused | 0 of 200, world report and both history levels | missed to met (the fixes of impl-notes section 9) |
+
+Still missed, as before: NM4's floor (one world below 4 kinds, seed 129: griffin, ogre, troll; three worlds before),
+NM6 (worlds with a `monster_moved` 20.0%, 40 worlds; bound 25%), G-8 ysgarth (31 worlds; bound 38).
+
+Every other row keeps its state. The values: griffin 76.5% of worlds, hag 52.0% (bound 50 to 85, at the edge), hydra
+58.0%, lake serpent 32.0%; floor acted in 13 worlds (6.5%), all hydras: seeds 1, 36, 45, 59, 84, 90, 98, 121, 123,
+131, 156, 187, 199; new-kind rows median 3, most 9 (seed 72), fewest 1; kinds per world median 7; maimed 17.0%; hydra
+alive at E 83.6%, slain by a hero 18.1%; griffins with a hoard 87.9%; worlds with a wasting 49.5%, at most 4 regions
+in a year (seeds 26, 151); ended hags ended by a hunt 76.6% (118 of 154); lairs off their ground 0 of 684; wars 26;
+standing 83 (fewest 41, seed 72); population 217,664; living monster at E in 197; slain by heroes 36.7%; old kinds
+133, 85, 167, 193, 162, 151, 55, 31, 20; monster rows at most 25 (seed 7), median 14; raids median 77 (at the bound),
+most 186 (seed 152); T16 1.85; largest bloc 640; figures at most 314; orders 5 and 12; overruns median 4; summary
+lines 729.5. 19.3: findables fewest 4; hooks fewest 13 of 5 templates (bounds 10 and 4); creature places fewest 24 of
+12 kinds; corrupted mood rows fewest 3; three great dungeons in 199 worlds, two in 1; no road untraced. The RH rows,
+the replay, G-16's other samples and the cost were not run again in this round.
+
+### The poorest worlds (final)
+
+Griffin: seed 39 and seed 110 (one griffin, 2 events). Hag: seed 44 and seed 112 (one hag, 2 events, no raid).
+Hydra: seed 11 and seed 102 (one hydra, 4 events). Lake serpent: seed 56 and seed 140 (one serpent, 2 events, no
+raid). Kinds: seed 129. Kept in `calib2/final/` with seeds 0 to 15, 69, 104, 111, 164, 195, the thirteen floor
+worlds, and 48, 72, 81, 130, 152, 154.
+
+### F6 on the final values
+
+Mines opened 634, deep wakings 114 in 88 worlds, holds lost 69 in 34 worlds (base 646, 129 in 105, 88 in 48; before
+the round 597, 109 in 88, 62 in 35). The trace is in impl-notes section 10.8.
