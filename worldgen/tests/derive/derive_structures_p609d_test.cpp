@@ -151,9 +151,9 @@ TEST_CASE("P6-09d 10, 12 (r3): 21 optional fields after great_count, eight count
     CHECK(hgolden_with("constant ") == std::vector<std::string>{std::string("constant generator_version ") + VERSION, "constant schema " + d(SCHEMA),
                                                                 std::string("constant report_header ") + REPORT_HEADER, "constant streams " + d(STREAM_COUNT),
                                                                 "constant hold_lot_steps " + d(HOLD_LOT_STEPS), "constant fields 65"});
-    CHECK(std::string(VERSION) == "0.60.0");
+    CHECK(std::string(VERSION) == "0.61.0");
     CHECK(SCHEMA == 35);
-    CHECK(std::string(REPORT_HEADER) == "# worldgen report v19");
+    CHECK(std::string(REPORT_HEADER) == "# worldgen report v21");
     CHECK(STREAM_COUNT == 184);
 }
 

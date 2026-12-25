@@ -37,9 +37,9 @@ using I64 = std::int64_t;
 using p604_f::d;
 
 // --- constants (L-P1, 12.2) -----------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.60.0";   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
-inline constexpr I64 SCHEMA = 35;   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)
-inline constexpr const char* REPORT_HEADER = "# worldgen report v19";
+inline constexpr const char* VERSION = "0.61.0";   // P6-09a (P6-09d: 0.60.0)   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
+inline constexpr I64 SCHEMA = 36;   // P6-09a 10 (L-A2)   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)
+inline constexpr const char* REPORT_HEADER = "# worldgen report v21";
 inline constexpr const char* STREAM_PRIZE = "derive.sites.prize";
 inline constexpr I64 STREAM_PRIZE_NUMBER = 165;
 inline constexpr I64 SITE_DEN = 16;

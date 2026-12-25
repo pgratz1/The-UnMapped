@@ -5,8 +5,8 @@
 # r4: written with use_060_r4(). Besides the r2 lines, the r3 lines that must not move are the cases
 # holds-r3-* (r3's shipped-* cases; fixture holds-r3, a 63-line file) (r4_gate).
 constant generator_version 0.60.0
-constant schema 35
-constant report_header # worldgen report v19
+constant schema 36
+constant report_header # worldgen report v21
 constant streams 184
 constant hold_lot_steps 4
 constant fields 65

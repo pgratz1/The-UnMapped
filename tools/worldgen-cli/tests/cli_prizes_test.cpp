@@ -23,7 +23,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P604A_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0"))))))));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0")))))))));
 #else
     return false;
 #endif
@@ -81,7 +81,7 @@ TEST_CASE("cli P6-04a 12, 15, 17 invariant 1: dungeon_prize in hash --detail, re
     const ProcessResult r = sb.cli({"report", "--db", u8(full)});
     INFO("stderr: ", r.err);
     REQUIRE(r.exit_code == EXIT_OK);
-    CHECK(starts_with(r.out, "# worldgen report v19"));
+    CHECK(starts_with(r.out, "# worldgen report v21"));
     const auto lines = lines_of(r.out);
     std::size_t at = 0;
     while (at < lines.size() && !starts_with(lines[at], "dungeon_levels_p50 = ")) ++at;

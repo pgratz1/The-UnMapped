@@ -36,7 +36,7 @@ namespace pc = p608c_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P608C_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0")))));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0"))))));
 #else
     return false;
 #endif
@@ -90,7 +90,7 @@ TEST_CASE("cli P6-08c 19: report v15's thirteen [C] lines and r4's ten [plans] l
     Sandbox sb;
     const fs::path db = make(sb, "world");
     const std::string rep = run_ok(sb, {"report", "--db", u8(db)});
-    CHECK(starts_with(rep, "# worldgen report v19\n"));
+    CHECK(starts_with(rep, "# worldgen report v21\n"));
     const auto kv = plans_block(rep);
     const pc::World w = pc::load_world(u8(db));
     std::int64_t terraces = 0, trunks = 0, towers = 0, arcs = 0, galleries = 0, below = 0, veiled = 0;

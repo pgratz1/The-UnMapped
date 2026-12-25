@@ -30,7 +30,7 @@ namespace ps = p609_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P609_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.60.0");   // P6-09d: the golden is re-recorded at 0.60.0
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0"));   // P6-09d: the golden is re-recorded at 0.60.0
 #else
     return false;
 #endif

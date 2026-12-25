@@ -93,7 +93,7 @@ TEST_CASE("cli P1-01 9.1, P1-00 10.3: a world with a pass (512, seed 42): rows, 
     auto opened = worldgen::db::WorldReader::open(u8(world));
     REQUIRE(opened.ok());
     const worldgen::db::WorldReader& w = opened.value();
-    CHECK(w.schema_version() == 35);   // P5-02 11.1
+    CHECK(w.schema_version() == 36);   // P5-02 11.1
     CHECK(w.table_columns("pass").value() == std::vector<std::string>{"id", "range_id", "kind", "capped", "col_x",
                                                                        "col_y", "saddle_dm", "col_dm", "path"});
     const auto raw = w.table_rows("pass");
@@ -187,7 +187,7 @@ TEST_CASE("cli P1-01 9.1, P1-00 10.3: a world with a pass (512, seed 42): rows, 
     REQUIRE(rep.exit_code == EXIT_OK);
     CHECK(contains(rep.out, "\nschema_version = 35\n"));
     CHECK(contains(rep.out, "\ngenerator_version = " + std::string(worldgen::GENERATOR_VERSION) + "\n"));
-    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.60.0");  // P5-03; P5-03a; P5-04
+    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.61.0");  // P5-03; P5-03a; P5-04
     CHECK(contains(rep.out, "\n[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\nchronicle = 0\ncivilization = 0\nclimate = 0\ncreature_kind = 0\ncreature_place = 0\ncreature_rule = 0\nculture = 0\nderived_site = 0\ndungeon = 0\ndungeon_prize = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nland_mood = 0\nlayer = 1\nmeta = 17\nmonster = 0\nmonster_kind = 0\npass = " + std::to_string(rows.size()) +
                                 "\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\nstructure = 0\nstructure_digger = 0\nstructure_item = 0\nstructure_kit = 0\nstructure_level = 0\nstructure_link = 0\nstructure_room = 0\nstructure_site = 0\nstructure_style = 0\n[layers]\n"));
     const std::vector<std::string> want =

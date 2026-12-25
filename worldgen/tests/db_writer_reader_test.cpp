@@ -93,7 +93,7 @@ Rows expected_empty_meta(const std::string& seed_text, const std::string& phrase
     return {
         {"content_hash", EMPTY_SHA256},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.60.0"},
+        {"generator_version", "0.61.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -104,7 +104,7 @@ Rows expected_empty_meta(const std::string& seed_text, const std::string& phrase
         {"param.map_size", "1024"},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "35"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; P6-04 12.1; P6-05 9
+        {"schema_version", "36"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; P6-04 12.1; P6-05 9
         {"seed", seed_text},
         {"seed_phrase", phrase},
         {"stages", ""},
@@ -136,7 +136,7 @@ void check_header(const std::string& path) {
     CHECK(dbtest::be32(b, 52) == 0);  // largest root page (auto-vacuum)
     CHECK(dbtest::be32(b, 56) == 1);  // text encoding UTF-8
     CHECK(dbtest::be32(b, 60) == static_cast<std::uint32_t>(worldgen::db::SCHEMA_VERSION));  // user version
-    CHECK(dbtest::be32(b, 60) == 35);  // schema 28 (P6-06a; 26 at P6-06; 25 at P6-04a; 24 at P6-05; 23 at P6-04)
+    CHECK(dbtest::be32(b, 60) == 36);  // schema 28 (P6-06a; 26 at P6-06; 25 at P6-04a; 24 at P6-05; 23 at P6-04)
     CHECK(dbtest::be32(b, 64) == 0);           // incremental vacuum
     CHECK(dbtest::be32(b, 68) == 0x554E4D50U);  // application id "UNMP"
     CHECK(b[68] == 'U');
@@ -268,7 +268,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     CHECK(worldgen::db::DDL_CLIMATE == std::string_view(SPEC_DDL_CLIMATE));
     CHECK(db.rows("SELECT count(*) FROM biome") == Rows{{"0"}});
     CHECK(db.rows("SELECT count(*) FROM climate") == Rows{{"0"}});
-    CHECK(worldgen::db::SCHEMA_VERSION == 35);
+    CHECK(worldgen::db::SCHEMA_VERSION == 36);
 
     // meta: exactly 17 rows (8 history keys since schema 6, P3-03 4.2;
     // history_end_year since schema 7, P3-04 9.4), in key order, all TEXT.
@@ -279,7 +279,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     CHECK(db.rows("SELECT count(*) FROM layer") == Rows{{"0"}});
     // Pragmas agree with the header.
     CHECK(db.rows("PRAGMA application_id") == Rows{{"1431194960"}});
-    CHECK(db.rows("PRAGMA user_version") == Rows{{"35"}});
+    CHECK(db.rows("PRAGMA user_version") == Rows{{"36"}});
     CHECK(db.rows("PRAGMA page_size") == Rows{{"4096"}});
     CHECK(db.rows("PRAGMA encoding") == Rows{{"UTF-8"}});
     CHECK(db.rows("PRAGMA auto_vacuum") == Rows{{"0"}});
@@ -297,8 +297,8 @@ TEST_CASE("empty world through the reader (9)") {
     REQUIRE_MESSAGE(opened.ok(), (opened.ok() ? std::string() : opened.error().message));
     const WorldReader& reader = opened.value();
     CHECK(reader.seed() == 0);
-    CHECK(reader.schema_version() == 35);
-    CHECK(reader.generator_version() == "0.60.0");
+    CHECK(reader.schema_version() == 36);
+    CHECK(reader.generator_version() == "0.61.0");
     CHECK(reader.seed_phrase().empty());
     CHECK(reader.map_size() == 1024);
     CHECK(reader.stages().empty());

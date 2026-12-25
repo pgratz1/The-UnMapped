@@ -181,7 +181,7 @@ TEST_CASE("P6-06 3, 10 SP0: --until marks leaves the table empty; a row there is
 TEST_CASE("P6-06 11: world report v8 and its [spellbooks] block, after [land_marks]") {
     P606_REQUIRE_INTEGRATED();
     const std::string rep = p606_f::report_of(base_path());
-    CHECK(rep.rfind("# worldgen report v19", 0) == 0);   // P6-06a 2.8: the current header (p606_f::REPORT_HEADER is the spec's v8)
+    CHECK(rep.rfind("# worldgen report v21", 0) == 0);   // P6-06a 2.8: the current header (p606_f::REPORT_HEADER is the spec's v8)
     const auto at_marks = rep.find("\n[land_marks]\n");
     const auto at_books = rep.find("\n[spellbooks]\n");
     REQUIRE(at_marks != std::string::npos);

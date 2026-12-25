@@ -48,7 +48,7 @@ inline constexpr const char* GENERATOR_SPEC = "0.34.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 17;
 inline constexpr std::int64_t STREAMS_SPEC = 142;
 inline constexpr std::int64_t KINDS_SPEC = 131;
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";   // v15 at 0.34.0; v16 at 0.35.0 (FA-01a 4); v17 from 0.36.0 (FA-02 13.1)
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v24";   // v15 at 0.34.0; v16 at 0.35.0 (FA-01a 4); v17 from 0.36.0 (FA-02 13.1)
 inline constexpr std::int64_t K_SUBMITTED = 121, K_TRIBUTE = 122, K_JOINED = 123, K_REFUSED = 124, K_REBELLED = 125,
                               K_FREED = 126, K_ABSORBED = 127, K_DEFENDED = 128;
 inline constexpr std::int64_t HOW_WON = 0, HOW_TRUCE = 1, HOW_FELL = 2, HOW_BOWED = 3, HOW_WEAK = 4, HOW_RELEASED = 5,
@@ -73,7 +73,7 @@ inline bool engine_is_034() {
            worldgen::GENERATOR_VERSION == std::string_view("0.44.0") ||   // FA-05 (0.42.0) and P6-01 (0.43.0, no history change)
            worldgen::GENERATOR_VERSION == std::string_view("0.46.0") ||
            worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0"))))))));   // P6-04, P6-05, P6-04a: no history change (P6-03: 0.45.0)
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0")))))))));   // P6-04, P6-05, P6-04a: no history change (P6-03: 0.45.0)
 }
 
 inline const std::vector<std::string>& streams() {   // 13.1, 133 to 139

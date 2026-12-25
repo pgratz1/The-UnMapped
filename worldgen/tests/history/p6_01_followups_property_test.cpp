@@ -135,7 +135,7 @@ void check_i1(const std::string& path, const std::string& name) {
     const std::map<std::int64_t, std::string> ident = identity_templates();
     auto rows = r.table_rows("event_kind");
     REQUIRE(rows.ok());
-    REQUIRE(rows.value().size() == 148U);
+    REQUIRE(rows.value().size() == 149U)  /* P6-09a 8.1: kind 149 monster_moved */;
     std::int64_t expect_id = 1;
     for (const Row& k : rows.value()) {
         CHECK(I(k, 0) == expect_id++);

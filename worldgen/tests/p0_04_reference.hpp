@@ -483,7 +483,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.60.0"},
+        {"generator_version", "0.61.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -494,7 +494,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "35"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "36"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -839,11 +839,11 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v19\n"
+    "# worldgen report v21\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.60.0\n"
+    "generator_version = 0.61.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"

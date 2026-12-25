@@ -687,6 +687,11 @@ inline eng::HistoryInputs inputs_for(const std::vector<std::int64_t>& starts, st
     auto [reg, wat] = layers_for(16, regions);
     in.region_layer = reg;
     in.water_layer = wat;
+    // P6-09a 2: the monsters read the layer `biome`. A synthetic geography has none; a layer of zeros says "no cell
+    // of any biome" (no biome has id 0), which is the reference's reading of a geography without the layer (T-6, D-11).
+    if (in.biome_layer.cell_count() == 0U) {
+        in.biome_layer = worldgen::db::make_layer_grid(worldgen::db::ElementType::u8, in.water_layer.width, in.water_layer.height);
+    }
     // P3-05 3.2: the layers the peoples subsystem reads, all zero.
     in.habitability_layer = wat;
     in.river_layer = wat;
@@ -766,7 +771,7 @@ inline eng::EventCatalogue test_catalogue() {
     // Every shipped kind (ids 1 to 38 at 0.19.0: the engine writes kind 38 quiet_stretch itself, P3-04 r12
     // 20.1, and kind ids are 1, 2, ... without a gap), then the test kind (41 from 0.20.0, 39 at 0.19.0). Until 0.18.0 these tests kept
     // only the P3-04 kinds 1 to 5 and the test kind was 6.
-    REQUIRE(cat.kinds.size() == 148U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P5-02 10.1 (0.23.0): kinds 44 to 55; P3-04 r21 23.2 (0.22.0): kind 43; P3-04 r19 22.2 (0.21.0): kinds 41, 42; r17 21.2 (0.20.0): kinds 39, 40
+    REQUIRE(cat.kinds.size() == 149U)  /* P6-09a 8.1: kind 149 monster_moved */  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P5-02 10.1 (0.23.0): kinds 44 to 55; P3-04 r21 23.2 (0.22.0): kind 43; P3-04 r19 22.2 (0.21.0): kinds 41, 42; r17 21.2 (0.20.0): kinds 39, 40
     eng::KindDef k;
     k.id = static_cast<std::int64_t>(cat.kinds.size()) + 1;
     k.key = "test_change";

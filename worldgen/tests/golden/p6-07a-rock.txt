@@ -5,7 +5,7 @@
 # rock-small (18.4) holds the shipped values, so its worlds are the shipped worlds at 512.
 constant version 0.53.0
 constant schema 29
-constant report_header # worldgen report v19
+constant report_header # worldgen report v21
 constant streams 168
 constant layer_id 20
 constant all_composites 5

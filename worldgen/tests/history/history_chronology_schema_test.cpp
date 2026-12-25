@@ -91,7 +91,7 @@ TEST_SUITE("chronology") {
 // --- 14.1 item 7 ------------------------------------------------------------------------------
 
 TEST_CASE("P3-03 5.1, 14.1 item 7: SCHEMA_VERSION 6 and the five statements after region_biome's, byte for byte") {
-    CHECK(chrono_api::schema_version() == 35);   // P5-02 11.1
+    CHECK(chrono_api::schema_version() == 36);   // P5-02 11.1
     const std::vector<std::string> ddl = chrono_api::ddl_statements();
     REQUIRE(ddl.size() == 76U);   // P6-09 17.1: nine structure tables;   // P6-08d 11: five sky tables;   // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;   // P6-03 13.1: road;   // FA-03 12.1: guild_kind; P5-03 16.1: two more;  // P3-04 9.1: thirteen more after age's; region_name (schema 8, P3-04 r21 23.4); five of P5-02 11.1 (schema 9)
     CHECK(ddl[7].rfind("CREATE TABLE region_biome ", 0) == 0U);
@@ -111,8 +111,8 @@ TEST_CASE("P3-03 5.1, 4.3, 14.1 item 7: the empty world: pages, the five empty t
     REQUIRE(db.ok());
     CHECK(db.rows("PRAGMA page_count") ==
           std::vector<std::vector<std::string>>{{std::to_string(EMPTY_WORLD_PAGES)}});
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"35"}});
-    CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") == std::vector<std::vector<std::string>>{{"35"}});
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"36"}});
+    CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") == std::vector<std::vector<std::string>>{{"36"}});
     for (const std::string& t : five_tables()) {
         CAPTURE(t);
         CHECK(db.rows("SELECT count(*) FROM " + t) == std::vector<std::vector<std::string>>{{"0"}});

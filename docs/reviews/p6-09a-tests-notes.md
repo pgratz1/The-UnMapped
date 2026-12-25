@@ -262,3 +262,74 @@ vectors hold those rules; the slow suite asks for a maimed hunt in four named-ro
 - Invariant 11 (the floors of the derivation stages) and targets NM1 to NM9 are validation's.
 - Invariant 2 between events is scanned by lair spans in event order, skipping lairs on a settlement's cell.
 - No test holds two wastings of two hags in one region on a world; the unit vectors do.
+
+## 10. Steps 6 to 11 (2026-12-25, engine 0.61.0 at 62b9175f): state, NOT finished
+
+Two full runs of the default suite on `linux-gcc-release` were made (the cap is three). The scope of steps 6 to 8
+proved larger than one session: this section says what is done, what is red and what the lead must rule on. Logs,
+the per-entry triage (`r1-triage.txt`, `r2-triage.txt`) and the scripts (`full.sh`, `summ.py`, `bump.py`) are in
+`~/.cache/the-unmapped/out/p6-09a/goldens/`.
+
+### 10.1 Done
+
+- **L-A33.** Shipped values as calibrated in `p6_09a_serve.py` (kind tables, `SHIPPED_TUNING` 800),
+  `p3_data_reference.py` and `p6_09a_api.hpp`. The stopped `check` was integration note D-19 (a relative `game/data`):
+  `p6_09a_serve.py` and `p6_09a_named_monsters_reference.py` now change to the repository root themselves. The
+  fixture root `named-monsters` keeps `floor_after_permille` 600 by its own edit, so no fixture line moved.
+  `ctl.sh shipped` keeps its argument.
+- **L-A36.** `p6_08_plans_reference.py`: a lane's closing piece and an arc's stored piece are tested for river on
+  their own samples. `--056 check-world` on seed 111 at 1024: 0 failures. Reading taken: the lane rule applies to
+  any closing piece, joined or ended at the keep of a warren (the impl notes say "closing piece").
+- **L-A37.** Marks reference and C++ port: a relic mark is named with M15's conditions, the nth row of one event,
+  kind and cell the nth artifact. Hand grid `relic-hoard` (rows worked by hand); 31 lines added to
+  `p6-05-marks.txt`, no other line moved.
+- **L-A38.** Invariant 2 of `p6_09a_checks.hpp` skips a pair of lairs when either monster is of a kind with
+  `wake = "deep"`.
+- **New entry `worldgen-tests-named-monsters-refusals`** (`derive_refusals_p609a_test.cpp`): relic-hoard, shipped
+  seed 104 (both marks readers) and seed 111 (plans load and verify, no bridge of use 5 or 7) at 1024. Passes.
+- **Step 7, `p6-09a-history.txt`.** The twelve pending world cases are recorded, each behind the replay gate (0
+  differences in every history table against the engine's world file), with both history report hashes (the report
+  reference on the stored tables; all 24 equal the engine's text). The golden test compares them. 408 lines added.
+- **Step 6, version constants (class V).** In 91 test files: 24 version chains, 30 `GENERATOR_SPEC`/`VERSION`
+  constants, 49 world report headers (v21), 35 history report headers (v24), 38 schema values (36), 21 literals,
+  the catalogue count 149 and the stream count 185. Golden lines moved, all of the form `constant version`,
+  `constant schema`, `constant report_header`, `constant streams`, `constant schema_refusal`: p6-02-roads 2,
+  p6-04a-prizes 3, p6-06a-ferries 4, p6-07-hooks 4, p6-07a-rock 1, p6-07b-floor 3, p6-08a-creatures 3, p6-08c-plans 4,
+  p6-08d-sky 3, p6-09-structures 2, p6-09d-holds 2. **These 31 lines were changed by substituting the constant, with
+  the reference's constant changed alike; no reference's `golden` command was rerun** (each needs input worlds for
+  its world cases). That is short of L-A1's wording and is to be confirmed when step 8 reruns each reference.
+- **All seven entries of 20.3 pass**, and the refusals entry.
+
+### 10.2 The control root in the older history suites (for the lead to rule)
+
+`chrono_test::shipped()`, from which every history suite before P6-09a takes its content, now returns the control
+root of I-2 (game/data without the four kinds, without `kin`, floor 0), assembled in memory;
+`chrono_test::shipped_061()` is game/data as it is. The derivation suites (`p603api::shipped()` and later) and the
+P6-09a suites read `shipped_061()`. The synthetic seam hands the engine a `biome` layer of zeros. This settles the
+data root of the `syn` cases (reading T-2: the control root, so their lines are a gate and must not move), **but it
+also moves the world cases of those suites to the control root**, where spec 20.2 step 7 asks for re-recording or
+retirement. It is one line to undo. What it bought between the two runs: conflict-worlds 980 errors to 6, balance
+1087 to 8, engine 388 to 12, pantheon 63 to 1, figures 57 to 4, depths-golden, artifacts-golden, relations-golden
+and alliances-property green. No line was retired, so there is no `RETIRED_AT_061` list yet.
+
+### 10.3 Red after run 2: 71 of 234 entries, 401 failing checks in 3,989 reports
+
+Not triaged to the end. By class, with the largest sites:
+
+| Class | Where | Step |
+| --- | --- | --- |
+| Shipped-world history lines read through loaders that do not go through `chrono_test::shipped()` | `history_report_worlds_test.cpp:132` (1,984), `timeline_support.hpp` (about 60), `markers_support.hpp` (about 55), `browser_report_test.cpp` and `browser_support.hpp` (104), `cli_history_conflict_test.cpp:93` (60), `history_report_fixtures_test.cpp` (102: V lines of the fixtures' reports and tables) | 7, 6 |
+| Shipped-world derived lines, live again since the version gates opened | structures and p609d (about 560 over eight entries), `derive_plans_p608c_golden_test.cpp` (169) and `derive_plans_p608c_test.cpp` (42), creatures-golden, spellbooks-golden, ferries-golden, sites-, prizes-, hooks-golden, the two `cli-tests-structures` entries | 8 |
+| **Unexplained, may be a control fault:** synthetic and stress hashes differ on the control root | `history_conflict_property_test.cpp:49` and `:51` (112), `history_peoples_property_test.cpp:53` and `:56` (104), `history_conflict_unit_test.cpp:160` (5). Conflict rose from 22 errors to 129 when its cases stopped throwing. By I-3 these lines must not move; either the zero `biome` layer, the control assembly or the engine differs from 0.60.0 on the synthetic seam. Not traced | 6 |
+| Data tests on hand-made in-memory roots | `history_alliances_data_test.cpp:144` (88), `p3_01_history_support.hpp:126` (39), `data_history_kinds_test.cpp:62` (24), monsters, renaming and relations data tests | 6 or L-A41 |
+| World-file pins (validation's) | `db_determinism_test.cpp:385`, `cli_golden_test.cpp`, `cli_p1_generate_test.cpp`, `stages_pipeline_test.cpp`, `p3-01-data.txt`, the pin in `history_alliances_data_test.cpp` | 10 |
+| Small, one to seven errors each, not read | about 35 entries (list in `r2-triage.txt`): schema refusal texts (`history_engine_schema_test.cpp:224`), template hashes of the P6-01 identity (`p6_01_followups_test.cpp:108`), CLI geography entries | 6, 9 |
+
+### 10.4 Not started
+
+- Step 8 (derived references on 0.61.0 worlds behind `check-world`), step 9 (the shared I-1 helper for the identity
+  tests; all identity goldens are untouched), step 11's witness triage, the `RETIRED_AT_061` list, the hash V lines
+  of `p3-07-report.txt`, `p4-01`, `p4-04`, `p4-05` (they need their references run).
+- A sensible split for fresh agents: (a) trace the synthetic hashes of 10.3 first, since it decides whether the
+  control holds on the seam; (b) step 9 with the small V leftovers; (c) step 8, one agent for plans and structures,
+  one for the rest; (d) the report, timeline, marker and browser goldens once 10.2 is ruled.

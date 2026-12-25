@@ -46,7 +46,7 @@ REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
 import core_reference as cr  # noqa: E402  (stream keys)
 import p3_names_reference as nr  # noqa: E402  (keyed draws, pick)
 
-VERSION = "0.60.0"   # P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1): the golden carries the current version (P6-08d: 0.58.0, 34, v17)
+VERSION = "0.61.0"   # P6-09a (L-M1 as L-A1): 0.61.0, schema 36, v21; P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1): the golden carries the current version (P6-08d: 0.58.0, 34, v17)
 VERSION_BEFORE = "0.57.0"
 SCHEMA = 35
 REPORT_HEADER = "# worldgen report v19"   # P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18)

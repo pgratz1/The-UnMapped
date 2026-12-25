@@ -77,8 +77,11 @@ TEST_CASE("P6-09a L-A37: relic-hoard: one mark for the one evil artifact of thre
     CHECK(p605_f::land_mark_tables_problem(g.w, without_row(dd.rows, 0), g.t) == "land_mark: artifact a3 has 0 marks of kind 8");
     CHECK(p605_f::land_mark_tables_problem(g.w, without_row(dd.rows, 2), g.t) == "land_mark: artifact a6 has 0 marks of kind 8");
     {   // a mark too many on the cell of e1: no fourth artifact to name
-        std::vector<p605_f::Row> rows = dd.rows;
-        rows.insert(rows.begin() + 1, rows[0]);
+        std::vector<p605_f::Row> rows;
+        rows.push_back(dd.rows[0]);
+        rows.push_back(dd.rows[0]);
+        rows.push_back(dd.rows[1]);
+        rows.push_back(dd.rows[2]);
         for (std::size_t i = 0; i < rows.size(); ++i) rows[i][0] = static_cast<I64>(i + 1);
         CHECK_FALSE(p605_f::land_mark_tables_problem(g.w, rows, g.t).empty());
     }

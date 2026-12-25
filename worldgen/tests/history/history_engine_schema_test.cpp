@@ -157,7 +157,7 @@ TEST_SUITE("history") {
 
 TEST_CASE("P3-04 9.1, r21 23.4, P5-02 11.1: schema version 9 and the nineteen history statements, fourteenth to "
           "thirty-second (settlement with ending; region_name; beast, monster_kind, beast_population, monster, site)") {
-    CHECK(eng::schema_version() == 35);
+    CHECK(eng::schema_version() == 36);
     const std::vector<std::string> ddl = eng::ddl_statements();
     REQUIRE(ddl.size() == 76U);   // P6-09 17.1: nine structure tables;   // P6-08d 11: five sky tables;   // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;   // P6-03 13.1: road;   // FA-03 12.1: guild_kind; P5-03 16.1
     REQUIRE(new_ddl().size() == 21U);   // P5-03 16.1
@@ -185,7 +185,7 @@ TEST_CASE("P3-04 9.1, r21 23.4, P5-02 11.1: schema version 9 and the nineteen hi
                   "'settlement_census', 'region_control', 'relation', 'event_kind_role', 'event_kind_value', "
                   "'region_name', 'beast_population', 'monster', 'site', 'race_relation', 'settlement_race')") ==
           std::vector<std::vector<std::string>>{{"0"}});
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"35"}});
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"36"}});
 }
 
 TEST_CASE("P3-04 9.4, 16.1 item 12: 17 required meta keys, history_end_year fourth") {

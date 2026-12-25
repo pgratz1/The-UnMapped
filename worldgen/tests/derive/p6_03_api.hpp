@@ -44,7 +44,7 @@ inline constexpr I64 SCHEMA_SPEC = 22;                              // 13.1
 inline constexpr I64 STREAMS_SPEC = 162;                            // 12
 inline constexpr const char* STREAM_NAME = "derive.routes.wander";  // 12, stream 162
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v4";
-inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v19";   // P6-06a 2.8 (v8 at 0.49.0)   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15 (v6 at 0.47.0)   // P6-05 13: the current header (v5 at 0.46.0, v4 at 0.45.0)
+inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v21";   // P6-06a 2.8 (v8 at 0.49.0)   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15 (v6 at 0.47.0)   // P6-05 13: the current header (v5 at 0.46.0, v4 at 0.45.0)
 inline constexpr I64 EMPTY_WORLD_PAGES = 56;                        // 13.1
 inline constexpr I64 BRIDGE_CLASS = 3;                              // 2
 
@@ -55,11 +55,13 @@ inline constexpr bool INTEGRATED = false;
 #endif
 inline bool engine_is_045() {   // P6-04 (0.46.0) and P6-05 (0.47.0) change no route
     return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.46.0") ||
-           worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0"))))))));
+           worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0")))))))));
 }
 
 // --- Worlds (P6-02's content sets: the shipped data and the roads-small and roads-sea edits of history.roads) -----
-inline const wd::ContentSet& shipped() { return p602api::shipped(); }
+// P6-09a: the derivation stages read game/data as it is (thirteen monster kinds); the history suites read the
+// control root (chrono_test::shipped()).
+inline const wd::ContentSet& shipped() { return chrono_test::shipped_061(); }
 inline const wd::ContentSet& small_content() { return p602api::small_content(); }
 inline const wd::ContentSet& sea_content() { return p602api::sea_content(); }
 // A content set with derive.routes fields replaced (every edited field must exist in the data).

@@ -95,7 +95,7 @@ void check_root_templates(const wh::EventCatalogue& c, const std::string& what) 
     CAPTURE(what);
     const std::map<std::int64_t, std::string> ident = identity_templates();
     REQUIRE(ident.size() == 141U);   // 0.42.0's kinds (P6-02 adds 142 to 148, checked by its own tests)
-    REQUIRE(c.kinds.size() == 148U);
+    REQUIRE(c.kinds.size() == 149U)  /* P6-09a 8.1: kind 149 monster_moved */;
     for (const wh::KindDef& k : c.kinds) {
         CAPTURE(k.key);
         if (k.id == 71 || k.id == 85) {

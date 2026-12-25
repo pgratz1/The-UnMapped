@@ -253,7 +253,7 @@ inline std::map<std::string, I64> monsters_tuning(const wd::ContentSet& c) {
     return out;
 }
 
-inline const wd::ContentSet& shipped() { return p602api::shipped(); }
+inline const wd::ContentSet& shipped() { return chrono_test::shipped_061(); }   // game/data as it is: thirteen kinds
 // The `kin = [...]` field of a derive/creatures.toml text replaced by `text` (one line; empty removes the field).
 // The shipped file writes the array over several lines, one row per line, closed by a line `]` (integration: the
 // tests' assumption 2 was a one-line array).

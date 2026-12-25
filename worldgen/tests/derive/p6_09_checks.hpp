@@ -40,10 +40,10 @@ using Rect = std::array<I64, 4>;
 // --- constants (3, 16, 17, 21) ------------------------------------------------------------------------------------------------
 // P6-09d (docs/specs/p6-09d-richer-holds.md r1): generator 0.60.0, report v19, schema 35 unchanged. The golden
 // p6-09-structures.txt is re-recorded by the reference at 0.60.0, so the P6-09 tests run against 0.60.0.
-inline constexpr const char* VERSION = "0.60.0";
+inline constexpr const char* VERSION = "0.61.0";   // P6-09a (P6-09d: 0.60.0)
 inline constexpr const char* VERSION_BEFORE = "0.58.0";   // the identity golden p6-09-identity.txt
-inline constexpr I64 SCHEMA = 35;
-inline constexpr const char* REPORT_HEADER = "# worldgen report v19";
+inline constexpr I64 SCHEMA = 36;   // P6-09a 10 (L-A2)
+inline constexpr const char* REPORT_HEADER = "# worldgen report v21";
 inline constexpr I64 STREAM_COUNT = 184;
 inline constexpr I64 COORD_MAX = 4096;
 inline const std::vector<std::pair<I64, std::string>>& streams() {

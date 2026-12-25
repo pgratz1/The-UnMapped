@@ -322,6 +322,11 @@ inline void run_stub_history(worldgen::stages::StageContext& ctx) {
     in.ages.assign(ctx.ages().begin(), ctx.ages().end());
     in.region_layer = ctx.layer("region");
     in.water_layer = ctx.layer("water");
+    // P6-09a 2: the monsters read the layer `biome`. A synthetic geography has none; a layer of zeros says "no cell
+    // of any biome" (no biome has id 0), which is the reference's reading of a geography without the layer (T-6, D-11).
+    if (in.biome_layer.cell_count() == 0U) {
+        in.biome_layer = worldgen::db::make_layer_grid(worldgen::db::ElementType::u8, in.water_layer.width, in.water_layer.height);
+    }
     in.biomes.assign(ctx.biomes().begin(), ctx.biomes().end());
     const h::EngineTuning tuning = h::engine_tuning_from(ctx.content());
     h::check_engine_tuning(tuning);

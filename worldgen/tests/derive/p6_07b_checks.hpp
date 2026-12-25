@@ -30,9 +30,9 @@ using I64 = std::int64_t;
 inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- 7, 8, 10: the spec's constants ---------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.60.0";   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
-inline constexpr I64 SCHEMA = 35;   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)                               // 8: no DDL change
-inline constexpr const char* REPORT_HEADER = "# worldgen report v19";
+inline constexpr const char* VERSION = "0.61.0";   // P6-09a (P6-09d: 0.60.0)   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
+inline constexpr I64 SCHEMA = 36;   // P6-09a 10 (L-A2)   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)                               // 8: no DDL change
+inline constexpr const char* REPORT_HEADER = "# worldgen report v21";
 inline constexpr I64 STREAMS = 165;                             // 8: no new stream
 inline constexpr I64 PRIZES_FIELDS = 45;                        // 7.1
 inline constexpr I64 HOOKS_FIELDS = 15;                         // 7.2

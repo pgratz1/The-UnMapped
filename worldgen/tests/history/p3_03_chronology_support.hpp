@@ -110,10 +110,21 @@ inline wd::ContentSet load_root(const fs::path& root) {
 
 // game/data as it is. FA-03 integration part 3: the tests of every stage run on it, guilds on (the references
 // replay the guilds: fa_03_guilds_reference.Guilds); shipped_guilds() is the same content, kept for FA-03's tests.
-inline const wd::ContentSet& shipped() {
+//
+// P6-09a (generator 0.61.0; spec 16 I-2, 20.1 item 1, the test writer's reading T-2): shipped() is the CONTROL ROOT,
+// game/data without the four monster kinds of P6-09a, without `kin` and with floor_after_permille 0. By I-2 the
+// engine on that root is 0.60.0 in every history and derived byte, so every test and golden line of the stages
+// before P6-09a (synthetic cases, tuned fixtures and world cases alike) holds unmoved and now proves the control.
+// game/data as it is, with thirteen monster kinds, is shipped_061(): the tests of P6-09a and of the derivation
+// stages (p603api::shipped() and later) read it. To put a suite back on the real data, call shipped_061().
+// OPEN FOR THE LEAD (docs/reviews/p6-09a-tests-notes.md, "Steps 6 to 11"): spec 20.2 step 7 asks for the
+// shipped-world lines to be re-recorded or retired; this switch keeps them as control lines instead.
+inline const wd::ContentSet& shipped_061() {
     static const wd::ContentSet c = load_root(source_root() / "game" / "data");
     return c;
 }
+inline const wd::ContentSet& shipped_control();
+inline const wd::ContentSet& shipped() { return shipped_control(); }
 inline const wd::ContentSet& shipped_guilds() { return shipped(); }
 inline const wd::ContentSet& fixture_geo() {
     static const wd::ContentSet c = load_root(source_root() / "worldgen" / "tests" / "data" / "geo");
@@ -150,6 +161,53 @@ inline wd::MemoryDataRoot shipped_memory_root() {
         root.directories.push_back(std::move(md));
     }
     return root;
+}
+
+// The control root of P6-09a 16 I-2, assembled in memory (nothing is written): see shipped() above.
+inline const wd::ContentSet& shipped_control() {
+    static const wd::ContentSet c = [] {
+        wd::MemoryDataRoot root = shipped_memory_root();
+        bool floor_done = false;
+        for (wd::MemoryDirectory& d : root.directories) {
+            if (d.name == "monsters") {
+                d.entries.erase(std::remove_if(d.entries.begin(), d.entries.end(),
+                                               [](const wd::MemoryEntry& f) {
+                                                   return f.name == "griffin.toml" || f.name == "hag.toml" || f.name == "hydra.toml" ||
+                                                          f.name == "lake_serpent.toml";
+                                               }),
+                                d.entries.end());
+            }
+            for (wd::MemoryEntry& f : d.entries) {
+                if (d.name == "derive" && f.name == "creatures.toml") {
+                    // `kin = [` ... a closing line `]` (or one line); a kin that names a missing monster is refused
+                    const std::size_t at = f.bytes.rfind("\nkin =");
+                    REQUIRE_MESSAGE(at != std::string::npos, "derive/creatures.toml has no `kin =`");
+                    const std::size_t line_end = f.bytes.find('\n', at + 1);
+                    std::size_t end = line_end;
+                    if (f.bytes.substr(at + 1, line_end - at - 1).find(']') == std::string::npos) {
+                        const std::size_t close = f.bytes.find("\n]", at + 1);
+                        REQUIRE_MESSAGE(close != std::string::npos, "derive/creatures.toml: `kin = [` is not closed");
+                        end = f.bytes.find('\n', close + 1);
+                    }
+                    if (end == std::string::npos) end = f.bytes.size();
+                    f.bytes.replace(at + 1, end - at - 1, "");
+                }
+                if (d.name == "history" && f.name == "monsters.toml") {
+                    const std::string key = "floor_after_permille";
+                    const std::size_t at = f.bytes.find("\n" + key);
+                    REQUIRE_MESSAGE(at != std::string::npos, "history/monsters.toml has no floor_after_permille");
+                    const std::size_t end = f.bytes.find('\n', at + 1);
+                    f.bytes.replace(at + 1, (end == std::string::npos ? f.bytes.size() : end) - at - 1, key + " = 0");
+                    floor_done = true;
+                }
+            }
+        }
+        REQUIRE(floor_done);
+        auto r = wd::load_content_from_memory(wd::builtin_kinds(), root);
+        REQUIRE_MESSAGE(r.ok(), "the control root does not load:\n" << errors_text(r.errors));
+        return std::move(*r.value);
+    }();
+    return c;
 }
 
 // One text edit of a shipped file: in <directory>/<file>, the first `from`
