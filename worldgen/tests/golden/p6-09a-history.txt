@@ -60,23 +60,23 @@ check myth-not-wild-lair-ground -> lair_ground needs wake 'wild'
 check roams-with-overruns -> a roaming monster overruns nothing
 check wild-no-habitat -> a wild monster needs a biome with a weight above 0
 check wild-shore-only -> -
-check range-id-rank -> id_rank 256 outside 0 to 100
-check range-roams -> roams 9 outside 0 to 4
-check range-curse -> curse_permille 501 outside 0 to 500
-check enum-lair-ground -> lair_ground 'cave' is not one of any, high, biome, lake_shore
-check enum-prey -> prey 'lake' is not one of any, shore
+check range-id-rank -> 'monster.griffin.id_rank' is 256; expected an integer from 0 to 100
+check range-roams -> 'monster.griffin.roams' is 9; expected an integer from 0 to 4
+check range-curse -> 'monster.hag.curse_permille' is 501; expected an integer from 0 to 500
+check enum-lair-ground -> 'monster.griffin.lair_ground' is "cave"; expected one of "any", "high", "biome", "lake_shore"
+check enum-prey -> 'monster.griffin.prey' is "lake"; expected one of "any", "shore"
 check tuning-shipped -> -
 check tuning-absent -> -
-check tuning-shore-0 -> prey_shore_cells 0 outside 1 to 32
-check tuning-shore-33 -> prey_shore_cells 33 outside 1 to 32
-check tuning-curse-501 -> curse_max_permille 501 outside 0 to 500
-check tuning-floor-1001 -> floor_after_permille 1001 outside 0 to 1000
+check tuning-shore-0 -> 'history.monsters.prey_shore_cells' is 0; expected an integer from 1 to 32
+check tuning-shore-33 -> 'history.monsters.prey_shore_cells' is 33; expected an integer from 1 to 32
+check tuning-curse-501 -> 'history.monsters.curse_max_permille' is 501; expected an integer from 0 to 500
+check tuning-floor-1001 -> 'history.monsters.floor_after_permille' is 1001; expected an integer from 0 to 1000
 check kin-shipped -> -
 check kin-empty -> -
 check kin-unknown-creature -> kin[0]: 'marsh_hag' is not a creature
 check kin-unknown-monster -> kin[0]: 'crone' is not a monster
 check kin-creature-twice -> kin[1]: 'griffin' repeats kin[0]
-check kin-too-many -> kin holds 17 entries, at most 16 | kin[1]: 'great_bat' repeats kin[0] | kin[2]: 'great_bat' repeats kin[0] | kin[3]: 'great_bat' repeats kin[0] | kin[4]: 'great_bat' repeats kin[0] | kin[5]: 'great_bat' repeats kin[0] | kin[6]: 'great_bat' repeats kin[0] | kin[7]: 'great_bat' repeats kin[0] | kin[8]: 'great_bat' repeats kin[0] | kin[9]: 'great_bat' repeats kin[0] | kin[10]: 'great_bat' repeats kin[0] | kin[11]: 'great_bat' repeats kin[0] | kin[12]: 'great_bat' repeats kin[0] | kin[13]: 'great_bat' repeats kin[0] | kin[14]: 'great_bat' repeats kin[0] | kin[15]: 'great_bat' repeats kin[0] | kin[16]: 'great_bat' repeats kin[0]
+check kin-too-many -> 'derive.creatures.kin' has 17 elements; expected an array of 0 to 16 elements
 catalogue counts kinds 149 streams 185
 catalogue versions generator 0.61.0 schema 36 history_report 24 world_report 21
 catalogue stream 185 hist.monsters.roam
@@ -274,16 +274,15 @@ floor off 4000 6000 0 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500 -> nothing
 floor no-floor-kind 4000 6000 600 0 0 0 0:10:0;0:11:0 10=4:500 -> nothing
 floor equal-ranks 4000 6000 600 0 0 0 2:11:0;2:10:0 10=4:5;11=4:500 -> floor 10 4
 reader clean -> -
-reader n1-ending-11 -> corrupt table 'site': row 113: ending 11 not 0 to 10
+reader n1-ending-11 -> corrupt table 'site': row 111: ending 11 outside 0 to 10
 reader n2-origin-year -> corrupt table 'site': row 112: origin_event 2091 is not an event of its year naming this site
 reader n3-ending-event -> corrupt table 'site': row 111: ending_event 2090 is not this lair's leaving
 reader n4-lair-of-another-monster -> corrupt table 'event': row 2091: monster_moved 2091 does not join two lairs of its monster
 reader n5-lair-site -> corrupt table 'monster': row 37: lair_site 111 is not this monster's last lair
 reader n6-overlap -> corrupt table 'site': row 22: lair overlaps the next lair of monster 17
-reader n7-curse-0 -> corrupt table 'event_value': row (2093, 3): value 0 of monster_raid.curse outside 1 to 1000
-reader n7-curse-1001 -> corrupt table 'event_value': row (2093, 3): value 1001 of monster_raid.curse outside 1 to 1000
-reader n7-maimed-2 -> corrupt table 'event_value': row (2087, 1): value 2 of monster_driven_off.maimed outside 1 to 1
-reader n7-floor-2 -> corrupt table 'event_value': row (2085, 1): value 2 of monster_appeared.floor outside 1 to 1
+reader n7-curse-1001 -> corrupt table 'event': row 2093: value curse 1001 outside 0 to 1000
+reader n7-maimed-2 -> corrupt table 'event': row 2087: value maimed 2 outside 0 to 1
+reader n7-floor-2 -> corrupt table 'event': row 2085: value floor 2 outside 0 to 1
 reader n8-second-floor -> corrupt table 'event': row 2088: a second floor appearance
 reader n4-cause -> corrupt table 'event': row 2091: monster_moved 2091 is not caused by its driving off
 cp11 kin-text fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:lake_serpent
@@ -295,8 +294,8 @@ cp11 other-kind-in-region fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:l
 cp11 empty-kin - hag:4 1:1:4 -> -
 cp11 cp0-unknown-creature marsh_hag:hag hag:4 1:1:5 -> creature: creatures.kin names an unknown key 'marsh_hag'
 cp11 cp0-unknown-monster fen_hag:crone hag:4 1:1:5 -> creature: creatures.kin names an unknown key 'crone'
-h33-v24 full 2d3c1a1b3b9396eb8c715013af55f2784875b50dbfe3a65a3c89667a475c8ad2
-h33-v24 summary 0f01eec78c5982141ad814088572984467125e5402a64ac50db344da3a227408
+h33-v24 full 2ec9b1c462b77e550b56e3f78f04d6dc15b48bc0b1791d7afb0755fe247e9bd5
+h33-v24 summary 49a08e65064442e89f965d86dfbaeb6bd6aec6e3a30f7279ef82e67d99c8b8a5
 h33-v24 line full monsters_moved = 1
 h33-v24 line full monsters_maimed = 1
 h33-v24 line full wastings_laid = 1
@@ -309,7 +308,7 @@ h33-v24 line full   si110 The Mire of Zog: lair in Synthetic be (rg14) at 120 14
 h33-v24 line full   si111 Aruth's Aerie: lair in Synthetic be (rg14) at 126 151, since 9999 e2088; ended 9999 e2091 moved on
 h33-v24 line full   si112 The High Nest of Aruth: lair in Synthetic f (rg5) at 100 50, since 9999 e2091; open
 h33-v24 line full   si113 The Black Hearth of Brun: lair in Synthetic bi (rg18) at 136 148, since 9999 e2092; open
-h33-v24 table monster_kind 13 5c5fdf2a6bf5c64461af48bdb830217b706a78e9362f0eaa2259570cca31bb90
+h33-v24 table monster_kind 13 38e2387fc3f14fbe159a0260233840854550c28026e1323f491715e16ee42228
 h33-v24 table monster 38 5639128b5a4f1587d468674ac1dbcbd44aa7c5d5f3fa3c3b82d1e49c58269fee
 h33-v24 table site 113 1455cd7fb00566d8390308f7f10d0f7befd20dc821ba832e970756bde4b2ceb2
 h33-v24 table event_kind 149 1ff283ce7021849d0ce4d444bd1c3907862a2dccd15a3557806bb3fa72af279c

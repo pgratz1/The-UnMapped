@@ -376,6 +376,11 @@ def write_kinds_off(src, dst):
     mt = os.path.join(dst, "history", "monsters.toml")
     if raw_tuning_fields(dst).get("floor_after_permille", 0) != 0:
         _rewrite(mt, lambda t: _set_fields(t, dict(floor_after_permille=0), ""))
+    # the engine's reading E-4 (lead ruling L-A20): 4.3's check `creatures_kin` refuses a pair whose monster kind is
+    # gone, so the kinds-off root also drops `kin` (0 says "every other file as shipped"; open for the lead)
+    ct = os.path.join(dst, "derive", "creatures.toml")
+    if os.path.exists(ct):
+        _rewrite(ct, lambda t: re.sub(r"(?ms)^kin\s*=\s*\[.*?\]\s*?\n", "", t))
     return dst
 
 
@@ -507,9 +512,11 @@ def self_test():
         eq("8.2 51", ev["monster_driven_off"]["template"].endswith(m5.CLAUSE_51 + "."), True)
         off = write_kinds_off(shipped, os.path.join(d, "off"))
         eq("kinds-off: nine kinds", sorted(os.listdir(os.path.join(off, "monsters"))),
-           sorted(os.listdir(os.path.join(REPO, "game", "data", "monsters"))))
+           sorted(x for x in os.listdir(os.path.join(REPO, "game", "data", "monsters"))
+                  if x[:-5] not in m5.NEW_KIND_KEYS))
+        eq("kinds-off: no kin", raw_kin(off), [])
         eq("kinds-off: floor off", raw_tuning_fields(off)["floor_after_permille"], 0)
-        eq("kinds-off passes 4's checks", [m for m in pdr.root_messages_061(off) if "is not a monster" not in m[1]], [])
+        eq("kinds-off passes 4's checks", pdr.root_messages_061(off), [])
         named = write_named_root(os.path.join(d, "named"))
         eq("named root passes 4's checks", pdr.root_messages_061(named), [])
         eq("named root: thirteen kinds", len(os.listdir(os.path.join(named, "monsters"))), 13)

@@ -101,7 +101,7 @@ def data_lines():
     def case(name, base, **edits):
         m = copy.deepcopy(kinds[base])
         m.update(edits)
-        msgs = pdr.monster_range_messages_061(m) + pdr.monster_check_messages_061(m)
+        msgs = pdr.monster_range_messages_061(m, "monster." + base) + pdr.monster_check_messages_061(m)
         o.append("check %s -> %s" % (name, " | ".join(msgs) if msgs else "-"))
     for key in m5.NEW_KIND_KEYS:
         case("named-%s" % key, key)
@@ -374,13 +374,12 @@ def vector_lines():
 
 READER_CASES = (
     # name, table, key of the row, column, new value (20.3: by corruption; the C++ test makes the same edit)
-    ("n1-ending-11", "site", 113, 13, 11),
+    ("n1-ending-11", "site", 111, 13, 11),   # an ended lair: on an open site an older check fires first
     ("n2-origin-year", "site", 112, 9, 9998),
     ("n3-ending-event", "site", 111, 12, 2090),
     ("n4-lair-of-another-monster", "site", 112, 8, 36),
     ("n5-lair-site", "monster", 37, 3, 111),
     ("n6-overlap", "site", 22, 11, 4115),
-    ("n7-curse-0", "event_value", (2093, 3), 2, 0),
     ("n7-curse-1001", "event_value", (2093, 3), 2, 1001),
     ("n7-maimed-2", "event_value", (2087, 1), 2, 2),
     ("n7-floor-2", "event_value", (2085, 1), 2, 2),

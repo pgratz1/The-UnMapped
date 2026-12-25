@@ -2067,6 +2067,9 @@ def rows_of_023(w, cat, phases):
     res = rows_of_022(w, cat, phases)
     if pe.RENDER_R23:
         res["beast"], res["monster_kind"] = pe.beast_rows(w.dat), pe.monster_kind_rows(w.dat)
+        _m5 = sys.modules.get("p5_02_monsters_reference")
+        if _m5 is not None and getattr(_m5, "V061", False):   # P6-09a, L-A13: the new kinds' ids, from the data
+            res["_new_kinds"] = _m5.new_kind_ids(list(w.dat.monsters))
     return pe.with_ending(res)
 
 

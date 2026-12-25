@@ -4907,19 +4907,23 @@ def kinds_061():
     return KINDS_061
 
 
-def monster_range_messages_061(m):
-    """4.1's ranges and enums of the eleven fields (the message wording is this reference's reading, as READINGS D1)."""
+def monster_range_messages_061(m, where="monster"):
+    """4.1's ranges and enums of the eleven fields. The spec gives no text; the wording is the data loader's (lead
+    ruling L-A14, P6-09a integration notes): `'<where>.<field>' is <v>; expected an integer from <lo> to <hi>`,
+    `... is "<v>"; expected one of "a", "b"`, `... has <n> elements; expected an array of 0 to 8 elements`.
+    where: the definition's dotted name (`monster.<id>`)."""
     out = []
     for name, t, _absent, lo, hi in MYTH_FIELDS_061:
         v = m.get(name, MYTH_ABSENT_061[name])
         if t == INT and not lo <= v <= hi:
-            out.append("%s %d outside %d to %d" % (name, v, lo, hi))
-    if m.get("lair_ground", "any") not in LAIR_GROUNDS_061:
-        out.append("lair_ground '%s' is not one of any, high, biome, lake_shore" % m["lair_ground"])
-    if m.get("prey", "any") not in PREY_061:
-        out.append("prey '%s' is not one of any, shore" % m["prey"])
+            out.append("'%s.%s' is %d; expected an integer from %d to %d" % (where, name, v, lo, hi))
+    for name, allowed in (("lair_ground", ("any", "high", "biome", "lake_shore")), ("prey", ("any", "shore"))):
+        if m.get(name, "any") not in allowed:
+            out.append("'%s.%s' is \"%s\"; expected one of %s" % (where, name, m[name],
+                                                              ", ".join('"%s"' % a for a in allowed)))
     if len(m.get("lair_biomes", ())) > 8:
-        out.append("lair_biomes holds %d entries, at most 8" % len(m["lair_biomes"]))
+        out.append("'%s.lair_biomes' has %d elements; expected an array of 0 to 8 elements" % (
+            where, len(m["lair_biomes"])))
     return out
 
 
@@ -4971,32 +4975,32 @@ def monster_check_messages_061(m, biomes=None, cultures=None):
 
 
 def monsters_tuning_messages_061(t):
-    """4.3: the ranges of the three fields (wording: this reference's reading)."""
+    """4.3: the ranges of the three fields (wording: the data loader's, lead ruling L-A14)."""
     out = []
     for name, lo, hi, absent, _shipped in MONSTERS_FIELDS_061:
         v = t.get(name, absent)
         if not lo <= v <= hi:
-            out.append("%s %d outside %d to %d" % (name, v, lo, hi))
+            out.append("'history.monsters.%s' is %d; expected an integer from %d to %d" % (name, v, lo, hi))
     return out
 
 
 def creatures_kin_messages(kin, creatures, monsters):
     """4.3 check creatures_kin: each creature names a creature definition, each monster a monster definition, no
-    creature twice; the spec's messages (reading T-5: per entry the creature test, then the monster test, then the
-    repeat)."""
-    out = []
+    creature twice; the spec's messages. As built (lead rulings L-A14 and L-A20, P6-09a integration notes): an array
+    of more than 16 is refused by the loader's array bound, with its wording and nothing else; the check reports its
+    first failing entry only, testing per entry the creature, then the monster, then the repeat."""
     if len(kin) > KIN_MAX_061:
-        out.append("kin holds %d entries, at most %d" % (len(kin), KIN_MAX_061))
+        return ["'derive.creatures.kin' has %d elements; expected an array of 0 to %d elements" % (len(kin), KIN_MAX_061)]
     seen = []
     for i, r in enumerate(kin):
         if r["creature"] not in creatures:
-            out.append("kin[%d]: '%s' is not a creature" % (i, r["creature"]))
+            return ["kin[%d]: '%s' is not a creature" % (i, r["creature"])]
         if r["monster"] not in monsters:
-            out.append("kin[%d]: '%s' is not a monster" % (i, r["monster"]))
+            return ["kin[%d]: '%s' is not a monster" % (i, r["monster"])]
         if r["creature"] in seen:
-            out.append("kin[%d]: '%s' repeats kin[%d]" % (i, r["creature"], seen.index(r["creature"])))
+            return ["kin[%d]: '%s' repeats kin[%d]" % (i, r["creature"], seen.index(r["creature"]))]
         seen.append(r["creature"])
-    return out
+    return []
 
 
 def root_messages_061(root):
@@ -5011,7 +5015,8 @@ def root_messages_061(root):
     cultures = [k for k, _ in c["culture"]]
     out = []
     for k, m in c["monster"]:
-        out += [("monster." + k, x) for x in monster_range_messages_061(m) + monster_check_messages_061(m, biomes, cultures)]
+        out += [("monster." + k, x) for x in monster_range_messages_061(m, "monster." + k) +
+                monster_check_messages_061(m, biomes, cultures)]
     out += [("history.monsters", x) for x in monsters_tuning_messages_061(dict(c["history"])["monsters"])]
     ct = dict(c["derive"]).get("creatures")
     if ct is not None:

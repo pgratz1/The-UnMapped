@@ -2988,6 +2988,9 @@ def history_stage(dat, inp, extra_draw=False, conflict=True):
         res["region_name"] = sorted(w.renaming.rows) if w.renaming is not None else []
     if pe.RENDER_R23:   # schema 9 (P5-02 11): the five tables and settlement.ending
         res["beast"], res["monster_kind"] = pe.beast_rows(dat.base), pe.monster_kind_rows(dat.base)
+        _m5 = sys.modules.get("p5_02_monsters_reference")
+        if _m5 is not None and getattr(_m5, "V061", False):   # P6-09a, L-A13: the new kinds' ids, from the data
+            res["_new_kinds"] = _m5.new_kind_ids(list(dat.base.monsters))
         if w.monsters is not None:
             res["beast_population"] = w.monsters.beast_population_rows()
             res["monster"] = w.monsters.monster_rows()

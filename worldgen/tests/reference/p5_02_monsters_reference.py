@@ -80,7 +80,25 @@ MYTH_FIELDS = tuple(MYTH_ABSENT)
 TUNING_ABSENT_061 = dict(prey_shore_cells=4, curse_max_permille=150, floor_after_permille=0)   # 4.3
 ROAM_WEIGHT_MAX = 1000000   # 6.6 item 1
 GROWTH_FLOOR_061 = 500      # 6.7
-NEW_KIND_KEYS = ("griffin", "hag", "hydra", "lake_serpent")   # 0: the new kinds (their id order with shipped data)
+NEW_KIND_KEYS = ("griffin", "hag", "hydra", "lake_serpent")   # 4.2: the four shipped files (for writing data roots)
+META_NEW_KINDS = "monsters.new_kinds"   # lead ruling L-A18: the kind ids of new_kind_ids joined by `,`, empty when none
+
+
+def new_kind_ids(kinds):
+    """Lead ruling L-A13: the ids (1-based positions in id order) of the kinds that set at least one of the eleven
+    fields of 4.1 to a value other than its absent value. kinds: [(key, def)] in id order. No key is named."""
+    def norm(v):
+        return tuple(v) if isinstance(v, (list, tuple)) else v
+    return [i + 1 for i, (_k, d) in enumerate(kinds)
+            if any(norm(d.get(f, a)) != norm(a) for f, a in MYTH_ABSENT.items())]
+
+
+def new_kinds_text(ids):
+    return ",".join(str(i) for i in ids)
+
+
+def new_kinds_of_text(text):
+    return [int(x) for x in text.split(",") if x] if text else []
 
 
 def use_061():
@@ -1479,7 +1497,7 @@ def myth_reader_problems(res, first=False):
     # N1
     for s in x.sites:
         if not site_ending_ok(s[13]):
-            S(s[0], "ending %d not 0 to 10" % s[13])
+            S(s[0], "ending %d outside 0 to 10" % s[13])   # the engine's wording (lead ruling L-A14)
     # N2
     origin_of = {}
     for s in x.sites:
@@ -1531,9 +1549,10 @@ def myth_reader_problems(res, first=False):
             continue
         for e in x.events_of(key):
             v = x.vals.get(e[0], {}).get(x.vkeys[e[3]][vk])
-            if v is not None and not lo <= v <= hi:
-                out.append("corrupt table 'event_value': row (%d, %d): value %d of %s.%s outside %d to %d" % (
-                    e[0], x.vkeys[e[3]][vk], v, key, vk, lo, hi))
+            # the engine's reading E-10 (lead ruling L-A20): a stored 0 reads as the absent row (8.1), so the reader
+            # accepts 0 to hi; the wording is the engine's (lead ruling L-A14)
+            if v is not None and not 0 <= v <= hi:
+                E(e[0], "value %s %d outside 0 to %d" % (vk, v, hi))
     # N8
     fl = [e[0] for e in x.events_of("monster_appeared") if _val(x, e[0], "floor") == 1]
     for e in fl[1:]:
@@ -1695,9 +1714,10 @@ def lairs_of(sites, m):
 
 
 def monster_line_fragments(res):
-    """{monster id: (lairs fragment, maimed fragment)}: `; lairs <n>` for a monster with more than one lair (after
-    its lair reference), `; maimed <n>` for one maimed at least once (reading T-9: after the line's other parts
-    that 0.60.0 prints, before a hoard fragment's place is the engine's to state; see the tests notes)."""
+    """{monster id: (lairs fragment, maimed fragment)}: `; lairs <n>` (n counts all its lairs) only for a monster
+    with a lair of ending 10, a lair it moved from (lead ruling L-A17: an overrun's second lair adds nothing, or the
+    0.60.0 reports of I-2 would move), after its lair reference; `; maimed <n>` for one maimed at least once, at the
+    end of the line (the spec names no place; the engine's reading E-13 is taken, lead ruling L-A20)."""
     x = Rows(res)
     maimed = {}
     for e in x.events_of("monster_driven_off"):
@@ -1706,22 +1726,26 @@ def monster_line_fragments(res):
             maimed[mid] = maimed.get(mid, 0) + 1
     out = {}
     for m in x.monsters:
-        n = len(lairs_of(x.sites, m[0]))
-        out[m[0]] = ("; lairs %d" % n if n > 1 else "", "; maimed %d" % maimed[m[0]] if m[0] in maimed else "")
+        mine = lairs_of(x.sites, m[0])
+        n = len(mine)
+        out[m[0]] = ("; lairs %d" % n if any(s[13] == END_ROAMED for s in mine) else "", "; maimed %d" % maimed[m[0]] if m[0] in maimed else "")
     return out
 
 
-def stats_061(res):
-    """12: the five [stats] lines appended at the end (full only), as (key, text)."""
+def stats_061(res, new=None):
+    """12: the five [stats] lines appended at the end (full only), as (key, text). `new`: the ids of the new kinds
+    (lead rulings L-A13 and L-A18: from the data for a replay, res["_new_kinds"]; from the meta key
+    monsters.new_kinds for a world file); one count per id in id order, `0` when there is none."""
     x = Rows(res)
-    new = [k[0] for k in res.get("monster_kind", []) if k[1] in NEW_KIND_KEYS]
+    if new is None:
+        new = res.get("_new_kinds", [])
     return [("monsters_moved", str(len(x.events_of("monster_moved")))),
             ("monsters_maimed", str(sum(1 for e in x.events_of("monster_driven_off") if _val(x, e[0], "maimed") == 1))),
             ("wastings_laid", str(sum(1 for e in x.events_of("monster_raid") if _val(x, e[0], "curse") > 0))),
             ("monster_floor", str(min(1, sum(1 for e in x.events_of("monster_appeared")
                                              if _val(x, e[0], "floor") == 1)))),
             ("monsters_new_kinds", "/".join(str(sum(1 for m in x.monsters if m[2] == k)) for k in new)
-             if new else "0/0/0/0")]
+             if new else "0")]
 
 
 MONSTERS_SMALL_KINDS = dict(wake_rate_x=2000, overrun_permille=1000)

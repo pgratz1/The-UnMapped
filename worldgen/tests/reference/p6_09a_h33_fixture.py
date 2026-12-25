@@ -32,7 +32,7 @@ import p6_09a_serve as s9  # noqa: E402
 DIR = h24.DIR
 NAME = "h33-v24"
 YEAR = 9999
-# monster_kind rows (P5-02 11.2: id, key, name, noun, grouped, wake, lifespan_years, raid phrases joined by `|`)
+# monster_kind rows (P5-02 11.2: id, key, name, noun, grouped, wake, might, raid phrases joined by `|`)
 KIND_ORDER = ("griffin", "hag", "hydra", "lake_serpent")   # 6.1: ids 10 to 13
 
 
@@ -57,7 +57,10 @@ def catalogue_061(d):
     assert [r[0] for r in t["monster_kind"]] == list(range(1, 10))
     for i, key in enumerate(KIND_ORDER):
         k = s9.SHIPPED_KINDS[key]
-        t["monster_kind"].append([10 + i, key, k[0], k[1], 0, 1, k[16], "|".join(k[19])])
+        t["monster_kind"].append([10 + i, key, k[0], k[1], 0, 1, k[6], "|".join(k[19])])   # k[6]: might
+    # lead rulings L-A13 and L-A18: each of the four sets a field of 4.1 (4.2's last table), so all four are new
+    assert all(any(v != a for v, a in zip(s9.SHIPPED_MYTH[key], m5.MYTH_ABSENT.values())) for key in KIND_ORDER)
+    d["meta"]["monster_new_kinds"] = ",".join(str(10 + i) for i in range(len(KIND_ORDER)))
 
 
 def era(d):

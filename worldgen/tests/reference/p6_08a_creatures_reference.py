@@ -1678,13 +1678,14 @@ def kin_regions(ctx, kin, living):
 
 def gives_way(ctx, inst):
     """14: the kinds of inst.best removed at this anchor instance: (c, k) in K and a living monster of kind k has its
-    lair_site in the region of the instance's cell (reading T-8: the instance's own cell, as 14 says, not the cell
-    the rule would give the place)."""
+    lair_site in the region of the cell the kind's rule would give the place (the engine's reading E-16, lead ruling
+    L-A20: CP11 tests `creature_place.region`, the placed cell's region, so the removal must read the same cell or a
+    place could share a region with its named kin; reading T-8, the instance's own cell, is withdrawn)."""
     kr = getattr(ctx, "kin_regions", None)
     if not kr:
         return ()
-    rho = ctx.w.layers["region"][inst.cell]
-    gone = tuple(k for k in sorted(inst.best) if rho in kr.get(k, ()))
+    reg = ctx.w.layers["region"]
+    gone = tuple(k for k in sorted(inst.best) if reg[inst.best[k][3]] in kr.get(k, ()))
     if gone:
         ctx.kin_gone[id(inst)] = set(gone)
     return gone

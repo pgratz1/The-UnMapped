@@ -2295,6 +2295,10 @@ def event_line(w, e):
     if V23:   # P6-02 L-R8: a sparse zero (landing, gate) is read as 0 and listed
         have = {v[1] for v in vs}
         vs = sorted(vs + [(e[0], sq, 0) for k, sq in pe.SPARSE_ZERO if k == e[3] and sq in vkeys and sq not in have])
+    if V24:   # P6-09a 8.1, 12: floor, curse and maimed are listed only where they apply; a 0 is left out (the
+        # engine's reading E-9, lead ruling L-A20: listing them would move the control's reports, 16 I-2)
+        untold = p502().SPARSE_061
+        vs = [v for v in vs if not (v[2] == 0 and (e[3], v[1]) in untold)]
     for v in vs:
         refs.append("%s=%d" % (vkeys[v[1]], v[2]))
     line = "%s e%d %s/%d: %s {%s}" % (span(e), e[0], w.kind_key[e[3]], e[7], with_note(w.sentence(e[0]), note(w, e[0])),
@@ -2946,18 +2950,18 @@ def monster_lines(w, level):
             st = "slain by %s of %s" % (w.ref(FIGURE, first_role(w, m[7], "hero")), w.ref(CIV, m[8]))
         lair = w.site[m[3]]
         r, k = raids.get(m[0], (0, 0))
-        # P6-09a 12 (reading T-9): `; lairs <n>` directly after the lair reference; `; maimed <n>` after `hoard <n>`
-        # and an ending, before the artifact fragment of P5-11
+        # P6-09a 12: `; lairs <n>` directly after the lair reference (L-A17); `; maimed <n>` at the end of the
+        # line, after the artifact fragment of P5-11 (the engine's reading E-13, lead ruling L-A20)
         line = "  m%d %s: %s, %s, lair %s%s in %s, since %d e%d, raids %d, killed %d, hoard %d" % (
             m[0], m[1], w.mkind[m[2]][2], st, w.ref(SITE, m[3]), frag24.get(m[0], ("", ""))[0], w.ref(REGION, lair[3]),
             m[4], m[5], r, k, m[10])
         if m[6] is not None:
             line += ", ended %d e%d" % (m[6], m[7])
-        line += frag24.get(m[0], ("", ""))[1]
         if V12:   # P5-11 10 item 5: the hoard at E, after the line's other parts (the engine's reading 7)
             if not hasattr(w, "_p511_mon"):
                 w._p511_mon = p511().monster_fragments(artifact_rows(w))
             line += w._p511_mon.get(m[0], "")
+        line += frag24.get(m[0], ("", ""))[1]
         o.append(line)
     if more:
         o.append("  and %d more" % more)
@@ -3378,7 +3382,7 @@ def stats(w, d):
     if V23:   # P6-02 14.1 item 6, appended after FA-05's (full only)
         o += p602r().stats(w)
     if V24:   # P6-09a 12, appended at the end (full only)
-        o += p502().stats_061(w.t)
+        o += p502().stats_061(w.t, p502().new_kinds_of_text(w.meta.get(p502().META_NEW_KINDS, "")))   # L-A18
     return o
 
 
@@ -3606,6 +3610,8 @@ def expand_fixture(fx):
             "param.races": m["races"], "schema_version": stamp_schema(),
             "seed": str(m["seed"]),
             "seed_phrase": m["seed_phrase"], "stages": "biomes,regions,chronology,history"}
+    if V24 and "monster_new_kinds" in m:   # P6-09a, lead ruling L-A18: the meta key monsters.new_kinds
+        meta["monsters.new_kinds"] = m["monster_new_kinds"]
     return meta, rows
 
 

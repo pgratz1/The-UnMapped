@@ -14,6 +14,7 @@ event_intensity = "normal"
 monster_pressure = "normal"
 divine_activity = "normal"
 divine_script = ""
+monster_new_kinds = "10,11,12,13"
 
 [tables]
 biome = [
@@ -845,10 +846,10 @@ monster_kind = [
     [7, "ymrach", "Ymrach", "a wyrm of the lightless deep", 0, 3, 4000, "came up out of the stone beneath|burrowed into the halls of|fell upon"],
     [8, "ysgarth", "Ysgarth", "a host of eyeless things from under the stone", 1, 3, 2500, "swarmed out of the dark upon|crept up the deep ways into|fell upon"],
     [9, "zhakul", "Zhakul", "a fire that walks in the roots of the world", 0, 3, 7000, "came up burning beneath|set the deep halls aflame under|fell in fire upon"],
-    [10, "griffin", "Griffin", "a great griffin of the peaks", 0, 1, 1500, "stooped on the herds of|carried off the gold of|harried the high pastures of"],
-    [11, "hag", "Hag", "a hag of the old wood", 0, 1, 600, "laid a wasting on|soured the wells of|came by night among the cradles of"],
-    [12, "hydra", "Hydra", "a hydra of many heads", 0, 1, 0, "crawled out of the fen upon|fouled the waters of|fell upon"],
-    [13, "lake_serpent", "Lake Serpent", "a great serpent of the lake", 0, 1, 0, "rose from the lake against|dragged down the boats of|took the fishers of"],
+    [10, "griffin", "Griffin", "a great griffin of the peaks", 0, 1, 900, "stooped on the herds of|carried off the gold of|harried the high pastures of"],
+    [11, "hag", "Hag", "a hag of the old wood", 0, 1, 250, "laid a wasting on|soured the wells of|came by night among the cradles of"],
+    [12, "hydra", "Hydra", "a hydra of many heads", 0, 1, 3500, "crawled out of the fen upon|fouled the waters of|fell upon"],
+    [13, "lake_serpent", "Lake Serpent", "a great serpent of the lake", 0, 1, 2500, "rose from the lake against|dragged down the boats of|took the fishers of"],
 ]
 beast_population = [
     [1, 2, 0, 2],
