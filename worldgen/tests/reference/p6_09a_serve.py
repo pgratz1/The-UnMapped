@@ -230,10 +230,10 @@ SHIPPED_KINDS = {
                 ("{root} Goldwing", "{root} Stormcrest", "{root} of the High Airs", "{root} the Sky-King", "{root}"),
                 ("{root}'s Aerie", "The High Nest of {root}"), 900, 3, 170, 5, 30, 25, (), 0, 50, 4000, 1500, 3, 30,
                 ("stooped on the herds of", "carried off the gold of", "harried the high pastures of"), "Skyhunter"),
-    "hag": ("Hag", "a hag of the old wood", 42, "human",
+    "hag": ("Hag", "a hag of the old wood", 55, "human",   # wake_rate 55: the critic round's re-calibration (L-A58, L-A59)
             ("Old Mother {root}", "{root} the Crone", "Black {root}", "{root} of the Reeds", "Granny {root}", "{root}"),
             ("The Black Hearth of {root}", "{root}'s Hovel"), 250, 1, 160, 10, 40, 30, (), 0, 200, 8000, 600, 2, 4,
-            ("laid a wasting on", "soured the wells of", "came by night among the cradles of"), "Witchbane"),
+            ("came hungry to the doors of", "soured the wells of", "came by night among the cradles of"), "Witchbane"),
     "hydra": ("Hydra", "a hydra of many heads", 125, "orcish",
               ("{root} the Many-Headed", "{root} the Undying", "{root} Fenmaw", "{root}"),
               ("The Mire of {root}", "{root}'s Wallow"), 3500, 1, 80, 30, 110, 180, ("hamlet",), 1000, 80, 2500, 0, 1, 6,
@@ -244,12 +244,13 @@ SHIPPED_KINDS = {
                      ("rose from the lake against", "dragged down the boats of", "took the fishers of"), "Serpentbane"),
 }
 # 4.2's last table: id_rank, habitat_min, shore_weight, lair_ground, lair_biomes, prey, hero_only, roams,
-# curse_permille, curse_years, floor_rank
+# curse_permille, curse_years, floor_rank, near_people, own_water (the last two: critic round, L-A53, L-A54)
 SHIPPED_MYTH = {
-    "griffin": (1, 0, 0, "high", (), "any", False, 2, 0, 0, 3),
-    "hag": (1, 0, 0, "biome", ("wet_woodland", "fen", "marsh", "temperate_forest"), "any", False, 0, 60, 40, 4),
-    "hydra": (1, 400, 0, "biome", ("fen", "marsh"), "any", True, 0, 0, 0, 1),
-    "lake_serpent": (1, 120, 1000, "lake_shore", (), "shore", False, 0, 0, 0, 2),
+    "griffin": (1, 0, 0, "high", (), "any", False, 2, 0, 0, 3, False, False),
+    "hag": (1, 0, 0, "biome", ("wet_woodland", "fen", "marsh", "temperate_forest"), "any", False, 0, 60, 40, 4,
+            True, False),
+    "hydra": (1, 400, 0, "biome", ("fen", "marsh"), "any", True, 0, 0, 0, 1, False, False),
+    "lake_serpent": (1, 120, 1000, "lake_shore", (), "shore", False, 0, 0, 0, 2, False, True),
 }
 # shipped values as calibrated (commit d0e3d8d2, docs/reviews/p6-09a-calibration.md; lead ruling L-A33)
 SHIPPED_TUNING = dict(prey_shore_cells=4, curse_max_permille=150, floor_after_permille=800)
@@ -300,6 +301,8 @@ def monster_toml(key, edits=None):
         "prey = %s" % _q(f["prey"]), "hero_only = %s" % b(f["hero_only"]), "roams = %d" % f["roams"],
         "curse_permille = %d" % f["curse_permille"], "curse_years = %d" % f["curse_years"],
         "floor_rank = %d" % f["floor_rank"]]
+    # critic round: a boolean of the two is written only where it is set (as the shipped files do)
+    lines += ["%s = true" % k for k in ("near_people", "own_water") if f[k]]
     return "\n".join(lines) + "\n"
 
 
@@ -479,7 +482,8 @@ def self_test():
     for kid, key, seq, vk, _lo, _hi in m5.APPENDED_061:
         eq("appended %d key" % kid, cat[kid]["key"], key)
         eq("appended %d %s" % (kid, vk), cat[kid]["values"].index(vk) + 1, seq)
-        eq("appended %d last" % kid, cat[kid]["values"][-1], vk)
+        mine = [x[3] for x in m5.APPENDED_061 if x[0] == kid]
+        eq("appended %d last" % kid, cat[kid]["values"][-len(mine):], mine)
         eq("sparse %d" % kid, (kid, seq) in pe.SPARSE_ZERO, True)
     eq("idempotent", compiled_061(pe.COMPILED), pe.COMPILED)
     d = tempfile.mkdtemp(prefix="p609a-serve-")
@@ -511,8 +515,17 @@ def self_test():
         with open(os.path.join(shipped, "history", "report.toml"), "rb") as f:
             ev = {x["kind"]: x for x in tomllib.load(f)["history"]["report"]["events"]}
         eq("8.2 149", (ev["monster_moved"]["salience"], ev["monster_moved"]["template"]), (35, m5.TEMPLATE_149))
-        eq("8.2 48", ev["monster_raid"]["template"].endswith(m5.CLAUSE_48 + "."), True)
-        eq("8.2 51", ev["monster_driven_off"]["template"].endswith(m5.CLAUSE_51 + "."), True)
+        eq("8.2 48", ev["monster_raid"]["template"], m5.TEMPLATE_48_061)
+        eq("8.2 51", ev["monster_driven_off"]["template"], m5.TEMPLATE_51_061)
+        eq("8.2 48 from 0.60.0", m5.template_061(
+            "monster_raid", "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}."),
+           m5.TEMPLATE_48_061)
+        eq("8.2 51 from 0.60.0", m5.template_061(
+            "monster_driven_off", "{civilization} drove {monster} back to {monster:its} lair{monster:where}."),
+           m5.TEMPLATE_51_061)
+        eq("8.2 48 from round 2", m5.template_061(
+            "monster_raid", "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}" +
+            m5.CLAUSE_48 + "."), m5.TEMPLATE_48_061)
         off = write_kinds_off(shipped, os.path.join(d, "off"))
         eq("kinds-off: nine kinds", sorted(os.listdir(os.path.join(off, "monsters"))),
            sorted(x for x in os.listdir(os.path.join(REPO, "game", "data", "monsters"))

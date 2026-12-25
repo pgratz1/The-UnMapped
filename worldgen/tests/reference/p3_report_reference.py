@@ -3580,7 +3580,7 @@ def expand_fixture(fx):
             parts.append((eid, j + 1, roles[role][0], roles[role][1], x))
         for j, v in enumerate(vs):
             # P6-02 L-R8: no row; P6-09a 8.1: floor (44), curse (48) and maimed (51) likewise
-            if not (v == 0 and vkey_of.get((kid, j + 1)) in ("landing", "gate", "floor", "curse", "maimed")):
+            if not (v == 0 and vkey_of.get((kid, j + 1)) in ("landing", "gate", "floor", "curse", "maimed", "moved")):
                 vals.append((eid, j + 1, v))
         for c in sorted(cs):
             causes.append((eid, c))

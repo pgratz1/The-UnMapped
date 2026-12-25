@@ -4876,7 +4876,9 @@ def kinds_058():
 MYTH_FIELDS_061 = (("id_rank", INT, 0, 0, 100), ("habitat_min", INT, 0, 0, 10000000), ("shore_weight", INT, 0, 0, 1000),
                    ("lair_ground", STR, "any", None, None), ("lair_biomes", ARR(STR), [], 0, 8),
                    ("prey", STR, "any", None, None), ("hero_only", BOOL, False, None, None), ("roams", INT, 0, 0, 4),
-                   ("curse_permille", INT, 0, 0, 500), ("curse_years", INT, 0, 0, 1000), ("floor_rank", INT, 0, 0, 100))
+                   ("curse_permille", INT, 0, 0, 500), ("curse_years", INT, 0, 0, 1000), ("floor_rank", INT, 0, 0, 100),
+                   # critic round (impl notes 10.1; L-A53, L-A54, L-A59): two booleans after floor_rank, in this order
+                   ("near_people", BOOL, False, None, None), ("own_water", BOOL, False, None, None))
 MYTH_ABSENT_061 = {f[0]: f[2] for f in MYTH_FIELDS_061}
 LAIR_GROUNDS_061 = ("any", "high", "biome", "lake_shore")
 PREY_061 = ("any", "shore")
@@ -4888,7 +4890,7 @@ KIN_MAX_061 = 16
 KIN_SHIPPED_061 = (("fen_hag", "hag"), ("griffin", "griffin"), ("hydra", "hydra"), ("lake_serpent", "lake_serpent"))
 NEW_MONSTERS_061 = ("griffin", "hag", "hydra", "lake_serpent")
 # 4.1's order of the fields monster_myth_wild names (the order of the table)
-MYTH_WILD_ORDER_061 = ("habitat_min", "shore_weight", "lair_ground", "roams", "floor_rank")
+MYTH_WILD_ORDER_061 = ("habitat_min", "shore_weight", "lair_ground", "roams", "floor_rank", "near_people")
 KINDS_061 = None
 
 
@@ -4935,8 +4937,9 @@ def monster_wild_habitat_061(m):
 
 
 def monster_myth_messages(m, biomes=None):
-    """4.1 checks 2 to 5 in order: monster_lair_biomes, monster_curse_pair, monster_myth_wild,
-    monster_roams_no_overrun; the spec's messages."""
+    """4.1 checks 2 to 5 in order: monster_lair_biomes, monster_curse_pair, monster_myth_wild (with near_people
+    last in its chain), the critic round's monster_own_water, monster_roams_no_overrun; the spec's messages and
+    the impl notes' (10.1) for the two new ones."""
     biomes = BIOME_KEYS_023 if biomes is None else biomes
     g = lambda k: m.get(k, MYTH_ABSENT_061[k])   # noqa: E731
     out = []
@@ -4958,6 +4961,8 @@ def monster_myth_messages(m, biomes=None):
             if name in MYTH_WILD_ORDER_061 and (g(name) != "any" if name == "lair_ground" else g(name) > 0):
                 out.append("%s needs wake 'wild'" % name)
                 break
+    if g("own_water") and g("prey") != "shore":   # critic round 10.1: monster_own_water, directly after check 4
+        out.append("own_water needs prey 'shore'")
     if g("roams") > 0 and m["overruns"]:
         out.append("a roaming monster overruns nothing")
     return out

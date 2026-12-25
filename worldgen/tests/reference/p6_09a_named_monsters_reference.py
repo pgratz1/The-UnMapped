@@ -47,6 +47,15 @@ HEADER = """# P6-09a (docs/specs/p6-09a-named-monsters.md r1) golden vectors: ge
 #   shore <grid> <region> -> <shore cells>                                                      0, 6.2
 #   lair <case> <grid> <region> <ground> <biome ids|-> <taken x:y;...|-> -> <x> <y> <0 set, 1 wild cell, 2 seed>  6.3
 #   near <grid> <x> <y> <c> -> <0|1>                                                            6.4
+# Critic round (docs/reviews/p6-09a-impl-notes.md 10.2 to 10.5; lead rulings L-A53 to L-A55, L-A59, L-A62):
+#   grid w16 <n> / w16 water <n*n values>       the hand grid of lake bodies (water only)
+#   bodies w16 -> <count> <first cell x:y of each body in row-major order;...>                  10.3
+#   same_body w16 <x1> <y1> <x2> <y2> -> <0|1>  two lake cells in one body (8 neighbours; a river or the ocean joins none)
+#   own w16 <x> <y> -> <first cells of the bodies touching the cell by a 4-neighbour;...|->     10.3
+#   own_prey <case> w16 <lair x> <lair y> <settlement x> <settlement y> <c> -> <near_lake> <on own water>   10.3
+#   people <case> <range_hops> <borders a-b,...|-> <peopled regions a,b,...|-> <region> -> <0|1>            10.2
+#   curse <case> <curse_permille> <curse_years> <raids region:monster:year;...> -> <the value curse of each raid,...>  10.4
+#   moved <roam case> -> <0|1>                  10.5: the value `moved` of a driving off with that roam case's state
 #   hunt <u> <odds> <drive_permille> <led> <hero_only> -> <outcome>                             6.5
 #   roam <case> <h> <holds> <habitat_min> <region:hops:islet:open_lair:H;...> -> <region:weight;...|->   6.6 item 1
 #   roam_pick <seed> <year> <monster> <weights> -> <index>                                       6.6 item 2
@@ -58,7 +67,8 @@ HEADER = """# P6-09a (docs/specs/p6-09a-named-monsters.md r1) golden vectors: ge
 #   h33-v24 <level> <sha256> / h33-v24 line <level> <line>                                        12
 #   fixture <name> <seed> <span> <races> <civs> <intensity> <root>, then for that history of the fixture root on the
 #       synthetic geography of <seed>: `<name> table <t> <n> <P0-04 8 hash>` (beast_population, monster, site),
-#       `<name> events <n> appeared <n> raid <n> driven_off <n> moved <n> floor <n> curse <n> maimed <n>`,
+#       `<name> events <n> appeared <n> raid <n> driven_off <n> moved <n> floor <n> curse <n> maimed <n> left <n>`
+#       (`left`: the driving-offs with the value moved = 1),
 #       `<name> rtable <t> <n> <sha256 of Python's repr of the rows>` (the reference's own replay compares these),
 #       `<name> kinds <monsters of griffin/hag/hydra/lake_serpent>`, `<name> stat <key> <value>`, `<name> reader -`
 #   pending <case> ...                          lines owed: they need a world file of that geography
@@ -124,6 +134,15 @@ def data_lines():
     case("range-curse", "hag", curse_permille=501)
     case("enum-lair-ground", "griffin", lair_ground="cave")
     case("enum-prey", "griffin", prey="lake")
+    # critic round 10.1: near_people closes monster_myth_wild's chain; monster_own_water follows it directly
+    case("myth-not-wild-near-people", "undead", near_people=True)
+    case("myth-not-wild-chain-floor-before-near", "ymrach", floor_rank=1, near_people=True)
+    case("near-people-wild", "griffin", near_people=True)
+    case("own-water-prey-any", "griffin", own_water=True)
+    case("own-water-prey-shore", "griffin", own_water=True, prey="shore")
+    case("own-water-off-prey-shore", "lake_serpent", own_water=False)
+    case("near-people-and-own-water-not-wild", "ymrach", near_people=True, own_water=True)
+    case("own-water-with-roams-and-overruns", "griffin", own_water=True, overruns=("hamlet",), overrun_permille=500)
     for name, t in (("tuning-shipped", s9.SHIPPED_TUNING), ("tuning-absent", {}),
                     ("tuning-shore-0", dict(prey_shore_cells=0)), ("tuning-shore-33", dict(prey_shore_cells=33)),
                     ("tuning-curse-501", dict(curse_max_permille=501)), ("tuning-floor-1001", dict(floor_after_permille=1001))):
@@ -152,6 +171,9 @@ def catalogue_lines():
     o.append("catalogue template 149 %s" % m5.TEMPLATE_149)
     o.append("catalogue clause 48 %s" % m5.CLAUSE_48)
     o.append("catalogue clause 51 %s" % m5.CLAUSE_51)
+    o.append("catalogue choice 51 %s" % m5.CHOICE_51_MOVED)   # critic round 10.6
+    o.append("catalogue template 48 %s" % m5.TEMPLATE_48_061)
+    o.append("catalogue template 51 %s" % m5.TEMPLATE_51_061)
     o.append("catalogue site_ending 10 %s" % m5.ENDING_WORD_10)
     o.append("catalogue stats %s" % ",".join(m5.STATS_061))
     return o
@@ -256,6 +278,138 @@ def grid_lines():
 
 
 # ---------------------------------------------------------------------------
+# critic round: the hand grid of lake bodies (10.3), 16 x 16, water only. Column 0 is ocean (3).
+#   A  (2,2) (3,2) (2,3) (3,3) joined to (4,4) and (5,5) through diagonals only: one body
+#   B  (5,8) (5,9) and C (7,8) (7,9): two bodies; the land cell (6,8) touches both
+#   D  (10,10) and E (12,10) with a river cell (11,10) between them: two bodies
+#   F  (1,12) beside the ocean cell (0,12): the ocean is no part of it
+#   G  (15,15) in the corner
+#   H  (10,2) (11,3): a diagonal pair; I (13,2): two cells from H, its own body
+WN = 16
+W16_LAKES = ((2, 2), (3, 2), (2, 3), (3, 3), (4, 4), (5, 5), (5, 8), (5, 9), (7, 8), (7, 9), (10, 10), (12, 10),
+             (1, 12), (15, 15), (10, 2), (11, 3), (13, 2))
+W16_RIVERS = ((11, 10), (6, 9), (4, 3))   # (6,9) lies between B and C, (4,3) beside A's diagonal step
+
+
+def water16():
+    wat = [0] * (WN * WN)
+    for y in range(WN):
+        wat[y * WN] = 3
+    for x, y in W16_LAKES:
+        wat[y * WN + x] = 2
+    for x, y in W16_RIVERS:
+        wat[y * WN + x] = 1
+    return wat
+
+
+def body_names(lab, n):
+    """{label: 'x:y' of the body's first cell in row-major order}: a name that does not depend on the numbering."""
+    out = {}
+    for i, v in enumerate(lab):
+        if v and v not in out:
+            out[v] = "%d:%d" % (i % n, i // n)
+    return out
+
+
+def water_lines():
+    n = WN
+    wat = water16()
+    lab = m5.lake_bodies(wat, n)
+    names = body_names(lab, n)
+    o = ["grid w16 %d" % n, "w16 water %s" % ",".join(str(v) for v in wat)]
+    o.append("bodies w16 -> %d %s" % (len(names), ";".join(names[k] for k in sorted(names))))
+    for a, b in (((2, 2), (3, 3)), ((3, 3), (4, 4)), ((2, 2), (5, 5)), ((5, 8), (5, 9)), ((5, 8), (7, 8)), ((5, 9), (7, 9)),
+                 ((10, 10), (12, 10)), ((10, 2), (11, 3)), ((11, 3), (13, 2)), ((10, 2), (13, 2)), ((1, 12), (15, 15)),
+                 ((5, 5), (5, 8))):
+        o.append("same_body w16 %d %d %d %d -> %d" % (a + b + (1 if lab[a[1] * n + a[0]] == lab[b[1] * n + b[0]] else 0,)))
+    for x, y in ((1, 2), (4, 2), (3, 4), (6, 6), (6, 5), (4, 5), (6, 8), (6, 7), (11, 9), (11, 11), (9, 10), (13, 10),
+                 (1, 6), (1, 11), (2, 12), (15, 14), (14, 15), (14, 14), (12, 2), (11, 2), (10, 3), (12, 3), (8, 8), (0, 12)):
+        own = m5.own_bodies(lab, n, x, y)
+        o.append("own w16 %d %d -> %s" % (x, y, ";".join(names[k] for k in sorted(own)) or "-"))
+    for name, lx, ly, ux, uy, c in (
+            ("same-lake", 1, 2, 3, 6, 4),             # lair on A's shore; (3,6) is within 4 of A's cells
+            ("same-lake-far-end", 1, 2, 9, 5, 4),     # within 4 of (5,5), A's diagonal tail
+            ("same-lake-one-short", 1, 2, 10, 5, 4),  # 5 from (5,5); H at (10,2) is near but not the lair's
+            ("other-lake-near", 1, 2, 12, 5, 4),      # near H and I, across land from A
+            ("two-lakes-west", 6, 8, 2, 9, 4),        # the lair touches B and C; the settlement lies by B
+            ("two-lakes-east", 6, 8, 10, 7, 4),       # by C
+            ("two-lakes-east-one-short", 6, 8, 12, 7, 4),   # 5 from C's column; E (12,10) is near but not the lair's
+            ("river-does-not-join", 9, 10, 15, 10, 4),      # lair on D; the settlement is near E only
+            ("river-other-side", 13, 10, 15, 10, 4),        # lair on E
+            ("diagonal-lair-touches-nothing", 6, 6, 6, 4, 4),   # (6,6) meets (5,5) by a corner only: no own water
+            ("sea-shore-lair", 1, 6, 2, 4, 4),        # the lair's water neighbour is the ocean: no own water; A is near
+            ("fallback-lair-inland", 8, 13, 8, 12, 4),      # no lake neighbour: no own water, though B and C are near
+            ("lake-by-the-sea", 2, 12, 4, 12, 4),     # F's shore
+            ("corner-c4", 15, 14, 15, 11, 4),
+            ("corner-c3", 15, 14, 15, 11, 3),
+            ("edge-window", 14, 15, 11, 15, 4),
+            ("c1-adjacent", 12, 2, 14, 1, 1),         # the lair touches I only; (14,1) meets I by a corner
+            ("c1-other-body", 12, 2, 9, 1, 1),        # (9,1) meets H by a corner; H is not the lair's
+            ("between-h-and-i", 12, 3, 9, 1, 1),      # (12,3) touches H by (11,3)
+            ("c32-whole-map", 1, 6, 8, 8, 32)):       # c covers the map; a lair on the sea still has no water
+        own = m5.own_bodies(lab, n, lx, ly)
+        o.append("own_prey %s w16 %d %d %d %d %d -> %d %d" % (
+            name, lx, ly, ux, uy, c, 1 if m5.near_lake_cell(wat, n, ux, uy, c) else 0,
+            1 if m5.on_own_water(lab, n, ux, uy, c, own) else 0))
+    return o
+
+
+def hops_of(borders, r0):
+    nb = {}
+    for a, b in borders:
+        nb.setdefault(a, set()).add(b)
+        nb.setdefault(b, set()).add(a)
+    d = {r0: 0}
+    fifo = [r0]
+    i = 0
+    while i < len(fifo):
+        x = fifo[i]
+        i += 1
+        for y in sorted(nb.get(x, ())):
+            if y not in d:
+                d[y] = d[x] + 1
+                fifo.append(y)
+    return d
+
+
+def critic_lines():
+    o = water_lines()
+    CHAIN = ((1, 2), (2, 3), (3, 4), (4, 5))            # 1 - 2 - 3 - 4 - 5; region 6 has no border
+    RING = ((1, 2), (2, 3), (3, 4), (4, 1), (4, 5))
+    for name, rng, borders, peopled, r in (
+            ("own-region", 1, CHAIN, (3,), 3), ("one-hop", 1, CHAIN, (3,), 2), ("two-hops-range-1", 1, CHAIN, (3,), 1),
+            ("two-hops-range-2", 2, CHAIN, (3,), 1), ("three-hops-range-2", 2, CHAIN, (4,), 1),
+            ("range-0-own", 0, CHAIN, (2,), 2), ("range-0-next", 0, CHAIN, (2,), 1), ("no-people", 3, CHAIN, (), 3),
+            ("unreachable", 9, CHAIN, (6,), 3), ("unreachable-own", 0, CHAIN, (6,), 6), ("isolated-region", 9, CHAIN, (1, 2, 3), 6),
+            ("nearest-of-two", 1, CHAIN, (1, 5), 4), ("neither-of-two", 1, CHAIN, (1, 5), 3),
+            ("ring-short-way", 1, RING, (1,), 4), ("ring-two", 1, RING, (1,), 3), ("ring-tail", 2, RING, (1,), 5),
+            ("no-borders", 1, (), (1,), 1), ("no-borders-other", 5, (), (1,), 2)):
+        got = m5.near_people_ok(hops_of(borders, r), set(peopled), rng)
+        o.append("people %s %d %s %s %d -> %d" % (name, rng, ",".join("%d-%d" % b for b in borders) or "-",
+                                                  ",".join(str(p) for p in peopled) or "-", r, 1 if got else 0))
+    for name, cp, cy, raids in (
+            ("first-lays", 60, 40, ((3, 7, 1000),)),
+            ("renewal-is-silent", 60, 40, ((3, 7, 1000), (3, 7, 1009))),
+            ("last-year-of-the-wasting", 60, 40, ((3, 7, 1000), (3, 7, 1039))),
+            ("at-until-lays-again", 60, 40, ((3, 7, 1000), (3, 7, 1040))),
+            ("renewal-moves-until", 60, 40, ((3, 7, 1000), (3, 7, 1030), (3, 7, 1060), (3, 7, 1069), (3, 7, 1100), (3, 7, 1140))),
+            ("other-region", 60, 40, ((3, 7, 1000), (4, 7, 1001), (3, 7, 1002), (4, 7, 1041))),
+            ("other-monster", 60, 40, ((3, 7, 1000), (3, 8, 1001), (3, 7, 1002), (3, 8, 1003))),
+            ("same-year-twice", 60, 40, ((3, 7, 1000), (3, 7, 1000))),
+            ("one-year", 60, 1, ((3, 7, 1000), (3, 7, 1000), (3, 7, 1001))),
+            ("kind-without-a-wasting", 0, 0, ((3, 7, 1000), (3, 7, 1001))),
+            ("thousand-years", 500, 1000, ((1, 1, 0), (1, 1, 999), (1, 1, 1998), (1, 1, 2999)))):
+        ws, vals = [], []
+        for i, (r, m, y) in enumerate(raids):
+            vals.append(m5.curse_value(ws, r, m, y, cp, cy))
+            if cp > 0:   # 6.7's state rule, unchanged: every such raid sets or replaces the entry
+                m5.wasting_lay(ws, r, m, y + cy, cp, 900 + i)
+        o.append("curse %s %d %d %s -> %s" % (name, cp, cy, ";".join("%d:%d:%d" % x for x in raids),
+                                              ",".join(str(v) for v in vals)))
+    return o
+
+
+# ---------------------------------------------------------------------------
 # vectors
 
 def floor_decision(Y, E, f, created, quiet, quiet_left, order, cands):
@@ -318,6 +472,7 @@ def vector_lines():
             lambda r: bool(info[r][3]), lambda r: info[r][4], hm)
         o.append("roam %s %d %d %d %s -> %s" % (name, h, holds, hm, ";".join("%d:%d:%d:%d:%d" % r for r in regs),
                                                 ";".join("%d:%d" % x for x in t) or "-"))
+        o.append("moved %s -> %d" % (name, 1 if t else 0))   # critic round 10.5
     for seed, year, monster, ws in ((42, 1200, 7, (1, 1000000, 1000000)), (42, 1201, 7, (1, 1000000, 1000000)),
                                     (42, 1200, 8, (1, 1000000, 1000000)), (7, 5999, 1, (5, 6)), (7, 0, 1000000, (1,)),
                                     (0, 3000, 33, (400, 77, 1, 9000)), (2 ** 64 - 1, 11999, 2, (3, 3, 3))):
@@ -366,6 +521,7 @@ def vector_lines():
             name, Y, E, f, created, quiet, left, ";".join("%d:%d:%d" % x for x in order),
             ";".join("%d=%s" % (k, ",".join("%d:%d" % c for c in cs)) for k, cs in sorted(cands.items())) or "-",
             " ".join(str(x) for x in got)))
+    o += critic_lines()
     return o
 
 
@@ -382,6 +538,7 @@ READER_CASES = (
     ("n6-overlap", "site", 22, 11, 4115),
     ("n7-curse-1001", "event_value", (2093, 3), 2, 1001),
     ("n7-maimed-2", "event_value", (2087, 1), 2, 2),
+    ("n7-moved-2", "event_value", (2090, 2), 2, 2),   # critic round 10.5: the griffin's driving off
     ("n7-floor-2", "event_value", (2085, 1), 2, 2),
     ("n8-second-floor", "event_value+", (2088, 1), 2, 1),
     ("n4-cause", "event_cause", (2091, 2090), 1, 2089),
@@ -512,10 +669,10 @@ def history_lines(name, res):
     x = m5.Rows(res)
     cnt = lambda key: len(x.events_of(key))                                          # noqa: E731
     val = lambda key, vk: sum(1 for e in x.events_of(key) if m5._val(x, e[0], vk))   # noqa: E731
-    o.append("%s events %d appeared %d raid %d driven_off %d moved %d floor %d curse %d maimed %d" % (
+    o.append("%s events %d appeared %d raid %d driven_off %d moved %d floor %d curse %d maimed %d left %d" % (
         name, len(res["event"]), cnt("monster_appeared"), cnt("monster_raid"), cnt("monster_driven_off"),
         cnt("monster_moved"), val("monster_appeared", "floor"), val("monster_raid", "curse"),
-        val("monster_driven_off", "maimed")))
+        val("monster_driven_off", "maimed"), val("monster_driven_off", "moved")))
     for tb in f4.REPLAY_TABLES:
         if tb in res:
             o.append("%s rtable %s %d %s" % (name, tb, len(res[tb]), f4.table_hash(res[tb])))
