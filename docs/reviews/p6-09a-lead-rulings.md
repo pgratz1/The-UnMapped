@@ -99,3 +99,15 @@ Source: `docs/reviews/p6-09a-world-critic.md` (pass with findings). History clos
 - **L-A56. F6 goes to Paul** (holds lost to the deep fall from 88 to 62 over 200 worlds, worlds with one from 48 to 35, because mines fall under the new raids). The engineer states the mechanism and proposes a lever inside the new kinds' own rules; nothing is changed for it without Paul's answer. The old kinds' tuning is not touched (I-2).
 - **L-A57. F7 to F10 go to the P6-10 list; F11 to F16 are notes,** except F13: a name fragment that reads as an English word by accident ("Dont", "Brick", "Tint") is checked against the stage's name tables and removed from them if it comes from this stage's data.
 - **L-A58. After the rule round:** a short re-calibration (at most two sweeps; only the hag's and serpent's values move), the stage's Python reference and `p6-09a-history.txt` follow, the world critic re-reads the hag and serpent only, and validation starts again from its step 2.
+
+## Rulings on the critic round (2026-12-26)
+
+Source: `docs/reviews/p6-09a-impl-notes.md` section 10 and the appendix of `docs/reviews/p6-09a-calibration.md` (commits 9fa879da, 036aa1c0, 3ae04d22).
+
+- **L-A59. `near_people` and `own_water` are accepted as built,** with the hag's `wake_rate` at 55. A hag raids in 95.2% of hag worlds; no serpent raid crosses land.
+- **L-A60. NM8 is restated.** With `own_water`, 25 of 64 serpents have no settlement on their lake and never raid; the share that raid is 45.3%. No rule is added to put the lair on a peopled lake: a serpent in a lonely lake is a legend to seek, and its lair is a place (the empty-lair finding F7 is P6-10's, with the tenants and prizes decided there). The bound becomes "at least 40% of serpents raid", with the measured value.
+- **L-A61. G-6 (11 holds lost in seed 154) is a reported outlier,** not a miss to tune for: Paul welcomes several great dungeons, and the sweep noise on holds lost is about 17 over 200 worlds. The critic's re-read looks at seed 154. G-8 for the zhakul (20 against 22) falls under L-A39's reading.
+- **L-A62. The stored changes are accepted:** `curse` only on the raid that lays a new wasting; the value `moved` on `monster_driven_off` (a catalogue change, schema 36 already covers the stage); the raid template with the wasting clause before the dead; the hag's phrase "came hungry to the doors of". The record checks stay in `kinds_history.cpp`.
+- **L-A63. Reader check N4 demanding `moved = 1`** on a driving-off that causes a move in its year goes to the P6-10 list (a reader check moves no byte).
+- **L-A64. F6: nothing is changed.** No direct mechanism exists (48 of 4,387 new-kind raids hit a settlement with a mine); the same rules gave 597 to 634 mines and 62 to 74 holds lost across the sweeps of this round, against 646 and 88 at base. The lead's recommendation to Paul becomes: accept, and re-measure at the phase close.
+- **L-A65. F13:** the fragments are human-culture roots from before this stage, shown by the griffin's bare `{root}` name form; to the P6-10 list with the name tables.
