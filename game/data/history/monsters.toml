@@ -67,4 +67,4 @@ deep_stir_permille = 700
 # share of the span after which the floor acts (0: off).
 prey_shore_cells = 4
 curse_max_permille = 150
-floor_after_permille = 600
+floor_after_permille = 800
