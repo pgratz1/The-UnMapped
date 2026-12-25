@@ -594,10 +594,10 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
             for (int64_t i = 0; i < values.size(); ++i) {
                 const godot::Dictionary v = values[i];
                 // P6-09a 8.1 (L-A20, L-A45): the report leaves out a floor,
-                // curse or maimed of 0 (a row written only where it applies);
+                // curse, maimed or moved of 0 (a row written only where it applies);
                 // the detail lists it.
                 const std::string key = to_utf8(v["key"]);
-                if (int64_t(v["value"]) == 0 && (key == "floor" || key == "curse" || key == "maimed")) {
+                if (int64_t(v["value"]) == 0 && (key == "floor" || key == "curse" || key == "maimed" || key == "moved")) {
                     continue;
                 }
                 refs.push_back(escape(to_utf8(v["key"])) + "=" + std::to_string(int64_t(v["value"])));

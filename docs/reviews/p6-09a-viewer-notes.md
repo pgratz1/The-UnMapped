@@ -122,3 +122,14 @@ hover or by the entry's link.
 - T172's allowance (section 4).
 - No doctest covers `monster_block` and `former_lair_text`; the headless checks N0 and N1 compare them with
   texts built from the tables on five worlds.
+
+## 8. After the critic round (stopped early by the lead; no check world re-picked)
+
+- Checks follow impl notes 10.6: N2 looks for the wasting clause before the `; ` (a count of 2 to 9 spelled, the
+  digit form also accepted) and a closing full stop; B2 leaves a `moved` of 0 out of the refs like `maimed`.
+  Compiled on `linux-gcc-release`; not run, since `gdext-headless-check` stops earlier.
+- `gdext-headless-check` is red at O4: seed 178 has `order_chapters_opened = 0` now (it keeps an ended
+  civilization and an order keeping watch). The re-pick waits for the last tuning value (`prey_shore_cells`).
+- The scan of seeds 0 to 419 at 512 with 4 jobs takes about 11.5 minutes (215 seeds in 5 min 50 s); it was killed
+  half way, and `scan2` under the viewer output folder is partial and stale.
+- T143 and the other four entries were not re-run here.

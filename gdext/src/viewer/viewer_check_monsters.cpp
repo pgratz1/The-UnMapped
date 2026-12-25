@@ -372,12 +372,21 @@ void check_monsters(ViewerScreen& screen, const ViewerCheckOptions& options, con
         } else {
             std::string wrong;
             const std::int64_t curse = value_of(v, *e, "curse");
-            const std::string clause = curse == 1 ? ", and a wasting lay on the land for a year."
-                                                  : ", and a wasting lay on the land for " + std::to_string(curse) + " years.";
+            // The clause stands before the literal "; " since the critic round
+            // (impl notes 10.6), in a clause of its own, so the report writer
+            // spells a count of 2 to 9 (P3-04 r19 22.1).
+            static const char* const small[] = {"two", "three", "four", "five", "six", "seven", "eight", "nine"};
+            const std::string count = curse >= 2 && curse <= 9 ? std::string(small[curse - 2]) : std::to_string(curse);
+            std::string clause = curse == 1 ? ", and a wasting lay on the land for a year; "
+                                            : ", and a wasting lay on the land for " + count + " years; ";
             const godot::Dictionary detail = model->get_event_detail(e->row.id);
             const std::string sentence = to_utf8(godot::Dictionary(detail.get("sentence", godot::Dictionary())).get("text", godot::String()));
-            if (sentence.size() < clause.size() || sentence.compare(sentence.size() - clause.size(), clause.size(), clause) != 0) {
-                wrong = "the sentence '" + sentence + "' does not end with '" + clause + "'";
+            const std::string digits = ", and a wasting lay on the land for " + std::to_string(curse) + " years; ";
+            if (curse > 1 && sentence.find(clause) == std::string::npos && sentence.find(digits) != std::string::npos) {
+                clause = digits;  // a sentence whose writer does not spell
+            }
+            if (sentence.find(clause) == std::string::npos || sentence.back() != '.') {
+                wrong = "the sentence '" + sentence + "' does not hold '" + clause + "' or does not end with a full stop";
             }
             bool value = false;
             const godot::Array values = detail.get("values", godot::Array());
