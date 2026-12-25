@@ -27,7 +27,7 @@ Definitions (each is what the table's row means):
   wasting years  a `monster_raid` with the value `curse` = n in year Y lays a wasting on its region for the years
                  Y to Y + n - 1; "regions under a wasting" is the most regions so covered in one year (NM7)
   hunt ending    an ended hag of status 3 (slain, by a levy or a hero), against status 4 (died of age) (NM7)
-  shore raid     a serpent's raid whose settlement has a `water` = 2 cell within 4 cells (Chebyshev) (NM8)
+  shore raid     a serpent's raid whose settlement has a `water` = 2 cell within prey_shore_cells (16) cells (Chebyshev) (NM8)
   fallback lair  a lair of a new kind made by an appearance or a move (origin event 44 or 149) whose cell is not in
                  its kind's candidate set as the layers show it: hag and hydra off their `lair_biomes`, the serpent
                  not on a land cell with a 4-neighbour of `water` = 2 (NM9; the griffin's set is every free cell)
@@ -45,7 +45,8 @@ import time
 KIN = ("hydra", "griffin", "fen_hag", "lake_serpent")
 NEW = ("griffin", "hag", "hydra", "lake_serpent")
 LAIR_BIOMES = {"hag": ("wet_woodland", "fen", "marsh", "temperate_forest"), "hydra": ("fen", "marsh")}
-SHORE_CELLS = 4
+# The shipped prey_shore_cells; P6_09A_SHORE_CELLS overrides it for a sweep on another value.
+SHORE_CELLS = int(os.environ.get("P6_09A_SHORE_CELLS", "16"))
 
 
 def nm_rows(c, db):

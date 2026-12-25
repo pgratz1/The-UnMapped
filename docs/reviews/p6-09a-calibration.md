@@ -401,3 +401,79 @@ worlds, and 48, 72, 81, 130, 152, 154.
 
 Mines opened 634, deep wakings 114 in 88 worlds, holds lost 69 in 34 worlds (base 646, 129 in 105, 88 in 48; before
 the round 597, 109 in 88, 62 in 35). The trace is in impl-notes section 10.8.
+
+## The serpent's reach (L-A66; 2026-12-25)
+
+One data value, `prey_shore_cells` in `game/data/history/monsters.toml` (the tuning file, not `lake_serpent.toml`;
+its load range is 1 to 32, so no code changed). Two sweeps of the 200 default worlds at 1024, three jobs, with
+`~/.cache/the-unmapped/out/p6-09a/calib3/run.sh` (build, `sweep.sh`, `calib/an.py`, the round's `meas.py`, `serp.py`
+and `f6.py` reading the value from `PREY`, `extra.py`, then the control). `tools/census/p6_09a_guards.py` read the
+shore distance as the constant 4; it now takes `P6_09A_SHORE_CELLS` and defaults to 16. In both sweeps the world
+report and both history levels passed on all 200 worlds and the control gave `CONTROL PASS` (I-1, I-2, I-3).
+
+| | 4 (before) | 16 (sweep 1) = final | 12 (sweep 2) |
+| --- | --- | --- | --- |
+| serpents that raid | 29 of 64 (45.3%) | **38 of 64 (59.4%)** | 35 of 64 (54.7%) |
+| serpent raids; across dry land | 189; 0 | 273; 0 | 238; 0 |
+| serpents with a settlement in reach on their own lake while they live | 37 | 46 | 43 |
+| G-9 raids per world, median (bound 77) | 77 | **77.5** | **77.5** |
+| G-10 T16 per thousand (bound 2) | 13 of 7014, 1.85 | 14 of 7008, 1.998 | 14 of 6988, **2.003** |
+| G-8 worlds with a zhakul (bound 22) | 20 | 18 | 19 |
+
+**G-9 is newly missed at 16, by half a raid** (the 100th and 101st worlds hold 77 and 78 raids; they held 77 and 77),
+so the second sweep ran at 12 as L-A66 says. **12 does not bring it back**: its median is 77.5 as well, T16 passes
+its bound by a hair, and three fewer serpents raid. The guard states at 16 are a subset of those at 12, so **the
+committed value is 16**, a deviation from the letter of L-A66 ("the value falls back to 12") that the lead must
+confirm; switching is the one line, and the worlds at 12 are kept beside those at 16. No third sweep. L-A60's bound
+(at least 40% of serpents raid) holds at both values.
+
+### Spec section 19 at 16 (`calib3/final/table.md`), rows that changed state against the appendix above
+
+| # | Target | Bound | At 4 | At 16 | State |
+| --- | --- | --- | --- | --- | --- |
+| G-9 | raids per world, median | at most 77 (140% of base 55) | 77 | 77.5 | met to **missed** |
+
+No other row changes state. Still missed as before: NM8 (59.4% against 70%), NM4's floor (seed 129: griffin, ogre,
+troll), NM6 (a `monster_moved` in 40 worlds, 20.0%, 53 moves, at most 2 by one monster; bound 25%), G-6 (11 holds,
+seed 154; reported-only by L-A68), G-8 ysgarth (31 worlds; bound 38) and zhakul (18; bound 22).
+
+The values at 16: griffin in 76.5% of worlds, hag 52.0%, hydra 58.0%, lake serpent 32.0% (all unchanged); rows 290,
+158, 117, 64; the floor acted in the same 13 worlds, all hydras (seeds 1, 36, 45, 59, 84, 90, 98, 121, 123, 131, 156,
+187, 199); new-kind rows median 3, most 9 (seed 72), fewest 1; kinds median 7; maimed 17.0%; hydra alive at E 83.6%,
+slain by a hero 17.2% (20 of 116); griffins with a hoard 87.9%; worlds with a wasting 49.5%, at most 4 regions in a
+year; ended hags ended by a hunt 76.5%; lairs off their ground 0 of 682; wars 26; standing settlements 83 (fewest 41,
+seed 72; then 44, seed 52); population 218,915; a living monster at E in 197 worlds; slain by heroes 36.8%; old kinds
+133, 84, 167, 193, 165, 150, 55, 31, 18; monster rows median 14, most 25 (seed 7); raids most 186 (seed 152); largest
+bloc 640; figures at most 314; orders 5 and 12; overruns median 4; summary lines 730. Mines opened 638, deep wakings
+113 in 87 worlds, holds lost 70 in 35 worlds, the most 11 (seed 154), no other world above 4. 19.3: findables fewest
+4; hooks fewest 13 of 5 templates; creature places fewest 24 of 12 kinds; corrupted mood rows fewest 3; three great
+dungeons in 199 worlds, two in 1; no road untraced. The RH rows, the replay, G-16's other samples and the cost were
+not run again.
+
+The serpent at 16 (`serp.txt`): 17 of 64 never have a settlement in reach on their own lake while they live, 1 only
+before it appeared, 46 have one and 38 of them raid; by lake size, 25 of 35 raid on bodies of 1,600 cells or more,
+13 of 29 on smaller ones. Serpents without a raid: seeds 4, 7, 10, 12, 14, 23, 50, 51, 56, 72, 75, 79, 85, 92, 102,
+109, 132, 137, 139, 151, 153, 160, 178, 192, 194, 198.
+
+### The poorest worlds, and candidates
+
+Griffin: seeds 39 and 110 (one griffin, 2 events). Hag: 44 and 112 (one hag, 2 events, no raid). Hydra: 11 and 102
+(one hydra, 4 events). Lake serpent: 56 and 151 (one serpent, 2 events, no raid; 151 replaces 140). Kinds: 129.
+
+For the hash case `p6-named-1024`: **no default world holds all four new kinds with a move, a maiming and a
+wasting** (15 worlds hold all four kinds). Nearest, each lacking only a move and with a serpent that raids: seed 163
+(griffins 3, hags 2, a hydra, a serpent with 13 raids; a maiming, 3 wastings), seed 164 (2 maimings, 3 wastings,
+9 kinds), seed 6 (5 wastings); also 19 and 162. Seeds 7 and 12 have the move and lack the maiming, with an idle
+serpent.
+
+The shape of the old seed-104 marks fault (several artifacts lost in one event on one cell, exactly one evil)
+**occurs in none of the 200 worlds** at either value: every open lost holding (203 at 16, 201 at 12) is alone on
+its event and cell.
+
+Kept: `calib3/final/` (16) and `calib3/final12/` (12), each with seeds 0 to 15, 19, 26, 48, 52, 69, 72, 81, 104, 111,
+129, 130, 140, 152, 154, 162, 163, 164, 195, the thirteen floor worlds and the poorest worlds (53 world files, with
+the per-world line, world report and stats block), and the tables and measurements of the whole sweep. Seeds 4 and
+163 generated again from the committed data are byte-identical to sweep 1's.
+
+Not done here, for the roles that own them: `worldgen/tests/data/named-monsters/history/monsters.toml` still says 4,
+the content hash and every pin move with the shipped file, and spec 4.3's shipped column says 4.
