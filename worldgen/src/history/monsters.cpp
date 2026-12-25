@@ -608,8 +608,8 @@ void MonstersSubsystem::run(StepContext& ctx) {
             deepen(ctx);          // P5-07 6.1
             warren_delving(ctx);  // r2 6.10
             deep_waking(ctx);     // at most one waking (mines, then warrens); not a creation
-            if (!rise(ctx)) {
-                (void)wild_appearance(ctx);
+            if (!rise(ctx) && !wild_appearance(ctx)) {
+                (void)floor_appearance(ctx);  // P6-09a 6.8
             }
             break;
         }
@@ -621,7 +621,9 @@ void MonstersSubsystem::run(StepContext& ctx) {
         case Step::q4:
             pending_flare_ = 0;
             deaths_of_age_quiet(ctx);
-            (void)wild_appearance(ctx);
+            if (!wild_appearance(ctx)) {
+                (void)floor_appearance(ctx);  // P6-09a 6.8
+            }
             outposts_left(ctx);
             deepen(ctx);          // P5-07 6.1
             warren_delving(ctx);  // r2 6.10
@@ -1064,7 +1066,7 @@ bool MonstersSubsystem::wild_appearance(StepContext& ctx) {
     return false;
 }
 
-void MonstersSubsystem::create(StepContext& ctx, std::size_t k, std::int64_t region, bool risen) {
+void MonstersSubsystem::create(StepContext& ctx, std::size_t k, std::int64_t region, bool risen, bool floor) {
     const MonsterKindDef& def = kinds_[k];
     const State& state = ctx.state();
     const auto m = static_cast<std::int64_t>(monsters_.size()) + 1;
@@ -1122,7 +1124,7 @@ void MonstersSubsystem::create(StepContext& ctx, std::size_t k, std::int64_t reg
     EventSpec e = point_event(ctx, risen ? "undead_rose" : "monster_appeared", region, lair_settlement);
     e.participants = {Participant{"monster", EntityType::monster, m}, Participant{"lair", EntityType::site, s}};
     if (!risen) {
-        e.values = {0};  // P6-09a 8.1: floor, stored only when 1
+        e.values = {floor ? 1 : 0};  // P6-09a 6.8, 8.1: stored only when 1
     }
     e.causes = std::move(causes);
     const std::int64_t ev = ctx.append(e);

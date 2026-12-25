@@ -287,4 +287,60 @@ void MonstersSubsystem::apply_wastings(std::int64_t year) {
     }
 }
 
+// --- 6.8: the floor ---------------------------------------------------------------------------------
+
+// After the step's ordinary creation attempts made none: late in history, in
+// a world that never had a monster of a floor kind, the first floor kind (by
+// floor_rank, then id) with a candidate region appears in the region of its
+// largest habitat (then the smaller id). No draw. True when it created.
+bool MonstersSubsystem::floor_appearance(StepContext& ctx) {
+    const std::int64_t f = tuning_.floor_after_permille;
+    if (f <= 0) {
+        return false;
+    }
+    std::vector<std::size_t> order;
+    for (std::size_t k = 0; k < kinds_.size(); ++k) {  // ascending id
+        if (kinds_[k].floor_rank > 0) {
+            order.push_back(k);
+        }
+    }
+    if (order.empty()) {
+        return false;
+    }
+    if (ctx.step() == Step::q4 && ctx.quiet_events_left(0) <= 0) {
+        return false;
+    }
+    if (ctx.year() < floor_div(checked_mul(ctx.inputs().params.span, f), 1000)) {
+        return false;
+    }
+    for (const Monster& m : monsters_) {
+        if (kinds_[m.kind].floor_rank > 0) {
+            return false;  // a floor kind was created once (any status)
+        }
+    }
+    std::stable_sort(order.begin(), order.end(),
+                     [this](std::size_t a, std::size_t b) { return kinds_[a].floor_rank < kinds_[b].floor_rank; });
+    const std::size_t nk = kinds_.size();
+    for (const std::size_t k : order) {
+        std::int64_t best = 0;
+        std::int64_t best_h = 0;
+        for (std::int64_t r = 1; r <= region_count_; ++r) {
+            const auto ri = static_cast<std::size_t>(r - 1);
+            if (islet_[ri] != 0 || !caps_allow(k, r) || !habitat_allows(k, r)) {
+                continue;
+            }
+            const std::int64_t h = habitat_kind_[ri * nk + k];
+            if (best == 0 || h > best_h) {
+                best = r;
+                best_h = h;
+            }
+        }
+        if (best != 0) {
+            create(ctx, k, best, false, true);
+            return true;
+        }
+    }
+    return false;
+}
+
 }  // namespace worldgen::history

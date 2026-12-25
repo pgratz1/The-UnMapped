@@ -427,7 +427,7 @@ private:
     void read_log(const StepContext& context);
     bool rise(StepContext& context);
     bool wild_appearance(StepContext& context);
-    void create(StepContext& context, std::size_t kind, std::int64_t region, bool risen);
+    void create(StepContext& context, std::size_t kind, std::int64_t region, bool risen, bool floor = false);
     // 6.4.
     void monsters_year(StepContext& context);
     void die_of_age(StepContext& context, std::int64_t monster);
