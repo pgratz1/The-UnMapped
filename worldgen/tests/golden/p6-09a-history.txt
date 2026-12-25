@@ -1,0 +1,494 @@
+# P6-09a (docs/specs/p6-09a-named-monsters.md r1) golden vectors: generator 0.61.0, schema 36.
+# Written by worldgen/tests/reference/p6_09a_named_monsters_reference.py; never from C++ output, never re-recorded
+# to make a C++ test pass. Lines:
+#   absent <field> <value>                      4.1, 4.3: the value of an absent optional field
+#   data <root> <content hash>                  the fixture root as 0.61.0 reads it (absent values hashed, L-A3)
+#   check <case> -> <messages joined by ` | `, or ->                 4.1's five checks, 4.3's ranges, creatures_kin
+#   catalogue ...                               8.1, 8.2, 9
+#   ids <id_rank per kind in canonical order> -> <canonical positions in id order>             6.1
+#   habitat <cells:weight;...> <shore> <shore_weight> <habitat_min> -> <H> <ok>                 6.2
+#   grid <name> <n> / <name> <layer> <n*n values>   the hand grid (region, water, hab, elev, biome; row-major)
+#   shore <grid> <region> -> <shore cells>                                                      0, 6.2
+#   lair <case> <grid> <region> <ground> <biome ids|-> <taken x:y;...|-> -> <x> <y> <0 set, 1 wild cell, 2 seed>  6.3
+#   near <grid> <x> <y> <c> -> <0|1>                                                            6.4
+#   hunt <u> <odds> <drive_permille> <led> <hero_only> -> <outcome>                             6.5
+#   roam <case> <h> <holds> <habitat_min> <region:hops:islet:open_lair:H;...> -> <region:weight;...|->   6.6 item 1
+#   roam_pick <seed> <year> <monster> <weights> -> <index>                                       6.6 item 2
+#   wasting <case> <curse_max> <g of regions 1,2> <ops> -> <g after each G op> <entries left>   6.7
+#       ops: L:<region>:<monster>:<until>:<permille>:<event> lays, G:<year> computes the growth factors
+#   floor <case> <Y> <E> <f> <created> <quiet> <quiet_left> <rank:kind:born;...> <kind=region:H,...;...> -> ...  6.8
+#   reader <case> -> <first message>            11: N1 to N8 on H33 with one corruption (the cases are in the notes)
+#   cp11 <case> <kin> <living kind:region;...> <places id:kind:region;...> -> <message|->        14, CP0, CP11
+#   h33-v24 <level> <sha256> / h33-v24 line <level> <line>                                        12
+#   fixture <name> <seed> <span> <races> <civs> <intensity> <root>, then for that history of the fixture root on the
+#       synthetic geography of <seed>: `<name> table <t> <n> <P0-04 8 hash>` (beast_population, monster, site),
+#       `<name> events <n> appeared <n> raid <n> driven_off <n> moved <n> floor <n> curse <n> maimed <n>`,
+#       `<name> rtable <t> <n> <sha256 of Python's repr of the rows>` (the reference's own replay compares these),
+#       `<name> kinds <monsters of griffin/hag/hydra/lake_serpent>`, `<name> stat <key> <value>`, `<name> reader -`
+#   pending <case> ...                          lines owed: they need a world file of that geography
+absent monster.id_rank 0
+absent monster.habitat_min 0
+absent monster.shore_weight 0
+absent monster.lair_ground any
+absent monster.lair_biomes []
+absent monster.prey any
+absent monster.hero_only false
+absent monster.roams 0
+absent monster.curse_permille 0
+absent monster.curse_years 0
+absent monster.floor_rank 0
+absent history.monsters.prey_shore_cells 4
+absent history.monsters.curse_max_permille 150
+absent history.monsters.floor_after_permille 0
+absent derive.creatures.kin []
+data named-monsters b2b6deadd17239b0054b585dcca747c6d3a168d16732d799b672aaa740c47497
+check named-griffin -> -
+check named-hag -> -
+check named-hydra -> -
+check named-lake_serpent -> -
+check lair-biomes-without-ground -> lair_biomes needs lair_ground 'biome'
+check lair-ground-biome-empty -> lair_ground 'biome' needs lair_biomes
+check lair-biomes-unknown -> lair_biomes[1] 'no_such_biome' is not a biome
+check lair-biomes-repeat -> lair_biomes[1] 'fen' repeats lair_biomes[0]
+check curse-permille-without-years -> curse_permille and curse_years must both be 0 or both above 0
+check curse-years-without-permille -> curse_permille and curse_years must both be 0 or both above 0
+check myth-not-wild-roams -> roams needs wake 'wild' | a roaming monster overruns nothing
+check myth-not-wild-hero-only -> -
+check myth-not-wild-floor -> floor_rank needs wake 'wild'
+check myth-not-wild-first-field -> habitat_min needs wake 'wild'
+check myth-not-wild-lair-ground -> lair_ground needs wake 'wild'
+check roams-with-overruns -> a roaming monster overruns nothing
+check wild-no-habitat -> a wild monster needs a biome with a weight above 0
+check wild-shore-only -> -
+check range-id-rank -> id_rank 256 outside 0 to 100
+check range-roams -> roams 9 outside 0 to 4
+check range-curse -> curse_permille 501 outside 0 to 500
+check enum-lair-ground -> lair_ground 'cave' is not one of any, high, biome, lake_shore
+check enum-prey -> prey 'lake' is not one of any, shore
+check tuning-shipped -> -
+check tuning-absent -> -
+check tuning-shore-0 -> prey_shore_cells 0 outside 1 to 32
+check tuning-shore-33 -> prey_shore_cells 33 outside 1 to 32
+check tuning-curse-501 -> curse_max_permille 501 outside 0 to 500
+check tuning-floor-1001 -> floor_after_permille 1001 outside 0 to 1000
+check kin-shipped -> -
+check kin-empty -> -
+check kin-unknown-creature -> kin[0]: 'marsh_hag' is not a creature
+check kin-unknown-monster -> kin[0]: 'crone' is not a monster
+check kin-creature-twice -> kin[1]: 'griffin' repeats kin[0]
+check kin-too-many -> kin holds 17 entries, at most 16 | kin[1]: 'great_bat' repeats kin[0] | kin[2]: 'great_bat' repeats kin[0] | kin[3]: 'great_bat' repeats kin[0] | kin[4]: 'great_bat' repeats kin[0] | kin[5]: 'great_bat' repeats kin[0] | kin[6]: 'great_bat' repeats kin[0] | kin[7]: 'great_bat' repeats kin[0] | kin[8]: 'great_bat' repeats kin[0] | kin[9]: 'great_bat' repeats kin[0] | kin[10]: 'great_bat' repeats kin[0] | kin[11]: 'great_bat' repeats kin[0] | kin[12]: 'great_bat' repeats kin[0] | kin[13]: 'great_bat' repeats kin[0] | kin[14]: 'great_bat' repeats kin[0] | kin[15]: 'great_bat' repeats kin[0] | kin[16]: 'great_bat' repeats kin[0]
+catalogue counts kinds 149 streams 185
+catalogue versions generator 0.61.0 schema 36 history_report 24 world_report 21
+catalogue stream 185 hist.monsters.roam
+catalogue kind 149 monster_moved caused 1 region_use 1 settlement_use 0 salience 35
+catalogue role 149 1 monster 8 1 1
+catalogue role 149 2 lair 9 1 1
+catalogue role 149 3 former 9 1 1
+catalogue value 44 1 floor 1 1 sparse
+catalogue value 48 3 curse 1 1000 sparse
+catalogue value 51 1 maimed 1 1 sparse
+catalogue template 149 Driven from {former}, {monster} took a new lair at {lair} in {@region}.
+catalogue clause 48 {curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}
+catalogue clause 51 {maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}
+catalogue site_ending 10 moved on
+catalogue stats monsters_moved,monsters_maimed,wastings_laid,monster_floor,monsters_new_kinds
+ids 0,0,0,0,0,0,0,0,0 -> 0,1,2,3,4,5,6,7,8
+ids 0,0,0,0,0,0,0,0,0,1,1,1,1 -> 0,1,2,3,4,5,6,7,8,9,10,11,12
+ids 1,0,0,0,0,0,0,0,0 -> 1,2,3,4,5,6,7,8,0
+ids 0,2,0,1,0,1,0,2,0 -> 0,2,4,6,8,3,5,1,7
+ids 0,0,0,1,1,0,0,1,0,0,1,0,0 -> 0,1,2,5,6,8,9,11,12,3,4,7,10
+ids 3,2,1 -> 2,1,0
+ids 255,0,255,0 -> 1,3,0,2
+ids 0 -> 0
+habitat 120:900;80:700 0 0 400 -> 164 0
+habitat 120:900;80:700 0 0 0 -> 164 1
+habitat 443:900 0 0 400 -> 398 0
+habitat 444:900 0 0 400 -> 399 0
+habitat 445:900 0 0 400 -> 400 1
+habitat - 149 1000 150 -> 149 0
+habitat - 150 1000 150 -> 150 1
+habitat - 151 1000 150 -> 151 1
+habitat 100:500 100 1000 150 -> 150 1
+habitat 100:499 100 1000 150 -> 149 0
+habitat 1:999 0 0 0 -> 0 0
+habitat 1:1000 0 0 0 -> 1 1
+habitat - 0 1000 0 -> 0 0
+habitat - 1 999 0 -> 0 0
+habitat - 1 1000 0 -> 1 1
+habitat 1000000:1000;1000000:1000 1000000 100000 1 -> 102000000 1
+habitat 7:0;9:250 3 250 2 -> 3 1
+habitat 7:0;9:250 3 250 3 -> 3 1
+habitat 7:0;9:250 3 250 4 -> 3 0
+grid g16 16
+g16 region 0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,2,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3
+g16 water 3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,2,2,2,0,0,0,0,0,0,0,3,3,0,0,0,0,2,2,2,0,0,0,0,0,0,0,3,3,0,0,0,0,2,2,2,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,1,1,1,1,1,1,1,1,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+g16 hab 0,0,114,121,128,135,142,149,106,113,120,127,134,141,148,105,0,0,127,134,141,148,105,112,119,126,133,140,147,104,111,118,0,0,140,147,104,111,118,125,132,139,40,40,40,40,124,131,0,0,103,110,117,124,131,138,145,102,40,40,40,40,137,144,0,0,116,123,130,137,144,101,108,115,40,40,40,40,100,107,0,0,129,136,143,20,107,114,121,128,135,142,149,106,113,120,0,0,142,149,106,30,120,127,134,141,148,105,112,119,126,133,0,0,105,112,119,126,133,140,147,104,111,118,125,132,139,146,0,0,118,125,132,139,146,103,110,117,124,131,138,145,102,109,0,0,131,138,145,102,109,116,123,130,137,144,101,108,115,122,0,0,144,101,108,115,122,129,136,143,100,107,114,121,128,135,0,0,107,114,121,128,135,142,149,106,113,120,127,134,141,148,0,0,120,127,134,141,148,105,112,119,126,133,140,147,104,111,0,0,133,140,147,104,111,118,125,132,139,146,103,110,117,124,0,0,146,103,110,117,124,131,138,145,102,109,116,123,130,137,0,0,109,116,123,130,137,144,101,108,115,122,129,136,143,100
+g16 elev 0,0,220,230,240,250,260,270,280,290,300,310,320,330,340,350,0,0,223,233,243,253,263,273,283,293,303,313,323,333,343,353,0,0,226,236,246,256,266,276,286,296,150,150,150,150,346,356,0,0,229,239,249,259,269,279,289,299,150,150,150,150,349,359,0,0,232,242,252,262,272,282,292,302,150,150,150,150,352,362,0,0,235,245,255,265,275,285,295,305,315,325,335,345,355,365,0,0,238,248,258,268,278,288,298,308,318,328,338,348,358,368,0,0,241,251,261,271,281,291,301,311,321,331,341,351,361,371,0,0,244,254,264,274,284,294,304,314,324,334,344,354,364,374,0,0,247,257,267,277,287,297,307,317,327,337,347,357,367,377,0,0,250,260,270,280,290,300,310,320,330,340,350,360,370,380,0,0,253,263,273,283,293,303,313,323,333,343,353,363,373,383,0,0,256,266,276,286,296,306,316,326,336,346,356,366,376,386,0,0,259,269,279,289,299,309,319,329,339,349,359,369,900,389,0,0,262,272,282,292,302,312,322,332,342,352,362,372,382,392,0,0,265,275,285,295,305,315,325,335,345,355,365,375,385,395
+g16 biome 0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,5,5,5,5,3,3,0,0,3,3,3,3,3,3,3,3,5,5,5,5,3,3,0,0,3,3,3,3,3,3,3,3,5,5,5,5,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3
+shore g16 1 -> 12
+shore g16 2 -> 0
+shore g16 3 -> 0
+lair any g16 1 any - - -> 5 5 0
+lair any-taken g16 1 any - 5:5 -> 5 6 0
+lair any-empty g16 2 any - 15:0 -> 15 0 2
+lair high g16 1 high - - -> 14 13 0
+lair high-peak-taken g16 1 high - 14:13 -> 15 14 0
+lair high-empty g16 2 high - 15:0 -> 15 0 2
+lair biome g16 1 biome 5 - -> 10 2 0
+lair biome-tie g16 1 biome 5 10:2;11:2 -> 12 2 0
+lair biome-two g16 1 biome 5,3 - -> 5 5 0
+lair biome-none g16 1 biome 9 - -> 5 5 1
+lair biome-all-taken g16 1 biome 5 10:2;11:2;12:2;13:2;10:3;11:3;12:3;13:3;10:4;11:4;12:4;13:4 -> 5 5 1
+lair biome-empty-region g16 2 biome 5 15:0 -> 15 0 2
+lair shore g16 1 lake_shore - - -> 5 6 0
+lair shore-taken g16 1 lake_shore - 5:6 -> 9 7 0
+lair shore-all-taken g16 1 lake_shore - 6:5;7:5;8:5;5:6;9:6;5:7;9:7;5:8;9:8;6:9;7:9;8:9 -> 5 5 1
+lair shore-none g16 3 lake_shore - - -> 15 15 1
+lair shore-empty-region g16 2 lake_shore - 15:0 -> 15 0 2
+near g16 2 7 4 -> 1
+near g16 2 7 3 -> 0
+near g16 12 7 4 -> 1
+near g16 13 7 4 -> 0
+near g16 9 9 1 -> 1
+near g16 10 10 1 -> 0
+near g16 10 10 2 -> 1
+near g16 7 2 4 -> 1
+near g16 7 2 3 -> 0
+near g16 15 15 4 -> 0
+near g16 15 15 7 -> 1
+near g16 15 15 9 -> 1
+near g16 4 13 1 -> 0
+near g16 2 0 1 -> 0
+near g16 2 0 4 -> 0
+near g16 2 0 6 -> 1
+near g16 7 7 1 -> 1
+near g16 7 7 32 -> 1
+hunt 0 300 400 0 0 -> slain
+hunt 0 300 400 0 1 -> maimed
+hunt 0 300 400 1 0 -> slain_by_hero
+hunt 0 300 400 1 1 -> slain_by_hero
+hunt 299 300 400 0 0 -> slain
+hunt 299 300 400 0 1 -> maimed
+hunt 299 300 400 1 0 -> slain_by_hero
+hunt 299 300 400 1 1 -> slain_by_hero
+hunt 300 300 400 0 0 -> driven
+hunt 300 300 400 0 1 -> driven
+hunt 300 300 400 1 0 -> driven
+hunt 300 300 400 1 1 -> driven
+hunt 579 300 400 0 0 -> driven
+hunt 579 300 400 0 1 -> driven
+hunt 579 300 400 1 0 -> driven
+hunt 579 300 400 1 1 -> driven
+hunt 580 300 400 0 0 -> failed
+hunt 580 300 400 0 1 -> failed
+hunt 580 300 400 1 0 -> failed
+hunt 580 300 400 1 1 -> failed
+hunt 999 300 400 0 0 -> failed
+hunt 999 300 400 0 1 -> failed
+hunt 999 300 400 1 0 -> failed
+hunt 999 300 400 1 1 -> failed
+hunt 0 0 400 0 0 -> driven
+hunt 0 0 400 0 1 -> driven
+hunt 0 0 400 1 0 -> driven
+hunt 0 0 400 1 1 -> driven
+hunt 399 0 400 0 0 -> driven
+hunt 399 0 400 0 1 -> driven
+hunt 399 0 400 1 0 -> driven
+hunt 399 0 400 1 1 -> driven
+hunt 400 0 400 0 0 -> failed
+hunt 400 0 400 0 1 -> failed
+hunt 400 0 400 1 0 -> failed
+hunt 400 0 400 1 1 -> failed
+hunt 999 0 400 0 0 -> failed
+hunt 999 0 400 0 1 -> failed
+hunt 999 0 400 1 0 -> failed
+hunt 999 0 400 1 1 -> failed
+hunt 0 1000 0 0 0 -> slain
+hunt 0 1000 0 0 1 -> maimed
+hunt 0 1000 0 1 0 -> slain_by_hero
+hunt 0 1000 0 1 1 -> slain_by_hero
+hunt 999 1000 0 0 0 -> slain
+hunt 999 1000 0 0 1 -> maimed
+hunt 999 1000 0 1 0 -> slain_by_hero
+hunt 999 1000 0 1 1 -> slain_by_hero
+hunt 0 650 1000 0 0 -> slain
+hunt 0 650 1000 0 1 -> maimed
+hunt 0 650 1000 1 0 -> slain_by_hero
+hunt 0 650 1000 1 1 -> slain_by_hero
+hunt 649 650 1000 0 0 -> slain
+hunt 649 650 1000 0 1 -> maimed
+hunt 649 650 1000 1 0 -> slain_by_hero
+hunt 649 650 1000 1 1 -> slain_by_hero
+hunt 650 650 1000 0 0 -> driven
+hunt 650 650 1000 0 1 -> driven
+hunt 650 650 1000 1 0 -> driven
+hunt 650 650 1000 1 1 -> driven
+hunt 999 650 1000 0 0 -> driven
+hunt 999 650 1000 0 1 -> driven
+hunt 999 650 1000 1 0 -> driven
+hunt 999 650 1000 1 1 -> driven
+roam no-target 2 0 0 1:0:0:0:500;2:3:0:0:500 -> -
+roam one-target 2 0 0 1:0:0:0:500;2:1:0:0:77 -> 2:77
+roam three-capped 2 0 0 1:0:0:0:9;2:1:0:0:1;3:2:0:0:1000000;4:2:0:0:2000000 -> 2:1;3:1000000;4:1000000
+roam open-lair 2 0 0 1:0:0:0:9;2:1:0:1:500;3:2:0:0:40 -> 3:40
+roam islet 2 0 0 1:0:0:0:9;2:1:1:0:500;3:1:0:0:40 -> 3:40
+roam hops 2 0 0 1:0:0:0:9;2:1:0:0:5;3:2:0:0:6;4:3:0:0:7 -> 2:5;3:6
+roam hops-1 1 0 0 1:0:0:0:9;2:1:0:0:5;3:2:0:0:6 -> 2:5
+roam unreachable 2 0 0 1:0:0:0:9;2:-1:0:0:5 -> -
+roam habitat-zero 2 0 0 1:0:0:0:9;2:1:0:0:0;3:1:0:0:1 -> 3:1
+roam habitat-min 2 0 400 1:0:0:0:900;2:1:0:0:399;3:1:0:0:400 -> 3:400
+roam holds 2 1 0 1:0:0:0:500;2:1:0:0:77 -> -
+roam roams-0 0 0 0 1:0:0:0:500;2:1:0:0:77 -> -
+roam_pick 42 1200 7 1,1000000,1000000 -> 1
+roam_pick 42 1201 7 1,1000000,1000000 -> 2
+roam_pick 42 1200 8 1,1000000,1000000 -> 1
+roam_pick 7 5999 1 5,6 -> 0
+roam_pick 7 0 1000000 1 -> 0
+roam_pick 0 3000 33 400,77,1,9000 -> 3
+roam_pick 18446744073709551615 11999 2 3,3,3 -> 1
+wasting laid 150 1000,1000 L:1:7:1040:60:900 G:1000 G:1039 G:1040 -> 940,1000;940,1000;1000,1000 0
+wasting replaced 150 1000,1000 L:1:7:1040:60:900 G:1010 L:1:7:1060:60:950 G:1040 G:1059 G:1060 -> 940,1000;940,1000;940,1000;1000,1000 0
+wasting two-capped 150 1000,950 L:1:7:1040:60:900 L:1:8:1050:100:901 L:2:8:1050:100:902 G:1000 G:1040 G:1050 -> 850,850;900,850;1000,950 0
+wasting cap-0 0 1000,1000 L:1:7:1040:60:900 G:1000 -> 1000,1000 1
+wasting floor-500 500 540,900 L:1:7:1040:60:900 L:2:7:1040:500:901 G:1000 -> 500,500 2
+wasting floor-500-below 150 520,500 L:1:7:1040:60:900 L:2:7:1040:60:901 G:1000 -> 500,500 2
+wasting quiet-first-year 150 1000,1000 L:1:7:1040:60:900 G:1025 G:1050 -> 940,1000;1000,1000 0
+wasting outlives 150 900,1000 L:1:7:1040:60:900 G:1039 -> 840,1000 1
+floor_year 6000 600 -> 3600
+floor_year 6000 0 -> 0
+floor_year 2000 600 -> 1200
+floor_year 12000 1000 -> 12000
+floor_year 1999 999 -> 1997
+floor_year 6000 1 -> 6
+floor before-year 3599 6000 600 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500 -> nothing
+floor at-year-hydra 3600 6000 600 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500,9:800,2:800;13=1:999 -> floor 12 2
+floor no-fen-serpent 3600 6000 600 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 10=1:9;11=1:9;13=6:150,3:150 -> floor 13 3
+floor griffin 4000 6000 600 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 10=8:1;11=1:9000 -> floor 10 8
+floor hag-last 4000 6000 600 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 11=1:9000,5:9000 -> floor 11 1
+floor kind-already-dead 4000 6000 600 0 0 0 3:10:0;4:11:1;1:12:0;2:13:0 12=4:500 -> nothing
+floor cap-full-waits 4000 6000 600 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 - -> waits
+floor created-this-step 4000 6000 600 1 0 0 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500 -> nothing
+floor quiet-none-left 4000 6000 600 0 1 0 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500 -> waits
+floor quiet-one-left 4000 6000 600 0 1 1 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500 -> floor 12 4
+floor off 4000 6000 0 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500 -> nothing
+floor no-floor-kind 4000 6000 600 0 0 0 0:10:0;0:11:0 10=4:500 -> nothing
+floor equal-ranks 4000 6000 600 0 0 0 2:11:0;2:10:0 10=4:5;11=4:500 -> floor 10 4
+reader clean -> -
+reader n1-ending-11 -> corrupt table 'site': row 113: ending 11 not 0 to 10
+reader n2-origin-year -> corrupt table 'site': row 112: origin_event 2091 is not an event of its year naming this site
+reader n3-ending-event -> corrupt table 'site': row 111: ending_event 2090 is not this lair's leaving
+reader n4-lair-of-another-monster -> corrupt table 'event': row 2091: monster_moved 2091 does not join two lairs of its monster
+reader n5-lair-site -> corrupt table 'monster': row 37: lair_site 111 is not this monster's last lair
+reader n6-overlap -> corrupt table 'site': row 22: lair overlaps the next lair of monster 17
+reader n7-curse-0 -> corrupt table 'event_value': row (2093, 3): value 0 of monster_raid.curse outside 1 to 1000
+reader n7-curse-1001 -> corrupt table 'event_value': row (2093, 3): value 1001 of monster_raid.curse outside 1 to 1000
+reader n7-maimed-2 -> corrupt table 'event_value': row (2087, 1): value 2 of monster_driven_off.maimed outside 1 to 1
+reader n7-floor-2 -> corrupt table 'event_value': row (2085, 1): value 2 of monster_appeared.floor outside 1 to 1
+reader n8-second-floor -> corrupt table 'event': row 2088: a second floor appearance
+reader n4-cause -> corrupt table 'event': row 2091: monster_moved 2091 is not caused by its driving off
+cp11 kin-text fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:lake_serpent
+cp11 clean fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:lake_serpent hag:4;griffin:9 1:1:5;2:2:4;3:5:4 -> -
+cp11 hag-shares fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:lake_serpent hag:4;griffin:9 1:1:5;2:1:4;3:2:9 -> creature: place 2 shares a region with its named kin
+cp11 griffin-shares fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:lake_serpent hag:4;griffin:9 1:1:5;2:2:9 -> creature: place 2 shares a region with its named kin
+cp11 dead-kin-does-not-count fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:lake_serpent - 1:1:4;2:2:9 -> -
+cp11 other-kind-in-region fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:lake_serpent troll:4 1:1:4 -> -
+cp11 empty-kin - hag:4 1:1:4 -> -
+cp11 cp0-unknown-creature marsh_hag:hag hag:4 1:1:5 -> creature: creatures.kin names an unknown key 'marsh_hag'
+cp11 cp0-unknown-monster fen_hag:crone hag:4 1:1:5 -> creature: creatures.kin names an unknown key 'crone'
+h33-v24 full 2d3c1a1b3b9396eb8c715013af55f2784875b50dbfe3a65a3c89667a475c8ad2
+h33-v24 summary 0f01eec78c5982141ad814088572984467125e5402a64ac50db344da3a227408
+h33-v24 line full monsters_moved = 1
+h33-v24 line full monsters_maimed = 1
+h33-v24 line full wastings_laid = 1
+h33-v24 line full monster_floor = 1
+h33-v24 line full monsters_new_kinds = 1/1/1/0
+h33-v24 line full   m36 Zog the Many-Headed: Hydra, asleep, lair The Mire of Zog (si110) in Synthetic be (rg14), since 9999 e2085, raids 1, killed 44, hoard 0; maimed 1
+h33-v24 line full   m37 Aruth Goldwing: Griffin, asleep, lair The High Nest of Aruth (si112); lairs 2 in Synthetic f (rg5), since 9999 e2088, raids 1, killed 9, hoard 0
+h33-v24 line full   m38 Old Mother Brun: Hag, awake, lair The Black Hearth of Brun (si113) in Synthetic bi (rg18), since 9999 e2092, raids 1, killed 12, hoard 0
+h33-v24 line full   si110 The Mire of Zog: lair in Synthetic be (rg14) at 120 140, since 9999 e2085; open
+h33-v24 line full   si111 Aruth's Aerie: lair in Synthetic be (rg14) at 126 151, since 9999 e2088; ended 9999 e2091 moved on
+h33-v24 line full   si112 The High Nest of Aruth: lair in Synthetic f (rg5) at 100 50, since 9999 e2091; open
+h33-v24 line full   si113 The Black Hearth of Brun: lair in Synthetic bi (rg18) at 136 148, since 9999 e2092; open
+h33-v24 table monster_kind 13 5c5fdf2a6bf5c64461af48bdb830217b706a78e9362f0eaa2259570cca31bb90
+h33-v24 table monster 38 5639128b5a4f1587d468674ac1dbcbd44aa7c5d5f3fa3c3b82d1e49c58269fee
+h33-v24 table site 113 1455cd7fb00566d8390308f7f10d0f7befd20dc821ba832e970756bde4b2ceb2
+h33-v24 table event_kind 149 1ff283ce7021849d0ce4d444bd1c3907862a2dccd15a3557806bb3fa72af279c
+h33-v24 table event_kind_role 425 96484059605df1f0efa38cbfad933cd7383a7250edb0677f9e9702641693555e
+h33-v24 table event_kind_value 240 d77a5eabaf6609ce4ba6c9c18aa4032aff3579a52f22f852fef05a94dd01aea2
+fixture named-syn-0 0 2000 all auto normal named-monsters
+named-syn-0 table beast_population 84 e48d502c5731805b4f699bbdd969c48f5e6f99a8ff6f899514efa1e453668528
+named-syn-0 table monster 9 993b44394d96a8b406bac846bfaf4968339859753e225536217fe3ef1cad9fb9
+named-syn-0 table site 21 f44551ccde8ecb20b37c5e5341c406149656d90b8241d951f008263cd7e133fb
+named-syn-0 events 358 appeared 9 raid 109 driven_off 3 moved 1 floor 0 curse 38 maimed 0
+named-syn-0 rtable event 358 3190a3c23f0b26b6a7d3bcbb9d5a65e9ce6c62e24d0521437ec9b47c0720bbbc
+named-syn-0 rtable event_participant 807 eed9655332f5eec5327866491e587729522b22b0eb849e89a3215db403abf714
+named-syn-0 rtable event_cause 446 f3068869d17082cb4980e8720fd20b6c21d089e2e2c04e1917bfd682f54f1d21
+named-syn-0 rtable event_value 607 ca20f4f3bf23930868b7231358ebe352fec780e8dcb5c10b582aa1547d0c670c
+named-syn-0 rtable civilization 6 0d28b321309f53977ff08dd54fd683bfe08d437ed1787842ecd49c72ba0e4a3c
+named-syn-0 rtable settlement 17 7eedff58a5354e272406afee2fd9ef90b72da903292917e5402d449bb34b3c8d
+named-syn-0 rtable settlement_census 84 f3066792bfc22eae312d04cced9d12d5a3c5b6194a98ea81e1d983767a1dddf8
+named-syn-0 rtable region_control 9 f315fb7508709df26835f1fb6d72292c0a7ba4113691c713bfd3414216170082
+named-syn-0 rtable relation 62 ddfaff00d8519c3d98839f5cc17d4454593d0b6599aee27f76dcea94349c9589
+named-syn-0 rtable region_name 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+named-syn-0 rtable beast_population 84 2f57c58ec5da831ab8f9a6281bf0e5a65f704acd1845124d3cae94330468502f
+named-syn-0 rtable monster 9 12ac1b29d375b6cb971a87a57677ee012cbb75f8e0075180a368c4d976daa096
+named-syn-0 rtable site 21 107ddca7afe8e9f49dafab67c8b7c758c27ca39374fa0c65f97c6353bfe39273
+named-syn-0 rtable race_relation 69 7e5626d29ace9808cf7e3892e094ffe1c8a2437cefe2f7d6fbec4e912a1e16d1
+named-syn-0 rtable settlement_race 27 0bd3ae2d24a95f0d769c23d6eca96b8d13491c2f969c8e96c85019e29472dfc9
+named-syn-0 rtable faction 7 6f6f94ecd33650ff15a6c9407566cbccc793a38e5f56db9b3ed0e100cec11aa1
+named-syn-0 rtable figure 28 5843468e0332f4f77cc3131a688e52fdea71c32a8ccae70759ce3cf62c803b44
+named-syn-0 rtable book 3 522bbbbb29ac052eb226d96bec2baf83c0f9b384ebb3903654470779c334201e
+named-syn-0 rtable artifact 3 5fa778a0fd73c3ad46591e6564b2b697c6d803f0af309075253537c64e5b8707
+named-syn-0 rtable artifact_holding 6 7b2c812145cad78d85c971ed98b8593e915ced41bc708fcc8d787de5ebb62840
+named-syn-0 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
+named-syn-0 kinds 1/6/1/1
+named-syn-0 stat monsters_moved 1
+named-syn-0 stat monsters_maimed 0
+named-syn-0 stat wastings_laid 38
+named-syn-0 stat monster_floor 0
+named-syn-0 stat monsters_new_kinds 1/6/1/1
+named-syn-0 reader -
+fixture named-syn-5 5 6000 goblin,human,orc 4 calm named-monsters
+named-syn-5 table beast_population 81 9b0060d9c86fe6778db896faa0894b4d530f77f846df3566415e64e1c203f37a
+named-syn-5 table monster 8 e4c4a77e68b96457450f425cca4ce3d8aceeae00ce9e8fa902afaac10823ca10
+named-syn-5 table site 21 de7797ee7e5dab0cf27e574f622bdb721efa46245a048011608035126ef4d06b
+named-syn-5 events 430 appeared 8 raid 117 driven_off 8 moved 0 floor 0 curse 26 maimed 0
+named-syn-5 rtable event 430 827a519eac8a9a0d9c836861be4f86c2ee63baa654957e8fe2ddccf824af68bd
+named-syn-5 rtable event_participant 957 9c132a678368af4d6d7bcd3bcc7236f91e7e058b71b4dc737d4d29b74d1003a7
+named-syn-5 rtable event_cause 525 d73320e78bb5e4b231f44e66ddb3481642bdbc5b5c549950681d9d72a6b03c12
+named-syn-5 rtable event_value 632 a006e1cb0d2fc86b89957a71429ca467f0583f5c81dcd38779690e5ce7246e26
+named-syn-5 rtable civilization 6 0085d1c77d46f9ea3ac0d476451442d3e292df707da159ef32f0c3a55275151f
+named-syn-5 rtable settlement 20 087b9cb360e67e7bb5cae733815fc45885e55778eef0b3254638a468e019bd9f
+named-syn-5 rtable settlement_census 108 94acb04c89402a14a2963a7d5441c0db81f7dde4c7ea04ec45a6203c441553a9
+named-syn-5 rtable region_control 12 260d8a7a9149616dcc072b93030abaf803ca6c5465db42aa6e48f7d5c95b67be
+named-syn-5 rtable relation 82 b9b4bafbf46815e3ae394e7008c3ccb7e86681d0cff0630b7923fb4e12eb047a
+named-syn-5 rtable region_name 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+named-syn-5 rtable beast_population 81 6ea699bb79b4a77acc7a9926072882cf308eab21255f9ca35ccea0d735b1500e
+named-syn-5 rtable monster 8 f49f4573b06c29e00ebebbe42f9ffe34cfa2dad30022692d153a5a40a43d52e5
+named-syn-5 rtable site 21 981857bab289fbc961d14f87340079e267ce60a848b7eb4f2fd700e7a169ea1f
+named-syn-5 rtable race_relation 11 3e5aa90e15bf07fd48dd8701be0b2e75f5154efdbb37f45c8119fcffa2a06ef4
+named-syn-5 rtable settlement_race 31 258adcb376b4f26e4884e75c2e49b2a9e8ddf22d827cec4c22fa88efb3814b55
+named-syn-5 rtable faction 7 8c8d44c37f6a6740d3887fc81c36d30e3585c1951384e1734d1306ad38fca5c9
+named-syn-5 rtable figure 33 239e0da459ddb9f7fdde1723fd03175ae446b2b14b142dc66a9603dd95e2a141
+named-syn-5 rtable book 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+named-syn-5 rtable artifact 3 80e5a5dfeb2d62cc469deab1de014252dbe93ed03c3c24c2c503a8f853ce5ad4
+named-syn-5 rtable artifact_holding 7 6035e5a5269983399d3cc488bbb5548258c880d53f29c6b8c6dfc19c05ba9809
+named-syn-5 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
+named-syn-5 kinds 2/4/1/1
+named-syn-5 stat monsters_moved 0
+named-syn-5 stat monsters_maimed 0
+named-syn-5 stat wastings_laid 26
+named-syn-5 stat monster_floor 0
+named-syn-5 stat monsters_new_kinds 2/4/1/1
+named-syn-5 reader -
+fixture named-syn-6 6 2000 all 4 normal named-monsters
+named-syn-6 table beast_population 109 6fda24b343fa926cc0346a439c827c121eed1078a23696d71b0883b312681a3b
+named-syn-6 table monster 5 26386c82e65a5298bb7d465124bb6c26b392869545cc5cfa894d1a94e10cad65
+named-syn-6 table site 32 f2c9657f66927f8e0a25a1d534a2540d90451346501d601993eea5ea44b2e5a0
+named-syn-6 events 781 appeared 5 raid 327 driven_off 15 moved 7 floor 0 curse 0 maimed 0
+named-syn-6 rtable event 781 84153ed68131d5c45f898bfcf798638bc9d5d56894242dade8823e9b42835280
+named-syn-6 rtable event_participant 1764 fa4a39872692e70edd179dcfe31296e4f65b31f4d4366a017ff118e98fcc18c9
+named-syn-6 rtable event_cause 1065 15acdcf7aae03ce7489ba76275d615f777c3c15fcba9bd5229346746340078a7
+named-syn-6 rtable event_value 1254 e5646e1c9cf09dc9caf5b915d004724ea524a2d582c2996f511fee5bb60a4972
+named-syn-6 rtable civilization 11 598e66cae06634b572a760161a3a846cb23296330042fe5547b35bd119e75ca6
+named-syn-6 rtable settlement 26 1b68daebce3de0405407513d82124b235f850064d808d257c4b055f8d382ddcc
+named-syn-6 rtable settlement_census 202 74543b78a66dbe8ed8d17a8657ca01a73d5cf85fc9d8b365bb2ab63a26ed15aa
+named-syn-6 rtable region_control 17 6b72383c367cd6747bf55a5cbffdbaadb5d7eff90846489b60c57357aae52a38
+named-syn-6 rtable relation 139 27667b12ca6983b799206bf26bebc2a0fb5b8806575a7691bb72789564ff69dd
+named-syn-6 rtable region_name 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+named-syn-6 rtable beast_population 109 00ebc8f65c4fe61dc1b9220e9e6565058a5f418ad4f06508a6528ce942678a67
+named-syn-6 rtable monster 5 eaade0d7d2c9596e147dbe99882a05c5d214916d358b4a601afa03710cca3b0c
+named-syn-6 rtable site 32 cfecd6bd35ea19e080e95b6c03b847d5e4998a3bb8c5a80d889473c2ff516798
+named-syn-6 rtable race_relation 90 83ff28f2d6f6c13616264fbc933560f3a8f582196ea38d9746e8c9a770254447
+named-syn-6 rtable settlement_race 26 bc74966b83c435e320a733b746b64d13ef58e9f94f30a34a94f9f32bddb021da
+named-syn-6 rtable faction 9 b1bbd00f1c33a0ad9dc4bb59ad85693d2e60e1a010e4ab3ac0b5f4e6bffdc199
+named-syn-6 rtable figure 63 d1008ec6c2f21fadb667b3bedc89c0b860d682e72daaf1345103ff88b45bad82
+named-syn-6 rtable book 3 52eda46447ab03139bd190ef68b6e4e31c18edd7b585e55948b92c7f5e1be899
+named-syn-6 rtable artifact 8 4cd1c716c1e1c36bc82fa5dc4e5b7865705eec822bdbc49f7ef930f76cb30f9c
+named-syn-6 rtable artifact_holding 21 6b978af8296395947224966b7e2224e729be2e379af4f2408ae377193c452722
+named-syn-6 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
+named-syn-6 kinds 3/0/1/1
+named-syn-6 stat monsters_moved 7
+named-syn-6 stat monsters_maimed 0
+named-syn-6 stat wastings_laid 0
+named-syn-6 stat monster_floor 0
+named-syn-6 stat monsters_new_kinds 3/0/1/1
+named-syn-6 reader -
+fixture named-syn-13 13 6000 goblin,human,orc 4 turbulent named-monsters
+named-syn-13 table beast_population 80 d738406262ceca3f697282eff1ef5e01588a7698d4ddc6064b7be20820d81ec3
+named-syn-13 table monster 11 d5a0a91409fe2daa6313bb1458ec4b4ffbda3dd865f6e8be49ed10a00015f674
+named-syn-13 table site 21 98e3480a94cd7ac8e1a9e6f7e79db20f536f7c98f87a2884024d26b681294687
+named-syn-13 events 656 appeared 11 raid 316 driven_off 12 moved 3 floor 0 curse 0 maimed 0
+named-syn-13 rtable event 656 3ebb156046db6e0630fe299ac5a40bc0923866f43b1f9a26c102377aa2f214f7
+named-syn-13 rtable event_participant 1364 5a1818525a7e72270d035fa0b5ee5f95746e3eea658eb18a283ab9a93d7f1330
+named-syn-13 rtable event_cause 872 f5d3aa72e9bb1112b49a912beea13b70f494416236f2da942ed02603add3aa06
+named-syn-13 rtable event_value 1061 3bc8f25ea8a343c5dcb204e920efdb5cf937634d8142a50a9a88836e90276fa0
+named-syn-13 rtable civilization 6 6750b04693aa2a9b94bd77739973475568b12ee591bd820e2498eb44d233155c
+named-syn-13 rtable settlement 21 899a6dbe790062d7d23762d0ec77da6837ae61765cd793bad2f4dcee041d3758
+named-syn-13 rtable settlement_census 229 5f2d9e20397e433722a3bdcff4da380040c356716e3702dc230f0132b1a7b353
+named-syn-13 rtable region_control 10 a22fba9b9445fc06c2e2aab9c4c93d1d29f8df70b2ea5b1af52f5b46f0a5f996
+named-syn-13 rtable relation 61 aa7aa84802c2a1934dd2795dbe0c5f14110557da6e15642f2940e8fa5aaee1ec
+named-syn-13 rtable region_name 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+named-syn-13 rtable beast_population 80 d219a1c2bb53a3b99da8f0ace714031a25bb067748b6b575af070745a7f58136
+named-syn-13 rtable monster 11 40ceb927a512ca5a87ae2c554c40d5f5c4309baea7640a9007d506276bf41518
+named-syn-13 rtable site 21 7a4bd2d2ff5942d48f31e5e56029e6562778757d2bfab7e7901b6142440b15a5
+named-syn-13 rtable race_relation 10 95780b06e0a11e86105ad10bec1402762f2d0a9dbae6eb7f5d404da41a9e7e1c
+named-syn-13 rtable settlement_race 21 1ec574e8bd17b01421f29153d326e988beb9e2476caa8c71bd9616858447151b
+named-syn-13 rtable faction 7 95ad5ca0dfbd1fea24660f32f7124878dea689236bd794c7b211ddd56945872d
+named-syn-13 rtable figure 44 bc0511c9a2117749d82f3f1b22ba464b3e31e9c1052fb47e11835ddaf41bc412
+named-syn-13 rtable book 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+named-syn-13 rtable artifact 3 499a1b1495366e91fa1b905cb28c083c24bd09e59cc00dcfe0d0e9869ed00e85
+named-syn-13 rtable artifact_holding 9 c0d0ec36f4d50d4c11c8de63a68a0913bebf81b5b2cc5d3e4a2c1e057ca7604f
+named-syn-13 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
+named-syn-13 kinds 3/5/1/1
+named-syn-13 stat monsters_moved 3
+named-syn-13 stat monsters_maimed 0
+named-syn-13 stat wastings_laid 0
+named-syn-13 stat monster_floor 0
+named-syn-13 stat monsters_new_kinds 3/5/1/1
+named-syn-13 reader -
+fixture named-syn-14 14 2000 all 4 calm named-monsters
+named-syn-14 table beast_population 123 3c57b499044d1cbfdafffd6cb6b7845ca812646a200a9e9e1288a2f7a602113a
+named-syn-14 table monster 5 89208f38f2a816674dc03459873f292f3913a1f64142e7e69d487dfb2fd433a7
+named-syn-14 table site 28 a0c2c2a168624a8d4bda6a55c3ddf1b62646970a397bfa627e535ca624cc3c46
+named-syn-14 events 679 appeared 5 raid 248 driven_off 8 moved 1 floor 0 curse 48 maimed 0
+named-syn-14 rtable event 679 a6ebeab9b387dd6dbbc2e82c141938647346d38773623d909b65814402717e8b
+named-syn-14 rtable event_participant 1586 de1d71bb7a4e901bc909099aad96d858e69f2b4dc2accb33cf85f5d0a2f48127
+named-syn-14 rtable event_cause 922 0b3652313261b4d244f09bdad43d2255b67a67dedc40e4541e856a2e2feda9dd
+named-syn-14 rtable event_value 1167 0dd0e8357eb469160712ccca90762e2b7a9884744463b83a0f23547d2c42c0b2
+named-syn-14 rtable civilization 11 30092655d334e99c05259384ef738b11c0b3c1a8356cd6df29bf582970d5a2d6
+named-syn-14 rtable settlement 28 74a3f96491701a67070028f38f3acc1aa6137d2521e01db4d9de26dd2f12f608
+named-syn-14 rtable settlement_census 200 4d70ba55d8f54421212ceda5c9f6dfc334f5ceef3731855aa44c0b8541a79593
+named-syn-14 rtable region_control 17 94d635d568877440070c8234c14a57ac1ae9ce59f26361d63e1d50c71c590f3d
+named-syn-14 rtable relation 164 14b8317368b51715cd4ba7104e30a2873414b85b4ad73b5193047c886ef278f0
+named-syn-14 rtable region_name 2 c1ae4715001ff8878747cb57c5d7cfa2ce19e02dcc7bb9755d371a3362053396
+named-syn-14 rtable beast_population 123 f774a643cee6de985fe545d2b9f29cf590db3dde648348ba9e5f1080f44ac32e
+named-syn-14 rtable monster 5 269e3ee8d5f42ba270f6b0d35d78cdd01071dbe34ec427d431110a42d209e2e6
+named-syn-14 rtable site 28 2e104a10567a5143e8ded9348f9f6375d1d1d396299a446e6ecab69c9569453a
+named-syn-14 rtable race_relation 72 0953bb4e8daf3a65ef39402b1524d1a99992932b02c0d6f9dca0a661b25c7881
+named-syn-14 rtable settlement_race 28 b932f91d6243f85812cb2463ae3d5a8d188270a1a6a3c148ed8fe1d0fedec9b4
+named-syn-14 rtable faction 11 0abcb89e7db9a7bf829d3b295dd75bba54237ea73b12dc811007dc3f2547ad68
+named-syn-14 rtable figure 58 c0ddfa0a315ee60e1a8383bab23943fdac71efc4665e8c92b2d57990810fa476
+named-syn-14 rtable book 3 9d98b88d260a3accd55929a0dcdaf8f375ef93898c506b13398d70fc2639d682
+named-syn-14 rtable artifact 7 1083bf8ba728378ca7e40df186801f107c590e48782c3a73cd31940d55f2512d
+named-syn-14 rtable artifact_holding 14 0df9f345b633aec85f9560076a3b5badb644d8b60ef991bb9713a3594e752eba
+named-syn-14 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
+named-syn-14 kinds 1/2/1/1
+named-syn-14 stat monsters_moved 1
+named-syn-14 stat monsters_maimed 0
+named-syn-14 stat wastings_laid 48
+named-syn-14 stat monster_floor 0
+named-syn-14 stat monsters_new_kinds 1/2/1/1
+named-syn-14 reader -
+pending shipped-0-512 seed 0 size 512 data game/data
+pending shipped-1-512 seed 1 size 512 data game/data
+pending shipped-2-512 seed 2 size 512 data game/data
+pending shipped-3-512 seed 3 size 512 data game/data
+pending shipped-4-512 seed 4 size 512 data game/data
+pending shipped-0-1024 seed 0 size 1024 data game/data
+pending shipped-1-1024 seed 1 size 1024 data game/data
+pending shipped-7-1024 seed 7 size 1024 data game/data
+pending shipped-42-1024 seed 42 size 1024 data game/data
+pending named-0-512 seed 0 size 512 data worldgen/tests/data/named-monsters
+pending named-1-512 seed 1 size 512 data worldgen/tests/data/named-monsters
+pending named-2-512 seed 2 size 512 data worldgen/tests/data/named-monsters

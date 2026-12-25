@@ -1,0 +1,36 @@
+# Settlement plan kit of the dwarf (spec P6-08 14). Generator 0.54.0. Read by
+# the derivation stage `plans` only. Rays are counted from the plan axis.
+[plan_kit.dwarf]
+size = 900
+ray_0 = 1000
+ray_1 = 1000
+ray_2 = 1000
+ray_3 = 1000
+ray_4 = 1000
+ray_5 = 1000
+ray_6 = 1000
+ray_7 = 1000
+ray_8 = 1000
+ray_9 = 1000
+ray_10 = 1000
+ray_11 = 1000
+ray_12 = 1000
+ray_13 = 1000
+ray_14 = 1000
+ray_15 = 1000
+jitter = 60
+max_grade = 1500
+above = 300
+weave = 0
+ring = 0
+grid = 0
+street = 6
+wall_kind = 2
+walled = 28
+wall_inset = 4
+core = 500
+home_use = 6
+clear = 1000
+thin = 24
+square = 500
+lanes = 0

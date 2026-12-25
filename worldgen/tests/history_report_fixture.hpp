@@ -497,7 +497,10 @@ inline Fixture load_fixture(const std::string& name) {
             // P6-02 L-R8: a zero `landing` or `gate` has no row (the sparse values)
             const std::size_t i = static_cast<std::size_t>(seq - 1);
             if (v == 0 && i < it->second.values.size() &&
-                (it->second.values[i] == "landing" || it->second.values[i] == "gate")) {
+                (it->second.values[i] == "landing" || it->second.values[i] == "gate" ||
+                 // P6-09a 8.1: floor (44), curse (48) and maimed (51) are written only where they apply
+                 it->second.values[i] == "floor" || it->second.values[i] == "curse" ||
+                 it->second.values[i] == "maimed")) {
                 continue;
             }
             fx.event_values.push_back({id, seq, v});

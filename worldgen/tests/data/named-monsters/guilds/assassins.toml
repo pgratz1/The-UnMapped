@@ -1,0 +1,19 @@
+# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
+[guild.assassins]
+order = 6
+title = "Assassins' guild"
+noun = "guild"
+side = "both"
+work = "Killing for pay"
+hidden = 1
+founders = ["forsworn", "butcher", "deed_exile", "exile"]
+founder_ages = "hero"
+min_kind = 4
+open_permille = 200
+late_permille = 800
+forms = ["The {emblem}", "The Brethren of the {emblem}", "The {emblem} Brotherhood", "The Hand of the {emblem}"]
+emblems = ["Black Lily", "Silent Blade", "Last Breath", "Red Thread", "Pale Hand", "Hidden Thorn", "Cold Kiss", "Long Night", "Velvet Noose", "Final Hour", "Silver Needle", "Nightshade", "Grey Widow", "Still Water", "Bitter Cup", "Folded Knife", "Quiet Mercy", "Black Feather", "Crimson Silk", "Hollow Bell"]
+house_forms = ["The {emblem} Hall", "The Quiet House of the {emblem}", "The {emblem} Garden", "The Shuttered House of the {emblem}"]
+occasions = ["throne_disputed", "dark_reign", "war_end", "cult_put_down"]
