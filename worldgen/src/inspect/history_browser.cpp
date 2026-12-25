@@ -556,6 +556,19 @@ std::vector<history::LinkedText> BrowserIndex::artifact_block(const LoadedHistor
     return out;
 }
 
+std::vector<history::LinkedText> BrowserIndex::monster_block(const LoadedHistory& history,
+                                                             std::int64_t monster) const {
+    check_history(history);
+    if (monster < 1 || static_cast<std::uint64_t>(monster) > history.tables.monsters.size()) {
+        browser_fatal("no monster " + num(monster));
+    }
+    std::vector<history::LinkedText> out;
+    for (const BlockLine& line : inspect::monster_block(history.view, history.tables, monster)) {
+        out.push_back(block_line_display(history.view, line));
+    }
+    return out;
+}
+
 std::string BrowserIndex::row_text(const LoadedHistory& history, std::int64_t event) const {
     check_history(history);
     const EventEntry& e = entry(event);

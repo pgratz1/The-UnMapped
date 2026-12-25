@@ -593,6 +593,13 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
             const godot::Array values = d["values"];
             for (int64_t i = 0; i < values.size(); ++i) {
                 const godot::Dictionary v = values[i];
+                // P6-09a 8.1 (L-A20, L-A45): the report leaves out a floor,
+                // curse or maimed of 0 (a row written only where it applies);
+                // the detail lists it.
+                const std::string key = to_utf8(v["key"]);
+                if (int64_t(v["value"]) == 0 && (key == "floor" || key == "curse" || key == "maimed")) {
+                    continue;
+                }
                 refs.push_back(escape(to_utf8(v["key"])) + "=" + std::to_string(int64_t(v["value"])));
             }
             std::vector<std::string> want_refs = e.refs;
@@ -813,13 +820,13 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
                             int64_t(selection(*model.ptr())["entity_type"]) == 3;
         // P5-08 11.1: g, fa and si links are followed now; one to an id the
         // world lacks is not.
-        const bool inert = !model->follow_link("ra1") && !model->follow_link("g999999") && !model->follow_link("m1") &&
+        const bool inert = !model->follow_link("ra1") && !model->follow_link("g999999") && !model->follow_link("m999999") &&
                            !model->follow_link("si999999") && !model->follow_link("fa999999") &&
                            !model->follow_link("x");
         expect(start != 0 && at_start && at_c1 && at_c2 && back && forward && linked && inert,
                "B6 e" + num(start) + ": its cause e" + num(c1) + " and that one's cause e" + num(c2) +
                    " by link, each at its year; Back twice returns to e" + num(start) + ", Forward to e" + num(c1) +
-                   "; a c link selects c" + num(civ) + "; ra and m links, and g, si, fa links to ids the world lacks, "
+                   "; a c link selects c" + num(civ) + "; ra links, and g, si, fa, m links to ids the world lacks, "
                    "are not followed");
     }
 

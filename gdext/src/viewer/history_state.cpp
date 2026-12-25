@@ -16,6 +16,7 @@
 #include "worldgen/db/result.hpp"
 #include "worldgen/history/digest.hpp"
 #include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/inspect/history_report.hpp"
 
 namespace unmapped {
 
@@ -1923,6 +1924,29 @@ std::string HistoryState::lair_keeper_name(std::int64_t site) const {
     }
     const std::string* name = history_->view.name(EntityType::monster, m);
     return name != nullptr && !name->empty() ? *name : "monster " + std::to_string(m);
+}
+
+std::string HistoryState::lair_text(std::int64_t x, std::int64_t y) const {
+    if (!loaded()) {
+        return {};
+    }
+    std::string out;
+    for (const worldgen::db::SiteRow& s : history_->tables.sites) {
+        if (s.kind != 1 || s.x != x || s.y != y || s.origin_year > year_) {
+            continue;
+        }
+        std::string part;
+        if (!s.ended_year.has_value() || *s.ended_year > year_) {
+            const std::string* name = s.monster != 0 ? history_->view.name(worldgen::history::EntityType::monster, s.monster) : nullptr;
+            part = s.name + " (lair of " + (name != nullptr && !name->empty() ? *name : std::string("a monster")) + ")";
+        } else if (s.ending == 10) {
+            part = worldgen::inspect::former_lair_text(history_->tables, s.id);
+        }
+        if (!part.empty()) {
+            out += (out.empty() ? "   |   " : "; ") + part;
+        }
+    }
+    return out;
 }
 
 std::string HistoryState::monster_kind_noun(std::int64_t kind) const {

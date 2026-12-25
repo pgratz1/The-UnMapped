@@ -687,6 +687,16 @@ void ViewerScreen::show_browser_detail() {
         browser_detail_->add_text(godot::String::num_int64(event_ids_.size()) + " events in the list above.");
         return;
     }
+    if (int64_t(sel["entity_type"]) == 8 && int64_t(sel["entity_id"]) != 0) {
+        // P6-09a 15: the monster's line and its lairs, each a link to its cell.
+        const godot::Array block = model_->get_monster_block(sel["entity_id"]);
+        for (int64_t i = 0; i < block.size(); ++i) {
+            add_linked_text(block[i]);
+            browser_detail_->newline();
+        }
+        browser_detail_->add_text(godot::String::num_int64(event_ids_.size()) + " events in the list above.");
+        return;
+    }
     if (int64_t(sel["entity_type"]) == 6 && int64_t(sel["entity_id"]) != 0) {
         // P5-06 11.3: the figure's block.
         const godot::Array block = model_->get_figure_block(sel["entity_id"]);

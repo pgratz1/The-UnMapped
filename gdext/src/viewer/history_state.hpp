@@ -393,6 +393,14 @@ public:
     // P6-04a 16: the monster of a lair, by name: the dungeon's monster
     // inhabitant, else the site's monster; "a monster" when neither.
     [[nodiscard]] std::string lair_keeper_name(std::int64_t site) const;
+    // P6-09a 15: the text a cell's hover gains at Y for the lairs (sites of
+    // kind 1) at (x, y), ascending id, "   |   <lair>[; <lair>]": a lair
+    // held at Y (origin_year <= Y, not yet ended) reads "<name> (lair of
+    // <monster>)"; one its monster had moved from by Y (ending 10,
+    // ended_year <= Y) reads worldgen's former_lair_text, "<name> (former
+    // lair of <monster>), left in <year>". A lair ended otherwise adds
+    // nothing. Empty without a history.
+    [[nodiscard]] std::string lair_text(std::int64_t x, std::int64_t y) const;
     // The dungeon text of the ruin of a settlement: its derived ruin (kind
     // 15), else a lair on it (a kind 1 site whose settlement it is, the
     // fallen fortress of 8.1); empty when neither has a dungeon.

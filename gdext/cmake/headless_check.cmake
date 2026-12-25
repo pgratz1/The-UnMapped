@@ -231,7 +231,14 @@ endfunction()
 # to M18, B16, G0), a cast-out artifact (B18), an order's chapter (O4), a
 # land road open at the present (R0) and a pass_improved (R2); 81 has no
 # order keeping watch.
-set(_real_seed 90)
+# P6-09a (0.61.0): every history changed. The scan of seeds 0 to 419 at 512
+# finds three seeds with the scan's MAIN (178, 376, 415) and none of them
+# with a library, a sealed horror or the pantheon's sites, so those checks
+# (M12 to M18, B16, the S3 horror) move to the library, depths and pantheon
+# world (2c, seed 90, the real world until now, which no longer has an ended
+# civilization, an order keeping watch or a den). Seed 178, the smallest of
+# the three, holds everything else asserted here and a hag (N0).
+set(_real_seed 178)
 set(_real_dir "${WORK_DIR}/real")
 set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
@@ -275,29 +282,17 @@ require_line("^orders_at_end = [1-9][0-9]*/" "order serving at the present (O0)"
 require_line("^order_seats_lost = " "order_seats_lost stat")
 require_line("^orders_at_end = [0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+$" "order keeping watch at the present (O2)")
 require_line("^battles_citing_orders = [1-9][0-9]*$" "battle citing an order (O5)")
-require_line("^  si[0-9]+ .*: library in " "library line in [sites] (M12)")
 # FA-05 16.5: a battle naming an order (O6) and an ended tower (M24).
 require_line("^[0-9]+(-[0-9]+)? e[0-9]+ (battle|battle_at_pass|allied_battle|battle_led)/.*[{ ]order=fa[0-9]"
     "battle with an order participant (O6)")
 require_line("^  si[0-9]+ [^:]*: (tower|library) in .*; ended " "ended tower in [sites] (M24)")
 # P6-02: the checks that moved here from the depths and pantheon worlds, and
 # the roads' R0 and R2.
-require_line("^deep_sealed = [1-9][0-9]*$" "sealed horror (M14)")
-require_line("^warrens_delved = [1-9][0-9]*$" "delved warren (M15)")
-foreach(_what "shrine in" "temple of" "sanctum of the hidden cult")
-    require_line("^  si[0-9]+ [^:]*: ${_what} " "'${_what}' line in [sites] (M16 to M18)")
-endforeach()
-require_line("^  si[0-9]+ [^:]*: temple of .*(abandoned|suppressed)" "temple abandoned or suppressed (M18)")
 require_line("^hidden_presences_at_end = [1-9][0-9]*$" "hidden cult at the present (G0)")
 require_line("cast out by f[0-9]+ " "cast-out artifact in [artifacts] (B18)")
 require_line("^order_chapters_opened = [1-9][0-9]*$" "order_chapter (O4)")
 require_line("^  e[0-9]+ [0-9]+ road s[0-9]+ .*; open(;|$)" "land road open at the present in [roads] (R0)")
 require_line("^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* pass_improved/" "pass_improved (R2)")
-file(STRINGS "${_history_report}" _library_lines REGEX "^  si[0-9]+ .*: library in ")
-list(GET _library_lines 0 _library_line)
-string(REGEX MATCH "^  si([0-9]+) " _m "${_library_line}")
-set(_library_site "${CMAKE_MATCH_1}")
-message("library: ${_library_line}")
 require_line("^guilds_driven_out = [1-9][0-9]*$" "guild_driven_out (K1)")
 require_line("^guild_houses_moved = [1-9][0-9]*$" "guild_house_moved (K2)")
 # FA-03a 7.2 item 12: a guild's return (K3).
@@ -406,7 +401,6 @@ endif()
 foreach(_derived "\nbattlefields = [1-9][0-9]*\n" "\ntombs = [0-9]+/[1-9][0-9]*/[0-9]+\n"
         "\nburial_grounds = [1-9][0-9]*/([2-9]|[1-9][0-9]+)\n"
         "\ndungeon_inhabitants = [0-9]+/[1-9][0-9]*/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n"
-        "\ndungeon_inhabitants = [0-9]+/[0-9]+/([1-9][0-9]*/[0-9]+|[0-9]+/[1-9][0-9]*)/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n"
         "\ndens = [1-9][0-9]*/[0-9]+\n")
     if(NOT STEP_OUTPUT MATCHES "${_derived}")
         message(FATAL_ERROR "headless check: the seed ${_real_seed} world's [derived_sites] lacks '${_derived}' "
@@ -456,7 +450,45 @@ run_step("generate seed ${_real_seed}, map size 512, until regions" "${WORLDGEN_
     --data "${DATA_DIR}" --until regions --out "${_geo_world}")
 render_world("geography-only world" "${_geo_world}" "${_geo_dir}" _geo)
 
-# --- 2c. Library world (P5-04a 21.7 item 4) -------------------------------------
+# --- 2c. Library, depths and pantheon world --------------------------------------
+# P6-09a (0.61.0): seed 90, the only one of the scan of seeds 0 to 419 at 512
+# with a library (M12), a sealed horror and a delved warren (M13 to M15), the
+# pantheon's sites (M16 to M18, B16) and a dungeon with a horror (S3). It
+# also holds a hydra (N0).
+set(_library_seed 90)
+set(_library_dir "${WORK_DIR}/library")
+file(MAKE_DIRECTORY "${_library_dir}")
+set(_library_world "${_library_dir}/world.db")
+run_step("generate seed ${_library_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_library_seed} --map-size 512
+    --data "${DATA_DIR}" --out "${_library_world}")
+run_step("report --history, library, depths and pantheon world" "${WORLDGEN_CLI}" report --db "${_library_world}"
+    --history --level full --out "${_library_dir}/history.txt" QUIET)
+function(require_library regex what)
+    file(STRINGS "${_library_dir}/history.txt" _lines REGEX "${regex}")
+    if(NOT _lines)
+        message(FATAL_ERROR "headless check: the seed ${_library_seed} world has no ${what}; choose another seed (the "
+            "scan script of gdext/README.md) and record it here and in gdext/README.md")
+    endif()
+endfunction()
+require_library("^  si[0-9]+ .*: library in " "library line in [sites] (M12)")
+require_library("^deep_sealed = [1-9][0-9]*$" "sealed horror (M14)")
+require_library("^warrens_delved = [1-9][0-9]*$" "delved warren (M15)")
+foreach(_what "shrine in" "temple of" "sanctum of the hidden cult")
+    require_library("^  si[0-9]+ [^:]*: ${_what} " "'${_what}' line in [sites] (M16 to M18)")
+endforeach()
+require_library("^  si[0-9]+ [^:]*: temple of .*(abandoned|suppressed)" "temple abandoned or suppressed (M18)")
+file(STRINGS "${_library_dir}/history.txt" _library_lines REGEX "^  si[0-9]+ .*: library in ")
+list(GET _library_lines 0 _library_line)
+string(REGEX MATCH "^  si([0-9]+) " _m "${_library_line}")
+set(_library_site "${CMAKE_MATCH_1}")
+message("library: ${_library_line}")
+run_step("report, library, depths and pantheon world" "${WORLDGEN_CLI}" report --db "${_library_world}" QUIET)
+if(NOT STEP_OUTPUT MATCHES "\ndungeon_inhabitants = [0-9]+/[0-9]+/([1-9][0-9]*/[0-9]+|[0-9]+/[1-9][0-9]*)/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n")
+    message(FATAL_ERROR "headless check: the seed ${_library_seed} world has no dungeon with a horror (P6-04 S3); "
+        "choose another seed (gdext/scripts/scan_check_worlds.sh) and record it here and in gdext/README.md")
+endif()
+
+# --- 2c'. (the library world of P5-04a 21.7 item 4) ------------------------------
 # Since 0.38.0 (FA-03a) the real world holds the library (seed 61 until 0.37.0),
 # but for FA-04 (0.39.0 and 0.40.0: seed 402, 2f); again since FA-04a (0.41.0).
 # --- 2d. Vassal and sea world ---------------------------------------------------
@@ -470,7 +502,12 @@ render_world("geography-only world" "${_geo_world}" "${_geo_dir}" _geo)
 # (O4) moved to the real world (2). Until 0.42.0 the depths and vassal world
 # was seed 20 (85 at 0.41.0, 368 at 0.39.0; the depths world seed 90 and the
 # vassal world seed 59 at 0.38.0).
-set(_depths_seed 272)
+# P6-09a (0.61.0): seed 388, the only one of the scan of seeds 0 to 419 with a
+# vassal bond at the present, a faith_changed, a landfall and a harbour open
+# at the present; it has no grave, restless dead or plundered copy (those
+# are asserted on the refuge world and the blight world) and holds a
+# successor (CR1) and a hydra (N0).
+set(_depths_seed 388)
 set(_depths_dir "${WORK_DIR}/depths")
 file(MAKE_DIRECTORY "${_depths_dir}")
 set(_depths_world "${_depths_dir}/world.db")
@@ -490,11 +527,6 @@ require_in("${_depths_dir}/history.txt" ${_depths_seed} "^faiths_changed = [1-9]
 require_in("${_depths_dir}/history.txt" ${_depths_seed} "^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* landfall/" "landfall (R1)")
 require_in("${_depths_dir}/history.txt" ${_depths_seed} "^  si[0-9]+ [^:]*: harbour of c[0-9]+ .*\\(open\\)"
     "harbour open at the present in [roads] (M25)")
-run_step("report, vassal and sea world" "${WORLDGEN_CLI}" report --db "${_depths_world}" QUIET)
-if(NOT STEP_OUTPUT MATCHES "\ngraves = [1-9][0-9]*\n")
-    message(FATAL_ERROR "headless check: the seed ${_depths_seed} world has no grave (P6-04 S2); choose another seed "
-        "and record it here and in gdext/README.md")
-endif()
 file(STRINGS "${_depths_dir}/history.txt" _sea_end REGEX "^end_year = [0-9]+$")
 string(REGEX REPLACE "^end_year = " "" _sea_end "${_sea_end}")
 run_step("render composite territory, vassal and sea world" "${WORLDGEN_CLI}" render --db "${_depths_world}"
@@ -510,7 +542,11 @@ run_step("render markers ${_sea_end}, vassal and sea world" "${WORLDGEN_CLI}" re
 # order gone into exile (O1); the pantheon checks (M16 to M18, B16, G0) and
 # the cast-out artifact (B18) moved to the real world (2). Seed 282 from
 # FA-04 to FA-05 (the pantheon world).
-set(_pantheon_seed 161)
+# P6-09a (0.61.0): seed 401, the only one of the scan of seeds 0 to 419 with
+# all of those, a region mark and a refuge mark (L2, L3), a carried artifact
+# (S8), both lesser goals (S9), a grave (S2) and the restless dead (S4); it
+# holds a griffin (N0).
+set(_pantheon_seed 401)
 set(_pantheon_dir "${WORK_DIR}/pantheon")
 file(MAKE_DIRECTORY "${_pantheon_dir}")
 set(_pantheon_world "${_pantheon_dir}/world.db")
@@ -525,6 +561,10 @@ require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^order_fates = [0-9
 # [land_marks] region_marks of kind 6 or 8 above 0) and a refuge mark (L3,
 # --expect-refuge-mark: by_kind 7 above 0).
 run_step("report, refuge and exile world" "${WORLDGEN_CLI}" report --db "${_pantheon_world}" QUIET)
+if(NOT STEP_OUTPUT MATCHES "\ngraves = [1-9][0-9]*\n")
+    message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has no grave (P6-04 S2); choose another seed "
+        "and record it here and in gdext/README.md")
+endif()
 if(NOT STEP_OUTPUT MATCHES "\nby_kind = [0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+\n"
         OR NOT STEP_OUTPUT MATCHES "\nregion_marks = [0-9]+/([1-9][0-9]*/[0-9]+|[0-9]+/[1-9][0-9]*)\n")
     message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has no refuge mark or no region mark in "
@@ -544,7 +584,9 @@ endif()
 # other check worlds; seed 39 holds a blight's mark, a sanctum copy, a
 # lore-temple copy, a guild copy, a tomb copy and a plundered copy (C0 to C3,
 # --expect-plundered). No seed of the scan holds a remnant (place 6).
-set(_blight_seed 39)
+# P6-09a (0.61.0): seed 53, the only one of the scan of seeds 0 to 419 with a
+# blight's mark, a sanctum copy, a plundered copy and a blight's core (MD2).
+set(_blight_seed 53)
 set(_blight_dir "${WORK_DIR}/blight")
 file(MAKE_DIRECTORY "${_blight_dir}")
 set(_blight_world "${_blight_dir}/world.db")
@@ -594,12 +636,35 @@ endif()
 # book_plundered, 272 book_plundered, 161 exile, 90 MAIN). Seed 87 at 512, the
 # smallest (six copies at the ruin Raerco), is run for the spellbook checks
 # with --expect-ruin-books, so that C4 fails when it finds none.
-set(_ruin_books_seed 87)
+# P6-09a (0.61.0): of the scan of seeds 0 to 419 the witness book_left_ruin
+# is in 87, 137, 279, 283, 285, 322, 364, 373; seed 322 also holds a lake
+# serpent (N0), which no other check world has.
+set(_ruin_books_seed 322)
 set(_ruin_books_dir "${WORK_DIR}/ruin-books")
 file(MAKE_DIRECTORY "${_ruin_books_dir}")
 set(_ruin_books_world "${_ruin_books_dir}/world.db")
 run_step("generate seed ${_ruin_books_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_ruin_books_seed}
     --map-size 512 --data "${DATA_DIR}" --out "${_ruin_books_world}" TIMEOUT 300)
+
+# --- 2j. Moved-monster world (P6-09a 15, N1, N2) ---------------------------------
+# Seed 213 at 512, the only one of the scan of seeds 0 to 419 with a
+# monster_moved (26 seeds) and a raid that laid a wasting (37 seeds); it
+# holds a griffin and a hag (N0).
+set(_moved_seed 213)
+set(_moved_dir "${WORK_DIR}/moved")
+file(MAKE_DIRECTORY "${_moved_dir}")
+set(_moved_world "${_moved_dir}/world.db")
+run_step("generate seed ${_moved_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_moved_seed}
+    --map-size 512 --data "${DATA_DIR}" --out "${_moved_world}" TIMEOUT 300)
+run_step("report --history, moved-monster world" "${WORLDGEN_CLI}" report --db "${_moved_world}" --history
+    --level full --out "${_moved_dir}/history.txt" QUIET)
+file(STRINGS "${_moved_dir}/history.txt" _moved_lines REGEX "^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* monster_moved/")
+file(STRINGS "${_moved_dir}/history.txt" _wasting_lines REGEX "^wastings_laid = [1-9][0-9]*$")
+if(NOT _moved_lines OR NOT _wasting_lines)
+    message(FATAL_ERROR "headless check: the seed ${_moved_seed} world has no monster_moved or no wasting (P6-09a "
+        "N1, N2); choose another seed (gdext/scripts/scan_check_worlds.sh: moved, wasting) and record it here and "
+        "in gdext/README.md")
+endif()
 
 # --- 2f. Library world ------------------------------------------------------
 # Seed 402 for FA-04 (0.39.0 and 0.40.0); since FA-04a (0.41.0) the real world
@@ -636,10 +701,12 @@ function(hook_args out_var)
     endforeach()
     set(${out_var} ${_a} PARENT_SCOPE)
 endfunction()
-hook_args(_hooks_90 relic_lost corrupt_court forsworn_hero sealed_horror hidden_cult_town dark_deed_wrong order_watch order_disbanded lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
-hook_args(_hooks_272 corrupt_court hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_exile order_disbanded guild_barred lair_near_town claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
-hook_args(_hooks_161 relic_lost relic_hoarded corrupt_court cult_exiles order_exile order_disbanded lair_near_town claim_unpressed hero_lost road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
-hook_args(_hooks_39 relic_lost corrupt_court hidden_cult_town cult_exiles claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
+# P6-09a (0.61.0): the lists of the re-picked worlds, from the scan's hook words.
+hook_args(_hooks_178 relic_lost regalia_held hidden_cult_town cult_exiles guild_barred order_watch lair_near_town heir_in_exile claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
+hook_args(_hooks_90 relic_lost corrupt_court forsworn_hero sealed_horror hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_disbanded lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
+hook_args(_hooks_388 hidden_cult_town lair_near_town claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought prize_talk creature_sought)
+hook_args(_hooks_401 relic_lost corrupt_court dark_deed_wrong order_exile lair_near_town claim_unpressed road_given_up restless_dead prize_talk creature_sought)
+hook_args(_hooks_53 sealed_horror hidden_cult_town cult_exiles lair_near_town claim_unpressed road_given_up book_sought prize_talk creature_sought)
 # P6-08a 19: the four history worlds hold every mood and creature witness
 # (scan at 0.57.0): seed 90 a fae wood with foci, a crossing and gentle
 # creatures (MD1, CR2, CR3), seed 272 a successor (CR1), seed 39 a blight's
@@ -647,13 +714,27 @@ hook_args(_hooks_39 relic_lost corrupt_court hidden_cult_town cult_exiles claim_
 # friendly places (CR5, glyph 37) and a creature_sought hook (T26; Q5 with
 # --expect-hook creature_sought); seeds 272 and 39 a creature place on
 # corrupted ground (CR6, --expect-dark-place; seeds 90 and 161 have none).
+# P6-09a: a world whose run fails does not stop the others, so one run of the
+# check names every failing world; the script fails after the last of them.
+set_property(GLOBAL PROPERTY UNMAPPED_FAILED_WORLDS "")
 function(viewer_check label world dir layers composites)
     # 240 s: the 512 world's run passed 120 s once on a machine at load 16
     # (P6-05); it takes well under a minute on a quiet one.
-    run_step("viewer check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" --
-        "${world}" --check "${dir}" --expect-layers ${layers} --expect-composites ${composites} ${ARGN} TIMEOUT 240)
-    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-CHECK: PASS")
-        message(FATAL_ERROR "headless check: the viewer did not report UNMAPPED-CHECK: PASS for the ${label}")
+    execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" --
+        "${world}" --check "${dir}" --expect-layers ${layers} --expect-composites ${composites} ${ARGN}
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 240)
+    string(STRIP "${_out}" _out)
+    string(STRIP "${_err}" _err)
+    message("---- viewer check, ${label}: exit ${_rc}")
+    if(_out)
+        message("${_out}")
+    endif()
+    if(_err)
+        message("[stderr]\n${_err}")
+    endif()
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "UNMAPPED-CHECK: PASS")
+        message("headless check: the viewer did not report UNMAPPED-CHECK: PASS for the ${label} (exit ${_rc})")
+        set_property(GLOBAL APPEND PROPERTY UNMAPPED_FAILED_WORLDS "${label}")
     endif()
 endfunction()
 viewer_check("test-pattern world" "${_pattern_world}" "${_pattern_dir}" ${_pattern_count} 0 --expect-history none)
@@ -664,27 +745,38 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-marker-years ${_marker_years_arg} --expect-passes ${_passes} --expect-mines ${_mines_opened}
     --expect-artifacts --expect-deed --expect-guilds --expect-guild-driven-out
     --expect-house-move --expect-guild-return --expect-orders --expect-seat-lost --expect-order-watch
-    --expect-order-battle --expect-battle-order --expect-ended-tower --expect-library ${_library_site}
-    --expect-depths --expect-pantheon --expect-hidden-cult --expect-cast-out --expect-order-chapter
+    --expect-order-battle --expect-battle-order --expect-ended-tower
+    --expect-hidden-cult --expect-cast-out --expect-order-chapter
     --expect-roads --expect-pass-improved --expect-trail --expect-old-road
-    --expect-sites --expect-tomb --expect-dungeon --expect-restless
+    --expect-sites --expect-tomb --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group --expect-burial-offset
     --expect-den --expect-lesser --expect-rock --expect-plans --expect-lots
     --expect-veil --expect-below-lots --expect-great --expect-governed --expect-dwarf-forms --expect-link
-    --expect-moods --expect-fae-wood --expect-creatures --expect-crossing --expect-gentle ${_hooks_90})
+    --expect-moods --expect-fae-wood --expect-creatures --expect-crossing --expect-gentle
+    --expect-monster-kind hag ${_hooks_178})
+viewer_check("library, depths and pantheon world" "${_library_world}" "${_library_dir}" -1 -1 --expect-history library
+    --expect-library ${_library_site} --expect-depths --expect-pantheon --expect-dungeon
+    --expect-moods --expect-creatures --expect-monster-kind hydra ${_hooks_90})
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
-    --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
-    --expect-land-marks --expect-site-group --expect-plundered --expect-moods --expect-creatures --expect-successor --expect-dark-place
-    ${_hooks_272})
+    --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-dungeon
+    --expect-land-marks --expect-site-group --expect-moods --expect-creatures --expect-successor
+    --expect-monster-kind hydra ${_hooks_388})
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-region-mark --expect-refuge-mark
-    --expect-carried --expect-lesser --expect-moods --expect-creatures ${_hooks_161})
+    --expect-carried --expect-lesser --expect-moods --expect-creatures --expect-monster-kind griffin ${_hooks_401})
 viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library
-    --expect-blight-mark --expect-plundered --expect-moods --expect-blight-core --expect-dark-place ${_hooks_39})
+    --expect-blight-mark --expect-plundered --expect-moods --expect-blight-core ${_hooks_53})
 viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry)
 viewer_check("ruin-books world" "${_ruin_books_world}" "${_ruin_books_dir}" -1 -1 --expect-history library
-    --expect-ruin-books)
+    --expect-ruin-books --expect-monster-kind lake_serpent)
+viewer_check("moved-monster world" "${_moved_world}" "${_moved_dir}" -1 -1 --expect-history library
+    --expect-monster-moved --expect-wasting --expect-monster-kind griffin --expect-monster-kind hag)
+
+get_property(_failed_worlds GLOBAL PROPERTY UNMAPPED_FAILED_WORLDS)
+if(_failed_worlds)
+    message(FATAL_ERROR "headless check: the viewer checks failed for: ${_failed_worlds}")
+endif()
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines

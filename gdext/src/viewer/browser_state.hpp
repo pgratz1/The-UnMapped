@@ -39,6 +39,7 @@ inline constexpr std::int64_t BROWSER_REGION = 5;
 inline constexpr std::int64_t BROWSER_FIGURE = 6;  // P5-06 11.3
 inline constexpr std::int64_t BROWSER_GOD = 2;   // P5-08 11.1
 inline constexpr std::int64_t BROWSER_CULT = 7;  // P5-08 11.1: a faction of kind 1
+inline constexpr std::int64_t BROWSER_MONSTER = 8;  // P6-09a 15: a monster's block and its events
 inline constexpr std::int64_t BROWSER_SITE = 9;  // link targets only: a site selects its place
 inline constexpr std::int64_t BROWSER_ARTIFACT = 10;  // P5-11 11.1
 

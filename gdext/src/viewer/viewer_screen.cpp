@@ -598,6 +598,12 @@ void ViewerScreen::_ready() {
             check_expect_gentle_ = true;
         } else if (arg == "--expect-dark-place") {  // P6-08a r2: CR6
             check_expect_dark_place_ = true;
+        } else if (arg == "--expect-monster-kind" && i + 1 < args.size()) {  // P6-09a 15: N0, repeatable
+            check_expect_monster_kinds_.push_back(args[++i]);
+        } else if (arg == "--expect-monster-moved") {  // N1
+            check_expect_monster_moved_ = true;
+        } else if (arg == "--expect-wasting") {  // N2
+            check_expect_wasting_ = true;
         } else if (arg == "--expect-blight-mark") {  // P6-05 16
             check_expect_blight_mark_ = true;
         } else if (arg == "--expect-region-mark") {  // P6-05 16
@@ -826,6 +832,9 @@ void ViewerScreen::run_check_deferred() {
     options.expect_crossing = check_expect_crossing_;
     options.expect_gentle = check_expect_gentle_;
     options.expect_dark_place = check_expect_dark_place_;
+    options.expect_monster_kinds = check_expect_monster_kinds_;
+    options.expect_monster_moved = check_expect_monster_moved_;
+    options.expect_wasting = check_expect_wasting_;
     options.expect_blight_mark = check_expect_blight_mark_;
     options.expect_region_mark = check_expect_region_mark_;
     options.expect_refuge_mark = check_expect_refuge_mark_;

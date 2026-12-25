@@ -144,6 +144,7 @@ add_library(unmapped_gdext SHARED
     src/viewer/viewer_check_spellbooks.cpp
     src/viewer/viewer_check_hooks.cpp
     src/viewer/viewer_check_creatures.cpp
+    src/viewer/viewer_check_monsters.cpp
     src/viewer/viewer_check_rock.cpp
     src/viewer/viewer_check_plans.cpp
     src/viewer/plan_shapes.cpp
@@ -286,7 +287,8 @@ if(UNMAPPED_BUILD_TESTS)
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/headless_check.cmake")
             # Both checks run --import on the same run copy (spec V3D-01 3.4).
             # 600 s since P6-05 (four history worlds): 148 s at load 12 on 6 cores.
-            set_tests_properties(gdext-headless-check PROPERTIES TIMEOUT 600 RESOURCE_LOCK godot-run-copy)
+            # 1200 s since P6-09a (eight history worlds).
+            set_tests_properties(gdext-headless-check PROPERTIES TIMEOUT 1200 RESOURCE_LOCK godot-run-copy)
             # The 3D terrain preview's check (spec V3D-01 9.2), with Terrain3D
             # on or off.
             add_test(NAME gdext-terrain-check

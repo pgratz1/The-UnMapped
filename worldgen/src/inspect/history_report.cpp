@@ -4528,6 +4528,91 @@ std::vector<BlockLine> artifact_block(const HistoryView& view, const history::Hi
     return {artifact_line(view, tables, *a), std::move(held)};
 }
 
+// P6-09a 15: the monster of a lair its monster moved from, or nullptr.
+namespace {
+const db::MonsterRow* former_lair_monster(const history::HistoryTables& tables, const db::SiteRow& s) {
+    if (s.kind != 1 || s.ending != 10 || !s.ended_year.has_value() || s.monster < 1 ||
+        static_cast<std::uint64_t>(s.monster) > tables.monsters.size()) {
+        return nullptr;
+    }
+    const db::MonsterRow& m = tables.monsters[static_cast<std::size_t>(s.monster - 1)];
+    return m.id == s.monster ? &m : nullptr;
+}
+const db::SiteRow* site_row_of(const history::HistoryTables& tables, std::int64_t site) {
+    const auto it = std::lower_bound(tables.sites.begin(), tables.sites.end(), site,
+                                     [](const db::SiteRow& r, std::int64_t x) { return r.id < x; });
+    return it != tables.sites.end() && it->id == site ? &*it : nullptr;
+}
+}  // namespace
+
+std::string former_lair_text(const history::HistoryTables& tables, std::int64_t site) {
+    const db::SiteRow* s = site_row_of(tables, site);
+    const db::MonsterRow* m = s != nullptr ? former_lair_monster(tables, *s) : nullptr;
+    if (m == nullptr) {
+        return {};
+    }
+    return s->name + " (former lair of " + m->name + "), left in " + num(*s->ended_year);
+}
+
+std::vector<BlockLine> monster_block(const HistoryView& view, const history::HistoryTables& tables,
+                                     std::int64_t monster) {
+    if (monster < 1 || static_cast<std::uint64_t>(monster) > tables.monsters.size() ||
+        tables.monsters[static_cast<std::size_t>(monster - 1)].id != monster) {
+        throw FatalError("monster_block: no monster " + num(monster));
+    }
+    const db::MonsterRow& m = tables.monsters[static_cast<std::size_t>(monster - 1)];
+    const db::MonsterKindRow* kind = nullptr;
+    for (const db::MonsterKindRow& k : tables.monster_kinds) {
+        if (k.id == m.kind) {
+            kind = &k;
+        }
+    }
+    // The times it was maimed: its monster_driven_off events with maimed 1.
+    std::int64_t maimed = 0;
+    if (const history::KindDef* driven = view.catalogue().find("monster_driven_off")) {
+        for (const HistoryView::Event& e : view.events()) {
+            if (e.row.kind == driven->id && event_role(view, e, "monster") == monster &&
+                event_value(view, e, "maimed", 0) == 1) {
+                ++maimed;
+            }
+        }
+    }
+    std::string_view state = "died";
+    switch (m.status) {
+        case 1: state = "awake"; break;
+        case 2: state = "asleep"; break;
+        case 3: state = "slain"; break;
+        default: break;
+    }
+    std::vector<BlockLine> out;
+    BlockLine head{lit("m" + num(m.id) + " "), txt(m.name), lit(": "), txt(kind != nullptr ? kind->name : std::string("?")),
+                   lit(", "), txt(kind != nullptr ? kind->noun : std::string("a monster")),
+                   lit("; " + std::string(state) + ", " + num(m.born) + "-" + (m.died ? num(*m.died) : std::string("E")))};
+    if (maimed > 0) {
+        head.push_back(lit("; maimed " + num(maimed)));
+    }
+    out.push_back(std::move(head));
+    std::int64_t lairs = 0;
+    for (const db::SiteRow& s : tables.sites) {
+        lairs += (s.kind == 1 && s.monster == monster) ? 1 : 0;
+    }
+    out.push_back(BlockLine{lit("lairs: " + num(lairs))});
+    for (const db::SiteRow& s : tables.sites) {  // ascending id: the order it took them
+        if (s.kind != 1 || s.monster != monster) {
+            continue;
+        }
+        BlockLine l{lit("  " + num(s.origin_year) + "-" + (s.ended_year ? num(*s.ended_year) : std::string("E")) + ": "),
+                    Segment{SegmentKind::entity, s.name, 9, s.id}};
+        if (former_lair_monster(tables, s) != nullptr) {
+            l.push_back(lit(" (former lair of "));
+            l.push_back(txt(m.name));
+            l.push_back(lit("), left in " + num(*s.ended_year)));
+        }
+        out.push_back(std::move(l));
+    }
+    return out;
+}
+
 std::string block_line_report_text(const HistoryView& view, const BlockLine& line) {
     std::string out;
     for (const Segment& g : line) {

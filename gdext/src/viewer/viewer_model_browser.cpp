@@ -758,6 +758,38 @@ godot::Array ViewerModel::get_artifact_block(int64_t artifact) const {
     return out;
 }
 
+godot::Array ViewerModel::get_monster_block(int64_t monster) const {
+    godot::Array out;
+    if (!get_browser_available() || monster < 1 ||
+        static_cast<std::uint64_t>(monster) > history_.history().tables.monsters.size()) {
+        return out;
+    }
+    try {
+        for (const auto& line : browser_.index().monster_block(history_.history(), monster)) {
+            godot::Dictionary d = linked_dictionary(line);
+            // A lair's name centres the map on its cell (a wild lair has no
+            // glyph and no entry of its own).
+            godot::Array links = d["links"];
+            std::size_t k = 0;
+            for (const auto& link : line.links) {
+                if (link.type == BROWSER_SITE && k < static_cast<std::size_t>(links.size())) {
+                    const std::string cell = site_cell_target(link.id);
+                    if (!cell.empty()) {
+                        godot::Dictionary l = links[static_cast<int64_t>(k)];
+                        l["target"] = to_godot(cell);
+                    }
+                }
+                ++k;
+            }
+            out.push_back(d);
+        }
+    } catch (const std::exception& e) {
+        godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_monster_block: ") + e.what());
+        return {};
+    }
+    return out;
+}
+
 godot::PackedInt64Array ViewerModel::get_event_ids() const {
     return get_browser_available() ? packed(browser_.ids()) : godot::PackedInt64Array();
 }
@@ -1105,6 +1137,15 @@ bool ViewerModel::select_artifact(int64_t artifact) {
     return select_entity(BROWSER_ARTIFACT, artifact);
 }
 
+bool ViewerModel::select_monster(int64_t monster) {
+    if (!get_browser_available() ||
+        (monster != 0 &&
+         (monster < 1 || static_cast<std::uint64_t>(monster) > history_.history().tables.monsters.size()))) {
+        return false;
+    }
+    return select_entity(BROWSER_MONSTER, monster);
+}
+
 bool ViewerModel::select_event(int64_t event) {
     const worldgen::inspect::EventEntry* e = get_browser_available() ? browser_.event(event) : nullptr;
     if (e == nullptr) {
@@ -1155,7 +1196,7 @@ bool ViewerModel::follow_link(const godot::String& target) {
         return false;
     }
     // 5.2: c, s, rg, e, (P5-06 11.3) f, (P5-08 11.1) g, fa and si (a
-    // site's place) and (P5-11 11.1) ar; ra and m are not followed.
+    // site's place), (P5-11 11.1) ar and (P6-09a 15) m; ra is not followed.
     if (prefix == "c") {
         return id != 0 && select_civilization(id);
     }
@@ -1170,6 +1211,9 @@ bool ViewerModel::follow_link(const godot::String& target) {
     }
     if (prefix == "ar") {  // P5-11 11.1
         return id != 0 && select_artifact(id);
+    }
+    if (prefix == "m") {  // P6-09a 15
+        return id != 0 && select_monster(id);
     }
     if (prefix == "si") {
         // A site selects its place: its settlement, else its region.
@@ -1211,7 +1255,7 @@ bool ViewerModel::can_follow_link(const godot::String& target) const {
     std::int64_t id = 0;
     return get_browser_available() && parse_browser_target(to_utf8(target), prefix, id) &&
            (prefix == "c" || prefix == "s" || prefix == "rg" || prefix == "e" || prefix == "f" || prefix == "g" ||
-            prefix == "fa" || prefix == "si" || prefix == "ar" || prefix == "cell");
+            prefix == "fa" || prefix == "si" || prefix == "ar" || prefix == "m" || prefix == "cell");
 }
 
 bool ViewerModel::browser_back() {
@@ -1421,6 +1465,8 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("select_artifact", "artifact"), &ViewerModel::select_artifact);
     ClassDB::bind_method(D_METHOD("get_artifact_list"), &ViewerModel::get_artifact_list);
     ClassDB::bind_method(D_METHOD("get_artifact_block", "artifact"), &ViewerModel::get_artifact_block);
+    ClassDB::bind_method(D_METHOD("select_monster", "monster"), &ViewerModel::select_monster);
+    ClassDB::bind_method(D_METHOD("get_monster_block", "monster"), &ViewerModel::get_monster_block);
     ClassDB::bind_method(D_METHOD("select_event", "event"), &ViewerModel::select_event);
     ClassDB::bind_method(D_METHOD("select_place", "type", "id"), &ViewerModel::select_place);
     ClassDB::bind_method(D_METHOD("clear_selection"), &ViewerModel::clear_selection);

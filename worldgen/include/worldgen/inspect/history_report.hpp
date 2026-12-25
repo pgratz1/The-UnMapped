@@ -170,6 +170,25 @@ using BlockLine = std::vector<Segment>;
 [[nodiscard]] std::vector<BlockLine> artifact_block(const history::HistoryView& view,
                                                     const history::HistoryTables& tables, std::int64_t artifact);
 
+// P6-09a 15: the hover and browser text of a lair its monster moved from (a
+// site of kind 1 with ending 10): "<name> (former lair of <monster>), left in
+// <year>", the year its ended_year (the year of the monster_moved). Empty for
+// any other site and for an id the world lacks. Names are not escaped.
+[[nodiscard]] std::string former_lair_text(const history::HistoryTables& tables, std::int64_t site);
+
+// P6-09a 15: the lines of monster `monster` for the browser:
+//   "m<id> <name>: <kind name>, <kind noun>; <awake|asleep|slain|died>,
+//    <born>-<died or E>[; maimed <n>]" (n its monster_driven_off events with
+//    the value maimed, left out at 0),
+//   "lairs: <n>" (its sites of kind 1),
+//   then one line per lair in ascending site id (the order it took them):
+//   "  <origin year>-<ended year or E>: <name>", the name an entity segment
+//   of type 9; a lair of ending 10 reads on as former_lair_text does:
+//   " (former lair of <monster>), left in <year>".
+// FatalError "monster_block: no monster <m>".
+[[nodiscard]] std::vector<BlockLine> monster_block(const history::HistoryView& view,
+                                                   const history::HistoryTables& tables, std::int64_t monster);
+
 // The report form of a line (before the report's trailing-space rule):
 // literal as is; text escape_history_text(text); entity
 // escape_history_text(name) + " (" + tag + ")", or the tag alone when the

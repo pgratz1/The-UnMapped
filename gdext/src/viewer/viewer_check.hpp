@@ -203,6 +203,13 @@ struct ViewerCheckOptions {
     bool expect_crossing = false;
     bool expect_gentle = false;
     bool expect_dark_place = false;  // P6-08a r2: --expect-dark-place (CR6)
+    // P6-09a 15: --expect-monster-kind <key>, repeatable (N0),
+    // --expect-monster-moved (N1), --expect-wasting (N2). Without the last
+    // two the checks run on what the world has and report a missing witness
+    // as a note.
+    std::vector<godot::String> expect_monster_kinds;
+    bool expect_monster_moved = false;
+    bool expect_wasting = false;
     bool expect_land_marks = false;
     bool expect_blight_mark = false;
     bool expect_region_mark = false;

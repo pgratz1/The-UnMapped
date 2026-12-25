@@ -546,6 +546,9 @@ private:
     bool check_expect_successor_ = false;
     bool check_expect_crossing_ = false;
     bool check_expect_gentle_ = false;
+    std::vector<godot::String> check_expect_monster_kinds_;  // P6-09a 15: N0
+    bool check_expect_monster_moved_ = false;                // N1
+    bool check_expect_wasting_ = false;                      // N2
     bool check_expect_dark_place_ = false;
     bool check_expect_blight_mark_ = false;
     bool check_expect_region_mark_ = false;

@@ -157,6 +157,11 @@ public:
     // and its held: line). FatalError "browser: no artifact <a>".
     [[nodiscard]] std::vector<history::LinkedText> artifact_block(const history::LoadedHistory& history,
                                                                   std::int64_t artifact) const;
+    // P6-09a 15: block_line_display of monster_block (its line, its count of
+    // lairs and one line per lair with its years). FatalError "browser: no
+    // monster <m>".
+    [[nodiscard]] std::vector<history::LinkedText> monster_block(const history::LoadedHistory& history,
+                                                                 std::int64_t monster) const;
     // "<span>  <sentence>[ (<note>)]", unescaped; span "<year>" or
     // "<year>-<end_year>". FatalError "browser: no event <e>".
     [[nodiscard]] std::string row_text(const history::LoadedHistory& history, std::int64_t event) const;

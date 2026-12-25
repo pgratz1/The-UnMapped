@@ -165,7 +165,9 @@ void check_plans_p608b(ViewerScreen& screen, const ViewerCheckOptions& options, 
             bool lot_named = false;
             std::string lot_text, lot_want;
             for (const wi::PlanPart& p : own.parts(town->id)) {
-                if (p.kind != d::PART_LOT_ROW) {
+                // P6-09a: a shop row reads "; shops: ..." and a row below
+                // "; lots below: ..." (U9, U14 check those).
+                if (p.kind != d::PART_LOT_ROW || own.shop_row(p.plan, p.seq) || own.below_lot(p.plan, p.seq)) {
                     continue;
                 }
                 lot_want = "; lots: " + std::to_string(p.use) + " (" + std::string(own.race_key(p.race)) + ")";
