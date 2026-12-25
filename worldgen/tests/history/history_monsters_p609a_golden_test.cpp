@@ -33,6 +33,7 @@ struct MCase {
     std::map<std::string, std::pair<std::int64_t, std::string>> tables;   // table -> (rows, P0-04 hash)
     std::string events, kinds, reader;
     std::map<std::string, std::string> stat;
+    std::map<std::string, std::string> report;   // level -> sha256 of the history report (world cases, 20.4)
 };
 const std::vector<MCase>& cases() {
     static const std::vector<MCase> v = [] {
@@ -67,6 +68,7 @@ const std::vector<MCase>& cases() {
                 if (w.at(1) == "kinds") c.kinds = w.at(2);
                 if (w.at(1) == "stat") c.stat[w.at(2)] = w.at(3);
                 if (w.at(1) == "reader") c.reader = w.at(2);
+                if (w.at(1) == "report") c.report[w.at(2)] = w.at(3);
             }
         }
         return out;
@@ -154,6 +156,11 @@ void check_world(const MCase& g) {
     check_against(g, tables_of_world(r));
     p609a_prop::scan(path, content, g.root == "game/data");
     p609a_prop::stats_match(path, content, hrtest::report_of(path, hrtest::HistoryLevel::full));
+    // 20.4: both history reports (the reference's text from the stored tables, recorded after the replay gate)
+    REQUIRE(g.report.count("full") == 1U);
+    REQUIRE(g.report.count("summary") == 1U);
+    CHECK(worldgen::sha256_hex(hrtest::report_of(path, hrtest::HistoryLevel::full)) == g.report.at("full"));
+    CHECK(worldgen::sha256_hex(hrtest::report_of(path, hrtest::HistoryLevel::summary)) == g.report.at("summary"));
 }
 void report_pending() {
     std::int64_t n = 0;

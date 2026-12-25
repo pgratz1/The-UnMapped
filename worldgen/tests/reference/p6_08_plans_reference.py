@@ -2903,6 +2903,12 @@ def plan_for(ctx, p):
                         end = q
                         break
                 if end is not None:
+                    # P6-09a (lead ruling L-A36; P6-08 9.3, 9.4: a lane is dry by construction): "dry" is tested on
+                    # the stored piece's own samples. The closing piece (Pi, end) is shorter than the step tested
+                    # above and its samples round onto other metres; with a river sample among them the lane ends
+                    # at its last point Pi and has not joined (a warren keeps it blind, any other kit drops it).
+                    if any(riv_s(samples([Pi, end])[0])):
+                        end, joined = None, False
                     break
                 pts.append(seg_end)
                 Pi, d = seg_end, kk
@@ -2962,7 +2968,9 @@ def plan_for(ctx, p):
                         for q in pts:
                             if not ded or ded[-1] != q:
                                 ded.append(q)
-                        if len(set(ded)) >= 2:
+                        # P6-09a (lead ruling L-A36; P6-08c 10.3: arcs are dry): an arc piece with a river sample
+                        # among the samples of the stored piece itself is not laid
+                        if len(set(ded)) >= 2 and not any(riv_s(samples(ded)[0])):
                             arcs.append([5, 7, p.F, aw, 0, ded])
                             mark(samples(ded)[0], aw)
                     i = j + 1

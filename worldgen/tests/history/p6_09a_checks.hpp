@@ -331,6 +331,11 @@ inline std::vector<std::string> reader_problems(const World& W) {
 struct Kinds {
     std::map<I64, std::string> key;                 // monster_kind id -> key
     std::map<std::string, p609aapi::Myth> myth;     // by key
+    std::set<std::string> deep;                     // keys of the kinds with wake = "deep" (lead ruling L-A38)
+    [[nodiscard]] bool wakes_deep(I64 kind) const {
+        const auto k = key.find(kind);
+        return k != key.end() && deep.count(k->second) != 0U;
+    }
     [[nodiscard]] const p609aapi::Myth& of(I64 kind) const {
         static const p609aapi::Myth none;
         const auto k = key.find(kind);
@@ -355,6 +360,13 @@ inline std::string meta_of(const std::string& path, const std::string& key) {
 inline Kinds kinds_of(const std::string& path, const worldgen::data::ContentSet& content) {
     Kinds k;
     k.myth = p609aapi::myths_of(content);
+    for (const worldgen::data::KindContent& kc : content.kinds) {
+        if (kc.kind != "monster") continue;
+        for (const worldgen::data::Definition& def : kc.definitions) {
+            const worldgen::data::Value* v = p609aapi::field(def, "wake");
+            if (v != nullptr && v->as_string() == "deep") k.deep.insert(def.id);
+        }
+    }
     for (const Row& r : table_rows(path, "monster_kind")) k.key[I(r, 0)] = S(r, 1);
     return k;
 }
@@ -406,6 +418,13 @@ inline std::vector<std::string> violations(const World& W, const Kinds& K, I64 E
             // two lairs of different monsters in one region: their spans in event order must not overlap, except
             // where a settlement's cell is the lair (an overrun or a rising at a ruin, P5-02 6.3)
             if (I(*s, 6) != 0 || I(*s2, 6) != 0) continue;
+            // lead ruling L-A38: "one open lair per region" does not bind a deep waking (a deep kind wakes from a
+            // mine and makes no caps test, P5-02 and P5-07): the pair is skipped when either monster is of a deep kind
+            const auto deep_lair = [&](const Row& lair) {
+                const auto m = w.monster.find(I(lair, 8));
+                return m != w.monster.end() && K.wakes_deep(I(*m->second, 2));
+            };
+            if (deep_lair(*s) || deep_lair(*s2)) continue;
             if (lair_open_at_event(*s, I(*s2, 10)) && I(*s2, 10) > I(*s, 10)) {
                 out.push_back("2: lairs " + d(id) + " and " + d(id2) + " are open together in region " + d(I(*s, 3)));
             }

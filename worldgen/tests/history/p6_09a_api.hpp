@@ -156,7 +156,7 @@ inline const std::map<std::string, Myth>& shipped_myth() {   // 4.2's last table
         {"griffin", {1, 0, 0, "high", {}, "any", false, 2, 0, 0, 3}},
         {"hag", {1, 0, 0, "biome", {"wet_woodland", "fen", "marsh", "temperate_forest"}, "any", false, 0, 60, 40, 4}},
         {"hydra", {1, 400, 0, "biome", {"fen", "marsh"}, "any", true, 0, 0, 0, 1}},
-        {"lake_serpent", {1, 150, 1000, "lake_shore", {}, "shore", false, 0, 0, 0, 2}}};
+        {"lake_serpent", {1, 120, 1000, "lake_shore", {}, "shore", false, 0, 0, 0, 2}}};
     return m;
 }
 struct TuningField {
@@ -166,7 +166,7 @@ struct TuningField {
 inline const std::vector<TuningField>& tuning_fields() {   // 4.3
     static const std::vector<TuningField> v = {{"prey_shore_cells", 1, 32, 4, 4},
                                                {"curse_max_permille", 0, 500, 150, 150},
-                                               {"floor_after_permille", 0, 1000, 0, 600}};
+                                               {"floor_after_permille", 0, 1000, 0, 800}};
     return v;
 }
 inline const std::vector<std::pair<std::string, std::string>>& shipped_kin() {   // 4.3, 14

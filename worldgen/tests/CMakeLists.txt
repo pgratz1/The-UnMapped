@@ -738,6 +738,7 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_sites_p604_property_b_test.cpp
     derive/derive_sites_p604_property_c_test.cpp
     derive/derive_sites_p604_property_d_test.cpp
+    derive/derive_refusals_p609a_test.cpp  # P6-09a: the two report refusals of the calibration (L-A36, L-A37)
     derive/derive_marks_p605_test.cpp
     derive/derive_marks_p605_unit_test.cpp
     derive/derive_marks_p605_golden_test.cpp
@@ -1155,6 +1156,7 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD named-monsters-golden 80 "*history_monsters_p609a_golden_test.cpp"
     SHARD named-monsters-property-a 80 "*history_monsters_p609a_property_test.cpp"
     SHARD named-monsters-property-b 80 "*history_monsters_p609a_control_test.cpp"
+    SHARD named-monsters-refusals 60 "*derive_refusals_p609a_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0

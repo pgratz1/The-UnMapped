@@ -558,6 +558,22 @@ grid raid-min report covered_land_permille = 1000
 grid raid-min table 708b9b90a8d4dd3115561d6a291110838086838582719edc5c69b5d6ca60b373
 grid no-god fatal marks: sanctum s1 has no god
 grid no-place fatal marks: e1 has no place
+grid relic-hoard row 1 8 1 5 5 4 500 1 0 source 15
+grid relic-hoard row 2 8 1 9 9 4 700 2 0 source 15
+grid relic-hoard row 3 8 1 9 9 4 700 2 0 source 15
+grid relic-hoard report marks = 3
+grid relic-hoard report by_kind = 0/0/0/0/0/0/0/3
+grid relic-hoard report region_marks = 0/0/0
+grid relic-hoard report by_source = 0/0/0/0/0/0/0/0/0/0/0/0/0/0/3
+grid relic-hoard report radius_p50 = 4
+grid relic-hoard report radius_max = 4
+grid relic-hoard report at_max_permille = 0
+grid relic-hoard report battles_marked = 0/0
+grid relic-hoard report plague_villages_marked = 0/0
+grid relic-hoard report blights_marked = 0/0
+grid relic-hoard report refuges_marked = 0/0
+grid relic-hoard report covered_land_permille = 347
+grid relic-hoard table 3653fdbcc14b63f2bdeb512e71a5a9b0bf70592578f1beef2b0c7848645cf322
 reader sources L0-no-marks land_mark: rows in a world without marks
 reader sources L1-gap land_mark: m28 is out of place
 reader sources L2-kind land_mark: m1 has a bad value
@@ -590,6 +606,21 @@ reader raid-min L5-strength land_mark: m1 has bad values
 reader raid-min L5-missing land_mark: event e2 has 0 marks of kind 6
 reader raid-min L5-swap land_mark: rows out of order at m1
 reader raid-min L0-no-history land_mark: the table has rows but the world has no history
+reader relic-hoard L0-no-marks land_mark: rows in a world without marks
+reader relic-hoard L1-gap land_mark: m4 is out of place
+reader relic-hoard L2-kind land_mark: m1 has a bad value
+reader relic-hoard L2-radius land_mark: m1 has a bad value
+reader relic-hoard L2-strength land_mark: m1 has a bad value
+reader relic-hoard L2-x land_mark: m1 has a bad value
+reader relic-hoard L2-region land_mark: m1 has a bad value
+reader relic-hoard L3-event land_mark: m1 does not fit e3
+reader relic-hoard L3-year land_mark: m1 does not fit e1
+reader relic-hoard L4-radius0 land_mark: m1 has a bad place
+reader relic-hoard L5-radius land_mark: m1 has bad values
+reader relic-hoard L5-strength land_mark: m1 has bad values
+reader relic-hoard L5-missing land_mark: artifact a3 has 0 marks of kind 8
+reader relic-hoard L5-swap land_mark: rows out of order at m1
+reader relic-hoard L0-no-history land_mark: the table has rows but the world has no history
 case marks-small-0-512 rows 97
 case marks-small-0-512 table land_mark 9118c1c21ea10f021b6887c0a2aefde2b5677b19a4a39745f6f13579f8549356
 case marks-small-0-512 marks = 97

@@ -550,13 +550,20 @@ def world_lines(inputs):
         if not path or not os.path.exists(path):
             o.append("pending %s seed %d size %d data %s" % (name, seed, size, root))
             continue
-        res = s9.run_world(path, root=os.path.join(REPO, root))
+        # 20.1 item 3: a shipped-world line is recorded only when the replay equals the world file in every history
+        # table (the file gives the geography; no line below is copied from it)
+        diffs, res = s9.replay_differences(path, root=os.path.join(REPO, root))
+        if diffs:
+            raise SystemExit("%s: the replay differs from the world file, nothing recorded: %s" % (name, diffs[0][:300]))
         o.append("world %s %d %d %s" % (name, seed, size, root))
         o += history_lines(name, res)
+        # 20.4: both history reports. The report reference reads the stored history tables, which the gate above
+        # has just shown equal to the replay's.
+        s9.use_061()
         prr.use_version("0.61.0")
-        w = prr.World(res) if hasattr(prr, "World") and False else None
-        if w is None:
-            o.append("pending %s reports" % name)
+        w = prr.load_world(path)
+        for lv in ("full", "summary"):
+            o.append("%s report %s %s" % (name, lv, sha(prr.report(w, lv))))
     return o
 
 
@@ -572,7 +579,10 @@ def main(argv):
     if not argv:
         print(__doc__)
         return 2
-    inputs = argv[argv.index("--inputs") + 1] if "--inputs" in argv else None
+    inputs = os.path.abspath(argv[argv.index("--inputs") + 1]) if "--inputs" in argv else None
+    if len(argv) > 1 and argv[0] in ("golden", "vectors") and argv[1] not in ("-",) and not argv[1].startswith("--"):
+        argv = [argv[0], os.path.abspath(argv[1])] + list(argv[2:])
+    os.chdir(REPO)   # L-A33: the older references read "game/data" by a relative path (integration note D-19)
     if argv[0] == "vectors":
         s9.use_061()
         sys.stdout.write("\n".join(data_lines() + catalogue_lines() + vector_lines() + cp11_lines()) + "\n")

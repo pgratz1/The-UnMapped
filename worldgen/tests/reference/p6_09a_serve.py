@@ -226,21 +226,21 @@ BIOMES = {"griffin": (("alpine", 700), ("highland_moor", 500)),
 # range_hops, raid, toll min, toll max, kill_max, overruns, overrun, active_years, rewake_ppm, lifespan_years,
 # max_alive, hoard, raid_phrases, slayer_epithet
 SHIPPED_KINDS = {
-    "griffin": ("Griffin", "a great griffin of the peaks", 35, "human",
+    "griffin": ("Griffin", "a great griffin of the peaks", 90, "human",
                 ("{root} Goldwing", "{root} Stormcrest", "{root} of the High Airs", "{root} the Sky-King", "{root}"),
-                ("{root}'s Aerie", "The High Nest of {root}"), 900, 3, 140, 5, 30, 25, (), 0, 50, 3000, 1500, 2, 30,
+                ("{root}'s Aerie", "The High Nest of {root}"), 900, 3, 170, 5, 30, 25, (), 0, 50, 4000, 1500, 3, 30,
                 ("stooped on the herds of", "carried off the gold of", "harried the high pastures of"), "Skyhunter"),
-    "hag": ("Hag", "a hag of the old wood", 12, "human",
+    "hag": ("Hag", "a hag of the old wood", 42, "human",
             ("Old Mother {root}", "{root} the Crone", "Black {root}", "{root} of the Reeds", "Granny {root}", "{root}"),
-            ("The Black Hearth of {root}", "{root}'s Hovel"), 250, 1, 90, 10, 40, 30, (), 0, 200, 4000, 600, 2, 4,
+            ("The Black Hearth of {root}", "{root}'s Hovel"), 250, 1, 160, 10, 40, 30, (), 0, 200, 8000, 600, 2, 4,
             ("laid a wasting on", "soured the wells of", "came by night among the cradles of"), "Witchbane"),
-    "hydra": ("Hydra", "a hydra of many heads", 80, "orcish",
+    "hydra": ("Hydra", "a hydra of many heads", 125, "orcish",
               ("{root} the Many-Headed", "{root} the Undying", "{root} Fenmaw", "{root}"),
-              ("The Mire of {root}", "{root}'s Wallow"), 3500, 1, 70, 30, 110, 180, ("hamlet",), 1000, 80, 1500, 0, 1, 6,
+              ("The Mire of {root}", "{root}'s Wallow"), 3500, 1, 80, 30, 110, 180, ("hamlet",), 1000, 80, 2500, 0, 1, 6,
               ("crawled out of the fen upon", "fouled the waters of", "fell upon"), "Hydrabane"),
-    "lake_serpent": ("Lake Serpent", "a great serpent of the lake", 250, "elven",
+    "lake_serpent": ("Lake Serpent", "a great serpent of the lake", 1000, "elven",
                      ("{root} the Long", "{root} Coldcoil", "{root} of the Deep Water", "{root}"),
-                     ("The Drowned Cave of {root}", "{root}'s Water"), 2500, 1, 50, 20, 90, 120, (), 0, 25, 500, 0, 1, 10,
+                     ("The Drowned Cave of {root}", "{root}'s Water"), 2500, 1, 150, 20, 90, 120, (), 0, 25, 2500, 0, 1, 10,
                      ("rose from the lake against", "dragged down the boats of", "took the fishers of"), "Serpentbane"),
 }
 # 4.2's last table: id_rank, habitat_min, shore_weight, lair_ground, lair_biomes, prey, hero_only, roams,
@@ -249,9 +249,10 @@ SHIPPED_MYTH = {
     "griffin": (1, 0, 0, "high", (), "any", False, 2, 0, 0, 3),
     "hag": (1, 0, 0, "biome", ("wet_woodland", "fen", "marsh", "temperate_forest"), "any", False, 0, 60, 40, 4),
     "hydra": (1, 400, 0, "biome", ("fen", "marsh"), "any", True, 0, 0, 0, 1),
-    "lake_serpent": (1, 150, 1000, "lake_shore", (), "shore", False, 0, 0, 0, 2),
+    "lake_serpent": (1, 120, 1000, "lake_shore", (), "shore", False, 0, 0, 0, 2),
 }
-SHIPPED_TUNING = dict(prey_shore_cells=4, curse_max_permille=150, floor_after_permille=600)
+# shipped values as calibrated (commit d0e3d8d2, docs/reviews/p6-09a-calibration.md; lead ruling L-A33)
+SHIPPED_TUNING = dict(prey_shore_cells=4, curse_max_permille=150, floor_after_permille=800)
 SHIPPED_KIN = (("fen_hag", "hag"), ("griffin", "griffin"), ("hydra", "hydra"), ("lake_serpent", "lake_serpent"))
 # 20.3: the fixture root named-monsters: geo-small plus the four kinds "with rates raised so that each rule fires in a
 # 2,000-year history" (reading T-7: the raised values are the test writer's choice, below; habitat floors at 1 so that
@@ -387,7 +388,9 @@ def write_kinds_off(src, dst):
 def write_named_root(dst, src=None):
     """20.3: worldgen/tests/data/named-monsters: geo-small plus the four kinds with raised rates (NAMED_EDITS)."""
     src = src or os.path.join(REPO, "worldgen", "tests", "data", "geo-small")
-    return write_root_061(src, dst, edits=NAMED_EDITS, kin=False)
+    # the fixture root keeps floor_after_permille 600 (its own value, reading T-7): the calibration of the shipped
+    # root (800, L-A33) does not move a fixture's histories
+    return write_root_061(src, dst, edits=NAMED_EDITS, kin=False, tuning=dict(floor_after_permille=600))
 
 
 # ---------------------------------------------------------------------------
@@ -535,7 +538,8 @@ def main(argv):
 
 if __name__ == "__main__":
     import p6_09a_serve as _m   # one module state: the served references import `p6_09a_serve` by name
-    a = sys.argv[1:]
+    a = [os.path.abspath(x) if os.path.exists(x) else x for x in sys.argv[1:]]
+    os.chdir(REPO)   # L-A33: the older references read "game/data" by a relative path (integration note D-19)
     if a[:1] == ["self-test"]:
         sys.exit(_m.self_test())
     if a[:1] == ["root-061"]:
