@@ -172,7 +172,7 @@ A city and two of the three great dungeons of the same world, as the generator p
 ![Plan of a great dungeon, an undercroft on two levels with a vault](docs/images/p6-great-dungeon-undercroft.png)
 ![Plan of a great dungeon, a mine with drifts and workings on four levels](docs/images/p6-great-dungeon-mine.png)
 
-An underground hold of another world, one panel per level (`render --hold-plan`): the great hall and the other halls on the first level, galleries of dwellings below, joined by ways down.
+An underground hold of another world, one panel per level (`render --hold-plan`): the great hall and the other halls on the first level, and below them a hub hall on each level with galleries and dwellings, joined by ways down.
 
 ![Plan of an underground hold on three levels: halls, galleries and quarter rooms](docs/images/p6-hold-plan.png)
 
