@@ -252,8 +252,9 @@ SHIPPED_MYTH = {
     "hydra": (1, 400, 0, "biome", ("fen", "marsh"), "any", True, 0, 0, 0, 1, False, False),
     "lake_serpent": (1, 120, 1000, "lake_shore", (), "shore", False, 0, 0, 0, 2, False, True),
 }
-# shipped values as calibrated (commit d0e3d8d2, docs/reviews/p6-09a-calibration.md; lead ruling L-A33)
-SHIPPED_TUNING = dict(prey_shore_cells=4, curse_max_permille=150, floor_after_permille=800)
+# shipped values as calibrated (commit d0e3d8d2, docs/reviews/p6-09a-calibration.md; lead ruling L-A33); the
+# shore reach 16 since 672e6fd1 (L-A66, L-A69)
+SHIPPED_TUNING = dict(prey_shore_cells=16, curse_max_permille=150, floor_after_permille=800)
 SHIPPED_KIN = (("fen_hag", "hag"), ("griffin", "griffin"), ("hydra", "hydra"), ("lake_serpent", "lake_serpent"))
 # 20.3: the fixture root named-monsters: geo-small plus the four kinds "with rates raised so that each rule fires in a
 # 2,000-year history" (reading T-7: the raised values are the test writer's choice, below; habitat floors at 1 so that
@@ -392,8 +393,10 @@ def write_named_root(dst, src=None):
     """20.3: worldgen/tests/data/named-monsters: geo-small plus the four kinds with raised rates (NAMED_EDITS)."""
     src = src or os.path.join(REPO, "worldgen", "tests", "data", "geo-small")
     # the fixture root keeps floor_after_permille 600 (its own value, reading T-7): the calibration of the shipped
-    # root (800, L-A33) does not move a fixture's histories
-    return write_root_061(src, dst, edits=NAMED_EDITS, kin=False, tuning=dict(floor_after_permille=600))
+    # root (800, L-A33) does not move a fixture's histories. Likewise prey_shore_cells stays 4 here (reading T-R4-1):
+    # the shipped 16 (L-A66) is a calibration of the shipped worlds, and the suite then holds the rule at both values
+    return write_root_061(src, dst, edits=NAMED_EDITS, kin=False,
+                          tuning=dict(floor_after_permille=600, prey_shore_cells=4))
 
 
 # ---------------------------------------------------------------------------

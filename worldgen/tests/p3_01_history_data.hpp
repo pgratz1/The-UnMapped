@@ -898,7 +898,7 @@ deep_aid_memory = 30
 deep_stir_permille = 700
 # P6-09a 4.3 (generator 0.61.0): the shore prey's reach, the cap of the wastings on one region, and the
 # share of the span after which the floor acts (0: off).
-prey_shore_cells = 4
+prey_shore_cells = 16
 curse_max_permille = 150
 floor_after_permille = 800
 )";

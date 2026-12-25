@@ -557,3 +557,61 @@ The viewer engineer's:
   directions; only the engine's reader does not demand it.
 - Not done: other presets, the slow suites (the 1024 world cases and the NM5 to NM8 witnesses of
   `named-monsters-slow` were not run; their golden lines are recorded behind the replay gate).
+
+## 13. Round 4 (2026-12-25, the final values; engine 0.61.0, head 0b78e057 at the start)
+
+Scope: one shipped tuning value, `prey_shore_cells` 4 to 16 (672e6fd1; L-A66, L-A69). No rule and no code changed.
+Logs and scripts: `~/.cache/the-unmapped/out/p6-09a/goldens4/` (`py4.sh`, `py4.txt`, `hoard.py`, `run.sh`,
+`r1-summary.txt`).
+
+### 13.1 Copies of the value
+
+- Follow the shipped file (16): `p6_09a_serve.py` `SHIPPED_TUNING`, `p3_data_reference.py` `MONSTERS_FIELDS_061`
+  (shipped column; the absent value stays 4), the hand listing `MONSTERS_TOML` of `p3_01_history_data.hpp`,
+  `p6_09a_api.hpp` `tuning_fields()` (shipped column).
+- Nothing to change: `p6_09a_control_root.hpp` and `without_p609a_tuning` name the field, not its value; the control
+  root is written from `game/data` and holds no `shore` kind.
+- **T-R4-1. The fixture root `named-monsters` stays at 4.** It is a fixture with its own tuning (T-7, T-R3-4: its
+  `floor_after_permille` is 600 and its rates are raised); 16 is a calibration of the shipped worlds, and the rule
+  fires in the fixture at 4 (179 serpent raids in five worlds, 12.3). The suite thereby holds the rule at both
+  values: 16 in the shipped world cases, 4 in the fixture and the `w16` vectors. `write_named_root` now names
+  `prey_shore_cells=4` explicitly; `named-root` reproduces the committed root with no difference, so no fixture
+  golden moved.
+
+### 13.2 Replay gate
+
+`p6_09a_serve.py replay` on the 53 kept worlds of `calib3/final` (1024, shipped root): 53 of 53 with 0 differences;
+row checks on the same 53: 0 problems. They hold: a hag in 23 worlds, a hag raid in 21, a wasting laid in 21, a
+renewal in 19, a serpent in 18, a serpent raid in 9 (4 of 47 before), `moved` = 1 in 6, a floor appearance in 13.
+The twelve world cases, generated again with the CLI at this head: 0 differences each (the golden's own gate).
+`self-test`: 0 failures.
+
+### 13.3 Re-recorded, from the references only
+
+- `golden/p6-09a-history.txt`: 61 of 1026 lines, all of three shipped world cases: `shipped-1-512` (10),
+  `shipped-2-512` (25), `shipped-0-1024` (26). The other nine world cases, the fixtures, the vectors, the data and
+  catalogue lines do not move (the line `absent history.monsters.prey_shore_cells 4` is the absent value).
+- Older goldens, regenerated from their references on the control root written from `game/data` at this head
+  (`p3-04-engine`, `p3-05-peoples`, `p3-06-conflict`, `p3-07-report`, `p4-01-timeline`, `p4-04-markers` on eight new
+  control-root worlds, `p4-05-browser`): no line differs in any of them. No I-2 finding, nothing re-recorded.
+
+### 13.4 Witnesses
+
+- The rule witnesses of the suite (hag raid, wasting, renewal, serpent raid, `moved`, floor, NM5 to NM8) are taken
+  in the fixture root, which did not change; they hold.
+- `derive_refusals_p609a_test.cpp`, seed 111 (L-A36): passes at the final values.
+- The same file, seed 104 (L-A37, 12.7): still owed. `hoard.py` scans the 53 kept worlds for the shape (one event
+  leaving two or more open lost holdings on one cell, the first not evil, a later one evil): none holds it. The case
+  stays a MESSAGE with the readers' acceptance as the hard check; the rule stays held by the hand grid `relic-hoard`.
+
+### 13.5 Run
+
+`linux-gcc-release`, build and `ctest -R 'named-monsters|refusals|history-report|browser|markers|timeline|data|golden|partition'`,
+one round: 43 of 43 entries passed. The pin entries of 12.6 that the expression does not select were not run
+(validation's full suite is next), and the content hash moved with the shipped file, so those pins are due again.
+
+### 13.6 For the lead
+
+- The spec's table 4.3 (`docs/specs/p6-09a-named-monsters.md` line 128) still gives 4 as the shipped value of
+  `prey_shore_cells`; the shipped file and the references hold 16. A line for the as-built spec.
+- The seed 104 witness (13.4).

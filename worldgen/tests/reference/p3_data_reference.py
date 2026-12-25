@@ -4882,7 +4882,7 @@ MYTH_FIELDS_061 = (("id_rank", INT, 0, 0, 100), ("habitat_min", INT, 0, 0, 10000
 MYTH_ABSENT_061 = {f[0]: f[2] for f in MYTH_FIELDS_061}
 LAIR_GROUNDS_061 = ("any", "high", "biome", "lake_shore")
 PREY_061 = ("any", "shore")
-MONSTERS_FIELDS_061 = (("prey_shore_cells", 1, 32, 4, 4), ("curse_max_permille", 0, 500, 150, 150),
+MONSTERS_FIELDS_061 = (("prey_shore_cells", 1, 32, 4, 16), ("curse_max_permille", 0, 500, 150, 150),
                        ("floor_after_permille", 0, 1000, 0, 800))   # (field, low, high, absent, shipped)
 MONSTERS_ABSENT_061 = {f[0]: f[3] for f in MONSTERS_FIELDS_061}
 KIN_061 = REC(fields("creature:S monster:S"))

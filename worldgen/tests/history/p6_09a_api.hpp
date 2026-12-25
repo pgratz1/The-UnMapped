@@ -176,7 +176,7 @@ struct TuningField {
     I64 lo, hi, absent, shipped;
 };
 inline const std::vector<TuningField>& tuning_fields() {   // 4.3
-    static const std::vector<TuningField> v = {{"prey_shore_cells", 1, 32, 4, 4},
+    static const std::vector<TuningField> v = {{"prey_shore_cells", 1, 32, 4, 16},
                                                {"curse_max_permille", 0, 500, 150, 150},
                                                {"floor_after_permille", 0, 1000, 0, 800}};
     return v;
