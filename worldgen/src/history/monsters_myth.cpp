@@ -249,4 +249,42 @@ void MonstersSubsystem::roam(StepContext& ctx, std::int64_t id, std::int64_t dri
     w.hops = hops_from(region);
 }
 
+// --- 6.7: the wasting -------------------------------------------------------------------------------
+
+// The entry (region, monster) set or replaced in place.
+void MonstersSubsystem::lay_wasting(std::int64_t region, std::int64_t monster_id, std::int64_t until,
+                                    std::int64_t permille, std::int64_t event) {
+    for (Wasting& w : wastings_) {
+        if (w.region == region && w.monster == monster_id) {
+            w.until = until;
+            w.permille = permille;
+            w.event = event;
+            return;
+        }
+    }
+    wastings_.push_back(Wasting{region, monster_id, until, permille, event});
+}
+
+// Where 6.2.2 has computed g(r): entries with until <= year drop, and a
+// region under a wasting loses W(r) = min(curse_max_permille, sum), g >= 500.
+void MonstersSubsystem::apply_wastings(std::int64_t year) {
+    if (wastings_.empty()) {
+        return;
+    }
+    wastings_.erase(std::remove_if(wastings_.begin(), wastings_.end(),
+                                   [year](const Wasting& w) { return w.until <= year; }),
+                    wastings_.end());
+    std::vector<std::int64_t> sum(static_cast<std::size_t>(region_count_), 0);
+    for (const Wasting& w : wastings_) {  // the order laid
+        std::int64_t& s = sum[static_cast<std::size_t>(w.region - 1)];
+        s = checked_add(s, w.permille);
+    }
+    for (std::size_t r = 0; r < sum.size(); ++r) {
+        const std::int64_t lost = std::min(tuning_.curse_max_permille, sum[r]);
+        if (lost > 0) {
+            growth_[r] = std::max<std::int64_t>(500, growth_[r] - lost);
+        }
+    }
+}
+
 }  // namespace worldgen::history

@@ -857,6 +857,7 @@ void MonstersSubsystem::beasts(StepContext& ctx, std::int64_t years) {
         growth_[r] = 1000 - drag + feed;
         menace_[r] = floor_div(checked_mul(pred, 1000), pd);
     }
+    apply_wastings(ctx.year());  // P6-09a 6.7
     beast_phase_ = ctx.phase_id();
     beast_last_year_ = ctx.year() + years - 1;
     if (!beasts_updated_) {
@@ -1423,9 +1424,15 @@ void MonstersSubsystem::raid(StepContext& ctx, std::int64_t id) {
     EventSpec e = point_event(ctx, "monster_raid", t.region, target);
     e.participants = {Participant{"monster", EntityType::monster, id},
                       Participant{"civilization", EntityType::civilization, c}};
-    e.values = {dead, plunder, 0};  // P6-09a 8.1: curse, stored only above 0
+    // P6-09a 6.7, 8.1: the value curse, stored only for a kind with a wasting.
+    const std::int64_t curse = def.curse_permille > 0 ? def.curse_years : 0;
+    const std::int64_t raid_region = t.region;
+    e.values = {dead, plunder, curse};
     e.causes = std::move(causes);
     const std::int64_t ev = ctx.append(e);
+    if (curse > 0) {
+        lay_wasting(raid_region, id, checked_add(y, curse), def.curse_permille, ev);
+    }
     if (dead > 0) {
         state.set_population(target, p - dead);
     }
