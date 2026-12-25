@@ -63,3 +63,8 @@ deep_aid_max = 2
 deep_aid_memory = 30
 # P5-08 12.2 (generator 0.30.0): the deep stirs in quiet steps (0: off).
 deep_stir_permille = 700
+# P6-09a 4.3 (generator 0.61.0): the shore prey's reach, the cap of the wastings on one region, and the
+# share of the span after which the floor acts (0: off).
+prey_shore_cells = 4
+curse_max_permille = 150
+floor_after_permille = 600

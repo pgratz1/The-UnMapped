@@ -1,0 +1,34 @@
+# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
+[monster.hag]
+name = "Hag"
+noun = "a hag of the old wood"
+grouped = false
+wake = "wild"
+biomes = [{ biome = "wet_woodland", weight = 700 }, { biome = "fen", weight = 500 }, { biome = "marsh", weight = 500 }, { biome = "temperate_forest", weight = 250 }]
+wake_rate = 12
+naming_culture = "human"
+name_forms = ["Old Mother {root}", "{root} the Crone", "Black {root}", "{root} of the Reeds", "Granny {root}", "{root}"]
+lair_forms = ["The Black Hearth of {root}", "{root}'s Hovel"]
+might = 250
+range_hops = 1
+raid_permille = 90
+toll_min_permille = 10
+toll_max_permille = 40
+kill_max = 30
+overruns = []
+overrun_permille = 0
+active_years = 200
+rewake_ppm = 4000
+lifespan_years = 600
+max_alive = 2
+flare = false
+hoard_permille = 4
+raid_phrases = ["laid a wasting on", "soured the wells of", "came by night among the cradles of"]
+slayer_epithet = "Witchbane"
+# P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
+id_rank = 1
+lair_ground = "biome"
+lair_biomes = ["wet_woodland", "fen", "marsh", "temperate_forest"]
+curse_permille = 60
+curse_years = 40
+floor_rank = 4

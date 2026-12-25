@@ -1,0 +1,34 @@
+# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
+[monster.lake_serpent]
+name = "Lake Serpent"
+noun = "a great serpent of the lake"
+grouped = false
+wake = "wild"
+biomes = []
+wake_rate = 250
+naming_culture = "elven"
+name_forms = ["{root} the Long", "{root} Coldcoil", "{root} of the Deep Water", "{root}"]
+lair_forms = ["The Drowned Cave of {root}", "{root}'s Water"]
+might = 2500
+range_hops = 1
+raid_permille = 50
+toll_min_permille = 20
+toll_max_permille = 90
+kill_max = 120
+overruns = []
+overrun_permille = 0
+active_years = 25
+rewake_ppm = 500
+lifespan_years = 0
+max_alive = 1
+flare = false
+hoard_permille = 10
+raid_phrases = ["rose from the lake against", "dragged down the boats of", "took the fishers of"]
+slayer_epithet = "Serpentbane"
+# P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
+id_rank = 1
+habitat_min = 150
+shore_weight = 1000
+lair_ground = "lake_shore"
+prey = "shore"
+floor_rank = 2

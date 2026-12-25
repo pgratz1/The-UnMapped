@@ -1,0 +1,34 @@
+# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
+[monster.hydra]
+name = "Hydra"
+noun = "a hydra of many heads"
+grouped = false
+wake = "wild"
+biomes = [{ biome = "fen", weight = 900 }, { biome = "marsh", weight = 700 }]
+wake_rate = 80
+naming_culture = "orcish"
+name_forms = ["{root} the Many-Headed", "{root} the Undying", "{root} Fenmaw", "{root}"]
+lair_forms = ["The Mire of {root}", "{root}'s Wallow"]
+might = 3500
+range_hops = 1
+raid_permille = 70
+toll_min_permille = 30
+toll_max_permille = 110
+kill_max = 180
+overruns = ["hamlet"]
+overrun_permille = 1000
+active_years = 80
+rewake_ppm = 1500
+lifespan_years = 0
+max_alive = 1
+flare = false
+hoard_permille = 6
+raid_phrases = ["crawled out of the fen upon", "fouled the waters of", "fell upon"]
+slayer_epithet = "Hydrabane"
+# P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
+id_rank = 1
+habitat_min = 400
+lair_ground = "biome"
+lair_biomes = ["fen", "marsh"]
+hero_only = true
+floor_rank = 1

@@ -1,0 +1,32 @@
+# Monster kind (spec P5-02 4.2, P6-09a 4.2). Generator 0.61.0.
+[monster.griffin]
+name = "Griffin"
+noun = "a great griffin of the peaks"
+grouped = false
+wake = "wild"
+biomes = [{ biome = "alpine", weight = 700 }, { biome = "highland_moor", weight = 500 }]
+wake_rate = 35
+naming_culture = "human"
+name_forms = ["{root} Goldwing", "{root} Stormcrest", "{root} of the High Airs", "{root} the Sky-King", "{root}"]
+lair_forms = ["{root}'s Aerie", "The High Nest of {root}"]
+might = 900
+range_hops = 3
+raid_permille = 140
+toll_min_permille = 5
+toll_max_permille = 30
+kill_max = 25
+overruns = []
+overrun_permille = 0
+active_years = 50
+rewake_ppm = 3000
+lifespan_years = 1500
+max_alive = 2
+flare = false
+hoard_permille = 30
+raid_phrases = ["stooped on the herds of", "carried off the gold of", "harried the high pastures of"]
+slayer_epithet = "Skyhunter"
+# P6-09a 4.1: the fields of this kind's own rule (absent fields give the earlier rule).
+id_rank = 1
+lair_ground = "high"
+roams = 2
+floor_rank = 3
