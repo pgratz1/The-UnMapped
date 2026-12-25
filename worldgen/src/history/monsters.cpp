@@ -471,6 +471,7 @@ void MonstersSubsystem::prepare(const StepContext& ctx) {
             land_cells_[static_cast<std::size_t>(r - 1)].push_back(static_cast<std::uint32_t>(i));
         }
     }
+    prepare_shore(ctx);  // P6-09a 6.2: shore(r)
     // 6.2.1: habitat and capacity; the monster kinds' habitat likewise.
     std::vector<std::pair<std::int64_t, std::string>> biome_keys;  // (code, key)
     for (const db::BiomeRow& b : in.biomes) {
@@ -504,6 +505,15 @@ void MonstersSubsystem::prepare(const StepContext& ctx) {
         for (std::size_t k = 0; k < nk; ++k) {
             habitat_kind_[base * nk + k] =
                 checked_add(habitat_kind_[base * nk + k], checked_mul(rb.cells, weight_of(kinds_[k].biomes, key)));
+        }
+    }
+    // P6-09a 6.2: H_k(r) = (sum of cells x weight + shore(r) x shore_weight_k) div 1000.
+    for (std::size_t r = 0; r < regions.size(); ++r) {
+        for (std::size_t k = 0; k < nk; ++k) {
+            if (kinds_[k].shore_weight > 0) {
+                habitat_kind_[r * nk + k] =
+                    checked_add(habitat_kind_[r * nk + k], checked_mul(shore_[r], kinds_[k].shore_weight));
+            }
         }
     }
     for (std::int64_t& h : habitat_kind_) {
@@ -1035,7 +1045,7 @@ bool MonstersSubsystem::wild_appearance(StepContext& ctx) {
         for (std::int64_t r = 1; r <= region_count_; ++r) {
             const auto ri = static_cast<std::size_t>(r - 1);
             const std::int64_t h = habitat_kind_[ri * nk + k];
-            if (islet_[ri] != 0 || h <= 0 || !caps_allow(k, r)) {
+            if (islet_[ri] != 0 || !habitat_allows(k, r) || !caps_allow(k, r)) {  // P6-09a 6.2: H >= max(1, habitat_min)
                 continue;
             }
             std::int64_t p = floor_div(checked_mul(def.wake_rate, h), 10);

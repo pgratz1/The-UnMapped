@@ -494,6 +494,22 @@ private:
     [[nodiscard]] std::optional<Cell> wild_cell(const StepContext& context, std::int64_t region, bool height,
                                                 std::span<const HeightCell> avoid = {}, std::int64_t radius = 0) const;
     void end_site(std::int64_t site, std::int64_t year, std::int64_t event, std::int64_t ending);
+    // P6-09a 6.2 to 6.8 (monsters_myth.cpp).
+    struct Wasting {
+        std::int64_t region = 0, monster = 0, until = 0, permille = 0, event = 0;
+    };
+    void prepare_shore(const StepContext& context);
+    [[nodiscard]] bool shore_cell(std::size_t cell) const;
+    [[nodiscard]] bool habitat_allows(std::size_t kind, std::int64_t region) const;
+    void prepare_ground(const StepContext& context);
+    [[nodiscard]] std::vector<std::uint32_t> taken_cells(const StepContext& context, std::int64_t region) const;
+    [[nodiscard]] Cell lair_cell(const StepContext& context, std::size_t kind, std::int64_t region) const;
+    [[nodiscard]] bool near_lake(std::int64_t settlement, std::int64_t x, std::int64_t y) const;
+    void roam(StepContext& context, std::int64_t monster, std::int64_t driven_event);
+    void lay_wasting(std::int64_t region, std::int64_t monster, std::int64_t until, std::int64_t permille,
+                     std::int64_t event);
+    void apply_wastings(std::int64_t year);
+    bool floor_appearance(StepContext& context);
     // 9.
     [[nodiscard]] std::string lair_name(const StepContext& context, std::int64_t site, std::size_t kind,
                                         const std::string& root);
@@ -573,6 +589,17 @@ private:
     std::int64_t heroes_slain_year_ = -1;
     std::uint64_t name_key_ = 0;                   // P5-03 12.2: hist.names.monster
     std::vector<std::string> epithets_;            // P5-03 12.1: of the wild monsters' names, creation order
+    // P6-09a 5: the water layer, shore(r) per region, the biome layer (kept
+    // only when a kind has lair_ground `biome`) with each such kind's biome
+    // codes, near_lake per settlement (-1 not yet computed), the wastings in
+    // the order laid, and the key of hist.monsters.roam.
+    std::vector<std::uint8_t> water_;
+    std::vector<std::int64_t> shore_;
+    std::vector<std::uint8_t> biome_;
+    std::vector<std::vector<std::uint8_t>> lair_biome_;
+    mutable std::vector<std::int8_t> near_lake_;
+    std::vector<Wasting> wastings_;
+    std::uint64_t roam_key_ = 0;
 };
 
 }  // namespace worldgen::history
