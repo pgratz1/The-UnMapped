@@ -238,7 +238,15 @@ endfunction()
 # world (2c, seed 90, the real world until now, which no longer has an ended
 # civilization, an order keeping watch or a den). Seed 178, the smallest of
 # the three, holds everything else asserted here and a hag (N0).
-set(_real_seed 178)
+# P6-09a at its final tuning (rule round r9, prey_shore_cells 16): seed 178
+# has no guild driven out, no guild's return and no order_chapter. Of the
+# scan (seeds 0 to 419) 376 and 415 hold MAIN; 415 also holds the order
+# keeping watch, the den, the grave and both lesser goals (376 has no watch
+# and no goal item), and a hydra (N0). It has no hidden cult at the present,
+# no order_chapter and no group of seven sites, so G0 and O4 move to the
+# library, depths and pantheon world (seed 90) and S5 stays with the vassal
+# and sea world (seed 388).
+set(_real_seed 415)
 set(_real_dir "${WORK_DIR}/real")
 set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
@@ -288,9 +296,7 @@ require_line("^[0-9]+(-[0-9]+)? e[0-9]+ (battle|battle_at_pass|allied_battle|bat
 require_line("^  si[0-9]+ [^:]*: (tower|library) in .*; ended " "ended tower in [sites] (M24)")
 # P6-02: the checks that moved here from the depths and pantheon worlds, and
 # the roads' R0 and R2.
-require_line("^hidden_presences_at_end = [1-9][0-9]*$" "hidden cult at the present (G0)")
 require_line("cast out by f[0-9]+ " "cast-out artifact in [artifacts] (B18)")
-require_line("^order_chapters_opened = [1-9][0-9]*$" "order_chapter (O4)")
 require_line("^  e[0-9]+ [0-9]+ road s[0-9]+ .*; open(;|$)" "land road open at the present in [roads] (R0)")
 require_line("^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* pass_improved/" "pass_improved (R2)")
 require_line("^guilds_driven_out = [1-9][0-9]*$" "guild_driven_out (K1)")
@@ -472,6 +478,8 @@ function(require_library regex what)
 endfunction()
 require_library("^  si[0-9]+ .*: library in " "library line in [sites] (M12)")
 require_library("^deep_sealed = [1-9][0-9]*$" "sealed horror (M14)")
+require_library("^hidden_presences_at_end = [1-9][0-9]*$" "hidden cult at the present (G0)")
+require_library("^order_chapters_opened = [1-9][0-9]*$" "order_chapter (O4)")
 require_library("^warrens_delved = [1-9][0-9]*$" "delved warren (M15)")
 foreach(_what "shrine in" "temple of" "sanctum of the hidden cult")
     require_library("^  si[0-9]+ [^:]*: ${_what} " "'${_what}' line in [sites] (M16 to M18)")
@@ -639,12 +647,25 @@ endif()
 # P6-09a (0.61.0): of the scan of seeds 0 to 419 the witness book_left_ruin
 # is in 87, 137, 279, 283, 285, 322, 364, 373; seed 322 also holds a lake
 # serpent (N0), which no other check world has.
-set(_ruin_books_seed 322)
+# At the final tuning seed 322 has no copy left at a ruin (the witness is in
+# 0, 87, 137, 279, 283, 285, 364, 373, none of them with a lake serpent).
+# Seed 283 is the ruin-books world: it alone of them holds the heir_in_exile
+# hook, which the real world lost. Seed 322 stays as the lake-serpent world
+# (2k), since no other check world has that kind.
+set(_ruin_books_seed 283)
 set(_ruin_books_dir "${WORK_DIR}/ruin-books")
 file(MAKE_DIRECTORY "${_ruin_books_dir}")
 set(_ruin_books_world "${_ruin_books_dir}/world.db")
 run_step("generate seed ${_ruin_books_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_ruin_books_seed}
     --map-size 512 --data "${DATA_DIR}" --out "${_ruin_books_world}" TIMEOUT 300)
+
+# --- 2k. Lake-serpent world (P6-09a 15, N0) ---------------------------------------
+set(_serpent_seed 322)
+set(_serpent_dir "${WORK_DIR}/serpent")
+file(MAKE_DIRECTORY "${_serpent_dir}")
+set(_serpent_world "${_serpent_dir}/world.db")
+run_step("generate seed ${_serpent_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_serpent_seed}
+    --map-size 512 --data "${DATA_DIR}" --out "${_serpent_world}" TIMEOUT 300)
 
 # --- 2j. Moved-monster world (P6-09a 15, N1, N2) ---------------------------------
 # Seed 213 at 512, the only one of the scan of seeds 0 to 419 with a
@@ -702,7 +723,9 @@ function(hook_args out_var)
     set(${out_var} ${_a} PARENT_SCOPE)
 endfunction()
 # P6-09a (0.61.0): the lists of the re-picked worlds, from the scan's hook words.
-hook_args(_hooks_178 relic_lost regalia_held hidden_cult_town cult_exiles guild_barred order_watch lair_near_town heir_in_exile claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
+# Final tuning: seed 415's list; heir_in_exile is on seed 283; no check world holds guild_barred.
+hook_args(_hooks_415 relic_lost relic_hoarded regalia_held sealed_horror order_watch lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
+hook_args(_hooks_283 heir_in_exile)
 hook_args(_hooks_90 relic_lost corrupt_court forsworn_hero sealed_horror hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_disbanded lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
 hook_args(_hooks_388 hidden_cult_town lair_near_town claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought prize_talk creature_sought)
 hook_args(_hooks_401 relic_lost corrupt_court dark_deed_wrong order_exile lair_near_town claim_unpressed road_given_up restless_dead prize_talk creature_sought)
@@ -746,16 +769,17 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-artifacts --expect-deed --expect-guilds --expect-guild-driven-out
     --expect-house-move --expect-guild-return --expect-orders --expect-seat-lost --expect-order-watch
     --expect-order-battle --expect-battle-order --expect-ended-tower
-    --expect-hidden-cult --expect-cast-out --expect-order-chapter
+    --expect-cast-out
     --expect-roads --expect-pass-improved --expect-trail --expect-old-road
     --expect-sites --expect-tomb --expect-grave --expect-dungeon --expect-restless
-    --expect-land-marks --expect-site-group --expect-burial-offset
+    --expect-land-marks --expect-burial-offset
     --expect-den --expect-lesser --expect-rock --expect-plans --expect-lots
     --expect-veil --expect-below-lots --expect-great --expect-governed --expect-dwarf-forms --expect-link
     --expect-moods --expect-fae-wood --expect-creatures --expect-crossing --expect-gentle
-    --expect-monster-kind hag ${_hooks_178})
+    --expect-monster-kind hydra ${_hooks_415})
 viewer_check("library, depths and pantheon world" "${_library_world}" "${_library_dir}" -1 -1 --expect-history library
     --expect-library ${_library_site} --expect-depths --expect-pantheon --expect-dungeon
+    --expect-hidden-cult --expect-order-chapter
     --expect-moods --expect-creatures --expect-monster-kind hydra ${_hooks_90})
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-dungeon
@@ -769,7 +793,9 @@ viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -
     --expect-blight-mark --expect-plundered --expect-moods --expect-blight-core ${_hooks_53})
 viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry)
 viewer_check("ruin-books world" "${_ruin_books_world}" "${_ruin_books_dir}" -1 -1 --expect-history library
-    --expect-ruin-books --expect-monster-kind lake_serpent)
+    --expect-ruin-books ${_hooks_283})
+viewer_check("lake-serpent world" "${_serpent_world}" "${_serpent_dir}" -1 -1 --expect-history library
+    --expect-monster-kind lake_serpent)
 viewer_check("moved-monster world" "${_moved_world}" "${_moved_dir}" -1 -1 --expect-history library
     --expect-monster-moved --expect-wasting --expect-monster-kind griffin --expect-monster-kind hag)
 

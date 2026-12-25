@@ -133,3 +133,40 @@ hover or by the entry's link.
 - The scan of seeds 0 to 419 at 512 with 4 jobs takes about 11.5 minutes (215 seeds in 5 min 50 s); it was killed
   half way, and `scan2` under the viewer output folder is partial and stale.
 - T143 and the other four entries were not re-run here.
+
+## 9. At the final tuning (rule round r9, `prey_shore_cells` 16; head 2b6caef9)
+
+Scan of seeds 0 to 419 at 512 re-run in full (`~/.cache/the-unmapped/out/p6-09a/viewer/final/scan.txt`; per seed
+`scan/s<seed>/h.txt` and `w.txt`): `moved` in 29 seeds, `maimed` 32, `wasting` 45, griffin 143, hag 63, hydra 157,
+lake serpent 67; the scan's MAIN in 376 and 415 only. Seeds 90, 388, 401, 53 and 213 keep every witness word they
+had; 178 and 322 do not.
+
+| World | Seed (was) | Why |
+| --- | --- | --- |
+| real, `loaded` | 415 (178) | 178 lost its guild driven out, its guild's return (K1, K3: MAIN), its `order_chapter` (O4) and its hag. 415 holds MAIN, the watch, den, grave and both lesser goals (376 has no watch and no goal item), and a hydra (N0). |
+| ruin books | 283 (322) | 322 has no copy left at a ruin now. Of the eight seeds with one (0, 87, 137, 279, 283, 285, 364, 373) only 283 has the `heir_in_exile` hook that the real world lost; its run asserts it. |
+| lake serpent (new, 2k) | 322 | None of the eight ruin-book seeds and no other check world has a lake serpent; 322 keeps its own, so it stays for N0 alone. |
+
+Checks that moved with them, none dropped but one hook:
+
+- G0 (`--expect-hidden-cult`) and O4 (`--expect-order-chapter`), with their two report requirements, moved from the
+  real world to the library, depths and pantheon world (seed 90: 2 hidden presences, 1 chapter). 415 has neither.
+- S5 (`--expect-site-group`) is asserted on seed 388 only (415 has no group of seven).
+- The real world's kind is the hydra; the hag is asserted on seed 213 as before.
+- Hooks: the real world's list is 415's (it gains `relic_hoarded` and `sealed_horror`). `hidden_cult_town` and
+  `cult_exiles` stay asserted on other worlds. **No check world holds `guild_barred` now** (23 of 420 seeds have
+  it, none of them a check world); Q4 for that template is not witnessed.
+
+No viewer code changed; commit 8e0807b1 (N2, B2) ran for the first time and passed as written.
+
+**T143**: unchanged, `2e5f49469241b5d0 0dec45899d6fae57 8adc8ca5fadcb727` before and after (field, control,
+colour); the pin was not re-recorded. T172 as L-A51 left it: 0 outside the bounds, 23 of 10,303 at the cap. T91
+85.0 % of 1970 trees, peace 1.4 %. No 3D check was changed.
+
+**Results** (`linux-gcc-release`, GDEXT and TERRAIN3D on, one round; log `final/round1/ctest.log`):
+`gdext-headless-check` passed (116 s, ten viewer runs), `gdext-terrain-check` passed (975 s), `gdext-terrain-tests`
+passed (98 s), `gdext-prop-room-check` and `gdext-vr-script-check` passed;
+`ctest -R 'markers|browser|timeline|named-monsters|history-report'` 16 of 16 passed. N1 on seed 213: `e133 (2432): m3
+Bril Stormcrest moved from si10 to si12`. N2: `e259: 'Old Mother Brack came hungry to the doors of Rillcae, and a
+wasting lay on the land for 40 years; 17 died.'`. B2 on seed 415: 1134 events equal the chronicle lines. Not run:
+the debug presets, Windows, CI.
