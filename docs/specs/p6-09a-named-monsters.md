@@ -656,7 +656,7 @@ Q-P6-09a-1 (add named monsters, at the end of the phase) is decided. The spec is
 - **Q-P6-09a-5 How often.** Aimed at: each kind in about a third to three quarters of worlds (hags and griffins common, hydras in about half, serpents in about a third), two to four new named monsters in a world's history, and never none: a world that has met none by six tenths of its span is given the rarest one its land can hold. *Recommendation:* as specified; say if any kind should be rarer or commoner.
 - **Q-P6-09a-6 Lakes only for the serpent.** The named serpent lives on great lakes and never on the sea coast, so worlds without a great lake have none (the unnamed serpents of place still appear on coasts). *Recommendation:* lakes only now; a sea serpent belongs with sea battles and shipping, which are not built.
 - **Q-P6-09a-7 Named and unnamed of one kind.** The creatures of place keep their unnamed hydras, griffins, fen hags and lake serpents, but none lives in the region where a living named one of its kind has its lair; an abandoned eyrie may hold unnamed griffins. *Recommendation:* yes.
-- **Q-P6-09a-8 Fewer holds lost to the deep (open).** With the new monsters fewer dwarf holds fall to a deep horror: 88 over the 200 worlds before this stage, 70 now, and the worlds that have one fall from 48 to 35. No rule of the new kinds does it directly: the dwarves end up holding somewhat fewer regions, so they open fewer mines and wake the deep less often, and a good part of the difference is the spread between samples (19.2). A lost hold is the darkest ruin the generator makes and the seat of a great dungeon. *The lead's recommendation:* accept, and measure again at the phase close over more seeds (L-A56, L-A64).
+- **Q-P6-09a-8 Fewer holds lost to the deep (decided by Paul, 2026-12-26: accepted as recommended; nothing is changed, P6-10 measures again).** With the new monsters fewer dwarf holds fall to a deep horror: 88 over the 200 worlds before this stage, 70 now, and the worlds that have one fall from 48 to 35. No rule of the new kinds does it directly: the dwarves end up holding somewhat fewer regions, so they open fewer mines and wake the deep less often, and a good part of the difference is the spread between samples (19.2). A lost hold is the darkest ruin the generator makes and the seat of a great dungeon. *The lead's recommendation:* accept, and measure again at the phase close over more seeds (L-A56, L-A64).
 
 Also put to Paul, with no decision asked: the three seeds that held three kinds before the critic round (69, 129, 195; one, seed 129, at the final values), under L-A30.
 
@@ -710,7 +710,7 @@ Items 1 to 9 are r1's (some are "or later"); items 10 onward are what the review
 **To measure again at the phase close.**
 
 34. NM4's floor (seed 129 holds three kinds; L-A30), after P6-09b and P6-09c have added to those worlds. The critic's measure for it: a living named monster or an open lair at the present for seed 129, hooks and ruins for seed 69.
-35. Mines, deep wakings and holds lost to the deep, over more seeds (400 worlds halve the error), and Paul's answer to Q-P6-09a-8.
+35. Mines, deep wakings and holds lost to the deep, over more seeds (400 worlds halve the error).
 36. G-8 for the deep kinds: re-measure the shares of deep wakings against the draw weights over a larger sample (L-A73).
 37. The rows of 19 that were not run again after the critic round: the RH rows, the samples of G-16 other than the 200, the cost.
 

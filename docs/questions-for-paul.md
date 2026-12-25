@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 530, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 531, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,7 +20,6 @@ None.
 
 | Id | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| Q-P6-09a-8 | With the new named monsters fewer dwarf holds are lost to the deep: 88 over 200 worlds at 0.60.0, 70 (in 35 worlds) at 0.61.0; mines 646 against 638. No rule links the two directly and the figure moves by about 17 from sweep to sweep. Accept, or add a lever that spares mines? | Accept, change nothing, and measure again at the phase close (P6-10) | `docs/specs/p6-09a-named-monsters.md` 25; `docs/reviews/p6-09a-lead-rulings.md` L-A56, L-A64 |
 
 ## 2. Decided
 
@@ -31,6 +30,7 @@ None.
 | Q-P6-09d-1 | Do the added quarter levels hold dwellings the town plan never counted? | Yes | Paul: "no reason that going deeper should add no dwellings. I agree with the recommendation" |
 | Q-P6-09d-2 | Is the largest hall the great hall, even when it is the seat hall? | Yes | Paul: "Agreed" |
 | Q-P6-09d-3 | Keep a hold at three levels for now? | Yes, measure first | Paul: "OK lets go with that for now, we'll see how it looks in flat/VR and see if we like it at that size" |
+| Q-P6-09a-8 | With the new named monsters fewer dwarf holds are lost to the deep: 88 over 200 worlds at 0.60.0, 70 (in 35 worlds) at 0.61.0. Accept, or add a lever that spares mines? | Accept, change nothing, and measure again at the phase close (P6-10) | Paul, 2026-12-26: "I'm fine with your recommendation on that one" |
 | Q-P6-09a-2 | Which new named monsters act in history: hydra (great fens), griffin (high crags), hag (wet woods and fens), lake serpent (great lakes)? | All four | Paul, 2026-12-24: agreed, as recommended |
 | Q-P6-09a-3 | How dangerous are they? As specified none takes a town; the hydra can be killed only by a hero or a god's champion (a levy only maims it), so some worlds end with a hydra nobody could slay; the griffin and the hag kill few; the serpent strikes only lakeside places. | As specified | Paul, 2026-12-24: agreed, as recommended |
 | Q-P6-09a-4 | Are the four always hostile, or may one be befriended by the player? | Store nothing now; at runtime the hag may be bargained with and the griffin left in peace or won over, the hydra and the serpent stay enemies | Paul, 2026-12-24: agreed, as recommended |
