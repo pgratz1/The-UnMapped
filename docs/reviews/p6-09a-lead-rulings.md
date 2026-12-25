@@ -30,3 +30,11 @@ Rulings by the lead on the points of spec `docs/specs/p6-09a-named-monsters.md` 
 - **L-A20.** The engineer's readings E-1, E-4 to E-11, E-16 and E-17 stand as built unless integration shows that one contradicts a sentence of the spec; integration then names the sentence and the lead rules. Where the test writer's reading differs on a point the spec leaves open (T-3 and E-1 agree; T-9, T-13, T-14 to be compared), the engine's reading is taken and the reference is corrected from the spec plus this ruling, never by copying engine output.
 - **L-A21.** Section 15's library texts (former-lair hover, the lair list in monster blocks) go to the viewer engineer's task.
 - **L-A22.** Calibration starts from the engineer's observation: no lake serpent, no move and no maiming in seeds 0 to 9 at the spec's values. At most three sweeps; each kind's poorest world is named by seed.
+
+## Rulings on integration's open readings (2026-12-25; `p6-09a-integration-notes.md`)
+
+- **L-A23 (R-1).** The kinds-off root of the control drops the `kin` lines as well as the four kind files and the new fields; a `kin` that names a missing monster is rightly refused by `creatures_kin`.
+- **L-A24 (R-2).** The give-way rule reads the region of the candidate's cell. This is what guarantees CP11; spec 14's "anchor instance's cell" is corrected in the as-built revision.
+- **L-A25 (R-3).** N7 accepts a stored 0 for `floor`, `curse` and `maimed`, by the rule that a missing value row reads as 0 (P6-02 L-R8); the spec's range for `curse` applies to values the engine writes.
+- **L-A26 (R-4).** `; maimed <n>` stands at the end of the monster line.
+- **L-A27 (R-5).** Accepted as built; the auditor is asked whether any path loads content without `check_history_data`.
