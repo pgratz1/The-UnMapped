@@ -809,6 +809,11 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_structures_p609d_r3_property_test.cpp
     derive/derive_structures_p609d_r4_unit_test.cpp
     derive/derive_structures_p609d_r4_property_test.cpp
+    history/history_monsters_p609a_test.cpp
+    history/history_monsters_p609a_unit_test.cpp
+    history/history_monsters_p609a_golden_test.cpp
+    history/history_monsters_p609a_property_test.cpp
+    history/history_monsters_p609a_control_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -972,7 +977,8 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD layer-catalogue 8 "*inspect_layer_catalogue_worlds_test.cpp"
     SHARD timeline 40 "*timeline_*"
     SHARD renaming 30 "*history_renaming_*"
-    SHARD monsters 30 "*history_monsters_*"
+    # P6-09a: the six files by name (the glob *history_monsters_* would also take history_monsters_p609a_*)
+    SHARD monsters 30 "*history_monsters_data_test.cpp,*history_monsters_golden_test.cpp,*history_monsters_names_test.cpp,*history_monsters_p503_test.cpp,*history_monsters_p503a_test.cpp,*history_monsters_render_test.cpp"
     SHARD markers 30 "*markers_*"
     SHARD browser 30 "*browser_*"
     SHARD relations-golden 100 "*history_relations_golden_test.cpp"
@@ -1144,6 +1150,11 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD structures-p609d-golden 80 "*derive_structures_p609d_golden_test.cpp"
     SHARD structures-p609d-property-a 80 "*derive_structures_p609d_property_test.cpp"
     SHARD structures-p609d-property-b 80 "*derive_structures_p609d_r3_property_test.cpp,*derive_structures_p609d_r4_property_test.cpp"
+    SHARD named-monsters 60 "*history_monsters_p609a_test.cpp"
+    SHARD named-monsters-unit 20 "*history_monsters_p609a_unit_test.cpp"
+    SHARD named-monsters-golden 80 "*history_monsters_p609a_golden_test.cpp"
+    SHARD named-monsters-property-a 80 "*history_monsters_p609a_property_test.cpp"
+    SHARD named-monsters-property-b 80 "*history_monsters_p609a_control_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -1160,7 +1171,8 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-history-report 120 "*-slow" "*history_report_*"
     SLOW slow-timeline 400 "*-slow" "*timeline_*"
     SLOW slow-renaming 600 "*-slow" "*history_renaming_*"
-    SLOW slow-monsters 600 "*-slow" "*history_monsters_*"
+    # P6-09a: the six files by name (the glob *history_monsters_* would also take history_monsters_p609a_*)
+    SLOW slow-monsters 600 "*-slow" "*history_monsters_data_test.cpp,*history_monsters_golden_test.cpp,*history_monsters_names_test.cpp,*history_monsters_p503_test.cpp,*history_monsters_p503a_test.cpp,*history_monsters_render_test.cpp"
     SLOW slow-markers 1250 "*-slow" "*markers_*"
     SLOW slow-browser 300 "*-slow" "*browser_*"
     SLOW slow-relations 300 "relations-slow" "*history_relations_*"
@@ -1200,5 +1212,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-sky 1800 "sky-slow" "*derive_sky_p608d_golden_test.cpp,*derive_sky_p608d_property_test.cpp"
     SLOW slow-structures 1800 "structures-slow" "*derive_structures_p609_golden_test.cpp,*derive_structures_p609_property_b_test.cpp"
     SLOW slow-structures-p609d 1800 "structures-p609d-slow" "*derive_structures_p609d_golden_test.cpp"
+    SLOW slow-named-monsters 1800 "named-monsters-slow" "*history_monsters_p609a_golden_test.cpp,*history_monsters_p609a_control_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )

@@ -1,0 +1,264 @@
+# P6-09a named monsters: tests notes
+
+Test writer's notes for `docs/specs/p6-09a-named-monsters.md` r1 with the lead rulings L-A1 to L-A11
+(`docs/reviews/p6-09a-lead-rulings.md`). Scope: spec 20.2 steps 2 and 4 and the new tests of 20.3. Everything here was
+written from the spec; no engine change was read. The engine is still 0.60.0 on this branch.
+
+**Limits of this work.** The test writer had no build slot: no C++ was configured, built or run. The C++ files below
+have never been compiled. The Python references were run on worlds that already existed (0.60.0 worlds under
+`~/.cache/the-unmapped/out/p6-09d/`) and on synthetic geographies; no world was generated.
+
+## 1. What is in the tree
+
+| Part | Files |
+| --- | --- |
+| A inventory | `worldgen/tests/reference/p6_09a_golden_inventory.py` (section 2) |
+| B references at 0.61.0 | `p5_02_monsters_reference.py` (`use_061()`), `p6_09a_serve.py` (the served chain, the data roots, replay), `p3_data_reference.py` (version `0.61.0`), `p3_report_reference.py` (version `0.61.0`, report v24), `p6_08a_creatures_reference.py` (`use_061()`, give way, CP11), `p3_peoples_reference.py` (one branch for a 149-kind catalogue) |
+| C tests | `worldgen/tests/history/p6_09a_api.hpp`, `p6_09a_checks.hpp`, `p6_09a_property_common.hpp`, `history_monsters_p609a_test.cpp`, `_unit_test.cpp`, `_golden_test.cpp`, `_property_test.cpp`, `_control_test.cpp`, `tools/worldgen-cli/tests/cli_monsters_p609a_test.cpp`, the `SHARD` and `SLOW` lines in both `CMakeLists.txt` |
+| C fixtures | data root `worldgen/tests/data/named-monsters/` (from `p6_09a_serve.py named-root`), H33 `worldgen/tests/data/history-report/h33-v24.toml` and `.expected.txt` (from `p6_09a_h33_fixture.py`) |
+| D golden | `worldgen/tests/golden/p6-09a-history.txt` (from `p6_09a_named_monsters_reference.py golden`; `check` confirms the committed file is current) |
+
+`p6_04_sites_reference.py` and `p4_markers_reference.py` needed no change: neither tests `site.ending` against a
+range, so ending 10 is already accepted. `worldgen/tests/history_report_fixture.hpp` gained three names in its
+sparse-value condition (`floor`, `curse`, `maimed`: a 0 writes no row, as `landing` and `gate`).
+
+The existing `SHARD monsters` and `SLOW slow-monsters` lines named their files by the glob `*history_monsters_*`,
+which would also take the new files named by spec 20.3. Both lines now list their six files by name; their content is
+unchanged.
+
+## 2. Inventory of the golden files (spec 20.2 step 2)
+
+Output of `python3 -B worldgen/tests/reference/p6_09a_golden_inventory.py` (the last line but one is this stage's own
+golden file; the 74 files that existed before hold 156,695 lines: F 97,750, S-H 41,997, S-D 15,750, V 1,198):
+
+```
+file                         lines       F   (S-G)   (syn)     S-H (tuned)     S-D (tuned)       V  note
+core_vectors.txt              2201    2201       0       0       0       0       0       0       0  vectors of the deterministic core; no world
+fa-01-vassalage.txt            427      10       0       0     416     384       0       0       1  
+fa-01a-vassalage.txt             5       5       0       0       0       0       0       0       0  
+fa-02-faiths.txt               311      10       0       0     299     276       0       0       2  
+fa-03-guilds.txt               387      49      14       0     336     312       0       0       2  
+fa-03a-guilds.txt               24      15       0       0       0       0       0       0       9  
+fa-04-orders.txt               279      18       0       0     252     196       0       0       9  
+fa-04a-orders.txt              289      16       0       0     261     203       0       0      12  
+fa-05-close.txt                318      14       0       0     288     224       0       0      16  
+p0-worlds.txt                    8       0       0       0       0       0       0       0       8  whole-file hashes of the empty and pattern worlds: only meta and the catalogue move
+p1-01-elevation.txt            929     929     483       0       0       0       0       0       0  
+p1-02-hydrology.txt            460     460     253       0       0       0       0       0       0  
+p1-03-climate.txt              775     775     528       0       0       0       0       0       0  
+p1-04-biomes.txt              1083    1083     320       0       0       0       0       0       0  
+p1-05-resources.txt           1050    1050     270       0       0       0       0       0       0  
+p1-06-regions.txt             1720    1720     480       0       0       0       0       0       0  
+p1-07-identity.txt             120      68      68       0      44       0       0       0       8  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p1-worlds.txt                    4       0       0       0       4       0       0       0       0  whole-file hashes of shipped worlds (step 10, validation)
+p3-01-data.txt                   3       0       0       0       0       0       0       0       3  content hashes of the three data roots (step 10, validation)
+p3-02-names.txt               5999    5999       0       0       0       0       0       0       0  keyed draws and names on hand inputs; no world
+p3-03-chronology.txt          3272    3272     150    3122       0       0       0       0       0  
+p3-04-engine.txt              4490    1765      10    1740    2418     758       0       0     307  
+p3-05-peoples.txt            16256   11015       8   10981    5139       0       0       0     102  
+p3-06-conflict.txt           34606   14764      12   14721   19713       0       0       0     129  
+p3-07-report.txt              9541    2448       0       0    6889       0       0       0     204  
+p3-worlds.txt                   11       0       0       0      11       0       0       0       0  whole-file hashes of shipped worlds (step 10, validation)
+p4-01-timeline.txt            3685    3166       0       0     379       0       0       0     140  
+p4-04-markers.txt             1192     844       0       0     344       0       0       0       4  
+p4-05-browser.txt              392     332       0       0      56       0       0       0       4  
+p5-02-monsters.txt            1836     821       0     819    1015       0       0       0       0  
+p5-03-relations.txt           1290     900       0     900     390       0       0       0       0  
+p5-04-alliances.txt            494       0       0       0     494       0       0       0       0  
+p5-06-figures.txt              494       0       0       0     494       0       0       0       0  
+p5-07-depths.txt               257      48       0      48     209     190       0       0       0  
+p5-08-pantheon.txt            1292     940      11     929     352     320       0       0       0  
+p5-11-artifacts.txt           1942    1469      11    1458     473     430       0       0       0  
+p5-11a-followups.txt           308     154       0     154     154     140       0       0       0  
+p5-11b-dark-deed.txt           352     176       0     176     176     160       0       0       0  
+p5-12-renaming.txt             220     145       0     144      75       0       0       0       0  
+p6-01-followups.txt              7       3       0       0       2       0       0       0       2  
+p6-01-identity.txt             318     243     102       0      66       0       0       0       9  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-02-roads.txt                454      85       0       0     324     252       0       0      45  
+p6-03-identity.txt             177     102     102       0      66      22       0       0       9  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-03-routes.txt               958     763       0       0       0       0     192     144       3  
+p6-04-identity.txt             186     102     102       0      66      22       9       3       9  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-04-sites.txt               1190    1012       0       0       0       0     175     125       3  
+p6-04a-identity.txt            201     102     102       0      66      22      24       8       9  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-04a-prizes.txt             1591    1294       0       0       0       0     294     210       3  
+p6-05-identity.txt             198     102     102       0      66      22      21       7       9  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-05-marks.txt                685     584       0       0       0       0      98      70       3  
+p6-06-identity.txt             213     102     102       0      66      22      36      12       9  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-06-spellbooks.txt           369     233       0       0       0       0     133      95       3  
+p6-06a-ferries.txt            1122    1119       0       0       0       0       0       0       3  
+p6-06a-identity.txt            204     102     102       0      66      22      27       9       9  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-07-hooks.txt                945     440       0       0       0       0     501     395       4  
+p6-07-identity.txt             219     102     102       0      66      22      42      14       9  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-07a-identity.txt            146      70      70       0      44       0      26       0       6  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-07a-rock.txt                954     951     175       0       0       0       0       0       3  
+p6-07b-floor.txt              3188    1517       0       0       0       0    1668    1261       3  
+p6-07b-identity.txt            215     108     108       0      66       0      29       0      12  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-08-identity.txt             152      76      76       0      44       0      26       0       6  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-08-plans.txt               4163    2570      10       0       0       0    1590    1048       3  
+p6-08a-creatures.txt           838     485       0       0       0       0     350     250       3  
+p6-08a-identity.txt            316     148     148       0      88      22      68      17      12  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-08b-identity.txt            152      76      76       0      44       0      26       0       6  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-08b-plans.txt              3159    1236      11       0       0       0    1920    1344       3  
+p6-08c-identity.txt            152      76      76       0      44       0      26       0       6  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-08c-plans.txt             14629   11423      15       0       0       0    3203    2537       3  
+p6-08d-identity.txt            166      82      82       0      44       0      34       0       6  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-08d-sky.txt                1100    1097     280       0       0       0       0       0       3  
+p6-09-identity.txt             176      92      92       0      44       0      34       0       6  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+p6-09-structures.txt          7206    6005      18       0       0       0    1197     931       4  
+p6-09a-history.txt             466     461       0       0       0       0       0       0       5  
+p6-09d-holds.txt             12438    8471       0       0       0       0    3963    2819       4  
+p6-09d-identity.txt            186      96      96       0      44       0      38       0       8  identity record of a past version: not re-recorded, its test narrowed to the I-1 lines (step 9)
+total                       157161   98211    4767   35192   41997    4021   15750   11299    1203  (1594 comment or blank lines besides)
+```
+
+`(S-G)` and `(syn)` are counted inside F, `(tuned)` inside S-H or S-D (readings T-1 and T-2).
+
+**What rests on a heuristic.** The script classifies lines by their shape; it does not run a reference. `--rules`
+prints the rule of every file.
+
+- By shape alone, no heuristic: `core_vectors.txt`, `p0-worlds.txt`, `p1-01` to `p1-06`, `p1-07-identity.txt`,
+  `p1-worlds.txt`, `p3-01-data.txt`, `p3-02-names.txt`, `p3-worlds.txt`, `fa-01a-vassalage.txt`, `p6-01-identity.txt`,
+  `p6-03-identity.txt`.
+- Every other file has at least one heuristic rule. There are four: (1) a case is a fixture because of its name
+  (`syn-`, `stress-`, `-small-`, hand grids): 20 files; (2) a case is shipped or tuned, history, because of its name:
+  25 files; (3) the same, derived: 28 files; (4) a line without a case name is a catalogue, count or format line (V):
+  26 files. A case whose name does not say which data root it reads is classified wrongly by these rules. The
+  columns most at risk are `(syn)` (35,192 lines: F only if the C++ test reads a nine-kind root) and `(tuned)`
+  (15,320 lines: a fixture tuning over game/data, which moves).
+- The script cannot tell which data root a C++ test hands to a `syn` case. That needs a reading of each test and is
+  owed at step 7.
+
+## 3. Readings of the spec
+
+- **T-1** A shipped-world line that holds only geography, chronology or a static data table is class F (sub-class
+  S-G): I-1 says it must not move.
+- **T-2** A synthetic case is F only when its test reads a nine-kind root; a fixture tuning over game/data moves.
+- **T-3** The `maimed` clause on kind 51 has three texts (`{maimed?|a|a}`): a two-text choice gives its first text
+  for the value 1 and would print nothing.
+- **T-4** The content hash at 0.61.0 hashes the absent value of every absent optional field (L-A3); the older
+  versions of `p3_data_reference.py` drop the new fields before hashing.
+- **T-5** Messages of the `creatures_kin` data check are in data order, the count message first.
+- **T-6** On a geography with no `biome` or `water` layer (the synthetic seam) every candidate set of a lair ground
+  other than `any` is empty, so the lair is the wild cell. The fixture lines of the golden file rest on this.
+- **T-7** The raised rates of the `named-monsters` root are the test writer's choice (the spec says "raised"):
+  `wake_rate` 4000, 4000, 8000, 20000; `raid_permille` 600, 600, 500, 500; `rewake_ppm` 200000; `max_alive` 3 for
+  griffin and hag; `habitat_min` 1 for hydra and lake serpent. The root has no `kin` (its creature set is
+  `geo-small`'s).
+- **T-8** Give way reads the region of the instance's own cell (spec 14, "an anchor instance whose cell's region").
+- **T-9** In report v24 `; lairs <n>` follows the lair reference and `; maimed <n>` follows the hoard or the ending.
+- **T-10** CP11 runs after CP10. The CP0 message for an unknown key in `creatures.kin` is the reference's wording.
+- **T-11** I-3 cannot be compared against 0.60.0 in a test: the identity golden holds shipped worlds only. The
+  control test holds I-3 by: both fixture roots load with every new field absent, and a `geo-small` world shows no
+  kind 149, no new value, no ending 10 and zero kin. The older golden tests of those roots hold the rest.
+- **T-12** Invariant 3 is scanned in its sound form: a lair off its candidate set is an error only when some
+  candidate cell of its region was never the cell of a settlement or an earlier site.
+- **T-13** The floor and the wasting use a quiet step's first year.
+- **T-14** A god-sent or risen monster's lair keeps P5-02's cell; 6.3 applies to appearances and moves.
+
+## 4. Ambiguities found
+
+- **A-1** 4.1 check 4 (`monster_myth_wild`) names five fields and not `hero_only`. A `deep` or `risen` kind with
+  `hero_only = true` is accepted by the reference. If that is not intended the spec needs the sixth name.
+- **A-2** 16 I-2 says the five new stats "read 0". `monsters_new_kinds` is one count per new kind; with no new kind in
+  the data the reference prints `0/0/0/0` (the four shipped keys). The tests accept `0` or `0/0/0/0`.
+- **A-3** The spec gives no text for the range and enum messages of 4.1 and 4.3 or for N7. The C++ tests ask only
+  that the refusal names the field; the golden's wording is the reference's.
+- **A-4** N6 for a lair of ending 10 cannot be reached without N3 firing first. The reader case uses a code-3 lair
+  (site 22). In the engine an older reader check may fire before N1 to N8 on some cases; the test then reports the
+  message and compares the port only.
+
+## 5. Assumptions about engine names
+
+The spec's section 3 names files, `monster_tables_problem` and `creature_tables_problem`, and no new function. The
+tests call only API that exists at 0.60.0. They assume:
+
+1. Field names and types of 4.1, 4.3 and `kin` as written in the spec, readable through `Record::name_at` and
+   `value_at`; absent fields are present in the record with their absent values (L-A3).
+2. `derive/creatures.toml` writes `kin` on one line as an inline array (`kin = [{ creature = ..., monster = ... }]`);
+   the kin data case edits that line.
+3. `history/monsters.toml` has a line that starts `floor_after_permille`; the kinds-off root edits it.
+4. Meta keys `creatures.kin`, `creatures.kin_removed`, `param.history_span`, `schema_version`, `generator_version`.
+5. Messages: N1 to N6 and N8 as the port in `p6_09a_checks.hpp` writes them, in the form
+   `corrupt table '<t>': row <key>: <text>`; CP11 as the spec gives it.
+6. Report v24 fragments at the places of T-9; world report line `kin_removed = <n>` inside `[creatures]`;
+   `monster_kinds = 13`.
+7. The synthetic seam (`conflict_test::inputs_of(make_synthetic(seed), ...)`, `eng::history_stage`) runs the 0.61.0
+   monsters rules with no `biome` or `water` layer (T-6). If the seam gains layers the fixture lines move.
+8. Existing names used without a compile: `wd::Value::as_record`, `as_array`, `as_bool`, `as_string`;
+   `db::Layer::grid`; `p607b_f::detail_lines`; `p608aapi::index_problem`; `chrono_test::world_params`,
+   `params_with`, `world_dir`; `fa01api::draw`; `worldgen::history::weighted`; `wi::SiteIndex::load`,
+   `wi::MarkerIndex::load`; `tltest::open_reader`, `tltest::load`; `hrtest::report_of`, `fixture_world`.
+
+**Integration steps.** Define `UNMAPPED_P609A_API` in `p6_09a_api.hpp` and in `cli_monsters_p609a_test.cpp`; add
+`"h33-v24"` to `hrtest::fixture_names()` (not done here: the 0.60.0 readers refuse the fixture); bring the identity
+golden `p6-09a-identity.txt` and `p6_09a_identity.py` from the lead's branch (the control and CLI tests read it; it is
+not on this branch); move the version constants of the older adapters. Until the switch is on, every case that needs
+0.61.0 returns with a MESSAGE; the unit file, the two golden-against-adapter cases of the first file and the first
+cases of the golden and control files run without it (the control one needs the identity golden).
+
+## 6. Reader cases (H33 with one corruption each)
+
+| Case | Edit | Check |
+| --- | --- | --- |
+| `n1-ending-11` | site 113 `ending` = 11 | N1 |
+| `n2-origin-year` | site 112 `origin_year` = 9998 | N2 |
+| `n3-ending-event` | site 111 `ending_event` = 2090 | N3 |
+| `n4-lair-of-another-monster` | site 112 `monster` = 36 | N4 |
+| `n4-cause` | cause of event 2091: 2090 becomes 2089 | N4 |
+| `n5-lair-site` | monster 37 `lair_site` = 111 | N5 |
+| `n6-overlap` | site 22 `ended_year` = 4115 | N6 |
+| `n7-curse-0`, `n7-curse-1001` | value 3 of event 2093 | N7 |
+| `n7-maimed-2` | value 1 of event 2087 = 2 | N7 |
+| `n7-floor-2` | value 1 of event 2085 = 2 | N7 |
+| `n8-second-floor` | a row (2088, 1, 1) added to `event_value` | N8 |
+
+CP11 by corruption is in the property file on the first shipped world of seeds 0 to 9 with a living monster of a kin
+kind; an older creature check may refuse the edited row first, which the case reports.
+
+## 7. Self-checks run, and what could not run
+
+With `use_061()` not called:
+
+- `p6_09a_serve.py replay` of `s18.db` (0.60.0 data through the new chain): 0 differences. The same replay at the
+  base commit: 0 differences.
+- `p6_08a_creatures_reference.py`: `vectors`, `grids`, `selfcheck` and `check-world s18.db --tuning shipped`
+  byte-identical to the base commit's output.
+- `p3_data_reference.py`: `golden -` reproduces `p3-01-data.txt`; `check` gives the same 1,525 checks and the same 14
+  failures as the base commit (the failures are older than this stage).
+- `p3_report_reference.py`: report hashes of H31 and H32 at 0.44.0 and H32 at 0.60.0 identical to the base commit's.
+  They differ from the H31 hashes in `p3-07-report.txt` at the base commit too.
+- `p6_09a_golden_inventory.py --self-test`: 0 failures.
+- **Could not run:** `p5_02_monsters_reference.py units` fails at the base commit (`cult_forms` refused by the data
+  reader when run directly, an assertion when served), so its self-test proves nothing either way.
+
+At 0.61.0 (reference only):
+
+- `p6_09a_serve.py self-test`: 0 failures.
+- The 0.61.0 history on the geography of `s18.db` and `s42.db` with the shipped values of 4.2: 0 problems from N1 to
+  N8, the invariants of 17 and the P5-02 invariants; with the raised root on `s18.db` and `s25.db`: 0 problems, 14 and
+  10 moves, 411 wastings, 1 maimed hunt.
+- Creatures with a hand-made kin on a 0.60.0 world: 12 removals, CP11 clean on the recomputed places and firing on
+  the old ones.
+- H33: 0 problems; `p6_09a_named_monsters_reference.py check`: the committed golden is current.
+
+**Not checked at all:** any C++ (not compiled); the reference against an engine at 0.61.0; 0.61.0 on a real
+geography made with 13 monster kinds in the content hash (no such world exists yet).
+
+## 8. Golden lines owed (spec 20.2 step 6)
+
+`p6-09a-history.txt` ends with twelve `pending` lines: shipped seeds 0 to 4 at 512, shipped seeds 0, 1, 7 and 42 at
+1024, and the `named-monsters` root on seeds 0 to 2 at 512. Each needs a world file of that geography; with
+`golden --inputs DIR` (files `DIR/<case>.db`) the reference writes `world <case> ...` and the same line set as the
+fixtures. The report hashes of those worlds are also owed (`pending <case> reports`). The five `named-syn-N` cases on
+synthetic geographies stand in until then; no maimed hunt and no floor appearance occurs in them (H33 and the unit
+vectors hold those rules; the slow suite asks for a maimed hunt in four named-root worlds at 1024).
+
+## 9. Spec coverage not reached
+
+- The browser block of a lair of ending 10 and the artifact reads across a move (spec 20.3, timeline and index
+  tests): the timeline, `SiteIndex` and `MarkerIndex` are covered, these two are not.
+- Invariant 10 on worlds is the port's CP11 scan; the count `kin_removed` is checked only as present and not
+  negative (the creatures reference's `check-world --061` recomputes it).
+- Invariant 11 (the floors of the derivation stages) and targets NM1 to NM9 are validation's.
+- Invariant 2 between events is scanned by lair spans in event order, skipping lairs on a settlement's cell.
+- No test holds two wastings of two hags in one region on a world; the unit vectors do.
