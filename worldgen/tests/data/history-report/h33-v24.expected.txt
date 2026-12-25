@@ -21,7 +21,7 @@ contains full Zog the Many-Headed crawled out of the fen upon Gnaz-Kax Pit; 44 d
 contains full The Slatch Horde drove Zog the Many-Headed back to its lair in Synthetic be; its wounds closed, and it was not slain.
 contains full Aruth Goldwing, a great griffin of the peaks, made its lair in Synthetic be.
 contains full Aruth Goldwing stooped on the herds of Beesnox; nine died.
-contains full The Slatch Horde drove Aruth Goldwing back to its lair in Synthetic be.
+contains full The Slatch Horde drove Aruth Goldwing from its lair in Synthetic be.
 contains full Driven from Aruth's Aerie, Aruth Goldwing took a new lair at the High Nest of Aruth in Synthetic f.
 contains full Old Mother Brun, a hag of the old wood, made its lair in Synthetic bi.
-contains full Old Mother Brun soured the wells of Gnagdruz Hole; 12 died, and a wasting lay on the land for 40 years.
+contains full Old Mother Brun soured the wells of Gnagdruz Hole, and a wasting lay on the land for 40 years; 12 died.

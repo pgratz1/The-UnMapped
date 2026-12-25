@@ -47,10 +47,10 @@ events = [
   { kind = "undead_rose", salience = 50, template = "{@causes:battle=the slaughter,battle_at_pass=the slaughter,allied_battle=the slaughter,battle_led=the slaughter,sacked=the sack|After |, }{monster} rose from {monster:its} graves{monster:where}." },
   { kind = "monster_woke", salience = 25, template = "{monster} woke again in {@region}." },
   { kind = "monster_slept", salience = 10, template = "{monster} sank into sleep in {lair}." },
-  { kind = "monster_raid", salience = 15, template = "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}." },
+  { kind = "monster_raid", salience = 15, template = "{monster} {monster:raid} {@settlement}{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}; {dead?no one died|one died|# died}." },
   { kind = "settlement_overrun", salience = 50, template = "{monster} drove the people from {@settlement} and made it {monster:its} lair; {survivors?no one escaped|one escaped|# escaped}." },
   { kind = "monster_slain", salience = 55, template = "{slayer} hunted down and slew {monster}{monster:aside}{monster:where}." },
-  { kind = "monster_driven_off", salience = 30, template = "{civilization} drove {monster} back to {monster:its} lair{monster:where}{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}." },
+  { kind = "monster_driven_off", salience = 30, template = "{civilization} drove {monster}{moved? from| back to} {monster:its} lair{monster:where}{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}." },
   { kind = "monster_died", salience = 30, template = "{monster}{monster:aside} {monster:died}{monster:where}." },
   { kind = "beasts_bold", salience = 15, template = "In {@region} the {@beast} {@beast:bold} {settlement}; {dead?no one|one|#} died." },
   { kind = "outpost_built", salience = 12, template = "{civilization} raised {site} in {@region} against {enemy}." },
@@ -158,6 +158,6 @@ events = [
   { kind = "voyage", salience = 40, template = "{telling?ships|sailors|a fleet} of {civilization} sailed from {site} to {@region}{peopled?, and met |, and found an empty shore}{met:all}." },
   { kind = "landfall", salience = 55, template = "{telling?landing from |coming ashore from |crossing the sea from }{site}, {civilization} founded {settlement}{peopled? on a shore where others dwelt|, the first of its people in those lands}." },
   { kind = "sea_route_opened", salience = 30, template = "{builder} and {partner} opened a sea route between {from} and {to}{telling?, their ships plying the water| for their trade|}." },
-  { kind = "road_abandoned", salience = 15, template = "{way?the road|the sea route} between {from} and {to} {reason?was abandoned when its town fell|was given up when its town was lost|fell out of use when its realm ended|fell into disuse}." },
+  { kind = "road_abandoned", salience = 15, template = "{way?the road|the sea route} between {from} and {to} {reason?was abandoned when its town fell|was given up when its town was lost|fell out of use when its realm ended|fell into disuse}." },  # P6-09a 8.2 (generator 0.61.0).
   { kind = "monster_moved", salience = 35, template = "Driven from {former}, {monster} took a new lair at {lair} in {@region}." },
 ]

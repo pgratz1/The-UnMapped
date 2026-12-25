@@ -11,6 +11,15 @@
 #   shore <grid> <region> -> <shore cells>                                                      0, 6.2
 #   lair <case> <grid> <region> <ground> <biome ids|-> <taken x:y;...|-> -> <x> <y> <0 set, 1 wild cell, 2 seed>  6.3
 #   near <grid> <x> <y> <c> -> <0|1>                                                            6.4
+# Critic round (docs/reviews/p6-09a-impl-notes.md 10.2 to 10.5; lead rulings L-A53 to L-A55, L-A59, L-A62):
+#   grid w16 <n> / w16 water <n*n values>       the hand grid of lake bodies (water only)
+#   bodies w16 -> <count> <first cell x:y of each body in row-major order;...>                  10.3
+#   same_body w16 <x1> <y1> <x2> <y2> -> <0|1>  two lake cells in one body (8 neighbours; a river or the ocean joins none)
+#   own w16 <x> <y> -> <first cells of the bodies touching the cell by a 4-neighbour;...|->     10.3
+#   own_prey <case> w16 <lair x> <lair y> <settlement x> <settlement y> <c> -> <near_lake> <on own water>   10.3
+#   people <case> <range_hops> <borders a-b,...|-> <peopled regions a,b,...|-> <region> -> <0|1>            10.2
+#   curse <case> <curse_permille> <curse_years> <raids region:monster:year;...> -> <the value curse of each raid,...>  10.4
+#   moved <roam case> -> <0|1>                  10.5: the value `moved` of a driving off with that roam case's state
 #   hunt <u> <odds> <drive_permille> <led> <hero_only> -> <outcome>                             6.5
 #   roam <case> <h> <holds> <habitat_min> <region:hops:islet:open_lair:H;...> -> <region:weight;...|->   6.6 item 1
 #   roam_pick <seed> <year> <monster> <weights> -> <index>                                       6.6 item 2
@@ -22,7 +31,8 @@
 #   h33-v24 <level> <sha256> / h33-v24 line <level> <line>                                        12
 #   fixture <name> <seed> <span> <races> <civs> <intensity> <root>, then for that history of the fixture root on the
 #       synthetic geography of <seed>: `<name> table <t> <n> <P0-04 8 hash>` (beast_population, monster, site),
-#       `<name> events <n> appeared <n> raid <n> driven_off <n> moved <n> floor <n> curse <n> maimed <n>`,
+#       `<name> events <n> appeared <n> raid <n> driven_off <n> moved <n> floor <n> curse <n> maimed <n> left <n>`
+#       (`left`: the driving-offs with the value moved = 1),
 #       `<name> rtable <t> <n> <sha256 of Python's repr of the rows>` (the reference's own replay compares these),
 #       `<name> kinds <monsters of griffin/hag/hydra/lake_serpent>`, `<name> stat <key> <value>`, `<name> reader -`
 #   pending <case> ...                          lines owed: they need a world file of that geography
@@ -37,11 +47,13 @@ absent monster.roams 0
 absent monster.curse_permille 0
 absent monster.curse_years 0
 absent monster.floor_rank 0
+absent monster.near_people false
+absent monster.own_water false
 absent history.monsters.prey_shore_cells 4
 absent history.monsters.curse_max_permille 150
 absent history.monsters.floor_after_permille 0
 absent derive.creatures.kin []
-data named-monsters b2b6deadd17239b0054b585dcca747c6d3a168d16732d799b672aaa740c47497
+data named-monsters 20939ad589bd88a9ab90d2413233b46cfd375b474bb664130031c803b1ab1691
 check named-griffin -> -
 check named-hag -> -
 check named-hydra -> -
@@ -65,6 +77,14 @@ check range-roams -> 'monster.griffin.roams' is 9; expected an integer from 0 to
 check range-curse -> 'monster.hag.curse_permille' is 501; expected an integer from 0 to 500
 check enum-lair-ground -> 'monster.griffin.lair_ground' is "cave"; expected one of "any", "high", "biome", "lake_shore"
 check enum-prey -> 'monster.griffin.prey' is "lake"; expected one of "any", "shore"
+check myth-not-wild-near-people -> near_people needs wake 'wild'
+check myth-not-wild-chain-floor-before-near -> floor_rank needs wake 'wild'
+check near-people-wild -> -
+check own-water-prey-any -> own_water needs prey 'shore'
+check own-water-prey-shore -> -
+check own-water-off-prey-shore -> -
+check near-people-and-own-water-not-wild -> near_people needs wake 'wild' | own_water needs prey 'shore'
+check own-water-with-roams-and-overruns -> own_water needs prey 'shore' | a roaming monster overruns nothing
 check tuning-shipped -> -
 check tuning-absent -> -
 check tuning-shore-0 -> 'history.monsters.prey_shore_cells' is 0; expected an integer from 1 to 32
@@ -87,9 +107,13 @@ catalogue role 149 3 former 9 1 1
 catalogue value 44 1 floor 1 1 sparse
 catalogue value 48 3 curse 1 1000 sparse
 catalogue value 51 1 maimed 1 1 sparse
+catalogue value 51 2 moved 1 1 sparse
 catalogue template 149 Driven from {former}, {monster} took a new lair at {lair} in {@region}.
 catalogue clause 48 {curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}
 catalogue clause 51 {maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}
+catalogue choice 51 {moved? from| back to}
+catalogue template 48 {monster} {monster:raid} {@settlement}{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}; {dead?no one died|one died|# died}.
+catalogue template 51 {civilization} drove {monster}{moved? from| back to} {monster:its} lair{monster:where}{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}.
 catalogue site_ending 10 moved on
 catalogue stats monsters_moved,monsters_maimed,wastings_laid,monster_floor,monsters_new_kinds
 ids 0,0,0,0,0,0,0,0,0 -> 0,1,2,3,4,5,6,7,8
@@ -228,17 +252,29 @@ hunt 999 650 1000 0 1 -> driven
 hunt 999 650 1000 1 0 -> driven
 hunt 999 650 1000 1 1 -> driven
 roam no-target 2 0 0 1:0:0:0:500;2:3:0:0:500 -> -
+moved no-target -> 0
 roam one-target 2 0 0 1:0:0:0:500;2:1:0:0:77 -> 2:77
+moved one-target -> 1
 roam three-capped 2 0 0 1:0:0:0:9;2:1:0:0:1;3:2:0:0:1000000;4:2:0:0:2000000 -> 2:1;3:1000000;4:1000000
+moved three-capped -> 1
 roam open-lair 2 0 0 1:0:0:0:9;2:1:0:1:500;3:2:0:0:40 -> 3:40
+moved open-lair -> 1
 roam islet 2 0 0 1:0:0:0:9;2:1:1:0:500;3:1:0:0:40 -> 3:40
+moved islet -> 1
 roam hops 2 0 0 1:0:0:0:9;2:1:0:0:5;3:2:0:0:6;4:3:0:0:7 -> 2:5;3:6
+moved hops -> 1
 roam hops-1 1 0 0 1:0:0:0:9;2:1:0:0:5;3:2:0:0:6 -> 2:5
+moved hops-1 -> 1
 roam unreachable 2 0 0 1:0:0:0:9;2:-1:0:0:5 -> -
+moved unreachable -> 0
 roam habitat-zero 2 0 0 1:0:0:0:9;2:1:0:0:0;3:1:0:0:1 -> 3:1
+moved habitat-zero -> 1
 roam habitat-min 2 0 400 1:0:0:0:900;2:1:0:0:399;3:1:0:0:400 -> 3:400
+moved habitat-min -> 1
 roam holds 2 1 0 1:0:0:0:500;2:1:0:0:77 -> -
+moved holds -> 0
 roam roams-0 0 0 0 1:0:0:0:500;2:1:0:0:77 -> -
+moved roams-0 -> 0
 roam_pick 42 1200 7 1,1000000,1000000 -> 1
 roam_pick 42 1201 7 1,1000000,1000000 -> 2
 roam_pick 42 1200 8 1,1000000,1000000 -> 1
@@ -273,6 +309,94 @@ floor quiet-one-left 4000 6000 600 0 1 1 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500 ->
 floor off 4000 6000 0 0 0 0 3:10:0;4:11:0;1:12:0;2:13:0 12=4:500 -> nothing
 floor no-floor-kind 4000 6000 600 0 0 0 0:10:0;0:11:0 10=4:500 -> nothing
 floor equal-ranks 4000 6000 600 0 0 0 2:11:0;2:10:0 10=4:5;11=4:500 -> floor 10 4
+grid w16 16
+w16 water 3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,2,2,0,0,0,0,0,0,2,0,0,2,0,0,3,0,2,2,1,0,0,0,0,0,0,2,0,0,0,0,3,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,2,0,2,0,0,0,0,0,0,0,0,3,0,0,0,0,2,1,2,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,2,1,2,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2
+bodies w16 -> 9 2:2;10:2;13:2;5:8;7:8;10:10;12:10;1:12;15:15
+same_body w16 2 2 3 3 -> 1
+same_body w16 3 3 4 4 -> 1
+same_body w16 2 2 5 5 -> 1
+same_body w16 5 8 5 9 -> 1
+same_body w16 5 8 7 8 -> 0
+same_body w16 5 9 7 9 -> 0
+same_body w16 10 10 12 10 -> 0
+same_body w16 10 2 11 3 -> 1
+same_body w16 11 3 13 2 -> 0
+same_body w16 10 2 13 2 -> 0
+same_body w16 1 12 15 15 -> 0
+same_body w16 5 5 5 8 -> 0
+own w16 1 2 -> 2:2
+own w16 4 2 -> 2:2
+own w16 3 4 -> 2:2
+own w16 6 6 -> -
+own w16 6 5 -> 2:2
+own w16 4 5 -> 2:2
+own w16 6 8 -> 5:8;7:8
+own w16 6 7 -> -
+own w16 11 9 -> -
+own w16 11 11 -> -
+own w16 9 10 -> 10:10
+own w16 13 10 -> 12:10
+own w16 1 6 -> -
+own w16 1 11 -> 1:12
+own w16 2 12 -> 1:12
+own w16 15 14 -> 15:15
+own w16 14 15 -> 15:15
+own w16 14 14 -> -
+own w16 12 2 -> 13:2
+own w16 11 2 -> 10:2
+own w16 10 3 -> 10:2
+own w16 12 3 -> 10:2
+own w16 8 8 -> 7:8
+own w16 0 12 -> 1:12
+own_prey same-lake w16 1 2 3 6 4 -> 1 1
+own_prey same-lake-far-end w16 1 2 9 5 4 -> 1 1
+own_prey same-lake-one-short w16 1 2 10 5 4 -> 1 0
+own_prey other-lake-near w16 1 2 12 5 4 -> 1 0
+own_prey two-lakes-west w16 6 8 2 9 4 -> 1 1
+own_prey two-lakes-east w16 6 8 10 7 4 -> 1 1
+own_prey two-lakes-east-one-short w16 6 8 12 7 4 -> 1 0
+own_prey river-does-not-join w16 9 10 15 10 4 -> 1 0
+own_prey river-other-side w16 13 10 15 10 4 -> 1 1
+own_prey diagonal-lair-touches-nothing w16 6 6 6 4 4 -> 1 0
+own_prey sea-shore-lair w16 1 6 2 4 4 -> 1 0
+own_prey fallback-lair-inland w16 8 13 8 12 4 -> 1 0
+own_prey lake-by-the-sea w16 2 12 4 12 4 -> 1 1
+own_prey corner-c4 w16 15 14 15 11 4 -> 1 1
+own_prey corner-c3 w16 15 14 15 11 3 -> 1 0
+own_prey edge-window w16 14 15 11 15 4 -> 1 1
+own_prey c1-adjacent w16 12 2 14 1 1 -> 1 1
+own_prey c1-other-body w16 12 2 9 1 1 -> 1 0
+own_prey between-h-and-i w16 12 3 9 1 1 -> 1 1
+own_prey c32-whole-map w16 1 6 8 8 32 -> 1 0
+people own-region 1 1-2,2-3,3-4,4-5 3 3 -> 1
+people one-hop 1 1-2,2-3,3-4,4-5 3 2 -> 1
+people two-hops-range-1 1 1-2,2-3,3-4,4-5 3 1 -> 0
+people two-hops-range-2 2 1-2,2-3,3-4,4-5 3 1 -> 1
+people three-hops-range-2 2 1-2,2-3,3-4,4-5 4 1 -> 0
+people range-0-own 0 1-2,2-3,3-4,4-5 2 2 -> 1
+people range-0-next 0 1-2,2-3,3-4,4-5 2 1 -> 0
+people no-people 3 1-2,2-3,3-4,4-5 - 3 -> 0
+people unreachable 9 1-2,2-3,3-4,4-5 6 3 -> 0
+people unreachable-own 0 1-2,2-3,3-4,4-5 6 6 -> 1
+people isolated-region 9 1-2,2-3,3-4,4-5 1,2,3 6 -> 0
+people nearest-of-two 1 1-2,2-3,3-4,4-5 1,5 4 -> 1
+people neither-of-two 1 1-2,2-3,3-4,4-5 1,5 3 -> 0
+people ring-short-way 1 1-2,2-3,3-4,4-1,4-5 1 4 -> 1
+people ring-two 1 1-2,2-3,3-4,4-1,4-5 1 3 -> 0
+people ring-tail 2 1-2,2-3,3-4,4-1,4-5 1 5 -> 1
+people no-borders 1 - 1 1 -> 1
+people no-borders-other 5 - 1 2 -> 0
+curse first-lays 60 40 3:7:1000 -> 40
+curse renewal-is-silent 60 40 3:7:1000;3:7:1009 -> 40,0
+curse last-year-of-the-wasting 60 40 3:7:1000;3:7:1039 -> 40,0
+curse at-until-lays-again 60 40 3:7:1000;3:7:1040 -> 40,40
+curse renewal-moves-until 60 40 3:7:1000;3:7:1030;3:7:1060;3:7:1069;3:7:1100;3:7:1140 -> 40,0,0,0,0,40
+curse other-region 60 40 3:7:1000;4:7:1001;3:7:1002;4:7:1041 -> 40,40,0,40
+curse other-monster 60 40 3:7:1000;3:8:1001;3:7:1002;3:8:1003 -> 40,40,0,0
+curse same-year-twice 60 40 3:7:1000;3:7:1000 -> 40,0
+curse one-year 60 1 3:7:1000;3:7:1000;3:7:1001 -> 1,0,1
+curse kind-without-a-wasting 0 0 3:7:1000;3:7:1001 -> 0,0
+curse thousand-years 500 1000 1:1:0;1:1:999;1:1:1998;1:1:2999 -> 1000,0,0,1000
 reader clean -> -
 reader n1-ending-11 -> corrupt table 'site': row 111: ending 11 outside 0 to 10
 reader n2-origin-year -> corrupt table 'site': row 112: origin_event 2091 is not an event of its year naming this site
@@ -282,6 +406,7 @@ reader n5-lair-site -> corrupt table 'monster': row 37: lair_site 111 is not thi
 reader n6-overlap -> corrupt table 'site': row 22: lair overlaps the next lair of monster 17
 reader n7-curse-1001 -> corrupt table 'event': row 2093: value curse 1001 outside 0 to 1000
 reader n7-maimed-2 -> corrupt table 'event': row 2087: value maimed 2 outside 0 to 1
+reader n7-moved-2 -> corrupt table 'event': row 2090: value moved 2 outside 0 to 1
 reader n7-floor-2 -> corrupt table 'event': row 2085: value floor 2 outside 0 to 1
 reader n8-second-floor -> corrupt table 'event': row 2088: a second floor appearance
 reader n4-cause -> corrupt table 'event': row 2091: monster_moved 2091 is not caused by its driving off
@@ -294,7 +419,7 @@ cp11 other-kind-in-region fen_hag:hag,griffin:griffin,hydra:hydra,lake_serpent:l
 cp11 empty-kin - hag:4 1:1:4 -> -
 cp11 cp0-unknown-creature marsh_hag:hag hag:4 1:1:5 -> creature: creatures.kin names an unknown key 'marsh_hag'
 cp11 cp0-unknown-monster fen_hag:crone hag:4 1:1:5 -> creature: creatures.kin names an unknown key 'crone'
-h33-v24 full 2ec9b1c462b77e550b56e3f78f04d6dc15b48bc0b1791d7afb0755fe247e9bd5
+h33-v24 full dea5a1d9b287af524c18f4bc12396ffe4cb889c28bdc97b97565fd8c022cc66f
 h33-v24 summary 49a08e65064442e89f965d86dfbaeb6bd6aec6e3a30f7279ef82e67d99c8b8a5
 h33-v24 line full monsters_moved = 1
 h33-v24 line full monsters_maimed = 1
@@ -308,237 +433,237 @@ h33-v24 line full   si110 The Mire of Zog: lair in Synthetic be (rg14) at 120 14
 h33-v24 line full   si111 Aruth's Aerie: lair in Synthetic be (rg14) at 126 151, since 9999 e2088; ended 9999 e2091 moved on
 h33-v24 line full   si112 The High Nest of Aruth: lair in Synthetic f (rg5) at 100 50, since 9999 e2091; open
 h33-v24 line full   si113 The Black Hearth of Brun: lair in Synthetic bi (rg18) at 136 148, since 9999 e2092; open
-h33-v24 table monster_kind 13 38e2387fc3f14fbe159a0260233840854550c28026e1323f491715e16ee42228
+h33-v24 table monster_kind 13 bbd46ae89788e60539da64a3ff2fcb5b300ddc3449e504dda66bed454d3e24d8
 h33-v24 table monster 38 5639128b5a4f1587d468674ac1dbcbd44aa7c5d5f3fa3c3b82d1e49c58269fee
 h33-v24 table site 113 1455cd7fb00566d8390308f7f10d0f7befd20dc821ba832e970756bde4b2ceb2
-h33-v24 table event_kind 149 1ff283ce7021849d0ce4d444bd1c3907862a2dccd15a3557806bb3fa72af279c
+h33-v24 table event_kind 149 53e9c2c4e827bc4b2460b20ee9eab0a30d5c0663f939ff450aeb4427545a96be
 h33-v24 table event_kind_role 425 96484059605df1f0efa38cbfad933cd7383a7250edb0677f9e9702641693555e
-h33-v24 table event_kind_value 240 d77a5eabaf6609ce4ba6c9c18aa4032aff3579a52f22f852fef05a94dd01aea2
+h33-v24 table event_kind_value 241 23602a607e4a301336209ded6b621f8851e2459957628d26612e692b5aa13a35
 fixture named-syn-0 0 2000 all auto normal named-monsters
-named-syn-0 table beast_population 84 e48d502c5731805b4f699bbdd969c48f5e6f99a8ff6f899514efa1e453668528
-named-syn-0 table monster 9 993b44394d96a8b406bac846bfaf4968339859753e225536217fe3ef1cad9fb9
-named-syn-0 table site 21 f44551ccde8ecb20b37c5e5341c406149656d90b8241d951f008263cd7e133fb
-named-syn-0 events 358 appeared 9 raid 109 driven_off 3 moved 1 floor 0 curse 38 maimed 0
-named-syn-0 rtable event 358 3190a3c23f0b26b6a7d3bcbb9d5a65e9ce6c62e24d0521437ec9b47c0720bbbc
-named-syn-0 rtable event_participant 807 eed9655332f5eec5327866491e587729522b22b0eb849e89a3215db403abf714
-named-syn-0 rtable event_cause 446 f3068869d17082cb4980e8720fd20b6c21d089e2e2c04e1917bfd682f54f1d21
-named-syn-0 rtable event_value 607 ca20f4f3bf23930868b7231358ebe352fec780e8dcb5c10b582aa1547d0c670c
-named-syn-0 rtable civilization 6 0d28b321309f53977ff08dd54fd683bfe08d437ed1787842ecd49c72ba0e4a3c
-named-syn-0 rtable settlement 17 7eedff58a5354e272406afee2fd9ef90b72da903292917e5402d449bb34b3c8d
-named-syn-0 rtable settlement_census 84 f3066792bfc22eae312d04cced9d12d5a3c5b6194a98ea81e1d983767a1dddf8
-named-syn-0 rtable region_control 9 f315fb7508709df26835f1fb6d72292c0a7ba4113691c713bfd3414216170082
-named-syn-0 rtable relation 62 ddfaff00d8519c3d98839f5cc17d4454593d0b6599aee27f76dcea94349c9589
+named-syn-0 table beast_population 87 106ff9ba8ef08cdf9c2f3e5788cf6b58f381b20d5aaa2cb4872dd01067c8cc91
+named-syn-0 table monster 3 a84c878a5adc3e2633c0c6dae08e4986ea47d5c50ce169083573e70f0f1599ef
+named-syn-0 table site 17 b16c66a78f9070dd535742b5267e3f7fde83f5149f5fe5542c9b1c4b66c4f956
+named-syn-0 events 241 appeared 3 raid 26 driven_off 3 moved 3 floor 0 curse 0 maimed 0 left 3
+named-syn-0 rtable event 241 53932918bffe27b62287c0e7a670fd15379b7fea0d7afb9767f919b85a306434
+named-syn-0 rtable event_participant 564 a4cc7c4e0c16a6b10c5114e16cd7a8b6000476b1f202b2573d2d447fbdd149c0
+named-syn-0 rtable event_cause 253 1e6cb4def09bd25a31d0d6ee3c4c0b8402bffc8a38c32c03d99bef18d1c70bdd
+named-syn-0 rtable event_value 375 f82fdad298d5de1fbc6febbe71d47536a22b32026d1d3e2d98cd31bda881e92e
+named-syn-0 rtable civilization 6 ca9011b17255a35fb5a96ab2c51be986d3cc976a709ad2e608533ca188ff75f5
+named-syn-0 rtable settlement 16 c5ab0598137fe80437e030485a6d35e1bf94a7b0431834326e2ce5f4638b0947
+named-syn-0 rtable settlement_census 86 f7e562ea19a77716e2a7ca5c113eacb006aa5d48384b16c6fc47c891c320e385
+named-syn-0 rtable region_control 8 cfde081821d19cbdc28c331fbec21a284e70eaea4245b19e555ae65058ff4829
+named-syn-0 rtable relation 65 0c1c742c0878d286db7e8eefc7adc0f2258c35daf3e60ea8ac1c5f114735aa2e
 named-syn-0 rtable region_name 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-named-syn-0 rtable beast_population 84 2f57c58ec5da831ab8f9a6281bf0e5a65f704acd1845124d3cae94330468502f
-named-syn-0 rtable monster 9 12ac1b29d375b6cb971a87a57677ee012cbb75f8e0075180a368c4d976daa096
-named-syn-0 rtable site 21 107ddca7afe8e9f49dafab67c8b7c758c27ca39374fa0c65f97c6353bfe39273
-named-syn-0 rtable race_relation 69 7e5626d29ace9808cf7e3892e094ffe1c8a2437cefe2f7d6fbec4e912a1e16d1
-named-syn-0 rtable settlement_race 27 0bd3ae2d24a95f0d769c23d6eca96b8d13491c2f969c8e96c85019e29472dfc9
-named-syn-0 rtable faction 7 6f6f94ecd33650ff15a6c9407566cbccc793a38e5f56db9b3ed0e100cec11aa1
-named-syn-0 rtable figure 28 5843468e0332f4f77cc3131a688e52fdea71c32a8ccae70759ce3cf62c803b44
-named-syn-0 rtable book 3 522bbbbb29ac052eb226d96bec2baf83c0f9b384ebb3903654470779c334201e
-named-syn-0 rtable artifact 3 5fa778a0fd73c3ad46591e6564b2b697c6d803f0af309075253537c64e5b8707
-named-syn-0 rtable artifact_holding 6 7b2c812145cad78d85c971ed98b8593e915ced41bc708fcc8d787de5ebb62840
+named-syn-0 rtable beast_population 87 c45cb05b5dfe397866ef781d9930049f2c0d6431eaf5353c652dac500d2c5eb3
+named-syn-0 rtable monster 3 457029db21466e2f059c7088e993778f902683179c1b9f6567303ed0b0cec74a
+named-syn-0 rtable site 17 92f19a7af311b0e8f1ddd2cc015b7f27d906046a1ecc2c4a18458151f5909a11
+named-syn-0 rtable race_relation 58 5ac46ef899d71cf88ceccf424ddb91a686a7ca86e1b71e13668944385ce5ab69
+named-syn-0 rtable settlement_race 24 209e1e1ced156ebcaa57b61b9531117fd082b15657ab7775e5e8b1c03e4c4646
+named-syn-0 rtable faction 8 cdf3859250a0ee7a5d0d5587683803501965a790787d11b7750965b82284f6ab
+named-syn-0 rtable figure 25 b1e4dcbbf2059a42e4a1efb72639a7806499bf10e29bfbb623471097a0da7b29
+named-syn-0 rtable book 3 02ed3aedd9fac98cda688221618847873c19609a1a7fa420acaa72e9e12cc018
+named-syn-0 rtable artifact 1 0503abceeb1113dc2cd39124b104b43f2945cac3a610ac8b37393dd7350e5d44
+named-syn-0 rtable artifact_holding 1 258259352aeb45ec804aee7821dbff2a1a0bab8e8937f6e08826e818b444d54d
 named-syn-0 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
-named-syn-0 kinds 1/6/1/1
-named-syn-0 stat monsters_moved 1
+named-syn-0 kinds 1/0/1/1
+named-syn-0 stat monsters_moved 3
 named-syn-0 stat monsters_maimed 0
-named-syn-0 stat wastings_laid 38
+named-syn-0 stat wastings_laid 0
 named-syn-0 stat monster_floor 0
-named-syn-0 stat monsters_new_kinds 1/6/1/1
+named-syn-0 stat monsters_new_kinds 1/0/1/1
 named-syn-0 reader -
 fixture named-syn-5 5 6000 goblin,human,orc 4 calm named-monsters
-named-syn-5 table beast_population 81 9b0060d9c86fe6778db896faa0894b4d530f77f846df3566415e64e1c203f37a
-named-syn-5 table monster 8 e4c4a77e68b96457450f425cca4ce3d8aceeae00ce9e8fa902afaac10823ca10
-named-syn-5 table site 21 de7797ee7e5dab0cf27e574f622bdb721efa46245a048011608035126ef4d06b
-named-syn-5 events 430 appeared 8 raid 117 driven_off 8 moved 0 floor 0 curse 26 maimed 0
-named-syn-5 rtable event 430 827a519eac8a9a0d9c836861be4f86c2ee63baa654957e8fe2ddccf824af68bd
-named-syn-5 rtable event_participant 957 9c132a678368af4d6d7bcd3bcc7236f91e7e058b71b4dc737d4d29b74d1003a7
-named-syn-5 rtable event_cause 525 d73320e78bb5e4b231f44e66ddb3481642bdbc5b5c549950681d9d72a6b03c12
-named-syn-5 rtable event_value 632 a006e1cb0d2fc86b89957a71429ca467f0583f5c81dcd38779690e5ce7246e26
-named-syn-5 rtable civilization 6 0085d1c77d46f9ea3ac0d476451442d3e292df707da159ef32f0c3a55275151f
-named-syn-5 rtable settlement 20 087b9cb360e67e7bb5cae733815fc45885e55778eef0b3254638a468e019bd9f
-named-syn-5 rtable settlement_census 108 94acb04c89402a14a2963a7d5441c0db81f7dde4c7ea04ec45a6203c441553a9
-named-syn-5 rtable region_control 12 260d8a7a9149616dcc072b93030abaf803ca6c5465db42aa6e48f7d5c95b67be
-named-syn-5 rtable relation 82 b9b4bafbf46815e3ae394e7008c3ccb7e86681d0cff0630b7923fb4e12eb047a
+named-syn-5 table beast_population 79 db24a53c36e6a2a4417992ad3a6ab1395139824f07173897f30922f5a660d93b
+named-syn-5 table monster 8 d46b54865f7d4665c3495f48ba1b337368717022465166efd058faddc356d96c
+named-syn-5 table site 17 a68b6502edcdee50cdb8283d32f2b1373cc5ff97335ab7ceaf84c4c1fd261202
+named-syn-5 events 472 appeared 8 raid 181 driven_off 6 moved 0 floor 0 curse 7 maimed 0 left 0
+named-syn-5 rtable event 472 2b545c6cb50110e23e7b045a904e8f55c48ed0cbcb79f2cd176d80021c00ffb6
+named-syn-5 rtable event_participant 1011 463811b5e1b5db69b7bd42214aa98f166a9b98cc26e2b7ba5f2a909c8820ea36
+named-syn-5 rtable event_cause 620 c83a4f4a63ce4b1bd9187e4cf8764edc7cb8fc53d724d5d566bad4222c51a2e4
+named-syn-5 rtable event_value 713 499bff1831576c49ea3bd41f574805878121a6050968456bea89688773ddedb9
+named-syn-5 rtable civilization 6 367cd9f9e0c33852d814b383872f9b7558594b134201feef5ceb77eecfbe17d6
+named-syn-5 rtable settlement 18 787b94f0d705e2d4e4b4c1a39cab11c4367126b428b5a1eaf7c9f81baccf4a8e
+named-syn-5 rtable settlement_census 103 feb593325739beab38142dff3fb6301f264d642b8f90d0764e99f8cb97c79be8
+named-syn-5 rtable region_control 10 7d72d1457ee3580b05c1f543667886436aafb343e288f676cd4e6a18e1dfaa4c
+named-syn-5 rtable relation 73 053779c05c51bac64f5f44999a8a6a2317833d5f326e7d51ac4910280b7ad7eb
 named-syn-5 rtable region_name 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-named-syn-5 rtable beast_population 81 6ea699bb79b4a77acc7a9926072882cf308eab21255f9ca35ccea0d735b1500e
-named-syn-5 rtable monster 8 f49f4573b06c29e00ebebbe42f9ffe34cfa2dad30022692d153a5a40a43d52e5
-named-syn-5 rtable site 21 981857bab289fbc961d14f87340079e267ce60a848b7eb4f2fd700e7a169ea1f
-named-syn-5 rtable race_relation 11 3e5aa90e15bf07fd48dd8701be0b2e75f5154efdbb37f45c8119fcffa2a06ef4
-named-syn-5 rtable settlement_race 31 258adcb376b4f26e4884e75c2e49b2a9e8ddf22d827cec4c22fa88efb3814b55
-named-syn-5 rtable faction 7 8c8d44c37f6a6740d3887fc81c36d30e3585c1951384e1734d1306ad38fca5c9
-named-syn-5 rtable figure 33 239e0da459ddb9f7fdde1723fd03175ae446b2b14b142dc66a9603dd95e2a141
+named-syn-5 rtable beast_population 79 d2cebb2af853d250fe7b680dfd314acc693fb8b74469843febb781a8bbf1903a
+named-syn-5 rtable monster 8 7cd18781bdc0613a7bc28ee15606a921eca53a165ac0a412352b8a99d5e8e1f8
+named-syn-5 rtable site 17 9a993e47014f9b07b2d117d69c484178ac8bcdcec4a1489d53c6a94e36cb64ed
+named-syn-5 rtable race_relation 9 940025dba75b44fd99122d00cddeb0d0c50a93d177c22b569407588123f56cb3
+named-syn-5 rtable settlement_race 24 6a161ded4d5ffae8ab6f6a3b5240900d7f5eb42b785099ed30ad200e9cef41a0
+named-syn-5 rtable faction 8 e8ef34cc7b99f40797e3e7f0b5be87777214dcf3546fe439dc52ac5dffed1a71
+named-syn-5 rtable figure 34 891e081802a33c08f00df8a02042dd9cc2faaa5581fc39f6e83237898664ce8d
 named-syn-5 rtable book 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-named-syn-5 rtable artifact 3 80e5a5dfeb2d62cc469deab1de014252dbe93ed03c3c24c2c503a8f853ce5ad4
-named-syn-5 rtable artifact_holding 7 6035e5a5269983399d3cc488bbb5548258c880d53f29c6b8c6dfc19c05ba9809
+named-syn-5 rtable artifact 2 606116663e4ffb740136cc0e34a0c446941ae80cbc99da4886cb7f5251a6173a
+named-syn-5 rtable artifact_holding 7 93d3132ea12dabaa89b9d09316f42907f4006cba9be63f4a563901a8d9a0443c
 named-syn-5 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
 named-syn-5 kinds 2/4/1/1
 named-syn-5 stat monsters_moved 0
 named-syn-5 stat monsters_maimed 0
-named-syn-5 stat wastings_laid 26
+named-syn-5 stat wastings_laid 7
 named-syn-5 stat monster_floor 0
 named-syn-5 stat monsters_new_kinds 2/4/1/1
 named-syn-5 reader -
 fixture named-syn-6 6 2000 all 4 normal named-monsters
-named-syn-6 table beast_population 109 6fda24b343fa926cc0346a439c827c121eed1078a23696d71b0883b312681a3b
-named-syn-6 table monster 5 26386c82e65a5298bb7d465124bb6c26b392869545cc5cfa894d1a94e10cad65
-named-syn-6 table site 32 f2c9657f66927f8e0a25a1d534a2540d90451346501d601993eea5ea44b2e5a0
-named-syn-6 events 781 appeared 5 raid 327 driven_off 15 moved 7 floor 0 curse 0 maimed 0
-named-syn-6 rtable event 781 84153ed68131d5c45f898bfcf798638bc9d5d56894242dade8823e9b42835280
-named-syn-6 rtable event_participant 1764 fa4a39872692e70edd179dcfe31296e4f65b31f4d4366a017ff118e98fcc18c9
-named-syn-6 rtable event_cause 1065 15acdcf7aae03ce7489ba76275d615f777c3c15fcba9bd5229346746340078a7
-named-syn-6 rtable event_value 1254 e5646e1c9cf09dc9caf5b915d004724ea524a2d582c2996f511fee5bb60a4972
-named-syn-6 rtable civilization 11 598e66cae06634b572a760161a3a846cb23296330042fe5547b35bd119e75ca6
-named-syn-6 rtable settlement 26 1b68daebce3de0405407513d82124b235f850064d808d257c4b055f8d382ddcc
-named-syn-6 rtable settlement_census 202 74543b78a66dbe8ed8d17a8657ca01a73d5cf85fc9d8b365bb2ab63a26ed15aa
-named-syn-6 rtable region_control 17 6b72383c367cd6747bf55a5cbffdbaadb5d7eff90846489b60c57357aae52a38
-named-syn-6 rtable relation 139 27667b12ca6983b799206bf26bebc2a0fb5b8806575a7691bb72789564ff69dd
-named-syn-6 rtable region_name 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-named-syn-6 rtable beast_population 109 00ebc8f65c4fe61dc1b9220e9e6565058a5f418ad4f06508a6528ce942678a67
-named-syn-6 rtable monster 5 eaade0d7d2c9596e147dbe99882a05c5d214916d358b4a601afa03710cca3b0c
-named-syn-6 rtable site 32 cfecd6bd35ea19e080e95b6c03b847d5e4998a3bb8c5a80d889473c2ff516798
-named-syn-6 rtable race_relation 90 83ff28f2d6f6c13616264fbc933560f3a8f582196ea38d9746e8c9a770254447
-named-syn-6 rtable settlement_race 26 bc74966b83c435e320a733b746b64d13ef58e9f94f30a34a94f9f32bddb021da
-named-syn-6 rtable faction 9 b1bbd00f1c33a0ad9dc4bb59ad85693d2e60e1a010e4ab3ac0b5f4e6bffdc199
-named-syn-6 rtable figure 63 d1008ec6c2f21fadb667b3bedc89c0b860d682e72daaf1345103ff88b45bad82
-named-syn-6 rtable book 3 52eda46447ab03139bd190ef68b6e4e31c18edd7b585e55948b92c7f5e1be899
-named-syn-6 rtable artifact 8 4cd1c716c1e1c36bc82fa5dc4e5b7865705eec822bdbc49f7ef930f76cb30f9c
-named-syn-6 rtable artifact_holding 21 6b978af8296395947224966b7e2224e729be2e379af4f2408ae377193c452722
+named-syn-6 table beast_population 114 77df84a13b4292858fe589391b99e5a57ab794ae963927a9e1ec236cfdcb5ee0
+named-syn-6 table monster 5 a2feaeb1655ad15a8a2fbf7b514bab4e9759eb8cde6b5ca6d40fc44b61d10d62
+named-syn-6 table site 30 5b35576142b8160d2959a5d5eb95d87f842f9c23cc48e9a66830fc85844d4086
+named-syn-6 events 663 appeared 5 raid 242 driven_off 12 moved 8 floor 0 curse 0 maimed 0 left 8
+named-syn-6 rtable event 663 3ee157d60f05237afcdb41b20146dac61ab51aa58957585e004db34d86f2a80c
+named-syn-6 rtable event_participant 1502 7eab6a9816e70468e8a42b7c3645a7497e9462adbd8795fd1cf27da298f807b3
+named-syn-6 rtable event_cause 871 92c7f65512d3ef8599647c7848c04c1eae4523c97307018b979346a6da378821
+named-syn-6 rtable event_value 1079 aa674d102827858cc520ffbe379a0346cca2ab4ae9e85fb2afbfc2e41425fc34
+named-syn-6 rtable civilization 11 b9bf712a73aa6752451c4d11b156205308c71d8485069df26e2549c8e2cbc974
+named-syn-6 rtable settlement 27 be4774ad2819d3f4cd58fc5076f56627da28c5b7e93b569056ff93d129616937
+named-syn-6 rtable settlement_census 188 ce38a7d2695465b7d6640629e96e76c000531b33340063f2abd2b256154460fa
+named-syn-6 rtable region_control 18 85d5465d40f3bc15d944dd3f70819d2169b0442eae506f4c37aea8026da301f2
+named-syn-6 rtable relation 133 ab038954e3ee1cc56c62d99d0c30311bde1e19b3533ff976858285230ffe671a
+named-syn-6 rtable region_name 1 e2a2ea009ebaf8fc2c39541244106f765a3915601009e9113c512cab4b0d2490
+named-syn-6 rtable beast_population 114 0dee64326de32ed37f7fa7a526c9f7f1b908206917c8dd24cb5f54622933879d
+named-syn-6 rtable monster 5 b520937975cbdae5325624cb2da68769b6940b2a7ae1682342aa0e8e19b39c13
+named-syn-6 rtable site 30 2f6b03e5a44850905748769bdad38bb1fabf11b5369818735550cfbd8ce0cd2c
+named-syn-6 rtable race_relation 85 b7897198637c90aa0c004f192c7d20ea8d1e559433ee3ff863fcaf3823c99e24
+named-syn-6 rtable settlement_race 27 5951557a70e68426262c3c251575936af59c0308b8799e0fb51cd8976cd17e7a
+named-syn-6 rtable faction 8 67c8d78dae8fb0b5de873eafed8034d4510b1179ab582e84d97d94bd963633cf
+named-syn-6 rtable figure 50 3b06217c075269ff75993349d94ffe4da824611521dc94e894e637b259530743
+named-syn-6 rtable book 1 694c3b339f9fbc0b5188602241d682d152e590c0d697fd9ffa02776106964484
+named-syn-6 rtable artifact 5 df0600a7f73a251febca869a141bba210406319c8604a200d556d6dcc53a3303
+named-syn-6 rtable artifact_holding 16 056346057d944fd7ccb9c23ff0bad5490303144a54f5fe6731d595239fe76e79
 named-syn-6 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
 named-syn-6 kinds 3/0/1/1
-named-syn-6 stat monsters_moved 7
+named-syn-6 stat monsters_moved 8
 named-syn-6 stat monsters_maimed 0
 named-syn-6 stat wastings_laid 0
 named-syn-6 stat monster_floor 0
 named-syn-6 stat monsters_new_kinds 3/0/1/1
 named-syn-6 reader -
 fixture named-syn-13 13 6000 goblin,human,orc 4 turbulent named-monsters
-named-syn-13 table beast_population 80 d738406262ceca3f697282eff1ef5e01588a7698d4ddc6064b7be20820d81ec3
-named-syn-13 table monster 11 d5a0a91409fe2daa6313bb1458ec4b4ffbda3dd865f6e8be49ed10a00015f674
-named-syn-13 table site 21 98e3480a94cd7ac8e1a9e6f7e79db20f536f7c98f87a2884024d26b681294687
-named-syn-13 events 656 appeared 11 raid 316 driven_off 12 moved 3 floor 0 curse 0 maimed 0
-named-syn-13 rtable event 656 3ebb156046db6e0630fe299ac5a40bc0923866f43b1f9a26c102377aa2f214f7
-named-syn-13 rtable event_participant 1364 5a1818525a7e72270d035fa0b5ee5f95746e3eea658eb18a283ab9a93d7f1330
-named-syn-13 rtable event_cause 872 f5d3aa72e9bb1112b49a912beea13b70f494416236f2da942ed02603add3aa06
-named-syn-13 rtable event_value 1061 3bc8f25ea8a343c5dcb204e920efdb5cf937634d8142a50a9a88836e90276fa0
-named-syn-13 rtable civilization 6 6750b04693aa2a9b94bd77739973475568b12ee591bd820e2498eb44d233155c
-named-syn-13 rtable settlement 21 899a6dbe790062d7d23762d0ec77da6837ae61765cd793bad2f4dcee041d3758
-named-syn-13 rtable settlement_census 229 5f2d9e20397e433722a3bdcff4da380040c356716e3702dc230f0132b1a7b353
-named-syn-13 rtable region_control 10 a22fba9b9445fc06c2e2aab9c4c93d1d29f8df70b2ea5b1af52f5b46f0a5f996
-named-syn-13 rtable relation 61 aa7aa84802c2a1934dd2795dbe0c5f14110557da6e15642f2940e8fa5aaee1ec
+named-syn-13 table beast_population 82 952f3eee0cf102996d3beb05ef55ba1625c616616dc85ce4786bbbc1c22b58c8
+named-syn-13 table monster 12 d1856502f2f751c6f6e881a314257edd2afa2ead712ba20b54c57d4025b4c47c
+named-syn-13 table site 21 d08bc7c9deec5bd5350e9186f2d5c6b4e242872956657dca46c6a2ec4e3e5873
+named-syn-13 events 566 appeared 12 raid 243 driven_off 7 moved 2 floor 0 curse 3 maimed 0 left 2
+named-syn-13 rtable event 566 d012330f519b434cbd96e247924f0ec78ad761ff64144ad67866308b97d35d84
+named-syn-13 rtable event_participant 1166 699b0eb447ad1fa2bbbb29aad44e2f251008569659ab140c481ac8e0d7e0eb04
+named-syn-13 rtable event_cause 720 a3c2cbf04d8e6b164956b081bafcbab622b33872bd672bc1c80d70f60bc7d6b1
+named-syn-13 rtable event_value 874 adec87afd5f8c1e590b7f49138efd037066b5270d4309fc81d00e70b8a97f98d
+named-syn-13 rtable civilization 6 8f1343f9d43eab87f3156fa08b826a6965e088e4eaa609c99718c4d11c09a897
+named-syn-13 rtable settlement 21 348fe31108b9f0168bcd2bced09b61de5badae81af80e4125b6eb624b3181902
+named-syn-13 rtable settlement_census 214 247072f292bc9a8949081def90953600433621dc5bd4fab383580a12e6ab2604
+named-syn-13 rtable region_control 10 28dfbf5b6ef1065ec3a0899d8a1cf9e0232afd89daddb18908abf138891d403b
+named-syn-13 rtable relation 57 7c99835abd1773835206608d99d6954bb5d8a39b9fc469ab4443843bd920b6d4
 named-syn-13 rtable region_name 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-named-syn-13 rtable beast_population 80 d219a1c2bb53a3b99da8f0ace714031a25bb067748b6b575af070745a7f58136
-named-syn-13 rtable monster 11 40ceb927a512ca5a87ae2c554c40d5f5c4309baea7640a9007d506276bf41518
-named-syn-13 rtable site 21 7a4bd2d2ff5942d48f31e5e56029e6562778757d2bfab7e7901b6142440b15a5
-named-syn-13 rtable race_relation 10 95780b06e0a11e86105ad10bec1402762f2d0a9dbae6eb7f5d404da41a9e7e1c
-named-syn-13 rtable settlement_race 21 1ec574e8bd17b01421f29153d326e988beb9e2476caa8c71bd9616858447151b
-named-syn-13 rtable faction 7 95ad5ca0dfbd1fea24660f32f7124878dea689236bd794c7b211ddd56945872d
-named-syn-13 rtable figure 44 bc0511c9a2117749d82f3f1b22ba464b3e31e9c1052fb47e11835ddaf41bc412
+named-syn-13 rtable beast_population 82 3d7b1756370e2844d17a9e97afd01b8a19c101e58bd17826c0afe4807810d4cc
+named-syn-13 rtable monster 12 5d425307941b124a33be5a5b55262e68bc23833d845a060a4411d33728020e99
+named-syn-13 rtable site 21 711a5a0ce8a3ca7a732ef7a9b832141171399960e0362e53969f7b8dec1f1e59
+named-syn-13 rtable race_relation 10 47d938e3d7dbc82d5a13b5853817816dec226f19212c0663559d2561c1dad1d0
+named-syn-13 rtable settlement_race 21 6c015caa2398edde06e156a5a409efe9f7a0652b7d194686bed5cbf395696466
+named-syn-13 rtable faction 7 59b9094399d89b1a643199dd67316307c337f94c857bebcfa5b776fbbd6b2edd
+named-syn-13 rtable figure 36 899d1cae200c02dde85b9cc4fdf537949e7ba2c9c26f1f9751c3b8b000f368a0
 named-syn-13 rtable book 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-named-syn-13 rtable artifact 3 499a1b1495366e91fa1b905cb28c083c24bd09e59cc00dcfe0d0e9869ed00e85
-named-syn-13 rtable artifact_holding 9 c0d0ec36f4d50d4c11c8de63a68a0913bebf81b5b2cc5d3e4a2c1e057ca7604f
+named-syn-13 rtable artifact 1 8b139affb801ead409512051ff8442d144cb722a89c8888cbdbd6834ccab9027
+named-syn-13 rtable artifact_holding 3 2405ce3d2507aa6490747e75c5360b13abc8457853fdb341b959b901731daf05
 named-syn-13 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
-named-syn-13 kinds 3/5/1/1
-named-syn-13 stat monsters_moved 3
+named-syn-13 kinds 3/6/1/1
+named-syn-13 stat monsters_moved 2
 named-syn-13 stat monsters_maimed 0
-named-syn-13 stat wastings_laid 0
+named-syn-13 stat wastings_laid 3
 named-syn-13 stat monster_floor 0
-named-syn-13 stat monsters_new_kinds 3/5/1/1
+named-syn-13 stat monsters_new_kinds 3/6/1/1
 named-syn-13 reader -
 fixture named-syn-14 14 2000 all 4 calm named-monsters
-named-syn-14 table beast_population 123 3c57b499044d1cbfdafffd6cb6b7845ca812646a200a9e9e1288a2f7a602113a
-named-syn-14 table monster 5 89208f38f2a816674dc03459873f292f3913a1f64142e7e69d487dfb2fd433a7
-named-syn-14 table site 28 a0c2c2a168624a8d4bda6a55c3ddf1b62646970a397bfa627e535ca624cc3c46
-named-syn-14 events 679 appeared 5 raid 248 driven_off 8 moved 1 floor 0 curse 48 maimed 0
-named-syn-14 rtable event 679 a6ebeab9b387dd6dbbc2e82c141938647346d38773623d909b65814402717e8b
-named-syn-14 rtable event_participant 1586 de1d71bb7a4e901bc909099aad96d858e69f2b4dc2accb33cf85f5d0a2f48127
-named-syn-14 rtable event_cause 922 0b3652313261b4d244f09bdad43d2255b67a67dedc40e4541e856a2e2feda9dd
-named-syn-14 rtable event_value 1167 0dd0e8357eb469160712ccca90762e2b7a9884744463b83a0f23547d2c42c0b2
-named-syn-14 rtable civilization 11 30092655d334e99c05259384ef738b11c0b3c1a8356cd6df29bf582970d5a2d6
-named-syn-14 rtable settlement 28 74a3f96491701a67070028f38f3acc1aa6137d2521e01db4d9de26dd2f12f608
-named-syn-14 rtable settlement_census 200 4d70ba55d8f54421212ceda5c9f6dfc334f5ceef3731855aa44c0b8541a79593
-named-syn-14 rtable region_control 17 94d635d568877440070c8234c14a57ac1ae9ce59f26361d63e1d50c71c590f3d
-named-syn-14 rtable relation 164 14b8317368b51715cd4ba7104e30a2873414b85b4ad73b5193047c886ef278f0
-named-syn-14 rtable region_name 2 c1ae4715001ff8878747cb57c5d7cfa2ce19e02dcc7bb9755d371a3362053396
-named-syn-14 rtable beast_population 123 f774a643cee6de985fe545d2b9f29cf590db3dde648348ba9e5f1080f44ac32e
-named-syn-14 rtable monster 5 269e3ee8d5f42ba270f6b0d35d78cdd01071dbe34ec427d431110a42d209e2e6
-named-syn-14 rtable site 28 2e104a10567a5143e8ded9348f9f6375d1d1d396299a446e6ecab69c9569453a
-named-syn-14 rtable race_relation 72 0953bb4e8daf3a65ef39402b1524d1a99992932b02c0d6f9dca0a661b25c7881
-named-syn-14 rtable settlement_race 28 b932f91d6243f85812cb2463ae3d5a8d188270a1a6a3c148ed8fe1d0fedec9b4
-named-syn-14 rtable faction 11 0abcb89e7db9a7bf829d3b295dd75bba54237ea73b12dc811007dc3f2547ad68
-named-syn-14 rtable figure 58 c0ddfa0a315ee60e1a8383bab23943fdac71efc4665e8c92b2d57990810fa476
-named-syn-14 rtable book 3 9d98b88d260a3accd55929a0dcdaf8f375ef93898c506b13398d70fc2639d682
-named-syn-14 rtable artifact 7 1083bf8ba728378ca7e40df186801f107c590e48782c3a73cd31940d55f2512d
-named-syn-14 rtable artifact_holding 14 0df9f345b633aec85f9560076a3b5badb644d8b60ef991bb9713a3594e752eba
+named-syn-14 table beast_population 127 5775b2c3771d9dc834f8aa738369362203a06f51e65bebb937e68f3c2ad63a74
+named-syn-14 table monster 5 0e292ee8c67c42cfaf7f774d0db9033ad1ddac5616e3f8b71b59c55428439d75
+named-syn-14 table site 27 cfd7e2764c33c12117843861fd9d5db9319176bf354005df23269672b7ce2b09
+named-syn-14 events 597 appeared 5 raid 130 driven_off 8 moved 0 floor 0 curse 12 maimed 0 left 0
+named-syn-14 rtable event 597 7ffcd891fd460ea9a690a335936456eec52ef1e9ee1e47402f0c96163e64ba69
+named-syn-14 rtable event_participant 1433 979b95870ce67ec6c2520bdf744cddeecf7dc9ad2a1648886fae5cf38390cd32
+named-syn-14 rtable event_cause 721 1efb9f4da90aa152ed38e0161a6b5e155d396316dee5f82f0bcaf197935184af
+named-syn-14 rtable event_value 935 d6c83f69045056d7f37718868d41e90324ca46115c54cc58a46b44b166de66a4
+named-syn-14 rtable civilization 11 52da77ebd507df24a211d51442394e0f39be8aeba1809929d6d49944607f2322
+named-syn-14 rtable settlement 28 014ffdbb73b3e8743b18c5b58ca221099ad0e4255225955d9d7157ca06b49243
+named-syn-14 rtable settlement_census 219 71c78c331a0b1253dddcd99d505895aa0491bbb113fccb56ee2168e01a51a5a6
+named-syn-14 rtable region_control 18 d25f5714fff7efda92464866fba60d4ffffaa573d81043cda7818a8d4ea35c01
+named-syn-14 rtable relation 158 2448a830194c0fdeefede52a741c28c7a23d6bcced3c35405791b349784ff448
+named-syn-14 rtable region_name 1 e0350f5a078bbd93bd9294618b71bd95d468f96387466d8e863aab7576d9bece
+named-syn-14 rtable beast_population 127 dfc0976ef2e8ae2fb03e48d8b29df50aab9fea8cbcb9fa0a24a60de29d1004f9
+named-syn-14 rtable monster 5 28a80d2a590f2f967776e82d8fcd2e535cae297ad6caf34d7ef9ab0a61a0d4ee
+named-syn-14 rtable site 27 04cd8f4e078f75b4ffd389a2d32d2679984e84b8fb56e50d626f479a97d47d24
+named-syn-14 rtable race_relation 68 fc28433b08c6a3dae4924d4745bcaab38e5034b61a44f4c21d1ca0bde175f8e6
+named-syn-14 rtable settlement_race 32 ef45723f3ae0b622c5578b011a61bc07a9e88a1c813c3eb82b8a3521d860d0f0
+named-syn-14 rtable faction 8 13e5a28c1d0f34b51aa3d69d77912302508b3b458941243eabb071dbe064743e
+named-syn-14 rtable figure 58 148992de066e38db6080d53067cd58d96684ce07595be535934170d39bcaceed
+named-syn-14 rtable book 3 1789fce531547f42259ef852953a9af9f00ca32bf374415b2ce95d57d8ee53ed
+named-syn-14 rtable artifact 10 cae5aba004d30c610240c9c1a1acf69aac1b48601f7a9df5760a73b8889468e9
+named-syn-14 rtable artifact_holding 24 ee08d0c06f292ede8f200574d03aec36846b866878e9210f9e6e66e2dfd8a3bb
 named-syn-14 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
 named-syn-14 kinds 1/2/1/1
-named-syn-14 stat monsters_moved 1
+named-syn-14 stat monsters_moved 0
 named-syn-14 stat monsters_maimed 0
-named-syn-14 stat wastings_laid 48
+named-syn-14 stat wastings_laid 12
 named-syn-14 stat monster_floor 0
 named-syn-14 stat monsters_new_kinds 1/2/1/1
 named-syn-14 reader -
 world shipped-0-512 0 512 game/data
-shipped-0-512 table beast_population 228 19ce5f3694392c001430b57d82d5eb2ae4f7e85155b8f373bb879fd066f15751
-shipped-0-512 table monster 5 fff8d8c4628e106871b2b858c7d946b54b6c28d599fcd713265b4bc52831fb2b
-shipped-0-512 table site 25 40192658b5e85665fb25750e502add9df259ee570c477f26fd5c28a61de43b86
-shipped-0-512 events 469 appeared 3 raid 5 driven_off 0 moved 0 floor 0 curse 0 maimed 0
-shipped-0-512 rtable event 469 1f5fae09590d41c3caa9edd1a5192ac196a241acd9d370121781058edba16474
-shipped-0-512 rtable event_participant 1234 6478f86f0deb69d5dd4be41f6d1828a40a00c9fdd9202d902d6b35b6998c75d2
-shipped-0-512 rtable event_cause 446 46aafff57875b235ccd365a7dfb8ff57494e4f3c591f78fcfb962c1ab9a2c34f
-shipped-0-512 rtable event_value 885 fcfab9a1ab182ca14d912f77eac18c957c798ce30aa1edee7253becba8f7d9dc
-shipped-0-512 rtable civilization 6 55745df23272aef873983aac25527a1935f750ac19c70bd4a971cc79a4c6c41e
-shipped-0-512 rtable settlement 37 f9c67e4f647eda7eef797027dcb1e57bdcd6778b588c3ae7089b0598d7361237
-shipped-0-512 rtable settlement_census 347 54dc6a24835007e751e48fac74d8cd3d8e87f7063a993db7b3f9391ac2d91f41
-shipped-0-512 rtable region_control 15 c5422a7b4166f10f3d9ecbd71eaf4660ac86a02c677d2f917f103f31ac5bd3a5
-shipped-0-512 rtable relation 141 4e33865a9999460da1b562c9a66ac41c55ecd7ab3694e7ca313a736c85656036
-shipped-0-512 rtable region_name 1 8402d00f32357355bbafd56c69f70a55857c4a997754bcb36442bfef4fb48ed0
-shipped-0-512 rtable beast_population 228 acb4c7468e5382ed84d4737995bceae9265a2503df2f8c23e3d0eb9657ba7bd4
-shipped-0-512 rtable monster 5 e132c1ea147740982f05537b344910aa540bfce9e2d67ceeac5fbb28887fe073
-shipped-0-512 rtable site 25 5e48facbfc7d5c5e6f21b7475d9a71fa720c84c668975ec1cca3af95552ed706
-shipped-0-512 rtable race_relation 107 a53c77916716dec5412dc65f9a09e8457d94a081d846f8a60647bc940987993f
-shipped-0-512 rtable settlement_race 118 9b23935d109e826cbf630d55ff95aa91e4096b963c21db3d2da10c8b1c348903
-shipped-0-512 rtable faction 8 36b6e98840df95f88012a293fe5e7673e9ed5795bf65d067633efffef41c878c
-shipped-0-512 rtable figure 44 05edcd7f8599d7d01e6527f9e26836ee254ca2785bfa330aff62acfadf2237a9
-shipped-0-512 rtable book 7 b0d42d7e7abb635dad809a533500b97c75d5f600b43c58ac0081d4e3fd45bcca
-shipped-0-512 rtable artifact 8 89240e5c644be39239bb0db468d440ac76e50d4a75a13702d779f4d5d9d7277f
-shipped-0-512 rtable artifact_holding 13 cb36a76248b13449db7f54431a0f739dfa4ac32c14ad392b77c9f79796e7996e
+shipped-0-512 table beast_population 203 befeefc540cc1fdf1118db7b70c8b2a64fecdbd3ff1263044488243f71121e61
+shipped-0-512 table monster 6 d40b39c1e7694d040c61de453bf8e9f934c14c20003ec69eb57d1bf86a9e4006
+shipped-0-512 table site 38 f2c9b9f5e128d5641f773c4fd4cb93ca7370450122ff3e90d280df40ead43828
+shipped-0-512 events 623 appeared 3 raid 60 driven_off 3 moved 1 floor 1 curse 0 maimed 0 left 1
+shipped-0-512 rtable event 623 8b710523a1076135c4aef8d7ca66a578c1cc54db24899e4d7dcdc0a9714b0af0
+shipped-0-512 rtable event_participant 1644 fa22a3e64ae43a5dcd95ef3695784049e3946133a0b49ef9bad71dd2e81a881c
+shipped-0-512 rtable event_cause 715 ccf7cc5952e858626da2276a0be36cdc7a200fbe2248762cafcbc88c2258793d
+shipped-0-512 rtable event_value 1159 838c6602118c291464da3e29b09ff6a2c9bc6aaab54e6b693e964a5760a4f680
+shipped-0-512 rtable civilization 6 861fbfd37be5981a406c260deee66fb1c4b72fda973f15f2c613fae223b6b153
+shipped-0-512 rtable settlement 35 08f1c352093b1a06c1027618284b41f46cd94519ede23177a193c5b5388501ad
+shipped-0-512 rtable settlement_census 330 8c53ddc3ccbd167203258d19c6570d864772df4ed55b1bdb514e8c9ba1ad366d
+shipped-0-512 rtable region_control 9 59dc8728bcd0995f9fde931ccb965a77aef351b617596e7e1581adaee09854ae
+shipped-0-512 rtable relation 190 a5c93b055029febf8e1dad15f1ad36aa74037a51a882b177f011ea3897d02cf1
+shipped-0-512 rtable region_name 2 e475eac7692e57183f47b708e8510900c7762c60a9e8ba32f00b126ffc5e88b1
+shipped-0-512 rtable beast_population 203 26b66e5d7ea55b22960dd1c6e783a3b5ae96047178ff96072a202d35ab15fdcd
+shipped-0-512 rtable monster 6 2ab732e8e8702cff4ebc93fba74e2f68849f7cf3c4a91a9dd6c48b0517b2afb3
+shipped-0-512 rtable site 38 57c6cbc0aeea81fd71413fb47455b42237a86dd10db68f15a94944d87bfdd59b
+shipped-0-512 rtable race_relation 107 14b7ef203a4f06713e1fc5772d4491b36b20126f6b5c644fbe6a31b664285bf5
+shipped-0-512 rtable settlement_race 43 31810d662b8a9f583860db1e6d5d7a69f8e5fc9b65f5cf0b3db6e3cbdc0a5a15
+shipped-0-512 rtable faction 10 0f7c9d28139071d5fbb2e710015c0cb3945f90d327cd657247c35454a0485358
+shipped-0-512 rtable figure 65 510314f4bb0b45c09c01c18afb846c6e65fd1cb1fa90c09b2f9f3fbef96dc109
+shipped-0-512 rtable book 6 0c18d7db61e5775391281c92410c449f0cc5f4150093d168d709115902416f5d
+shipped-0-512 rtable artifact 10 d0150ad1c717db7f51728a994e7dacf40dd06cb278fa57c7e52306443486ddc0
+shipped-0-512 rtable artifact_holding 30 df083b6e0723f47fd9804b941a97a3d6259b7f153903b2b301291400e45dd728
 shipped-0-512 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
-shipped-0-512 kinds 0/1/0/0
-shipped-0-512 stat monsters_moved 0
+shipped-0-512 kinds 1/0/0/0
+shipped-0-512 stat monsters_moved 1
 shipped-0-512 stat monsters_maimed 0
 shipped-0-512 stat wastings_laid 0
-shipped-0-512 stat monster_floor 0
-shipped-0-512 stat monsters_new_kinds 0/1/0/0
+shipped-0-512 stat monster_floor 1
+shipped-0-512 stat monsters_new_kinds 1/0/0/0
 shipped-0-512 reader -
-shipped-0-512 report full 272d4c108689010876ae7c0bb30fea68ce407c16e842f8062edbf7497909fdf2
-shipped-0-512 report summary 1afe55ee6dcfc8ab611502e4accdb16e1fb791b440b6572ea5427752490a4bd2
+shipped-0-512 report full fffeb8255803b8db0a56b85e5fd467e3849332dd0ec7ec79f5d8be92e8c502f1
+shipped-0-512 report summary a0297257371b60c950014a2fa5d312b480743b22511365e626d24281a0b8ee11
 world shipped-1-512 1 512 game/data
-shipped-1-512 table beast_population 298 8796cea4ae28c8879e997656464aa53b3b690bf0623c8171819645f30687e562
-shipped-1-512 table monster 2 af3091c8afb7e45dd307bc7570d50a70ac57545cb347b461cef9a91f5e3be04c
-shipped-1-512 table site 34 03d2b18defca578c8d6e166ae33cb5feae5ec24383b4ba39b4d977fd83351dab
-shipped-1-512 events 969 appeared 1 raid 24 driven_off 0 moved 0 floor 0 curse 0 maimed 0
-shipped-1-512 rtable event 969 86264acdcb343462ff2eb609efb279d926fea12da7393d2ccb1d58c2d2125647
-shipped-1-512 rtable event_participant 2378 60f184fed178e56a6215b299ec3175f1c06d39155d30dc6d645270b014e8750e
-shipped-1-512 rtable event_cause 953 431c0c682b9e8a48bfddbfdf8f36f44a1dfbcd5a4042342aecc70adfc217007f
-shipped-1-512 rtable event_value 1749 35ff653b1a8258b16297c79f7eabd46b32823f2ab7bbe8ccb5e9d684ce943b9b
+shipped-1-512 table beast_population 298 8d73a5de266d0b7576983544a077d27f937dbc38db1e419eca7f89abfaf56c22
+shipped-1-512 table monster 2 5ec74c95f1c05f096fa8a9dd905fa31914fecc2802c5d8f42de1c87b2c773c2c
+shipped-1-512 table site 34 b409e9761bc813ed7d7cbacb602a34acfb5f9634c9d5027bb0b82ff2516077b4
+shipped-1-512 events 989 appeared 1 raid 24 driven_off 0 moved 0 floor 0 curse 0 maimed 0 left 0
+shipped-1-512 rtable event 989 91126a950ac60faa820c737d295facf6021acf7df720ad9e5ef6a92a7db476b9
+shipped-1-512 rtable event_participant 2423 a560fad030045b753b8037fd07f82c7a239c2ec8af63ae28eb078117799f8a1e
+shipped-1-512 rtable event_cause 976 d3ea9193dc5aa236affd38b492d536ccec7c8211f97d0d6e1d60df923550ec40
+shipped-1-512 rtable event_value 1806 b3c7d64a90fed07d9d9aa223ff22b55e9bbaf9f5c192ee6f5ae4314eda99507b
 shipped-1-512 rtable civilization 8 64a038b33faf37ebb21bd8a355bc541882d5dc33cb986575a0649529f675b850
-shipped-1-512 rtable settlement 57 b19bde110ee81d29f5f9585beaf9d8e5c439a94a22b8141ce7e71202f40e8e28
-shipped-1-512 rtable settlement_census 1026 43f7a94200542456a7ac704c3fcfa7fb85c665c6c8c64e8134cf1df4f22a20f3
+shipped-1-512 rtable settlement 57 00bc3221b2b666889b127c1a9e98b340aa56761c9044f496bed8954074b0cadd
+shipped-1-512 rtable settlement_census 1028 d0a17181e6b63e90fa5d7839354e368e6f263b37e2949521fffe786c775ee866
 shipped-1-512 rtable region_control 18 8d8b6e6996a86b78784cde13cef16ed035c7e4c119dde97bb57f295fdc52a65f
-shipped-1-512 rtable relation 225 e205ce80dc8f454338597359ae4238e92133847de5776c174ee1655c183256e2
+shipped-1-512 rtable relation 227 01f81dc7c5a9521574f984c3fa2aa3054a215c67437d192f6bbbd2f601f6a57f
 shipped-1-512 rtable region_name 1 8a7ddaf66c8ebb1af3bf7156b9d65c19f4aa5cf618134be3796d42e7a872c1b7
-shipped-1-512 rtable beast_population 298 fdd78005cfef09eb3320b0826bcffad8c10d0460c7f2430798dc1e4beb2caef9
-shipped-1-512 rtable monster 2 df10c8965b9d41231ce4cb1d4d3942df6c1ecfd12d967a45cd1d2042bee0c076
-shipped-1-512 rtable site 34 5ca5595c826a64e2ce5e968bc31f058694c6e2174ea3bfeada1dab552d1b920a
-shipped-1-512 rtable race_relation 136 15671901652e6e3572fc9b23f65e99fff6216873d53ee93c6f8020475dfdc298
-shipped-1-512 rtable settlement_race 81 5badbe2a3f541e8fea1502296f96a768fb24590e139368d708cfd6aa61994245
+shipped-1-512 rtable beast_population 298 8c34ea092bf07ce9de777b6dc45b736aae76004407fd315998a0d17b9c95f320
+shipped-1-512 rtable monster 2 6c857243d7577551c3e1e5bc950f9595f56813f0dcab1e84dade7531864aec69
+shipped-1-512 rtable site 34 1d424f68a2f4b92a75e86a07fbeac41a53deee4bdb05c75e8c10e2b4108ac8c4
+shipped-1-512 rtable race_relation 136 0b09075e22cfc7d24215f8cc0ec48a74986312f5c877c96dca5915c18f0f2dcd
+shipped-1-512 rtable settlement_race 83 60302319cfff81b28e92b0a2a8812279ae0904068b51b1d7df03dea775fdafe0
 shipped-1-512 rtable faction 13 5737d8333fb7d5332eb1724f68e3a1ad1de596aedbe58a65847107c9ad81033b
-shipped-1-512 rtable figure 85 dfa83e0d878d540d3a1f005b6ab5e8fed7669671ccbbbf1b70ba22917ec77bf4
-shipped-1-512 rtable book 7 b9261162b156f095fea2e06aef35d06c8ff91e4bbc3420d12ec0d541c849217a
-shipped-1-512 rtable artifact 15 07b0311dd4023422f932017c3d783f3158e958759c5b96045f14fea8808c9c7a
-shipped-1-512 rtable artifact_holding 49 38d9fbf6dd4a728d7ba45f985cee9bd968444a83a07c22fae6c66ee8027b1d15
+shipped-1-512 rtable figure 85 aff3e9a1ee8c5b5da6bf4ec3532f835d6dcd7e26d8310f21fcc5eeafff8d28db
+shipped-1-512 rtable book 7 f81d29f102e123c0ca456896360f0539d527237158dc6f036e2f4c23e1993691
+shipped-1-512 rtable artifact 16 2638615ea741f8a1f1aec3bb2072ec599f7c17c5852075461a4e2ef2c8482964
+shipped-1-512 rtable artifact_holding 51 ce917cb4238b607923d53e49f917cafec3aa84096daa577e63b79d7e97ee5e30
 shipped-1-512 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
 shipped-1-512 kinds 0/0/0/1
 shipped-1-512 stat monsters_moved 0
@@ -547,13 +672,13 @@ shipped-1-512 stat wastings_laid 0
 shipped-1-512 stat monster_floor 0
 shipped-1-512 stat monsters_new_kinds 0/0/0/1
 shipped-1-512 reader -
-shipped-1-512 report full 48423c10dac0e9162e83a447af5ea4e4b43296d621c99fd4f24532a75aa332b2
-shipped-1-512 report summary b6bdd04602d72278bb33d0d75c08ed2481f9316762efdcada348dc6ced6e7a0f
+shipped-1-512 report full e23f7ddb3e6178980ed23ece72f1f6fd8b248fa84f1418b203ea75577f13921d
+shipped-1-512 report summary d7bbda2e70316fc0548eab7a5f1726b765a0a075e2307ec0d942ac7394441f87
 world shipped-2-512 2 512 game/data
 shipped-2-512 table beast_population 192 485e153e45349e408cff575db09bd90f25514e964dc046c13e6e08eafd9eb45f
 shipped-2-512 table monster 5 598b406af3bc90d9992362ddf7e75be77a2f3a2f28a0bcacd1e982de85321a14
 shipped-2-512 table site 27 e4799219a81af4f45eb804421fe1185f809a8c56eaccd8cdb2686cfc583f4250
-shipped-2-512 events 419 appeared 4 raid 27 driven_off 1 moved 0 floor 1 curse 0 maimed 0
+shipped-2-512 events 419 appeared 4 raid 27 driven_off 1 moved 0 floor 1 curse 0 maimed 0 left 0
 shipped-2-512 rtable event 419 6afac72116f4fa6e6dc91c3b424effee3764543a2dddd378fe03d5dadebfd0b0
 shipped-2-512 rtable event_participant 1080 c92907c7d8381aa61d45d0692e2d7f555c9d4098c0a190e4311cc59e30a5c15a
 shipped-2-512 rtable event_cause 371 ca77acaf59014a6db1b32a863e492c7c3800b528a2bb6744c99a92f40ca2a3ed
@@ -585,45 +710,45 @@ shipped-2-512 reader -
 shipped-2-512 report full 8da598d41fbc16e3d7deec110d419800a047d1d4d4a501412b6090739866a23d
 shipped-2-512 report summary 44f55939d5ea12eff72816562aeff45d9271a91d24b500597e036949a531f080
 world shipped-3-512 3 512 game/data
-shipped-3-512 table beast_population 359 8d2c5db04cc6054241f0045185cc7f486d0a53901e06f6962ff7765b0265970e
-shipped-3-512 table monster 7 7a8559daf5c6319ea8d0d93da54324d6ab3f69fcae4c618463c3eadb7af589da
-shipped-3-512 table site 58 570fa442cfc9f362f42f2b0c1ef2f704504213ff8bca9a5d69aa14c40fcbdeda
-shipped-3-512 events 1098 appeared 1 raid 28 driven_off 1 moved 0 floor 1 curse 0 maimed 0
-shipped-3-512 rtable event 1098 e476dc736e695ce7f0b41369e129fc1540203d264d78ed48850ceb28e89a77d1
-shipped-3-512 rtable event_participant 2892 b42b4abaa55d30b6b987c10be03517d0277158eadbeafcb2a0907fa7d5013ec8
-shipped-3-512 rtable event_cause 1240 88d49ced441015ef24429ae2aa5a39e9a0be0223287162ab1822983edb90660a
-shipped-3-512 rtable event_value 1993 54b1c15d4b5d0ab826146b7fe45c500ddbea1e650bd4adede94d116d0e1ac38d
-shipped-3-512 rtable civilization 8 aba35cd282a4006b6d3b93fe35b16d03d282be13ea5b779a0d093b67524449c0
-shipped-3-512 rtable settlement 60 d714316755a9642164d84afaa86a45682621dc33a2a31cc85f6892b01b8adcf0
-shipped-3-512 rtable settlement_census 827 2bb2056d5fbd576f05d8dcc53cedd621d02aa6f211481c6ca2205bd9fb6a02c6
-shipped-3-512 rtable region_control 24 840866082bf441fcab96e3b3363f81c2124411ea71cc483a458babb83c731d13
-shipped-3-512 rtable relation 341 c2f926bd2dd18bf18d088fce1066db9bcf460f885f4df3bf875a2e83940e49df
-shipped-3-512 rtable region_name 2 00b45f68ea48f41295762ed366b6980ff572474d6c2a5e5a5d28a17bebee056a
-shipped-3-512 rtable beast_population 359 86a1cb0290da386aceac2c7f279f5f81913a7837441102bc506fd2dc0b9af4a7
-shipped-3-512 rtable monster 7 ec0a34c2a9fdea4be1fb904e3583008ab79189bdb91ed2d06de0871b50c1e859
-shipped-3-512 rtable site 58 1c9eed2c2a0fe0553f78d90ad67babeaddcb1a194644c7228684cc206950d781
-shipped-3-512 rtable race_relation 107 04d1ad16ecbc141e25cea53e1677fe91a2d753e47fd87b5f65fdfcad441774ce
-shipped-3-512 rtable settlement_race 164 fceaf001f51a500d39f55841553d1aa80560df1b03a317078fdbc2266f58402a
-shipped-3-512 rtable faction 14 9748368719eadaa8ec29973f99fa0fedd3abff8b999cd69c876572a31b37ccc3
-shipped-3-512 rtable figure 104 e13fa8bdcb7b1e0598945bab2ecd3ec3c16ea57ee160ba358ef7a4eaaf600862
-shipped-3-512 rtable book 6 44e860b00213978e6bf94dafe11276d846962f0267c4b2be6a4a054908eae085
-shipped-3-512 rtable artifact 10 c0b61938e9c790ebad5f89ee63535c0fcf3a9a55a1284f1accfaa0857dc38f44
-shipped-3-512 rtable artifact_holding 34 4696fbb83d57534b66027b18bf038586c37554b9aa6aa538ac246067d641deaf
+shipped-3-512 table beast_population 310 52fb64d99e72b845988e7af83981d346fa9a9ce72f30fc561b62ab695b2fd0ab
+shipped-3-512 table monster 5 4c793c2f2cda99103a900028abe43b747f4ef9f134b027e95b25f8ba3d6961f7
+shipped-3-512 table site 54 a291e9142606e72890b69922e2bcd84b92b0ed44829476756c4f6c83f7d45cab
+shipped-3-512 events 974 appeared 1 raid 60 driven_off 3 moved 0 floor 0 curse 1 maimed 0 left 0
+shipped-3-512 rtable event 974 2a3eab57d48480a724c809154bded5fb233098967a25cedf39c8f05243c8f8bb
+shipped-3-512 rtable event_participant 2553 c3caba20ab1ceec07b538f70d261732dc1275a069cdd61b26f4128569355a4cf
+shipped-3-512 rtable event_cause 1062 32b1affe04ec3516a888e05ec0540962b31bad6bb102acb57e7c95582e74236f
+shipped-3-512 rtable event_value 1766 05ef4e4bb534af862d3159e07faf8b29ae04ced48740e9c46f02dffd9e4cdaeb
+shipped-3-512 rtable civilization 7 0baaf3b64df451edbd350cbee03dfa77890c6e1fc2fb49bf9eeef340b142fbc0
+shipped-3-512 rtable settlement 52 3ac45a97e9697c14cac6bee1bbf13b33e408da2bc948417e37802de7fe4f7a2a
+shipped-3-512 rtable settlement_census 728 c3f0c90c2ae4cad4c6b28ac81df892d8731e366108a9b3b3a8f9a3729186b2dc
+shipped-3-512 rtable region_control 24 0f2a686abbe8d0468230da8d4fa8179de89a76aec55ae6236a3a5fea1200feca
+shipped-3-512 rtable relation 292 b68f6dbd15b9c505a45183432e94b87dbee05ac9160854544863df113d23cf60
+shipped-3-512 rtable region_name 1 0e62b31a6fbe3f52073c63587fd42d28d1db1d672c067d006e1cd4940b2d66da
+shipped-3-512 rtable beast_population 310 d3d830afeae7e0763a5f8b4a66e09b7bcd63c6dbb9077cf332267fb213611c25
+shipped-3-512 rtable monster 5 a2b4b395a385147017a6dc9350a5274604251d5d0a60ad48f8a5003e86f135fd
+shipped-3-512 rtable site 54 60734d40930fd364236dc55d4f32adf64e3046f9f4f16d41cd084696ece8e3d0
+shipped-3-512 rtable race_relation 138 890c0a64d9b136864cf1690de0d8d50953707bfe80dda5bdcf6f2f2ee08ea6a7
+shipped-3-512 rtable settlement_race 390 8e44352c761ec874e9ec6d044cc7bd933befce0f291489e762d79ff0618d85ed
+shipped-3-512 rtable faction 14 4ea3de2ef73fab2ff975272266f62fdc7a27a40b05d02380d9d6ce2c016e5c84
+shipped-3-512 rtable figure 92 4798ea21f7ec5fb3224bace0a803621253f44292b2ede14fc0461037a3e5a76d
+shipped-3-512 rtable book 8 a564c18e1ffc24d138098db268d7593ef5607816e1002753e97a7f535f41e7bc
+shipped-3-512 rtable artifact 14 fe0b0ac009512d3091c68123934da6ffd6197fa6e0772d6c3f43b98bfe99e213
+shipped-3-512 rtable artifact_holding 30 c3e066ba7735a01ca8e92c2ada632e55e3053b8ea053e9498cb8c42fd587e187
 shipped-3-512 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
-shipped-3-512 kinds 0/0/1/0
+shipped-3-512 kinds 0/1/0/0
 shipped-3-512 stat monsters_moved 0
 shipped-3-512 stat monsters_maimed 0
-shipped-3-512 stat wastings_laid 0
-shipped-3-512 stat monster_floor 1
-shipped-3-512 stat monsters_new_kinds 0/0/1/0
+shipped-3-512 stat wastings_laid 1
+shipped-3-512 stat monster_floor 0
+shipped-3-512 stat monsters_new_kinds 0/1/0/0
 shipped-3-512 reader -
-shipped-3-512 report full ffc452454aaa1ca7144f9686cff4adc592d3195a512dd15bbda1d49dfea2f934
-shipped-3-512 report summary 0822a912ab5714dcff8bc490c8a416eb3fc7221afce4c9e55b37ea00a8663ec2
+shipped-3-512 report full 6665772c38a78ae9a27672ece82c0ae5a5a9c3ca61659f495a2925ea01dd0820
+shipped-3-512 report summary 75f054c3ad290bacc7c7e25a1671209946ed0ec489754b8a9d49cc33f0be54c7
 world shipped-4-512 4 512 game/data
 shipped-4-512 table beast_population 484 d6fbcdda55cc91e0330bc5178a2f427a7a21776c8cb3fd5c204e0ae82dcdcc3c
 shipped-4-512 table monster 5 9e8677d0b92ff225ec0414eaba82c240d8af4bdd11110aafecbc98f8ee90117a
 shipped-4-512 table site 65 0eb668f82f292d9e6c51d79a49f2b75e62e1081a43e885e58e92c92e4cf224bb
-shipped-4-512 events 1675 appeared 1 raid 33 driven_off 1 moved 0 floor 1 curse 0 maimed 0
+shipped-4-512 events 1675 appeared 1 raid 33 driven_off 1 moved 0 floor 1 curse 0 maimed 0 left 0
 shipped-4-512 rtable event 1675 30f6c6b99dfee640232db3251e4c6572159073075f80a0e024ba06a5294bc952
 shipped-4-512 rtable event_participant 4522 d441447a20d4fe2c2a3dafe791d0d261b3e77ff0f0a008adb6bdba1f552744dc
 shipped-4-512 rtable event_cause 1986 c83740d67c0689a747ae45f3587e232b07452d414641f7570224909b47dde0fd
@@ -655,30 +780,30 @@ shipped-4-512 reader -
 shipped-4-512 report full aebf3ec6e0b2882f3b88836e14813d628b23bddf9ec09b2a2c8df75900a8d969
 shipped-4-512 report summary c8da2846f0214da7a7d5a3fbf64fbc760057ed46aff540302f593784e6517090
 world shipped-0-1024 0 1024 game/data
-shipped-0-1024 table beast_population 732 31036a9326b3592e0f3f48ef8b6a2038f0eb0798cfacc5da171051721b90b02f
-shipped-0-1024 table monster 16 64b8083c73e47b1edb18db1a6445f9eb23ce46f1f15571d87b1bf8ce393477ac
-shipped-0-1024 table site 69 c278ccfddc9d51809cb5cb82deee3df76d863f97eda6b40b16a13cfc69cefc15
-shipped-0-1024 events 1151 appeared 12 raid 119 driven_off 2 moved 0 floor 0 curse 0 maimed 0
-shipped-0-1024 rtable event 1151 f4e07259bc9cf9d09d1a18a8a3ad1341c4477d1a969dea7971a8b49936398e6e
-shipped-0-1024 rtable event_participant 2880 7874796ebf904cef6c92c352dde84949d8f4bcb84d9be472f32142705753afe2
-shipped-0-1024 rtable event_cause 1124 85382062f60ea2171f60ba4e4b812aeb410c98bab1882be7b1262d5c092fdb1a
-shipped-0-1024 rtable event_value 2099 2ce9f33c1912eb9386ceb3d1de1ed366c0dc7edfc5f1cd2ed8b316921e1762f9
-shipped-0-1024 rtable civilization 9 6387bef21546ba44a9b811837c89f813839fe43b10c65f710a5ebef5ed5f67c8
-shipped-0-1024 rtable settlement 104 bc3577cded245c59d1e43f6470096acfbd47f0aed78aab74e52b30cf719f3ec3
-shipped-0-1024 rtable settlement_census 1170 b4d4fafb014db5166c2a43429d324f377e621a44dd35a31d403d243d38a04fc6
-shipped-0-1024 rtable region_control 44 2c866511af66325ec190c7936ff016da4ab819209eca6fe046356c6097117f9d
-shipped-0-1024 rtable relation 251 82b0bbd1b1648fac7b0a154900611f86d35b0cd21572bff3e7fa9311d5c11424
-shipped-0-1024 rtable region_name 5 92d70a918d0d9924ff07959c1776531acf0215c4340671a88758875fb4724247
-shipped-0-1024 rtable beast_population 732 f90d9270ecd50d1281d72844f1c46a8b3af3a58b7d14256565cba3d1ca707999
-shipped-0-1024 rtable monster 16 1902ea4f40b0f10e7f9bd2d7a580d0057e154cb34b81925459f501349295b3c7
-shipped-0-1024 rtable site 69 d2b968bd562dc9c951f96f9feab5497c038bdb0e8891c7f85f6c42e6eaaeb9e9
-shipped-0-1024 rtable race_relation 67 78129362c9120279ee4622a74f10a4408f7adc7ee498f06270a652e1db9b46b2
-shipped-0-1024 rtable settlement_race 304 494676071910cae219c9ceeadbcb53697a4d7d908b2e985c12ff7442effc9668
-shipped-0-1024 rtable faction 16 99bce582dccd9734e03d09d83ed9f5409248fc0bbe0825d5b54c1db2d80c3e49
-shipped-0-1024 rtable figure 82 c4e651d440fcedd7e5274208978cc5c76d84124cfba3944ffe7d18d95ffc37ff
-shipped-0-1024 rtable book 7 503a92d924f5d3ed41fed82fb6b301dc72eb7aad28d60a11297e36f72c19f86e
-shipped-0-1024 rtable artifact 9 09cfe6b943a64a7b5805f6fa64a47d9ffb32f4b1a9535425a93384259e5c944c
-shipped-0-1024 rtable artifact_holding 21 8ac4b01901ef0ab6617eafe3e56952c7c691c8d66531444f1db1cc76ad5df138
+shipped-0-1024 table beast_population 740 1cb20a81d7d4d5fdca9b214a53614a99709dcd1a790d813b7e1d44da30d7a96b
+shipped-0-1024 table monster 16 3cdceabd5d2696db06d5c64cbc156f51ef40dc983425f4964692d1cd220221d2
+shipped-0-1024 table site 70 cc11ffc8f030399c29c92b25558f1e661e1818a191d453e62cf432b2d2238c43
+shipped-0-1024 events 1164 appeared 12 raid 114 driven_off 2 moved 0 floor 0 curse 0 maimed 0 left 0
+shipped-0-1024 rtable event 1164 3ff253eaa2e001b11841ac3bd84b87ad3fd47436eb9ad297d18c49aaeb4271f8
+shipped-0-1024 rtable event_participant 2937 9b811d8656dd4fed7e543f505be9248707d723ee96cfbb57a852aaf3972e0cc9
+shipped-0-1024 rtable event_cause 1136 7485215ce63fe695ff952f247aa17bcda59a9c861a2bec34ebbf43b9ee06ccc0
+shipped-0-1024 rtable event_value 2135 1d1f98b038a601195ff98a586b1047aa254e66fe17156b414e48d8ea32507440
+shipped-0-1024 rtable civilization 9 d9db8d86298afad9ce9e693eade6a63efbcbfe3e02dfb63c5b4542337664d49e
+shipped-0-1024 rtable settlement 100 ee2c567933b50422046c26d3e9d9358ba5c79815077d7f78798946d30cd70644
+shipped-0-1024 rtable settlement_census 1167 6e2febe306d6ce22754b212bdd6bfb4541fe5f5148df356a318fff0758d4ca61
+shipped-0-1024 rtable region_control 50 f21ddf4f17991a204adc459d805daa736bfcdabf456275edf9374d4e6f616425
+shipped-0-1024 rtable relation 255 42b153c013bfbd4bbec5f155db2420ce890526c8646b6be77f2ace38dd27eb39
+shipped-0-1024 rtable region_name 6 29875605446980ae25f5964b4145b07b53c2f4dfda3c0bdb5866e28280412861
+shipped-0-1024 rtable beast_population 740 61736bc8a0eca7df86c95ee3e3b538c6bab674718775e949ff4368c0cc6edf99
+shipped-0-1024 rtable monster 16 5b9ac1112ceb91729cb555fda51b12c05eedd2ef37915bf3051baf0cd0a33341
+shipped-0-1024 rtable site 70 03bce71777c1239067d4402e0b0ddea5b0b6408d73a985cadce7ed474fbc2828
+shipped-0-1024 rtable race_relation 68 45157678a478ea2cf38bdcba4bd63884ceafecc800f17bb01ffa25d79320150d
+shipped-0-1024 rtable settlement_race 312 52433e4de1db41ee9ee52b62378d9dbf4cf683a0326cc53f2c03fd69d08d4225
+shipped-0-1024 rtable faction 15 03d8ecf4c1a54716d10a665a172d7ea5229649ccd5a8a737a18106fdb4828be3
+shipped-0-1024 rtable figure 79 f5391e6596c87acce3f227aa28f6c70dd04cbe411dfac09b90f88be831e961ca
+shipped-0-1024 rtable book 8 20a9ddcd096f6e87da3eb1aa27346751af74d9bffe2e1d107c9e8e4049e76fbb
+shipped-0-1024 rtable artifact 10 770b5a9dcdc28ec1333229674b45b82a76006cab36672cff336978819b85e0c6
+shipped-0-1024 rtable artifact_holding 20 f5f22d6b1a02bc9b5b47423118e513ca2089aac15fb5257814ab9fb5156857aa
 shipped-0-1024 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
 shipped-0-1024 kinds 1/0/0/1
 shipped-0-1024 stat monsters_moved 0
@@ -687,61 +812,61 @@ shipped-0-1024 stat wastings_laid 0
 shipped-0-1024 stat monster_floor 0
 shipped-0-1024 stat monsters_new_kinds 1/0/0/1
 shipped-0-1024 reader -
-shipped-0-1024 report full d4870b1c0ac995d511c31471c63b1d7b5fabdbb4ec8f62117e4e34f9018ba62a
-shipped-0-1024 report summary 9718c661bbd04525bbf19e0f0140fd2f43b9d9fa4990b4db0efbefa8b61caae3
+shipped-0-1024 report full d98985078b55d8331af25bbb8a7e36d568a35f964e20168af5d57e47a3836194
+shipped-0-1024 report summary 7c6ef229bfb69b1f021c94bcdecbe98d7b0f538e064ba8b3a3f234d5ab122e73
 world shipped-1-1024 1 1024 game/data
-shipped-1-1024 table beast_population 1258 9bdcc1958d5da27e7881882382bed0c9aaa21d9f979793ea2de4cc0351491890
-shipped-1-1024 table monster 14 e3d1fc45781aaec31602b9763479546a48954e759383e3a182eb844baa1e7682
-shipped-1-1024 table site 72 2c1780bdba6369cb31ed602944dd5954f3a2a14167f49539a68355d80ff3d3c9
-shipped-1-1024 events 1936 appeared 6 raid 72 driven_off 4 moved 0 floor 0 curse 1 maimed 0
-shipped-1-1024 rtable event 1936 8e3b5a6c953c0d5ca9a0d43ce088c5d176f6d3be4468a46cc48cff1a3b1966bc
-shipped-1-1024 rtable event_participant 4893 6838acc34946bee61a1ab50f7fe54e9f350e3aca56d736bf874075cb536aef05
-shipped-1-1024 rtable event_cause 1957 9daa9360b16d8b8d288a5e3aa20bcc09368cb1435948147fa38b5c0e53142d34
-shipped-1-1024 rtable event_value 3473 f56f5ba72d2289583ce40130c837595c6fd9d9ea559a2287568269e12b797c23
-shipped-1-1024 rtable civilization 13 cbc15f52522537d75369b53661412ae2e983b6376c275ad710fdbdc98a592dec
-shipped-1-1024 rtable settlement 126 7c23c7ec83a269d59760bed65f194432038757fbd7387075513cf03ef17882c2
-shipped-1-1024 rtable settlement_census 2248 64429e0bb1b28b0a819aaf26e4f8305935ecd778bf2a7dd546402ddcef5f923d
-shipped-1-1024 rtable region_control 58 bcb6efe17f39fdd513e485f6e2cf7cf8e741cb29d6ebaedf2ffe98abd96fcd1a
-shipped-1-1024 rtable relation 540 b2de6976655f77d65bd863c23ddc538c876d80df7cbf91579296edd09078871d
-shipped-1-1024 rtable region_name 8 4174a3c8753799b1c967d8afa8c0338c8b6cd67a527571586e4137abaea65189
-shipped-1-1024 rtable beast_population 1258 46d57cca7ce0547d5828156a76609a326e5e08481bb13be245bbaa6803777dbe
-shipped-1-1024 rtable monster 14 a214c83366080a83f9a26c6f02dd4e9f249ffa2cec68f9dac7c67d6db9d9ae6f
-shipped-1-1024 rtable site 72 6b6e8f5e711dba312331149737c8b59431d5c5381fc669b799e9b0c71bfa57be
-shipped-1-1024 rtable race_relation 182 8c51cd09c5c4e6d858ef691a373943c21d7aa8c8f5475cd7dfcd7b041843f289
-shipped-1-1024 rtable settlement_race 460 90ad5bc4e0ab26dfc795bcfbb19ce8b937f1c4d02597e4b8c9ee63b7bd13dbe2
-shipped-1-1024 rtable faction 15 5b50a0a04bbd9a80ce82a3e3342ac24d4440388f6fb59b85d1147cc6b28ff237
-shipped-1-1024 rtable figure 158 d68efb011744e3cc7e809f31a6ef060b4c0c4713b6514a412c7e0309bbc5c9e2
-shipped-1-1024 rtable book 18 a4794071acdb04cccb2e998383937bcd671f49cee2770088ec74997b2170d8c5
-shipped-1-1024 rtable artifact 24 03ea7da8e4ef41288f1e4c5ffb740580f3319d9b09eefc9a79b433d80c1fafed
-shipped-1-1024 rtable artifact_holding 58 fa92bd765ab9ea1fb4ccd49d8bda459bcdd3ed8c4fe4fe6a49dbc5b9cbc26730
+shipped-1-1024 table beast_population 1407 4630625ae1f04309252c3d3082df16ee8eb7aafdbcfd1f6d1c46539da15ef875
+shipped-1-1024 table monster 12 026bdff8934586616b490eaf3d8bfb24399ddc5e43862e194e09a1f02c9540cc
+shipped-1-1024 table site 64 4666ea1a536de0becf74536305ca0b396da35919227241a842e3ed9da0ae26cd
+shipped-1-1024 events 1875 appeared 5 raid 82 driven_off 4 moved 0 floor 1 curse 0 maimed 0 left 0
+shipped-1-1024 rtable event 1875 c6941222a1e6b5ec4d54bd02e0fc4a1dc396fb8a15e4caa0c9f6f0a4254d2f2d
+shipped-1-1024 rtable event_participant 4574 7d7e35a81f02382d5a239a4daec9fffa4aa3aeb80ef43aad2de39a445e2c85fc
+shipped-1-1024 rtable event_cause 1820 fface3e77ef15a1d33474c982623566f526c88951993de7f81e0adc935ed2b43
+shipped-1-1024 rtable event_value 3407 9826ebbb63e51e404f64cdeb3a47fb84f011fc9540c37c33a85f15e5361e3d29
+shipped-1-1024 rtable civilization 13 c67b4bcb6929e9d78d6c63a26df250d5087c93297e14e00b96f181cdb4415b19
+shipped-1-1024 rtable settlement 115 5557fa70979023dfc97375c9df76e208d664729abb030c33f9371981d03fcab4
+shipped-1-1024 rtable settlement_census 2852 d794947a074d40e2e8fd32463c38a1dc292cb6fc473909ad080d85b8a22c439c
+shipped-1-1024 rtable region_control 54 76c02ded7f42fe5d424e8d6a00ee0e49c67928d3ea1514dc91c301b77258ec31
+shipped-1-1024 rtable relation 473 896945fe7abf2f505596668bc9fb979163336f7a0224397514656f2376b40fce
+shipped-1-1024 rtable region_name 7 01119be10980ebf6c88dc292c65016dbd0322ad6a517dc31c2faad8a14b19aa0
+shipped-1-1024 rtable beast_population 1407 a5bb27d4088f49db98ec2d389e483f0ac185f168d72d7018efaaf9d47c7e1253
+shipped-1-1024 rtable monster 12 d3b8a2ff6588a70e07463ca433dbc5c9e4e45bb03ad40c2d0b04490555d54cbb
+shipped-1-1024 rtable site 64 6b09b9344eddbd4dab0c68549f49fcab088546551c6f9c72675a8e03d71d523c
+shipped-1-1024 rtable race_relation 196 147d7f4d6068e6ec047509529e5e2549929e15905e1a44e736ca65cd09136593
+shipped-1-1024 rtable settlement_race 547 99231b9a2a7b0b53993cd24be1fd09acabdafb120a08dfdae4ef71f6eb31022d
+shipped-1-1024 rtable faction 13 eb4b7f26e4ec31a013217eb7f93c6d9bebcd17a1a5325ce342bf06b76c37d6ff
+shipped-1-1024 rtable figure 158 55cfc807c2b2be9f3445f367dd54ef213eb12548caf81e16d610246f2a2f5865
+shipped-1-1024 rtable book 10 69a6eb9a8642df1cc1f6b6fea2270daa31e3a7762d444a1020de3c1d6bd5d887
+shipped-1-1024 rtable artifact 27 59485a1dd3869519287634fd23772b8f38b9d20f711b8c852152992e312efda4
+shipped-1-1024 rtable artifact_holding 64 21c282e3f9f26bbb195bf053b45748212b18cf7edcd757a40a8392615b54b3d1
 shipped-1-1024 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
-shipped-1-1024 kinds 0/2/0/0
+shipped-1-1024 kinds 0/0/1/0
 shipped-1-1024 stat monsters_moved 0
 shipped-1-1024 stat monsters_maimed 0
-shipped-1-1024 stat wastings_laid 1
-shipped-1-1024 stat monster_floor 0
-shipped-1-1024 stat monsters_new_kinds 0/2/0/0
+shipped-1-1024 stat wastings_laid 0
+shipped-1-1024 stat monster_floor 1
+shipped-1-1024 stat monsters_new_kinds 0/0/1/0
 shipped-1-1024 reader -
-shipped-1-1024 report full 07cb348bf653053eda3eed2db81119fdb62f5004cce4b9f5f609a46f3bfbc21d
-shipped-1-1024 report summary 3718db5a6c97cbf24fdef640194328aefc124c66f9ec406cb76d7f6bb30da73b
+shipped-1-1024 report full eaeb20c335d273547b65e52f4e42d8260e32e0ff1485676d12dab79d36eacabb
+shipped-1-1024 report summary ee52da58dc8b76e18579e0d9d3142bef693ef63dd9a33ca035383ace5e912013
 world shipped-7-1024 7 1024 game/data
 shipped-7-1024 table beast_population 910 abf6ae224731b48174038784bb4f08c44f90667d50bae16f4a1ae79d6d6b3018
-shipped-7-1024 table monster 25 82a18b1bb00898ead4360e2621ebd4b0cacbb6b83aa0e9118385141c9ecc8de7
-shipped-7-1024 table site 87 581f87d2026d68dc428004133a6dec00092f605f62d2bcbcfdd2df7e13c90f5e
-shipped-7-1024 events 1855 appeared 16 raid 126 driven_off 5 moved 1 floor 0 curse 2 maimed 0
-shipped-7-1024 rtable event 1855 3b2208a6c058500815a33d2639305d5f2dd24ed022f320ba40b565d81becdb79
-shipped-7-1024 rtable event_participant 4799 e3ddee30420c3095107ce6ae625475371c8c70d7d5bde482234b3ed25a857046
-shipped-7-1024 rtable event_cause 2004 2d3ae6aa059842f024b9742cf85f8c83d4938faf5f709961184ef9fac7e06532
-shipped-7-1024 rtable event_value 3419 12df1d4efad0ca1b66dfd8dc0c5ff4b0a23cc7a3152b7ff446c5d9c20327f37a
+shipped-7-1024 table monster 25 e699c2647e802cf757b9687313157e3ca5cb5440ec207919c221b3fc5d335fa5
+shipped-7-1024 table site 87 97a4ac7aca38e44d4b8ecbcdd8cfedb1b5884ca904290a81d833aeb23b8894a2
+shipped-7-1024 events 1855 appeared 16 raid 126 driven_off 5 moved 1 floor 0 curse 2 maimed 0 left 1
+shipped-7-1024 rtable event 1855 f3361ce095e9829cd60c9308bc75d4f4b8ed49bad497d53377dfdb032852fdfb
+shipped-7-1024 rtable event_participant 4799 1069ba02418e0326c833a4c5c04d813c8103c4bfa69f1464f2b05679240e136d
+shipped-7-1024 rtable event_cause 2004 6b31d29aee4be35320d952bd5d42bd5882ea3c744664d68d9b9c93d5b6885d9b
+shipped-7-1024 rtable event_value 3420 be359db39b47152ce4319f0ef3803a9dd1f514b32a487acef67c0184cebb089a
 shipped-7-1024 rtable civilization 13 204ebf07cf25a64b13d2fd1113a98b4de3e9b602f3b91b69eca629c10b073c5f
-shipped-7-1024 rtable settlement 115 81780143ef43a5c489d011dfd7f05c03232c82e1451089db8f4fd99a85020d49
+shipped-7-1024 rtable settlement 115 df01428d648852e1ac91d6a03f83eab5d5c6f228de25749e7860a2c372ac3df9
 shipped-7-1024 rtable settlement_census 1704 43ef183ba7eef8772cb3e6dbdb59a7429099b44f8e0da5731449de18b38c9869
 shipped-7-1024 rtable region_control 72 0fd86a69beb35badcefd1587232c7cb839ea55c2116dd7c5bb8022661191d725
 shipped-7-1024 rtable relation 491 21f8c85d6f4ce1f016a6b3073ecd2e1f6b1c4bfd5a335534d7f54e5f51ec451f
 shipped-7-1024 rtable region_name 7 9240b7f18322598e19e417d53e81e8c14a40b4141aff095533732a0597f6ed93
 shipped-7-1024 rtable beast_population 910 a6f49387b23dd5e402ecac707b5a8a02b71c8f54dc0735224da439b99f54db75
-shipped-7-1024 rtable monster 25 661847353a0e65897396a58435c5209d4cd87ba003c5b1f4f1028c9593d5dacb
-shipped-7-1024 rtable site 87 edbd26172846490e7ec0248068af01e8d94bbda0485a80239137e0924ecafc3b
+shipped-7-1024 rtable monster 25 77a36d6d9e32ed843639ef800adc50634a54fae380d10b8b6477dbab90390564
+shipped-7-1024 rtable site 87 44367c878e1dc9e9178f6303fae85dce70c5d77fb2c4d83dd5d8de69bfafcbad
 shipped-7-1024 rtable race_relation 137 6a82da588cbc4056daecd28e810da1e5b2ec512f3f8acc77e89da4410943d4a0
 shipped-7-1024 rtable settlement_race 399 e7cdcf13c0a907dd0e8ba1f369c8a162e25f34a10d3675616d2344bc322e3299
 shipped-7-1024 rtable faction 19 93ac12cd66c37445c394d7cae721209f50f7785d939159c6c75a0c160dac23d1
@@ -757,13 +882,13 @@ shipped-7-1024 stat wastings_laid 2
 shipped-7-1024 stat monster_floor 0
 shipped-7-1024 stat monsters_new_kinds 4/2/1/1
 shipped-7-1024 reader -
-shipped-7-1024 report full 02b68612d47789f624c1ac230d2962dafd5d60bcd773be91ff0f7b6553a77eee
+shipped-7-1024 report full db3e72cd8dd647819f001db81ecb5f82280d52560a6d20642567503793a9d290
 shipped-7-1024 report summary 30a92855a3444d6448d271b58f362ed5f4448be9dcf5c876d428cf73e1e2d7ea
 world shipped-42-1024 42 1024 game/data
 shipped-42-1024 table beast_population 1379 d4f71c542db660e37c0080d7ef9e5e2baee432102e6f42d0e611522ec9216819
 shipped-42-1024 table monster 12 b89d03988c707274373569928610fa781c6292f69235f9fadbe27a8b72c2e721
 shipped-42-1024 table site 110 2485a777d29f2b167ac816745677e2ae099c480bf8eb5f0ce231fe33efda1a46
-shipped-42-1024 events 2457 appeared 7 raid 121 driven_off 3 moved 0 floor 0 curse 0 maimed 0
+shipped-42-1024 events 2457 appeared 7 raid 121 driven_off 3 moved 0 floor 0 curse 0 maimed 0 left 0
 shipped-42-1024 rtable event 2457 e20483ef360075fa708334860c4801eaf892d295aafb965af4f7101cdca8cd96
 shipped-42-1024 rtable event_participant 6367 44f10d8f2c4286f8c9c7ecf8c544ff5a3747ce1819c4b4794b44e662840b59a2
 shipped-42-1024 rtable event_cause 2601 a78dfa47d23befe5276f157301c53e4e7f6a487f908b2ee228e9e1cb6e85c194
@@ -795,107 +920,107 @@ shipped-42-1024 reader -
 shipped-42-1024 report full 18872437cc9e1ea7c6c913eca169526a0238f22a437ed69f510a7818bbf0a1a3
 shipped-42-1024 report summary a3aa872825f7379cf3955840dcfd717bf4b76db72d8a5a22b59ab63d515530cc
 world named-0-512 0 512 worldgen/tests/data/named-monsters
-named-0-512 table beast_population 215 03ed8cca5d40efaaf96af52bb75abfc7ebee3d08b2c781b60afee76f65248051
-named-0-512 table monster 24 f17f820d1716d97935c7552238e0da210f06f5b3d20926786fc4810f1a5de1d6
-named-0-512 table site 60 4c3d11570ec1ee8c06933f48246a40fa50a79b8c98c2258b3453b1d56f12d567
-named-0-512 events 886 appeared 17 raid 267 driven_off 11 moved 0 floor 0 curse 122 maimed 0
-named-0-512 rtable event 886 6cb993c8c36c7f89885b3a97cd0665b74be3e657981ffe5c2b8b6a26f85d6297
-named-0-512 rtable event_participant 2098 24090bc57b0e1079528ef0b6326dfa858849569703cad9357608229672d6fc8b
-named-0-512 rtable event_cause 1052 7ef1509b7dd41112a3e8d6d10042e5d8a75dd9be1b26d353283fa028f1648909
-named-0-512 rtable event_value 1520 ab6e1ea509e44220fc1a513814fa56ad86124551cd003b19b399b874008b102d
-named-0-512 rtable civilization 7 b80d8ff6dfd3628da4b3932b5b41ed77aaeedae5e5e5d216ded1b505e41f9f0e
-named-0-512 rtable settlement 53 41907b60250ce30109c7b0e0fa8535f97f066669d86b32c9b6e62b66077c6ac2
-named-0-512 rtable settlement_census 399 28819dcf646dc58febdb0eddcd10a2899c30c6e6d2d19a3689376616d949474a
-named-0-512 rtable region_control 14 531b12449c3962073aae33290de14875ec5528213bfc7ba5d3d1bc748d6ba02f
-named-0-512 rtable relation 153 19d50ad9ec2f8dafcc92279548ae41939af63691b4479568e485d6d12e106811
-named-0-512 rtable region_name 2 3a4d10fe2aae36691f9885cf608b4bd73ea117872d21c4604db7981f8438948c
-named-0-512 rtable beast_population 215 b5eb6f7a82402fe50e6e69edcedccc3aaee0e463ec4bc6ccf837eda01a2cd15c
-named-0-512 rtable monster 24 eac382ac808bf3ca210dddd30afec71ef21a2280c38dd3fc4335a71f6b01cf46
-named-0-512 rtable site 60 f931a84ac416353b76720e529a171133f29ced7027ea423b0cf94d1a3cb8dd4d
-named-0-512 rtable race_relation 77 e309bb8aedf36701d89eda23297617c8bc019e351f946238828fb03b4a9f2597
-named-0-512 rtable settlement_race 67 c31e088939d4487f8b9b3729f0b142919fba69cedfd379bdd1f9917e82b86526
-named-0-512 rtable faction 12 7c6050cd6f3d2f3b5526be760df989fc809f73b9c18f6a5825daf6c48ee080bb
-named-0-512 rtable figure 67 10057a8fabafb3b6f56df345e801bba6d4086fb8015f41f4be3e04bac0c1947f
-named-0-512 rtable book 11 09c05279cc22b8287eca122a76341c688155e103037e6d90fc6e8b589c4b580c
-named-0-512 rtable artifact 14 6e9ee281b2103e5ea1bfe54351028c243c1244d606acb70509f2da01b2ad9365
-named-0-512 rtable artifact_holding 24 887f1f519270429a370cf77021732e89c336432b4c1396253ef0c2cde998ca58
+named-0-512 table beast_population 214 d1d098e0cc7db71553a7fafec341a8d04847a82ab36d15d144285319cf2febb5
+named-0-512 table monster 13 46ed60cd86c5d72c5fed031db62c829f2d05d4bfd178954e98c19e158d74903e
+named-0-512 table site 34 c2340021ed82663e5101c4526b02289f547e9fe026f818b47ea53d91f18a03e4
+named-0-512 events 687 appeared 11 raid 188 driven_off 6 moved 0 floor 0 curse 8 maimed 0 left 0
+named-0-512 rtable event 687 69bb2fc66ac54e0a061cff3feb0f192c565fd5e3f96e92e94d725a38246f93da
+named-0-512 rtable event_participant 1552 1c263f67d24e169a05a4c3952e08ace177106df8d5e1b50012c838a087c7a7ca
+named-0-512 rtable event_cause 784 ce97e43d0e8df4ae2b7adc5c6784896a41e446f09a88d61fdb996da84ce082d3
+named-0-512 rtable event_value 1117 bf41b8bc2ec68cf93e1001aefa8267df132835d94c3a52c014729841f1a03421
+named-0-512 rtable civilization 7 6923ec380b5d8de3552e4de81b603ab77c5fe54fa284762e81c59eb25942b54f
+named-0-512 rtable settlement 45 5b5eb79118730f9b7183ded8479c686505b03a3dd987e002a462c7b5dd6acfa3
+named-0-512 rtable settlement_census 334 1aaba0da8de5884f97d3a4fea4b3f2b0fcd88f6c783f5ec4315e7aa01447da4a
+named-0-512 rtable region_control 11 6e303796e21f42c2e8ac965a413d0c2352eb30fdcce66281018ab5f7f0ff7e7c
+named-0-512 rtable relation 124 daa21d2c40f8aa24c3da1ff0ebf86682e4d0e701451c6721eede41cff78811f3
+named-0-512 rtable region_name 1 7800a2b325c14cf8f2d57e350489a488544dd5f8fd790498bb0a4e1a85f36d5d
+named-0-512 rtable beast_population 214 16e31606013f8fa9d334b4ab7bb6918a42f86c604efda75e02f5dadc9afa5dc0
+named-0-512 rtable monster 13 9b15f9b132c3716fc34ded024baf695d846a7cac6b2e0be7b0836f987235ab5d
+named-0-512 rtable site 34 ab2c32fd496a4ca52a6b8f3b8683695853512f6d7f6fc61ec2dd81083fd30bf5
+named-0-512 rtable race_relation 80 adbd13f22bea9e39dbc2bfc7adfe519bc0f53bbbe4ebbd65a37be878a121d07f
+named-0-512 rtable settlement_race 51 50baf89c2906e1f11e774dbbb1ed4619637d90dcc8bad28279c78ed31e0ec8ac
+named-0-512 rtable faction 7 c427c8e3145ec2053dd0b6e49f33944b6c86421658dabaa58696b7512fec5e10
+named-0-512 rtable figure 54 f322e2aae6c5eae3838e22a60ec717b97e0e744732784f403e6d56f040c002a2
+named-0-512 rtable book 9 8b7ef8c273617af606fd7645cb5ed2f39bc745f8a29a2386d67daad99bd2b2c4
+named-0-512 rtable artifact 5 aa679c2205e6c6f77c71110f3094718ed1c565f4cf0cd8027b93650e0c3fec24
+named-0-512 rtable artifact_holding 9 1b06f5240d1bffd7f4a52901518f5334987e2f600502b0dfcff71690dee49e27
 named-0-512 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
-named-0-512 kinds 2/13/0/1
+named-0-512 kinds 1/7/0/1
 named-0-512 stat monsters_moved 0
 named-0-512 stat monsters_maimed 0
-named-0-512 stat wastings_laid 122
+named-0-512 stat wastings_laid 8
 named-0-512 stat monster_floor 0
-named-0-512 stat monsters_new_kinds 2/13/0/1
+named-0-512 stat monsters_new_kinds 1/7/0/1
 named-0-512 reader -
-named-0-512 report full 7d365bc9816193f4b0f4f1896cf5540ce614feee78b5739c59d205895d11274a
-named-0-512 report summary 1b3fd84e29209fda57aa71ffcbcda9a165f2e7e3bfd390f4b638024280956f59
+named-0-512 report full fea50ddaa854f68b48cc1145e1b7dc80d6384ca3231a6c37a073c5755901330d
+named-0-512 report summary 9386ac1efdc3e84824ef0880bbc16a08ef4c23478727f56b390cddb968d5561e
 world named-1-512 1 512 worldgen/tests/data/named-monsters
-named-1-512 table beast_population 210 9eff66b74d774450b12d2980e83fa3aa83d782d436d8ab0542378c0d9681d3bb
-named-1-512 table monster 12 c793e859916dd78a110566a3945e8fec11bb173f40447da8b6002e20dbe3acb4
-named-1-512 table site 45 ac371d42e1ebf6e835ddb2a890cfacdd5ccde884c2a31232383c530a1b9a0472
-named-1-512 events 896 appeared 8 raid 190 driven_off 4 moved 2 floor 0 curse 30 maimed 0
-named-1-512 rtable event 896 bb393f491fd036fe7190e3eea85bff2247d84b52eb43407558aea94bff2745c3
-named-1-512 rtable event_participant 2138 24a35d40726eb59c2c81efdd955c1c2d31fedc9371b6e1d4ac7df8ab65addaac
-named-1-512 rtable event_cause 1022 629161f3fbfc928e1294a1007163f3c82db29e8f3295b022eb3734f99af2851c
-named-1-512 rtable event_value 1551 639e521344f96879288a777a58e5996b6ffe4bb4675ba3b41293d2b5396082d6
-named-1-512 rtable civilization 7 6038675cb7f52518059fad01d18d2726c152a9e06fd12e9fba659a64e78935d1
-named-1-512 rtable settlement 49 9aec3101c3161251d618254824515a4a478ee10f814de91c4b5302723ed90bc8
-named-1-512 rtable settlement_census 425 3e80eac43f0d4f0989e54c9f807ecfbffd6beb477a7621826d6019a0295cb098
-named-1-512 rtable region_control 17 8b6793e6869901f0918089d2238300b3b2497329768b51a2568019ab693efe6f
-named-1-512 rtable relation 182 93e5bae9f3273c83b18197efd7692b973936a7216c681f69868af2447d95cbd8
-named-1-512 rtable region_name 1 952c63d37fcfcc8c6d44f17b56c2c02ce840455bdb766df9d7424f7cd49fffd9
-named-1-512 rtable beast_population 210 26c4eb4c1aa11a9227a32dca352ea0b4a67fc0227db1aa2c32bb6e4bf6ec7dfd
-named-1-512 rtable monster 12 e1619e9428261c882d99730abb5adc068410a4801ddc98d1ffb9c67543a94ee8
-named-1-512 rtable site 45 8c17c516496a69baffa90d1fcdf50960d4215a5d8bb563eedd3cd702dacfbe46
-named-1-512 rtable race_relation 81 5956d8422aaaba5cc7de93f159bb4d89a8285da01f92eede5b031d6b3c69d875
-named-1-512 rtable settlement_race 133 539c8ef9e53cf48e596298db017540fb06d8be1cf52b4dced131160507a5dfdb
-named-1-512 rtable faction 12 6a085c0d27f5da44ada4fd75d6bdf5331b14961a47a43e74f065f971f6f4da6e
-named-1-512 rtable figure 76 19f8da69b11e1a46a6961f6bae2732f9e5ba340d97c4a07fba899362a1779e75
-named-1-512 rtable book 4 722a0cc2a4f01badd8584a9b11cf87236f1d9b929376804aa92bdea0c649646b
-named-1-512 rtable artifact 13 704a22addf72782e662371f6246594b3ad5a4d5aa27a0711ecb7aca47fc7d033
-named-1-512 rtable artifact_holding 33 e5bfe8551ad1709e93627ebe38f9f7a9d15349c2c8e509373a14ac90c11e0a96
+named-1-512 table beast_population 271 b90ee1d2572f8b2357a3dc525ed33a22d246172c63cd597c8f85bef96ecd7e3e
+named-1-512 table monster 7 4b5b4feebc5612ce53d67df4e65c80ecf06a33da290a790de55bbc7f6d74ec9e
+named-1-512 table site 32 3677766fdd28e4b08deeb662f5f9ac6e7b3a006abcdb48cca884a4f3dc4aa360
+named-1-512 events 884 appeared 7 raid 217 driven_off 6 moved 2 floor 0 curse 6 maimed 0 left 2
+named-1-512 rtable event 884 3b2361de29e88f667b031f641fa592d8b6c1a900018c8180979e4eed87262d09
+named-1-512 rtable event_participant 2046 6915af73fd6f47ff9299d83039af5534a60544632f37b0878cff6cab28843f0b
+named-1-512 rtable event_cause 1038 09c4d01da18ea92460b885ebd8e397826872fc573ae7b8bfe606105c47ffa1e0
+named-1-512 rtable event_value 1366 ec5215da8019e064b0d2c8656161ecfba6580c068d5b4c5d32793ec7232914a7
+named-1-512 rtable civilization 7 c19b71254ead68945c0d342278e28c0046d71cab0284c39b30e2c876d3135740
+named-1-512 rtable settlement 51 1e6619ac7ec7b360b00c1e94e6d11f010b0a92b2806918a37a6638d6e765664e
+named-1-512 rtable settlement_census 360 c56f2ebc6153e93dc9ba987b9476dec2278117293fe76180866c9c127e5307c5
+named-1-512 rtable region_control 19 6ac54736fc09fd2a7e6a007501ddb72b1075b8067d88e407e2aa0d7cc642c3c1
+named-1-512 rtable relation 122 625efa1fd812c8bdfd105c75996df413f6ba24c43044aed7192dccf3792a583f
+named-1-512 rtable region_name 1 e597b0d710625db471efc2f375342ecba04c11ef44b56c63be08aaf45ac93422
+named-1-512 rtable beast_population 271 18bbfef8d6e8909c16525fa988b003b85bfa26f63ef97a8ff1041dbe486fa203
+named-1-512 rtable monster 7 8f470713c181e7d2cf2dc07206ac341033a1059a4068705e9eee96d1f4386f90
+named-1-512 rtable site 32 2dab224ab700e12b94fb83c82120b62596336c6ec4c258c048a47c09b86b95d8
+named-1-512 rtable race_relation 78 a4c6c839206063e6c8fc3cb50fc1ddee276853362f3dff38304069cb94b4a4bd
+named-1-512 rtable settlement_race 84 05250ede22ceb1a2d1283055ac3b9a48cae1d1ed6d2569f5bc65d34b7e969f87
+named-1-512 rtable faction 10 65a9a5bfb284c0244642f0583b38ae129751927bcfc162b95ddbdf0775f1e2cf
+named-1-512 rtable figure 64 3013e071ede88fee8e42efd9126767d62f6e813f86d58a3a0fbf786c45163b35
+named-1-512 rtable book 7 ae62500bfa8f004ea9e0241a84e7a80629d1d4eac9252f66f2857fe993286703
+named-1-512 rtable artifact 9 d9ad25d626bc7b5d3c42c1d9f426bbc1cafe53b293a90debd024f2d6a7c8fb60
+named-1-512 rtable artifact_holding 29 5f5eafd2b049a0a69ff9b341a4105bba4b3287184a0fb608644b300e68e63cb7
 named-1-512 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
-named-1-512 kinds 6/1/0/1
+named-1-512 kinds 3/2/1/1
 named-1-512 stat monsters_moved 2
 named-1-512 stat monsters_maimed 0
-named-1-512 stat wastings_laid 30
+named-1-512 stat wastings_laid 6
 named-1-512 stat monster_floor 0
-named-1-512 stat monsters_new_kinds 6/1/0/1
+named-1-512 stat monsters_new_kinds 3/2/1/1
 named-1-512 reader -
-named-1-512 report full f45d8759039dbfa4d6468baa3653cd38154ae6611b659a6b6b97d4a89cc6e28a
-named-1-512 report summary 3e71274aad4da4d7c0420d24527bf9bcf5f2ff773b53dab3312764b5c9834916
+named-1-512 report full 1c4ab2cc9056b122717125b825cd52821c240951abbc02ee8245208a886096af
+named-1-512 report summary 9520ce9bd0c43e21254bd807a2136cdaca63ed9fb3c491738314c0a1e47c85bb
 world named-2-512 2 512 worldgen/tests/data/named-monsters
-named-2-512 table beast_population 215 6489e7997bb274adf5cae7b32eb78052349cb4172d7159e6bdd03391e40a5706
-named-2-512 table monster 13 ebd16fd1bef350ee7f806d0c26da34d47adbcfef65ae2932b931436c18c7b8e9
-named-2-512 table site 35 6b314b229d017af55041a49b96cfccaf011bb75f478671e94370a7ad10046919
-named-2-512 events 696 appeared 10 raid 186 driven_off 5 moved 2 floor 0 curse 15 maimed 0
-named-2-512 rtable event 696 a8ebf0a50ba2664b203398499abdf2a232f7b94b6c794604cfdcfdb014a16137
-named-2-512 rtable event_participant 1600 5d97f038f639f9576f1c2ffc35b5d2ff64b859f4da7729b403fd517d82ae9fd3
-named-2-512 rtable event_cause 776 aa3b88adc44d7de13cb41c55e4f55ee9e61d36cda5f8e924fe90e9676d25d46a
-named-2-512 rtable event_value 1082 34bf7bd7d8ab0b63dd07db2ed92b054bbfa7be65fc96ce78185ef9b3b688004b
+named-2-512 table beast_population 210 8517036a17fd837ed23c76635ced39e90470886606a4b11d7c78ee9638a498f4
+named-2-512 table monster 11 6296a5c4029c2d020df329e905ef18051b5538a559f6a8b1d5ad9b69fd395f65
+named-2-512 table site 34 48ebbe8bd248f427cb9145fdbc4eba31c2efcb36c08d687441d2006cf022aca5
+named-2-512 events 682 appeared 8 raid 160 driven_off 4 moved 2 floor 0 curse 1 maimed 0 left 2
+named-2-512 rtable event 682 3f67e2b15effc16e51c4031e2f89622d91e7488e2404e7ade37ba16367edf1b8
+named-2-512 rtable event_participant 1557 4ee4bbcf8e21819b6ccd11be3abb9a7e748b4405f049ac61ec7fe080b6130070
+named-2-512 rtable event_cause 744 1aef008e80e6e4a2a8c958d328bc377cac71540d902dbc26b64fd5d7200c79b1
+named-2-512 rtable event_value 1006 b05b819109e9b1debac61639a69291b46010ed3c9ee2b627d3293aec5d4752b3
 named-2-512 rtable civilization 6 8f560ff4c888833f7846626d5fd5ea8cccce8f0618999487a62dfdc3b14541cf
-named-2-512 rtable settlement 54 e95c066e310068ea270b20acde195a4e2caa6e73445c86c2211aade80f24817c
-named-2-512 rtable settlement_census 404 142040268ea3252316f9babade448ae811fe05708dc6601b43381c78d41d7e7a
+named-2-512 rtable settlement 53 1d54fd89ee5508c56f99ab13650538e13a2ec24af00171bd4afca5b6862670d8
+named-2-512 rtable settlement_census 401 ccb36639a80e9c3e8187774cc94929da569dc26ddbf84db5c1e5f42646ff87cf
 named-2-512 rtable region_control 10 62ee3e8cf6c0183b0acacb61816f3615273b6f71af1991f97171536de71d3770
-named-2-512 rtable relation 112 018f8dd326229a7a99e3e500095694d8c5c8899e89f0cc378cf4bf18452d18c4
-named-2-512 rtable region_name 1 266764ba92589e2815d989c0743e92f5c4148185035d1fcc4d4353e7eb0ed704
-named-2-512 rtable beast_population 215 c983c1c8cbd24bdd71288f27ace41c770d6c3e9f6150ea50c86f5acdc14949e9
-named-2-512 rtable monster 13 4e2922b9da81578b5245738834998b4f02b0dd63272d144ee2da57e2b3c85c34
-named-2-512 rtable site 35 392aee08f18714fc3f87ef69c5f922d35b107ff360e71d5f4c5c0f499f1d82e1
-named-2-512 rtable race_relation 89 f19167e393403bd72228096c48b6c11f640a3f9174126055c4ebffd671b9647b
-named-2-512 rtable settlement_race 54 be5feee3bd17fc1acbd6df7017ba62dee372d0226e8cfe8060ba7d5f99d1b32b
-named-2-512 rtable faction 11 beaffa6e581cc344ec4df435785a750ddbc7523e2c785e1da25ac8b37409a890
-named-2-512 rtable figure 45 ff787cc3bd5e71b3a2a4eeb43bbb17b787f3e6bb80cf0f34100f2fac19744a38
+named-2-512 rtable relation 118 8f7e2b844b33a872f3708202af8a5f105332ba744cc3337e9459a16fd9f59783
+named-2-512 rtable region_name 1 6ec5f1c5dc392c9d99152ce1bfc6d4e5521f8ed6307dd0b2f4f891d9554001a0
+named-2-512 rtable beast_population 210 18d0d4cde747ad84c6e74c30bbb52e0c570ff453e70a33a4c5c6d0459d4d8b0c
+named-2-512 rtable monster 11 cbc23ff41ab38835b16a7aabd61086da999ed752a11d648849318e5d80b45993
+named-2-512 rtable site 34 e6087f5cc8a56b41f9a53bf12b0c5f3a3cfffd353f6f946d2d3b7d51625a7ed8
+named-2-512 rtable race_relation 89 7c3468f65b84bbdb22824bb91d57f91ec1ac7ddd5a86e46913474a8d9c9287c1
+named-2-512 rtable settlement_race 53 572a9f1c4801a90c85345716bee9e3576496e32f90206cad11c4f797dd8fdbef
+named-2-512 rtable faction 12 dbe8558f690ea0a649850b3877f9ea90d939617ed049fb5fe9aaa329d439e440
+named-2-512 rtable figure 44 521e55604400d28dbc458acf5d85cc0c102bda3113cb60d5527db03f12f3a9d2
 named-2-512 rtable book 3 208387b46c7264345195f94c455d2348627539339492efdadeec0f77325cdfcc
-named-2-512 rtable artifact 5 7e09110f6cd77a16efb035b56c097df15efbe6e6fb4a9c25bb2295861f5ea740
-named-2-512 rtable artifact_holding 9 5cde841dc3699476c61d22109217167950b349c86c7d50fe1b58cfc705844fbc
+named-2-512 rtable artifact 4 0b0212992fb60afed8b393cce051f571440d06349602725b05c63fc52773d496
+named-2-512 rtable artifact_holding 6 6cf80294ac3d8e2704c78bfb307cba2222d4c97e7ab4c1b18c3f2f6b5d9197af
 named-2-512 rtable guild_kind 6 5af71f84960e4f27996b72e217dac17c7f561d169bec6e03920a53f67eaa864f
-named-2-512 kinds 6/2/0/1
+named-2-512 kinds 5/1/0/1
 named-2-512 stat monsters_moved 2
 named-2-512 stat monsters_maimed 0
-named-2-512 stat wastings_laid 15
+named-2-512 stat wastings_laid 1
 named-2-512 stat monster_floor 0
-named-2-512 stat monsters_new_kinds 6/2/0/1
+named-2-512 stat monsters_new_kinds 5/1/0/1
 named-2-512 reader -
-named-2-512 report full 634af83382df50d5e622a7813a39761bbbcaf9842013ac61a46e594a8c94ed58
-named-2-512 report summary 928f78a1f4287c62e8f95d175a2c0a610b407379873fe932d60766c6bc008d4a
+named-2-512 report full 25f96242a0dfb75f8b7d1b413b6975ad679afe5c6b340000e61177371d6e35cb
+named-2-512 report summary 678418fa9efe8492fa875bf9ad42ea11e0279201433061dcd437a7de8de4fc9a
