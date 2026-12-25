@@ -8,7 +8,10 @@ both sides use one definition. Python 3, standard library only. It writes nothin
         world report) and DIR/<S>.stats.txt (the [stats] block of the full history report). The world file and the
         history reports are deleted unless --keep-db is given. A failure writes DIR/<S>.FAILED.
     p6_09a_guards.py table --dir DIR [--a 0-99] [--b 100-199]
-        the table of section 19 over the per-world lines of DIR, as markdown, A | B | pooled.
+        the table of section 19 over the per-world lines of DIR, as markdown, A | B | pooled. --lists first prints
+        the floor worlds with their kind, the worlds below four kinds and the serpents with no raid.
+    p6_09a_guards.py nm --db WORLD
+        the NM measurements of one world file, as JSON.
 
 Definitions (each is what the table's row means):
   T16            battles (kinds battle, battle_at_pass) that repeat an earlier battle of the world in their realm
@@ -18,6 +21,17 @@ Definitions (each is what the table's row means):
   free regions   stats `regions` minus `regions_held`
   findables      the world report's `findable_prizes`
   friendly       creature places of a creature kind whose `quest` is above 0
+  new kinds      the monster kinds griffin, hag, hydra and lake_serpent (NM rows; absent at 0.60.0, where the rows read 0)
+  floor kind     the kind of the monster of the one `monster_appeared` with the value `floor` (NM3)
+  levy slaying   a hydra whose death event is a `monster_slain` (NM5; must be 0)
+  wasting years  a `monster_raid` with the value `curse` = n in year Y lays a wasting on its region for the years
+                 Y to Y + n - 1; "regions under a wasting" is the most regions so covered in one year (NM7)
+  hunt ending    an ended hag of status 3 (slain, by a levy or a hero), against status 4 (died of age) (NM7)
+  shore raid     a serpent's raid whose settlement has a `water` = 2 cell within 4 cells (Chebyshev) (NM8)
+  fallback lair  a lair of a new kind made by an appearance or a move (origin event 44 or 149) whose cell is not in
+                 its kind's candidate set as the layers show it: hag and hydra off their `lair_biomes`, the serpent
+                 not on a land cell with a 4-neighbour of `water` = 2 (NM9; the griffin's set is every free cell)
+  kind events    events naming a monster of the kind in the role `monster`
 """
 import json
 import os
@@ -29,6 +43,99 @@ import sys
 import time
 
 KIN = ("hydra", "griffin", "fen_hag", "lake_serpent")
+NEW = ("griffin", "hag", "hydra", "lake_serpent")
+LAIR_BIOMES = {"hag": ("wet_woodland", "fen", "marsh", "temperate_forest"), "hydra": ("fen", "marsh")}
+SHORE_CELLS = 4
+
+
+def nm_rows(c, db):
+    """The NM measurements of one world (section 19.1), as a dict."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(here, "..", "..", "worldgen", "tests", "reference"))
+    import p0_world_check as pw
+    q = lambda s, *a: c.execute(s, a).fetchall()
+    kid = {k: i for i, k in q("select id, key from event_kind")}
+    mk = {i: k for i, k in q("select id, key from monster_kind")}
+    mons = {i: (mk[k], st, hoard, de, died) for i, k, st, hoard, de, died in
+            q("select id, kind, status, hoard, death_event, died from monster")}
+    ekind = dict(q("select id, kind from event"))
+    out = {"rows": {k: 0 for k in NEW}, "alive": {k: 0 for k in NEW}, "events": {k: 0 for k in NEW},
+           "raids": {k: 0 for k in NEW}}
+    for i, (k, st, hoard, de, died) in mons.items():
+        if k in NEW:
+            out["rows"][k] += 1
+            out["alive"][k] += st in (1, 2)
+    mon_of = {}
+    for e, m in q("select p.event, p.entity_id from event_participant p join event e on e.id = p.event join event_kind_role r "
+                  "on r.kind = e.kind and r.seq = p.role where p.entity_type = 8 and r.role = 'monster' order by p.event"):
+        mon_of[e] = m
+        k = mons[m][0]
+        if k in NEW:
+            out["events"][k] += 1
+            out["raids"][k] += ekind[e] == kid["monster_raid"]
+    vseq = lambda kind, key: (q("select seq from event_kind_value where kind = ? and key = ?", kid[kind], key) or [(None,)])[0][0]
+    fl = vseq("monster_appeared", "floor")
+    fe = q("select e.id from event e join event_value v on v.event = e.id where e.kind = ? and v.seq = ? and v.value = 1",
+           kid["monster_appeared"], fl) if fl else []
+    out["floor_kind"] = mons[mon_of[fe[0][0]]][0] if fe else ""
+    out["floor_events"] = len(fe)
+    out["hydra_levy_slain"] = sum(1 for k, st, h, de, d in mons.values() if k == "hydra" and de and ekind[de] == kid["monster_slain"])
+    out["hydra_hero_slain"] = sum(1 for k, st, h, de, d in mons.values() if k == "hydra" and de and ekind[de] == kid["monster_slain_by_hero"])
+    ms = vseq("monster_driven_off", "maimed")
+    out["maimed"] = q("select count(*) from event e join event_value v on v.event = e.id where e.kind = ? and v.seq = ? and v.value = 1",
+                      kid["monster_driven_off"], ms)[0][0] if ms else 0
+    moves = {}
+    if "monster_moved" in kid:
+        for e, in q("select id from event where kind = ?", kid["monster_moved"]):
+            moves[mon_of[e]] = moves.get(mon_of[e], 0) + 1
+    out["moves"], out["moves_max"] = sum(moves.values()), max(moves.values(), default=0)
+    out["moved_kinds"] = sorted({mons[m][0] for m in moves})
+    out["griffin_hoard"] = sum(1 for k, st, h, de, d in mons.values() if k == "griffin" and h > 0)
+    out["hag_ended"] = sum(1 for k, st, h, de, d in mons.values() if k == "hag" and st in (3, 4))
+    out["hag_hunted"] = sum(1 for k, st, h, de, d in mons.values() if k == "hag" and st == 3)
+    cs = vseq("monster_raid", "curse")
+    was = q("select e.year, e.region, v.value from event e join event_value v on v.event = e.id where e.kind = ? and v.seq = ? "
+            "and v.value > 0 order by e.id", kid["monster_raid"], cs) if cs else []
+    out["wastings"] = len(was)
+    most = 0
+    for y0 in sorted({y for y, r, n in was}):
+        most = max(most, len({r for y, r, n in was if y <= y0 < y + n}))
+    out["wasting_regions_max"] = most
+    need = [k for k in ("hag", "hydra", "lake_serpent") if out["rows"][k]]
+    lay = {}
+    if need:
+        want = ("water", "biome") if ("hag" in need or "hydra" in need) else ("water",)
+        for name, data in q("select name, data from layer where name in (%s)" % ",".join("'%s'" % x for x in want)):
+            t, codec, w, h, values = pw.decode_blob(bytes(data))
+            lay[name], n = values, w
+    bio = dict(q("select key, id from biome"))
+    fallback = lairs = 0
+    for sid, x, y, m, oe in q("select id, x, y, monster, origin_event from site where kind = 1 and monster > 0"):
+        k = mons[m][0]
+        if k not in NEW or ekind.get(oe) not in (kid["monster_appeared"], kid.get("monster_moved")):
+            continue
+        lairs += 1
+        if k in LAIR_BIOMES:
+            fallback += lay["biome"][y * n + x] not in [bio[b] for b in LAIR_BIOMES[k]]
+        elif k == "lake_serpent":
+            wat = lay["water"]
+            fallback += not (wat[y * n + x] == 0 and (
+                (x > 0 and wat[y * n + x - 1] == 2) or (x + 1 < n and wat[y * n + x + 1] == 2) or
+                (y > 0 and wat[(y - 1) * n + x] == 2) or (y + 1 < n and wat[(y + 1) * n + x] == 2)))
+    out["new_lairs"], out["new_lairs_fallback"] = lairs, fallback
+    raided, off = {}, 0
+    if out["rows"]["lake_serpent"]:
+        wat = lay["water"]
+        for e, sx, sy in q("select e.id, s.x, s.y from event e join settlement s on s.id = e.settlement where e.kind = ?", kid["monster_raid"]):
+            m = mon_of[e]
+            if mons[m][0] != "lake_serpent":
+                continue
+            raided[m] = raided.get(m, 0) + 1
+            near = any(wat[yy * n + xx] == 2 for yy in range(max(0, sy - SHORE_CELLS), min(n - 1, sy + SHORE_CELLS) + 1)
+                       for xx in range(max(0, sx - SHORE_CELLS), min(n - 1, sx + SHORE_CELLS) + 1))
+            off += not near
+    out["serpent_raiders"], out["serpent_raids_off_shore"] = len(raided), off
+    return out
 
 
 def opt(argv, name, default=None):
@@ -138,6 +245,7 @@ def world(argv):
         rep += key in seen
         seen.add(key)
     m["battles"], m["battles_repeated"] = nb, rep
+    m["nm"] = nm_rows(c, db)
     c.close()
     for ext in ("full.txt", "summary.txt") + (() if "--keep-db" in argv else ("db",)):
         os.remove(p(ext))
@@ -202,6 +310,46 @@ def table(argv):
     for n in range(0, 5):
         row("NM4 worlds with %s kinds" % (("%d" % n) if n < 4 else "4 or more"),
             lambda g, n=n: sum((len(w["monsters_by_kind"]) == n) if n < 4 else (len(w["monsters_by_kind"]) >= 4) for w in g))
+    NM = lambda w: w.get("nm") or {"rows": {}, "alive": {}, "events": {}, "raids": {}}
+    nr = lambda w, k: NM(w)["rows"].get(k, 0)
+    newn = lambda w: sum(NM(w)["rows"].values())
+    N = lambda w, k: NM(w).get(k, 0)
+    for k in NEW:
+        row("NM1 worlds with a %s; share" % k, lambda g, k=k: "%d; %s" % (sum(nr(w, k) > 0 for w in g), pct(sum(nr(w, k) > 0 for w in g), len(g))))
+        row("NM1 %s: poorest world that has one, by (rows, its events)" % k, lambda g, k=k: (lambda h: "-" if not h else (
+            lambda w: "%d rows, %d events (seed %d)" % (nr(w, k), NM(w)["events"][k], w["seed"]))(
+                min(h, key=lambda w: (nr(w, k), NM(w)["events"][k], w["seed"]))))([w for w in g if nr(w, k) > 0]))
+    row("NM1 worlds with no monster of a new kind", lambda g: "%d%s" % (sum(newn(w) == 0 for w in g), "".join(
+        " seed %d" % w["seed"] for w in g if newn(w) == 0)[:60]))
+    row("NM2 new-kind monster rows per world, median", lambda g: med([newn(w) for w in g]))
+    row("NM2 new-kind rows, fewest", lambda g: poorest(g, newn))
+    row("NM2 new-kind rows, most", lambda g: richest(g, newn))
+    row("NM3 worlds where the floor acted; share", lambda g: "%d; %s" % (sum(S(w, "monster_floor") for w in g), pct(sum(S(w, "monster_floor") for w in g), len(g))))
+    for k in NEW:
+        row("NM3 floor worlds that got a %s" % k, lambda g, k=k: sum(N(w, "floor_kind") == k for w in g))
+    row("NM5 hydras slain by a levy (must be 0)", lambda g: sum(N(w, "hydra_levy_slain") for w in g))
+    row("NM5 worlds with a maimed driving off; share", lambda g: "%d; %s" % (sum(N(w, "maimed") > 0 for w in g), pct(sum(N(w, "maimed") > 0 for w in g), len(g))))
+    row("NM5 of the worlds with a hydra: one alive at E", lambda g: "%d of %d; %s" % (
+        sum(NM(w)["alive"].get("hydra", 0) > 0 for w in g), sum(nr(w, "hydra") > 0 for w in g),
+        pct(sum(NM(w)["alive"].get("hydra", 0) > 0 for w in g), sum(nr(w, "hydra") > 0 for w in g))))
+    row("NM5 of the worlds with a hydra: one slain by a hero or champion", lambda g: "%d of %d; %s" % (
+        sum(N(w, "hydra_hero_slain") > 0 for w in g), sum(nr(w, "hydra") > 0 for w in g),
+        pct(sum(N(w, "hydra_hero_slain") > 0 for w in g), sum(nr(w, "hydra") > 0 for w in g))))
+    row("NM6 worlds with a monster_moved; share", lambda g: "%d; %s" % (sum(N(w, "moves") > 0 for w in g), pct(sum(N(w, "moves") > 0 for w in g), len(g))))
+    row("NM6 moves by one monster, most", lambda g: richest(g, lambda w: N(w, "moves_max")))
+    row("NM6 griffins; with a hoard above 0; share", lambda g: "%d; %d; %s" % (
+        sum(nr(w, "griffin") for w in g), sum(N(w, "griffin_hoard") for w in g), pct(sum(N(w, "griffin_hoard") for w in g), sum(nr(w, "griffin") for w in g))))
+    row("NM7 worlds with a wasting laid; share", lambda g: "%d; %s" % (sum(N(w, "wastings") > 0 for w in g), pct(sum(N(w, "wastings") > 0 for w in g), len(g))))
+    row("NM7 regions under a wasting in one year, most", lambda g: richest(g, lambda w: N(w, "wasting_regions_max")))
+    row("NM7 hags ended; by a hunt; share", lambda g: "%d; %d; %s" % (
+        sum(N(w, "hag_ended") for w in g), sum(N(w, "hag_hunted") for w in g), pct(sum(N(w, "hag_hunted") for w in g), sum(N(w, "hag_ended") for w in g))))
+    row("NM8 serpent raids off a lake shore (must be 0)", lambda g: sum(N(w, "serpent_raids_off_shore") for w in g))
+    row("NM8 worlds with a serpent; with a serpent that raided; share", lambda g: "%d; %d; %s" % (
+        sum(nr(w, "lake_serpent") > 0 for w in g), sum(N(w, "serpent_raiders") > 0 for w in g),
+        pct(sum(N(w, "serpent_raiders") > 0 for w in g), sum(nr(w, "lake_serpent") > 0 for w in g))))
+    row("NM9 new-kind lairs by appearance or move; off their ground; share", lambda g: "%d; %d; %s" % (
+        sum(N(w, "new_lairs") for w in g), sum(N(w, "new_lairs_fallback") for w in g),
+        pct(sum(N(w, "new_lairs_fallback") for w in g), sum(N(w, "new_lairs") for w in g))))
     row("G-9 monster rows per world, median", lambda g: med([w["monster_rows"] for w in g]))
     row("G-9 monster rows, most", lambda g: richest(g, lambda w: w["monster_rows"]))
     row("G-9 raids per world, median", lambda g: med([w["raids"] for w in g]))
@@ -258,6 +406,14 @@ def table(argv):
     row("19.4 world file bytes, median", lambda g: med([w["file_bytes"] for w in g]))
     row("19.4 world file bytes, most", lambda g: richest(g, lambda w: w["file_bytes"]))
     row("generate processor seconds under the sweep's load, median", lambda g: med([w["cpu"] for w in g]))
+    if "--lists" in argv:
+        allw = groups[-1][1]
+        print("floor worlds (seed:kind): " + " ".join("%d:%s" % (w["seed"], N(w, "floor_kind")) for w in allw if S(w, "monster_floor")))
+        print("NM4 worlds below 4 kinds (seed:kinds): " + " ".join("%d:%s" % (w["seed"], "+".join(sorted(w["monsters_by_kind"])))
+                                                                    for w in allw if len(w["monsters_by_kind"]) < 4))
+        print("serpents without a raid (seed): " + " ".join(str(w["seed"]) for w in allw if nr(w, "lake_serpent") and not N(w, "serpent_raiders")))
+        print("kinds that moved: " + " ".join(sorted({k for w in allw for k in N(w, "moved_kinds") or []})))
+        print()
     print("| Quantity | %s |" % " | ".join(n for n, _ in groups))
     print("| --- | %s |" % " | ".join("---" for _ in groups))
     print("\n".join(rows))
@@ -269,6 +425,10 @@ def table(argv):
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "world":
         sys.exit(world(sys.argv))
+    if len(sys.argv) > 1 and sys.argv[1] == "nm":
+        con = sqlite3.connect("file:%s?mode=ro" % opt(sys.argv, "--db"), uri=True)
+        print(json.dumps(nm_rows(con, opt(sys.argv, "--db")), sort_keys=True))
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "table":
         sys.exit(table(sys.argv))
     sys.exit(__doc__)
