@@ -200,14 +200,14 @@ cases of the golden and control files run without it (the control one needs the 
 
 | Case | Edit | Check |
 | --- | --- | --- |
-| `n1-ending-11` | site 113 `ending` = 11 | N1 |
+| `n1-ending-11` | site 111 `ending` = 11 (integration: an ended lair; on the open lair 113 an older check fires first) | N1 |
 | `n2-origin-year` | site 112 `origin_year` = 9998 | N2 |
 | `n3-ending-event` | site 111 `ending_event` = 2090 | N3 |
 | `n4-lair-of-another-monster` | site 112 `monster` = 36 | N4 |
 | `n4-cause` | cause of event 2091: 2090 becomes 2089 | N4 |
 | `n5-lair-site` | monster 37 `lair_site` = 111 | N5 |
 | `n6-overlap` | site 22 `ended_year` = 4115 | N6 |
-| `n7-curse-0`, `n7-curse-1001` | value 3 of event 2093 | N7 |
+| `n7-curse-1001` | value 3 of event 2093 (integration: `n7-curse-0` is dropped, the engine's reading E-10) | N7 |
 | `n7-maimed-2` | value 1 of event 2087 = 2 | N7 |
 | `n7-floor-2` | value 1 of event 2085 = 2 | N7 |
 | `n8-second-floor` | a row (2088, 1, 1) added to `event_value` | N8 |
