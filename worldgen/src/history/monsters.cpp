@@ -2120,6 +2120,18 @@ std::vector<db::BeastRow> MonstersSubsystem::beast_rows() const {
     return out;
 }
 
+std::vector<std::int64_t> MonstersSubsystem::new_kind_ids() const {
+    std::vector<std::int64_t> out;
+    for (const MonsterKindDef& k : kinds_) {  // ascending id
+        if (k.id_rank != 0 || k.habitat_min != 0 || k.shore_weight != 0 || k.lair_ground != 0 ||
+            !k.lair_biomes.empty() || k.prey_shore || k.hero_only || k.roams != 0 || k.curse_permille != 0 ||
+            k.curse_years != 0 || k.floor_rank != 0) {
+            out.push_back(k.id);
+        }
+    }
+    return out;
+}
+
 std::vector<db::MonsterKindRow> MonstersSubsystem::monster_kind_rows() const {
     std::vector<db::MonsterKindRow> out;
     for (const MonsterKindDef& k : kinds_) {

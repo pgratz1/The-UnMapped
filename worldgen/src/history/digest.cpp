@@ -2296,6 +2296,37 @@ private:
         guild_stats();      // FA-03 13.1 item 7
         order_stats();      // FA-04 14.1 item 7
         road_stats();       // P6-02 14.1 item 6
+        myth_stats();       // P6-09a 12
+    }
+
+    // P6-09a 12: appended at the end (full only); zero when the catalogue
+    // lacks the kind or the values.
+    void myth_stats() {
+        const Id moved = kind_id("monster_moved"), driven = kind_id("monster_driven_off");
+        const Id appeared = kind_id("monster_appeared");
+        std::int64_t n_moved = 0, n_maimed = 0, n_wastings = 0, n_floor = 0;
+        for (const HistoryView::Event& e : events_) {
+            n_moved += e.row.kind == moved ? 1 : 0;
+            n_maimed += (e.row.kind == driven && value_of(e, "maimed") == 1) ? 1 : 0;
+            n_wastings += (e.row.kind == kinds_.monster_raid && value_of(e, "curse") > 0) ? 1 : 0;
+            n_floor += (e.row.kind == appeared && value_of(e, "floor") == 1) ? 1 : 0;
+        }
+        // L-A13: one count of monster rows per new kind, in kind id order.
+        std::string kinds = t_.monster_new_kinds.empty() ? std::string("0") : std::string();
+        for (std::size_t i = 0; i < t_.monster_new_kinds.size(); ++i) {
+            std::int64_t rows = 0;
+            for (const db::MonsterRow& m : t_.monsters) {
+                rows += m.kind == t_.monster_new_kinds[i] ? 1 : 0;
+            }
+            kinds += (i == 0 ? "" : "/") + db::format_i64(rows);
+        }
+        d_.myth_stats = {
+            {"monsters_moved", db::format_i64(n_moved)},
+            {"monsters_maimed", db::format_i64(n_maimed)},
+            {"wastings_laid", db::format_i64(n_wastings)},
+            {"monster_floor", db::format_i64(n_floor > 0 ? 1 : 0)},
+            {"monsters_new_kinds", kinds},
+        };
     }
 
     // P6-02 14.1 item 6: printed after FA-05's statistics, in this order (full only); zero when the catalogue

@@ -86,6 +86,9 @@ inline constexpr std::string_view HISTORY_REPORT_HEADER_V21 = "# worldgen histor
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V22 = "# worldgen history v22";
 // P6-02 14.1 (generator 0.44.0): format v23, the one written.
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V23 = "# worldgen history v23";
+// P6-09a 12: `; lairs <n>` and `; maimed <n>` in [monsters], the site ending
+// word `moved on`, five statistics at the end of [stats].
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V24 = "# worldgen history v24";
 
 enum class HistoryLevel : std::uint8_t { summary = 1, full = 2 };
 

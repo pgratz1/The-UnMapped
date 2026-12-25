@@ -179,6 +179,9 @@ struct MonstersTuning {
 // P6-09a 6.1: sorts hand-made kinds by (id_rank, their order) and numbers
 // them 1, 2, ... (a stable sort; what monster_kind_defs_from does).
 void number_monster_kinds(std::vector<MonsterKindDef>& kinds);
+// P6-09a 12 (L-A13): meta key of the history stage, the ids of the kinds the
+// stat monsters_new_kinds counts, joined by `,` (empty: none).
+inline constexpr std::string_view META_MONSTERS_NEW_KINDS = "monsters.new_kinds";
 
 // chance_ppb of P5-02 3: (u >> 32) < min(2^32, floor(max(0, p) 2^32 / 10^9)).
 [[nodiscard]] bool chance_ppb(std::uint64_t u, std::int64_t p);
@@ -335,6 +338,9 @@ public:
     // The rows of the five tables of P5-02 11.2, in their write order.
     [[nodiscard]] std::vector<db::BeastRow> beast_rows() const;
     [[nodiscard]] std::vector<db::MonsterKindRow> monster_kind_rows() const;
+    // P6-09a 12 (L-A13): the ids of the kinds that set a field of P6-09a to
+    // a value other than its absent value, ascending.
+    [[nodiscard]] std::vector<std::int64_t> new_kind_ids() const;
     [[nodiscard]] std::vector<db::BeastPopulationRow> beast_population_rows() const;  // (region, beast, year)
     [[nodiscard]] std::vector<db::MonsterRow> monster_rows() const;
     [[nodiscard]] std::vector<db::SiteRow> site_rows() const;

@@ -3071,7 +3071,9 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
             : r.kind == 10 ? ok == "harbour_built"  // P6-02 13.1
                           : (ok == "monster_appeared" || ok == "undead_rose" || ok == "settlement_overrun" ||
                              ok == "deep_woken" || ok == "outpost_built" || ok == "mine_opened" ||
-                             ok == "tower_founded" || (r.kind == 1 && ok == "divine_monster"));
+                             ok == "tower_founded" || (r.kind == 1 && ok == "divine_monster") ||
+                             // P6-09a N2: a lair taken by a roaming monster.
+                             (r.kind == 1 && ok == "monster_moved" && participant(r.origin_event, "lair") == r.id));
         const bool origin_ok = kind_origin && year_of(r.origin_event) == r.origin_year && names_site(r.origin_event, r.id);
         if (!origin_ok) {
             return at + "origin_event " + int_text(r.origin_event) + " is not an event of its year naming this site";
@@ -3089,7 +3091,15 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
                        int_text(*r.ended_year);
             }
         }
-        if (r.ending < 0 || r.ending > 9) return at + "ending " + int_text(r.ending) + " outside 0 to 9";  // P5-08 9; FA-04: 9
+        // P5-08 9; FA-04: 9; P6-09a N1: 10, a lair whose monster moved on.
+        if (r.ending < 0 || r.ending > 10) return at + "ending " + int_text(r.ending) + " outside 0 to 10";
+        // P6-09a N3: only a lair ends with 10, by the monster_moved that names
+        // it as the former lair of its monster.
+        if (r.ending == 10 &&
+            !(r.kind == 1 && kind_key(r.ending_event) == "monster_moved" && participant(r.ending_event, "former") == r.id &&
+              participant(r.ending_event, "monster") == r.monster)) {
+            return at + "ending_event " + int_text(r.ending_event) + " is not this lair's leaving";
+        }
         if (r.kind == 3 && r.ending != 0 && r.ending != 4 && r.ending != 5) {
             return at + "ending " + int_text(r.ending) + " is not 0, 4 or 5 for a mine";
         }
@@ -3116,7 +3126,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         if (r.kind == 6 && r.ending != 0 && r.ending != 4 && r.ending != 7 && r.ending != 8) {
             return at + "ending " + int_text(r.ending) + " is not 0, 4, 7 or 8 for a temple";
         }
-        if ((r.kind <= 2) && r.ending > 6) {
+        if ((r.kind <= 2) && r.ending > 6 && r.ending != 10) {
             return at + "ending " + int_text(r.ending) + " outside 0 to 6";  // the message of P5-02 11.4
         }
     }
@@ -3166,6 +3176,35 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         }
         if (r.hoard < 0) return at + "hoard " + int_text(r.hoard) + " negative";
     }
+    // P6-09a N5, N6: a monster's lairs in id order. Its lair_site is the
+    // last; an earlier lair is ended, and one of ending 3 or 10 ends in the
+    // origin year of the next (at most one open lair at any year).
+    {
+        std::vector<std::int64_t> last_lair(t.monsters.size() + 1, 0);
+        for (const db::SiteRow& s : t.sites) {  // ascending id
+            if (s.kind != 1) {
+                continue;
+            }
+            std::int64_t& prev_id = last_lair[static_cast<std::size_t>(s.monster)];
+            if (prev_id != 0) {
+                const db::SiteRow& a = t.sites[static_cast<std::size_t>(prev_id - 1)];
+                const bool joined = a.ended_year.has_value() &&
+                                    ((a.ending == 3 || a.ending == 10) ? *a.ended_year == s.origin_year
+                                                                       : *a.ended_year <= s.origin_year);
+                if (!joined) {
+                    return "corrupt table 'site': row " + int_text(a.id) + ": lair overlaps the next lair of monster " +
+                           int_text(s.monster);
+                }
+            }
+            prev_id = s.id;
+        }
+        for (const db::MonsterRow& r : t.monsters) {
+            if (last_lair[static_cast<std::size_t>(r.id)] != r.lair_site) {
+                return "corrupt table 'monster': row " + int_text(r.id) + ": lair_site " + int_text(r.lair_site) +
+                       " is not this monster's last lair";
+            }
+        }
+    }
     // settlement.ending (8.3).
     std::vector<std::int64_t> faded_ruin(t.settlements.size() + 1, 0);
     for (const db::EventRow& e : t.events) {
@@ -3208,11 +3247,31 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
     for (const db::EventRow& e : t.events) {
         const std::string_view k = kind_key(e.id);
         if ((k == "monster_appeared" || k == "undead_rose" || k == "settlement_overrun" || k == "deep_woken" ||
-             k == "outpost_built") &&
+             k == "outpost_built" || k == "monster_moved") &&  // P6-09a N2
             origin_of[static_cast<std::size_t>(e.id)] != 1) {
             return "corrupt table 'event': row " + int_text(e.id) + ": " + std::string(k) + " without its site row";
         }
+        if (k == "monster_moved") {  // P6-09a N4
+            const std::string at = "corrupt table 'event': row " + int_text(e.id) + ": monster_moved " + int_text(e.id);
+            const std::int64_t m = participant(e.id, "monster");
+            const std::int64_t to = participant(e.id, "lair");
+            const std::int64_t from = participant(e.id, "former");
+            const auto lair_of = [&](std::int64_t s) {
+                return s >= 1 && s <= n_sites && t.sites[static_cast<std::size_t>(s - 1)].kind == 1 &&
+                       t.sites[static_cast<std::size_t>(s - 1)].monster == m;
+            };
+            if (to == from || !lair_of(to) || !lair_of(from) ||
+                t.sites[static_cast<std::size_t>(from - 1)].ending_event != e.id) {
+                return at + " does not join two lairs of its monster";
+            }
+            const auto [a, b] = causes[static_cast<std::size_t>(e.id - 1)];
+            if (b - a != 1 || kind_key(t.causes[a].cause) != "monster_driven_off" ||
+                year_of(t.causes[a].cause) != e.year || participant(t.causes[a].cause, "monster") != m) {
+                return at + " is not caused by its driving off";
+            }
+        }
     }
+    std::int64_t floor_appearances = 0;  // P6-09a N8
     for (const db::EventValueRow& v : t.values) {
         if (v.event < 1 || v.event > n_events) {
             continue;
@@ -3221,6 +3280,25 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         if (k != nullptr && k->value_seq("beast") == v.seq && (v.value < 1 || v.value > n_beasts)) {
             return "corrupt table 'event': row " + int_text(v.event) + ": value beast " + int_text(v.value) +
                    " is not a beast";
+        }
+        // P6-09a N7: the three values stored only where they apply; N8: one
+        // floor appearance in a world.
+        if (k != nullptr) {
+            const std::string_view vk = v.seq >= 1 && static_cast<std::size_t>(v.seq) <= k->values.size()
+                                            ? std::string_view(k->values[static_cast<std::size_t>(v.seq - 1)])
+                                            : std::string_view();
+            if (value_untold_when_zero(k->key, vk)) {
+                const std::int64_t top = vk == "curse" ? 1000 : 1;
+                // 0 is the absent row: the view hands the values over with
+                // their missing rows filled in, so both readers accept it.
+                if (v.value < 0 || v.value > top) {
+                    return "corrupt table 'event': row " + int_text(v.event) + ": value " + std::string(vk) + " " +
+                           int_text(v.value) + " outside 0 to " + int_text(top);
+                }
+                if (vk == "floor" && v.value == 1 && ++floor_appearances > 1) {
+                    return "corrupt table 'event': row " + int_text(v.event) + ": a second floor appearance";
+                }
+            }
         }
     }
     if (std::optional<std::string> why = relation_tables_problem(t, kind_key, participant)) {

@@ -2094,7 +2094,7 @@ public:
     }
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V23));  // P6-02 14.1 item 1
+        line(std::string(HISTORY_REPORT_HEADER_V24));  // P6-09a 12
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -2628,7 +2628,19 @@ private:
         std::vector<std::int64_t> raids(t_.monsters.size(), 0);
         std::vector<std::int64_t> killed(t_.monsters.size(), 0);
         const history::KindDef* raid = v_.catalogue().find("monster_raid");
+        // P6-09a 12: the times each monster was maimed.
+        std::vector<std::int64_t> maimed(t_.monsters.size(), 0);
+        const history::KindDef* driven = v_.catalogue().find("monster_driven_off");
+        const std::int64_t maimed_seq = driven != nullptr ? driven->value_seq("maimed") : 0;
         for (const HistoryView::Event& e : v_.events()) {
+            if (driven != nullptr && e.row.kind == driven->id && maimed_seq >= 1 &&
+                static_cast<std::size_t>(maimed_seq) <= e.values.size() &&
+                e.values[static_cast<std::size_t>(maimed_seq - 1)] == 1) {
+                const Id who = role_of(e, "monster");
+                if (who >= 1 && static_cast<std::size_t>(who) <= maimed.size()) {
+                    ++maimed[static_cast<std::size_t>(who - 1)];
+                }
+            }
             if (raid == nullptr || e.row.kind != raid->id) {
                 continue;
             }
@@ -2731,8 +2743,21 @@ private:
             const std::string kind_name = m->kind >= 1 && static_cast<std::size_t>(m->kind) <= t_.monster_kinds.size()
                                               ? escape_history_text(t_.monster_kinds[static_cast<std::size_t>(m->kind - 1)].name)
                                               : std::string("?");
+            // P6-09a 12: the lairs it has had (its sites of kind 1) and the
+            // times it was maimed (kind 51 with the value maimed).
+            // The count is printed only for a monster that moved by a
+            // monster_moved (a lair of ending 10), so that a world without
+            // roaming kinds reads as at v23 (identity gate I-2): a lair
+            // changed by an overrun alone adds nothing to the line.
+            std::int64_t lairs_had = 0;
+            bool roamed = false;
+            for (const db::SiteRow& s : t_.sites) {
+                lairs_had += (s.kind == 1 && s.monster == m->id) ? 1 : 0;
+                roamed = roamed || (s.kind == 1 && s.monster == m->id && s.ending == 10);
+            }
             std::string l = "  m" + num(m->id) + " " + escape_history_text(m->name) + ": " + kind_name + ", " + state +
-                            ", lair " + ref(9, lair.id) + " in " + region(lair.region) + ", since " + num(m->born) +
+                            ", lair " + ref(9, lair.id) + (roamed ? "; lairs " + num(lairs_had) : std::string()) +
+                            " in " + region(lair.region) + ", since " + num(m->born) +
                             " e" + num(m->born_event) + ", raids " + num(raids[i]) + ", killed " + num(killed[i]) +
                             ", hoard " + num(m->hoard);
             if (m->died) {
@@ -2746,6 +2771,9 @@ private:
                     l += (first_hoard ? ", hoard ar" : ", ar") + num(a.id);
                     first_hoard = false;
                 }
+            }
+            if (maimed[i] > 0) {
+                l += "; maimed " + num(maimed[i]);  // P6-09a 12
             }
             line(std::move(l));
         }
@@ -2774,8 +2802,9 @@ private:
         if (level_ != HistoryLevel::full) {
             return;
         }
-        static constexpr std::array<std::string_view, 9> ENDING = {"slain", "died",      "moved",      "lost", "fell",
-                                                                   "quiet", "abandoned", "suppressed", "taken"};
+        // P6-09a 12: ending 10, its monster moved on.
+        static constexpr std::array<std::string_view, 10> ENDING = {"slain", "died",      "moved",      "lost",  "fell",
+                                                                    "quiet", "abandoned", "suppressed", "taken", "moved on"};
         // P5-07 10 item 3: per mine its final depth and its sealing event.
         std::vector<std::int64_t> depth(t_.sites.size(), 0);
         std::vector<const HistoryView::Event*> sealing(t_.sites.size(), nullptr);
@@ -4346,6 +4375,10 @@ private:
             }
             // P6-02 14.1 item 6: appended after FA-05's.
             for (const auto& [key, value] : d_.road_stats) {
+                line(escape_history_text(key) + " = " + escape_history_text(value));
+            }
+            // P6-09a 12: appended at the end.
+            for (const auto& [key, value] : d_.myth_stats) {
                 line(escape_history_text(key) + " = " + escape_history_text(value));
             }
         }

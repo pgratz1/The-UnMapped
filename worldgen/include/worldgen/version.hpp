@@ -106,8 +106,10 @@ namespace worldgen {
 // schema 33, history rows unchanged); 0.57.0 until P6-08d (the sky table,
 // schema 34, history rows unchanged); 0.58.0 until P6-09 (site plans, schema
 // 35, history rows unchanged); 0.59.0 until P6-09d (richer holds, schema 35
-// unchanged, history rows unchanged); now 0.60.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.60.0";
+// unchanged, history rows unchanged); 0.60.0 until P6-09a (named monsters:
+// the hydra, griffin, hag and lake serpent act in history, schema 36 with no
+// DDL change, every history table moves); now 0.61.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.61.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).
