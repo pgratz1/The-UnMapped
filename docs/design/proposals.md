@@ -3249,3 +3249,16 @@ Paul agreed with the recommendation on each of Q-P6-09a-2 to 7 (spec `docs/specs
 - **Serpent:** great lakes only; a sea serpent waits for shipping and sea battles.
 - **Named and unnamed:** the creatures of place keep their unnamed kin, which give way in the region where a living named one of their kind lairs.
 - For the design doc: section 5's monster roster gains the four kinds; section 6's note that history is reopened once at the end of P6 becomes generator 0.61.0, schema 36 (new code values, no table change).
+
+## P6-09a new named monsters as built (lead, 2026-12-26)
+
+Generator 0.61.0, schema 36, spec `docs/specs/p6-09a-named-monsters.md` r2 (as built), lead rulings L-A1 to L-A74.
+
+- **Schema 36 with no table change.** The stage adds code values to stored columns (four monster kinds, event kind 149 `monster_moved`, site ending 10), so the schema version rises under hard rule 7 though no DDL changes.
+- **Design section 5: thirteen kinds of named monster.** The roster gains the hydra, the griffin, the hag and the lake serpent. As built: a hag wakes only where people are in reach, and her raids lay a wasting on a region; a lake serpent raids only settlements on its own lake, within 16 cells of its shore, and a serpent on a lake with nobody near stays a legend (about two serpents in five never raid); a griffin driven off moves its eyrie and hoard, and its old lair is remembered as a former lair; a hydra maimed by a levy lives on, and only a hero or a champion slays it.
+- **Never none.** A world in which none of the four woke by four fifths of its history gets one (13 of 200 worlds; always a hydra, late in history: P6-10 looks at the variety).
+- **Measured on 200 default worlds:** griffin in 76.5%, hag 52%, hydra 58%, lake serpent 32%. One world (seed 129) holds three kinds of named monster, where the stage's floor is four (fifteen such worlds before the stage); P6-10 measures again after the great matter and outlaw camps.
+- **Fewer holds lost to the deep** (88 to 70 over 200 worlds): open with Paul as Q-P6-09a-8; the lead recommends accepting it.
+- **Readings the lead kept** (detail in the rulings): several targets restated after measurement (a griffin move in 20 to 60% of griffin worlds; at least 40% of serpents raid; the bound on holds lost in one world reported only, seed 154 loses eleven); older test suites run their shipped-world cases on a control data root without the four kinds, while the stage's own goldens and validation cover real 0.61.0 worlds (L-A42).
+- **A fault older than the stage, fixed here:** the town-plan writer could lay a lane or arc that bridged a river (about one world in a hundred failed its own report check); no world's bytes changed.
+- For the design doc: section 5's roster and the four behaviours above; no change is asked of design principles.

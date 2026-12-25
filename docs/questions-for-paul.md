@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 530, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 530, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,6 +20,7 @@ None.
 
 | Id | Question | Recommendation | Where |
 | --- | --- | --- | --- |
+| Q-P6-09a-8 | With the new named monsters fewer dwarf holds are lost to the deep: 88 over 200 worlds at 0.60.0, 70 (in 35 worlds) at 0.61.0; mines 646 against 638. No rule links the two directly and the figure moves by about 17 from sweep to sweep. Accept, or add a lever that spares mines? | Accept, change nothing, and measure again at the phase close (P6-10) | `docs/specs/p6-09a-named-monsters.md` 25; `docs/reviews/p6-09a-lead-rulings.md` L-A56, L-A64 |
 
 ## 2. Decided
 
