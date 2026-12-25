@@ -1,0 +1,32 @@
+[culture.goblin]
+race = "goblin"
+name = "Goblin"
+
+[culture.goblin.naming]
+onsets = ["g", "gr", "sn", "k", "kr", "z", "sk", "b", "n", "gn", "dr", "sl", "skr"]
+nuclei = ["a", "i", "u", "o", "ee"]
+codas = ["k", "g", "b", "z", "t", "x", "nk", "rk", "gg", "zz", "tch"]
+patterns = ["ONC", "ONC", "ONCONC", "ONC-ONC", "ONONC"]
+god_patterns = ["ONCONC", "ONC-ONC", "ONONC"]
+min_letters = 3
+max_letters = 10
+forbidden = ["eee", "ggg", "zzz", "xg", "xk"]
+god_forms = ["{root}"]
+civilization_forms = ["The {root} Horde", "The Warrens of {root}", "The {root} Mob"]
+settlement_forms = ["{root}", "{root}", "{root} Pit", "{root} Hole"]
+site_forms = ["{root} Lookout", "{root} Stockade"]
+person_forms = ["{root}"]
+tower_forms = ["The Smoke-Tower of {root}", "{root}'s Bone-Tower"]
+library_forms = ["The Scratching-House of {root}"]
+book_titles = ["The Black Scratchings", "On Biting Things", "The Book of Smokes", "The Gnawed Pages", "On the Fears of Elves", "The Rot-Book", "The Twelve Curses", "The Book of Spite"]
+regnal_permille = 0
+cult_forms = ["The Teeth of {god}", "The Grovellers of {god}"]
+temple_forms = ["The Pit of {god}", "The Bone-House of {god}"]
+sanctum_forms = ["The Secret Pit of {god}"]
+sacred_forms = ["The Fat Stone of {god}"]
+profane_forms = ["The Stinking Ground of {god}"]
+artifact_forms = ["{root}", "{root}'s {title}", "The Black {title} of {root}"]
+# FA-04 11.5 (generator 0.39.0): the names of knightly orders and their seats.
+order_forms = ["The Sworn Band of the {emblem}", "The {emblem} Sworn"]
+order_holy_forms = ["The Sworn of {god}"]
+order_seat_forms = ["The {emblem} Redoubt", "The Den of the {emblem}"]

@@ -1,0 +1,32 @@
+[culture.orcish]
+race = "orc"
+name = "Orcish"
+
+[culture.orcish.naming]
+onsets = ["gh", "gr", "ug", "m", "k", "z", "sh", "b", "d", "th", "kr", "ur", "az"]
+nuclei = ["a", "u", "o", "aa", "uu"]
+codas = ["g", "sh", "k", "rz", "z", "gh", "rk", "l", "m", "", "kh", "ld"]
+patterns = ["ONC", "ONC", "ONC'ONC", "ONCONC", "NC'ONC"]
+god_patterns = ["ONC'ONC", "ONCONC", "NC'ONC"]
+min_letters = 3
+max_letters = 10
+forbidden = ["aaa", "uuu", "ghgh", "shsh"]
+god_forms = ["{root}"]
+civilization_forms = ["The {root} Horde", "Clan {root}", "The Warband of {root}"]
+settlement_forms = ["{root}", "{root} Camp", "{root}", "{root} Fort"]
+site_forms = ["{root} Stockade", "The Watch of {root}"]
+person_forms = ["{root}"]
+tower_forms = ["The Skull-Tower of {root}", "{root}'s War-Spire"]
+library_forms = ["The Bone-Hall of {root}"]
+book_titles = ["The Skull-Songs", "On Blood and Iron", "The Book of the Storm", "The Bone-Tally", "The Red Chants", "The War-Runes", "The Ash-Book", "The Chant of Ruin"]
+regnal_permille = 0
+cult_forms = ["The Blood of {god}", "The Howlers of {god}"]
+temple_forms = ["The Blood-Hall of {god}", "The War-Fane of {god}"]
+sanctum_forms = ["The Black Cave of {god}"]
+sacred_forms = ["The Red Stone of {god}"]
+profane_forms = ["The Ashen Field of {god}"]
+artifact_forms = ["{root}", "The Red {title} of {root}", "{root}'s {title}"]
+# FA-04 11.5 (generator 0.39.0): the names of knightly orders and their seats.
+order_forms = ["The Sworn Band of the {emblem}", "The Chief's Blades of the {emblem}"]
+order_holy_forms = ["The Blades of {god}"]
+order_seat_forms = ["The {emblem} Stockade", "The War Hall of the {emblem}"]

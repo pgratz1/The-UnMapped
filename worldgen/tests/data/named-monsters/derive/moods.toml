@@ -1,0 +1,37 @@
+# Land moods (spec P6-08a 11.2). Generator 0.57.0. The first proposals of the
+# spec; every radius is in 16 m cells. Every field is read by the derivation
+# stage `moods` only and changes nothing but the table land_mood and its meta
+# keys.
+[derive.moods]
+blight_core_permille_1 = 250
+blight_core_permille_2 = 350
+blight_core_permille_3 = 450
+relic_rest_radius = 4
+restless_radius = 3
+fae_wood_years = 400
+fae_wood_cells = 64
+fae_town_years = 100
+fae_town_base = 4
+fae_town_unit = 50
+fae_town_max = 16
+fae_refuge = 1
+tower_radius = 5
+relic_fair_radius = 3
+focus_cells = 400
+focus_max = 4
+focus_gap_cells = 12
+focus_radius = 2
+grove_timber_min = 180
+ring_rise_mm = 1500
+shrine_radius = 6
+temple_years = 300
+temple_base = 4
+temple_unit = 100
+temple_max = 12
+bless_radius = 6
+# [r2] C11 to C15 (spec 4.1, 4.8); corrupt_floor is Paul's (P-2).
+dark_temple_years = 300
+profane_radius = 5
+curse_radius = 6
+court_radius = 4
+corrupt_floor = 3

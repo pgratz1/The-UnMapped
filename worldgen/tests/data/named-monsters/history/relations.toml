@@ -1,0 +1,41 @@
+# Race relations, mixed settlements and migrations (spec P5-03 4.2).
+# Generator 0.24.0; P5-03a 10.1 (generator 0.25.0).
+[history.relations]
+hatred_max = -500
+friend_min = 150
+band_margin = 50
+memory_min = -500
+memory_max = 500
+memory_decay_per_century = 20
+war_memory = 75
+conquest_memory = 150
+sack_memory = 30
+capture_memory = 15
+expel_memory = 90
+shelter_memory = 90
+meet_hops = 8
+migrate_hops = 2
+migrate_min = 40
+welcome_min = -200
+subject_years = 200
+conquest_settlers_permille = 50
+drift_permille_per_century = 100
+fade_permille = 20
+mixed_min_permille = 100
+expel_permille = 3
+expel_share_max = 500
+peace_years = 100
+peace_memory_per_century = 60
+peace_memory_max = 300
+contact_hops = 1
+foe_years = 100
+foe_war_memory = 60
+foe_monster_memory = 60
+meet_sealed_hops = 5
+meet_sealed_years = 150
+conquest_settlers_span_permille = 400
+expel_gap_years = 60
+# P5-04a 7.2, 8 (generator 0.28.0), in this order.
+turn_cooldown_years = 800
+expel_settled_years = 800
+expel_fresh_years = 150

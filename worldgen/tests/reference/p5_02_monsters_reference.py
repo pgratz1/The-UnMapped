@@ -70,6 +70,163 @@ def riders():
     return pcr.FLAGS.get("riders", False)
 
 
+# P6-09a (docs/specs/p6-09a-named-monsters.md r1; generator 0.61.0): the rules 6.1 to 6.8 are on with use_061(), each
+# switched by its data (section 3: an absent field gives the earlier rule). With V061 False nothing below is read.
+V061 = False
+STREAMS_061 = ("hist.monsters.roam",)   # 9: stream 185, appended last
+MYTH_ABSENT = dict(id_rank=0, habitat_min=0, shore_weight=0, lair_ground="any", lair_biomes=(), prey="any",
+                   hero_only=False, roams=0, curse_permille=0, curse_years=0, floor_rank=0)   # 4.1, in record order
+MYTH_FIELDS = tuple(MYTH_ABSENT)
+TUNING_ABSENT_061 = dict(prey_shore_cells=4, curse_max_permille=150, floor_after_permille=0)   # 4.3
+ROAM_WEIGHT_MAX = 1000000   # 6.6 item 1
+GROWTH_FLOOR_061 = 500      # 6.7
+NEW_KIND_KEYS = ("griffin", "hag", "hydra", "lake_serpent")   # 0: the new kinds (their id order with shipped data)
+
+
+def use_061():
+    """P6-09a: 6.1 to 6.8 in the Monsters model, N1 to N8 and the invariants of 17 in the row checks."""
+    global V061
+    V061 = True
+
+
+def unuse_061():
+    global V061
+    V061 = False
+
+
+def myth(kd, field):
+    """4.1: a field of the eleven, the absent value without it or before 0.61.0."""
+    return kd.get(field, MYTH_ABSENT[field]) if V061 else MYTH_ABSENT[field]
+
+
+def kinds_in_id_order(kinds):
+    """6.1: [(key, def)] in canonical id order -> sorted by (id_rank ascending, canonical order), a stable sort."""
+    return sorted(kinds, key=lambda kv: kv[1].get("id_rank", 0))
+
+
+def habitat_value(rows, weights, shore, shore_weight):
+    """6.2: (sum of cells x weight over the region's biome rows + shore x shore_weight) div 1000, one division.
+    rows: [(biome key, cells)]; weights: {biome key: weight}."""
+    return (sum(checked_mul(cells, weights.get(key, 0)) for key, cells in rows) + checked_mul(shore, shore_weight)) // 1000
+
+
+def habitat_ok(h, habitat_min):
+    """6.2: H_k(r) >= max(1, habitat_min)."""
+    return h >= max(1, habitat_min)
+
+
+def is_shore(wat, n, x, y):
+    """0: a 4-neighbour inside the map with water = 2 (the cell's own region and water are the caller's test)."""
+    return ((x > 0 and wat[y * n + x - 1] == 2) or (x + 1 < n and wat[y * n + x + 1] == 2) or
+            (y > 0 and wat[(y - 1) * n + x] == 2) or (y + 1 < n and wat[(y + 1) * n + x] == 2))
+
+
+def shore_counts(reg, wat, n):
+    """6.2: shore(r) for every region, one row-major scan."""
+    out = {}
+    for y in range(n):
+        for x in range(n):
+            i = y * n + x
+            r = reg[i]
+            if r and wat[i] == 0 and is_shore(wat, n, x, y):
+                out[r] = out.get(r, 0) + 1
+    return out
+
+
+def near_lake_cell(wat, n, x, y, c):
+    """6.4: some cell inside the map within Chebyshev distance c has water = 2."""
+    for yy in range(max(0, y - c), min(n - 1, y + c) + 1):
+        row = yy * n
+        for xx in range(max(0, x - c), min(n - 1, x + c) + 1):
+            if wat[row + xx] == 2:
+                return True
+    return False
+
+
+def lair_rank(ground, cells, biome_ok=None, shore_ok=None):
+    """6.3: the first cell of the candidate set under its ranking, or None when the set is empty.
+    cells: F(r) as (x, y, habitability, elevation) in any order; biome_ok / shore_ok: predicates on (x, y)."""
+    best = None
+    for x, y, h, e in cells:
+        if ground == "any":
+            k = (h, -e, y, x)
+        elif ground == "high":
+            k = (-e, y, x)
+        elif ground == "biome":
+            if not biome_ok(x, y):
+                continue
+            k = (h, e, y, x)
+        elif ground == "lake_shore":
+            if not shore_ok(x, y):
+                continue
+            k = (h, e, y, x)
+        else:
+            raise ValueError(ground)
+        if best is None or k < best[0]:
+            best = (k, (x, y))
+    return None if best is None else best[1]
+
+
+def hunt_outcome_061(u, odds, drive_permille, led, hero_only):
+    """6.5 on P5-02 6.4.2's outcome draw u in [0, 1000): 'slain_by_hero', 'slain', 'maimed', 'driven' or 'failed'."""
+    if u < odds:
+        if led:
+            return "slain_by_hero"
+        return "maimed" if hero_only else "slain"
+    if u < odds + (1000 - odds) * drive_permille // 1000:
+        return "driven"
+    return "failed"
+
+
+def roam_targets(hops, h, regions, islet, open_lair, habitat, habitat_min):
+    """6.6 item 1: [(region, weight)] in ascending id. hops: {region: distance}; islet, open_lair: predicates;
+    habitat: region -> H_k."""
+    out = []
+    for r in sorted(regions):
+        d = hops.get(r)
+        if d is None or not 1 <= d <= h or islet(r) or open_lair(r):
+            continue
+        hk = habitat(r)
+        if not habitat_ok(hk, habitat_min):
+            continue
+        out.append((r, min(hk, ROAM_WEIGHT_MAX)))
+    return out
+
+
+def wasting_lay(wastings, region, monster, until, permille, event):
+    """6.7: the entry (monster, region) set in place, or appended."""
+    for x in wastings:
+        if x["monster"] == monster and x["region"] == region:
+            x.update(until=until, permille=permille, event=event)
+            return
+    wastings.append(dict(region=region, monster=monster, until=until, permille=permille, event=event))
+
+
+def wasting_growth(wastings, Y, g, curse_max):
+    """6.7 at the end of T1 and Q1: drops every entry with until <= Y (in place) and returns g with
+    g(r) = max(500, g(r) - min(curse_max, sum of per mille over r's entries))."""
+    wastings[:] = [x for x in wastings if x["until"] > Y]
+    W = {}
+    for x in wastings:
+        W[x["region"]] = W.get(x["region"], 0) + x["permille"]
+    return {r: max(GROWTH_FLOOR_061, v - min(curse_max, W.get(r, 0))) for r, v in g.items()}
+
+
+def floor_year(E, f):
+    """6.8: the first year the floor may act, E x f div 1000."""
+    return E * f // 1000
+
+
+def floor_pick(order, candidates):
+    """6.8 item 1: order: the floor kinds as (floor_rank, id); candidates: kind id -> [(region, H)]. The first kind
+    with a candidate and its region of the largest H, then the smaller id; None when no kind has one."""
+    for _rank, k in sorted(order):
+        cs = candidates(k)
+        if cs:
+            return k, min(cs, key=lambda c: (-c[1], c[0]))[0]
+    return None
+
+
 def occupies(s):
     """P5-02 6.3.2's "occupied" test of a site at a ruin: kind != 3 at 0.26.0; P5-06 7.8: a lair or an outpost."""
     return s["kind"] in (LAIR, OUTPOST) if riders() else s["kind"] != MINE
@@ -95,6 +252,7 @@ LAIR, OUTPOST = 1, 2
 MINE = 3   # P5-04 9.2: written by the alliances subsystem through the site seam (7.16); every loop here skips it
 # 11.2 site.ending
 OPEN, END_SLAIN, END_DIED, END_MOVED, END_LOST, END_FELL, END_QUIET = 0, 1, 2, 3, 4, 5, 6
+END_ROAMED = 10   # P6-09a 6.6, 10: its monster moved on
 BEAST_MAX = 1000000
 MONSTERS_MAX = 100000
 SITES_MAX = 1000000
@@ -218,6 +376,14 @@ class Monsters:
         self.inp = inp
         self.t = tuning if tuning is not None else base.monsters_tuning
         self.kinds = kinds if kinds is not None else list(base.monsters)     # [(key, def)] canonical order
+        if V061:   # P6-09a 6.1: ids by (id_rank, canonical id)
+            self.kinds = kinds_in_id_order(self.kinds)
+            for s in STREAMS_061:
+                w.keys[s] = cr.stream_key(inp.seed, s)
+        self.wastings = []      # 5: (region, monster, until, per mille, event), in the order laid
+        self.near = {}          # 5: near_lake(u) by settlement id
+        self._shore = None      # 5: shore(r)
+        self.floor_log = []
         self.beasts = beasts if beasts is not None else list(base.beasts)
         self.naming = base.naming
         self.threshold = base.engine[inp.params["detail"]]["flare_threshold"]
@@ -268,6 +434,60 @@ class Monsters:
         """B1: sum of cells x weight over the region's biome rows, div 1000."""
         wmap = {x["biome"]: x["weight"] for x in weights}
         return sum(cells * wmap.get(key, 0) for key, cells in self.rb.get(rid, ())) // 1000
+
+    def tun(self, name):
+        """4.3: a tuning field of 0.61.0, its absent value without it."""
+        return self.t.get(name, TUNING_ABSENT_061[name])
+
+    def shore(self, rid):
+        if self._shore is None:
+            lay = self.inp.peoples_layers()
+            self._shore = shore_counts(lay["region"], lay["water"], self.inp.map_size)
+        return self._shore.get(rid, 0)
+
+    def habitat_kind(self, k, rid):
+        """6.2: H_k(r); equal to habitat(rid, biomes) for a kind with shore_weight 0."""
+        kd = self.kind(k)
+        sw = myth(kd, "shore_weight")
+        if sw <= 0:
+            return self.habitat(rid, kd["biomes"])
+        return habitat_value(self.rb.get(rid, ()), {x["biome"]: x["weight"] for x in kd["biomes"]}, self.shore(rid), sw)
+
+    def near_lake(self, u):
+        if u["id"] not in self.near:
+            self.near[u["id"]] = near_lake_cell(self.inp.peoples_layers()["water"], self.inp.map_size, u["x"], u["y"],
+                                                self.tun("prey_shore_cells"))
+        return self.near[u["id"]]
+
+    def lair_cell(self, k, rid):
+        """6.3: the lair cell of kind k in region rid; the wild cell when the candidate set is empty."""
+        kd = self.kind(k)
+        ground = myth(kd, "lair_ground")
+        if ground == "any":
+            return self.wild_cell(rid)
+        lay = self.inp.peoples_layers()
+        n = self.inp.map_size
+        biome_ok = shore_ok = None
+        if ground == "biome":
+            try:   # a geography without the layer (a synthetic one): no cell passes, the wild cell (reading T-6)
+                bl = lay["biome"]
+            except KeyError:
+                bl = None
+            bk = getattr(self.inp, "biome_keys", None) or pe_biome_keys()
+            ids = {b for b, key in bk.items() if key in myth(kd, "lair_biomes")}
+            biome_ok = (lambda x, y: bl[y * n + x] in ids) if bl is not None else (lambda x, y: False)
+        elif ground == "lake_shore":
+            wat = lay["water"]
+            shore_ok = lambda x, y: is_shore(wat, n, x, y)   # noqa: E731
+        cell = lair_rank(ground, self.cells_of(rid), biome_ok, shore_ok)
+        if cell is None:
+            self.log.append((self.w.year, "lair fallback", k, rid))
+            return self.wild_cell(rid)
+        return cell
+
+    def has_value(self, key, name):
+        k = self.w.cat_by_key.get(key)
+        return V061 and k is not None and name in k["values"]
 
     def living(self):
         return [m for m in self.monsters if m["status"] in (AWAKE, ASLEEP)]
@@ -494,6 +714,8 @@ class Monsters:
             feed = min(t["feed_max_permille"], game * t["feed_k"] // Pd)
             self.g[r] = 1000 - drag + feed
             self.menace[r] = pred * 1000 // Pd
+        if V061:   # P6-09a 6.7: the wastings, Y the step's year (a quiet step's first year)
+            self.g = wasting_growth(self.wastings, w.year, self.g, self.tun("curse_max_permille"))
         self.last_end = w.year + L - 1
         if not self.first_done:
             self.write_rows(self.last_end)
@@ -535,7 +757,7 @@ class Monsters:
                 self.log.append((w.year, "bold", r, tt["id"], b, dead))
 
     # ---------------------------------------------------------------- 6.3 appearances
-    def appear(self, k, rid, key="monster_appeared", causes=(), at_settlement=0, quiet=False):
+    def appear(self, k, rid, key="monster_appeared", causes=(), at_settlement=0, quiet=False, floor=False):
         w = self.w
         m = len(self.monsters) + 1
         s = len(self.sites) + 1
@@ -549,10 +771,13 @@ class Monsters:
             x0 = w.stl(at_settlement)
             cell = (x0["x"], x0["y"])
         else:
-            cell = self.wild_cell(rid)
+            cell = self.lair_cell(k, rid) if V061 else self.wild_cell(rid)
         lname = self.lair_name(k, s, root)
+        extra = {}
+        if key == "monster_appeared" and self.has_value(key, "floor"):   # P6-09a 6.8, 8.1: floor = 1 only here
+            extra["values"] = (1 if floor else 0,)
         e = w.append(key, region=rid, settlement=at_settlement if key == "undead_rose" else 0,
-                     participants=(("monster", MONSTER, m), ("lair", SITE, s)), causes=tuple(causes))
+                     participants=(("monster", MONSTER, m), ("lair", SITE, s)), causes=tuple(causes), **extra)
         self.sites.append(dict(id=s, name=lname, kind=LAIR, region=rid, x=cell[0], y=cell[1],
                                settlement=at_settlement, founder=0, monster=m, origin_year=w.year, origin_event=e,
                                ended_year=None, ending_event=0, ending=OPEN, hostile=None))
@@ -584,8 +809,8 @@ class Monsters:
                     continue
                 if not self.caps_allow(k, r):
                     continue
-                hk = self.habitat(r, kd["biomes"])
-                if hk <= 0:
+                hk = self.habitat_kind(k, r) if V061 else self.habitat(r, kd["biomes"])
+                if not habitat_ok(hk, myth(kd, "habitat_min")):   # P6-09a 6.2 (hk <= 0 as built with habitat_min 0)
                     continue
                 p = checked_mul(kd["wake_rate"], hk) // 10 * self.M // 1000 * (1000 - self.d.get(r, 0)) // 1000 * L
                 if quiet and w.quiet_events_left(0) <= 0:
@@ -593,6 +818,45 @@ class Monsters:
                 if chance_ppb(w.draw("hist.monsters.wake", r, k, 0), min(p, 1000000000)):
                     self.appear(k, r, quiet=quiet)
                     return
+
+    def floor(self, quiet):
+        """P6-09a 6.8 (T4, Q4; no draw): the step's one creation when the world has met no floor kind."""
+        w = self.w
+        f = self.tun("floor_after_permille")
+        if not V061 or f <= 0 or self.created_this_step:
+            return
+        if w.year < floor_year(self.end_year(), f):
+            return
+        order = [(myth(self.kind(k), "floor_rank"), k) for k in range(1, len(self.kinds) + 1)
+                 if myth(self.kind(k), "floor_rank") > 0]
+        if not order:
+            return
+        fk = {k for _r, k in order}
+        if any(m["kind"] in fk for m in self.monsters):
+            return
+        if quiet and w.quiet_events_left(0) <= 0:
+            return
+
+        def candidates(k):
+            hm = myth(self.kind(k), "habitat_min")
+            out = []
+            for r in sorted(self.regions):
+                if w.geo.islet(r) or not self.caps_allow(k, r):
+                    continue
+                hk = self.habitat_kind(k, r)
+                if habitat_ok(hk, hm):
+                    out.append((r, hk))
+            return out
+        pick = floor_pick(order, candidates)
+        if pick is None:
+            self.floor_log.append((w.year, "waits"))
+            return
+        self.appear(pick[0], pick[1], quiet=quiet, floor=True)
+        self.floor_log.append((w.year, "floor", pick[0], pick[1]))
+
+    def end_year(self):
+        """E: the history's end year, as the engine's configuration holds it."""
+        return self.inp.params["span"]
 
     def read_log(self):
         """6.3.2's read: battles and sacks into W[r]; then the window."""
@@ -721,6 +985,8 @@ class Monsters:
         cands = [s for s in sorted(w.settlements, key=lambda x: x["id"])
                  if s["status"] in (1, 2) and w.visible(s) and s["owner_civ"] >= 1
                  and s["region"] in hops and hops[s["region"]] <= kd["range_hops"]]
+        if myth(kd, "prey") == "shore":   # P6-09a 6.4
+            cands = [s for s in cands if self.near_lake(s)]
         if not cands:
             return None
         ws = [self.prey_weight(kd, s["kind"], hops[s["region"]], w.civ(s["owner_civ"])["capital"] == s["id"])
@@ -753,9 +1019,14 @@ class Monsters:
         else:
             dead = max(0, min(kd["kill_max"], P * tau // 1000, P - 1))
         plunder = P * kd["hoard_permille"] // 1000
+        cp, cy = myth(kd, "curse_permille"), myth(kd, "curse_years")
+        rvals = (dead, plunder) + (((cy if cp > 0 else 0),) if self.has_value("monster_raid", "curse") else ())
         e = w.append("monster_raid", region=tt["region"], settlement=tt["id"],
-                     participants=(("monster", MONSTER, m["id"]), ("civilization", CIV, c)), values=(dead, plunder),
+                     participants=(("monster", MONSTER, m["id"]), ("civilization", CIV, c)), values=rvals,
                      causes=causes)
+        if cp > 0:   # P6-09a 6.7: the wasting on the settlement's region
+            wasting_lay(self.wastings, tt["region"], m["id"], w.year + cy, cp, e)
+            self.log.append((w.year, "wasting", m["id"], tt["region"], w.year + cy, cp))
         if p503():
             m["place_raids"][tt["id"]] = lst + [(w.year, e)]
             m["raid_years"].setdefault(c, []).append(w.year)
@@ -849,6 +1120,11 @@ class Monsters:
                 continue
             odds = min(t["slay_max_permille"], S * 1000 // (S + kd["might"]))
             u = pnr.pick(w.draw("hist.monsters.hunt_outcome", m["id"], c, 0), 1000)
+            if u < odds and myth(kd, "hero_only") and not hero[0]:
+                # P6-09a 6.5: an unled hunt that would slay a hero_only monster only maims it
+                self.driven_off(m, kd, c, raid_e, lr, True)
+                self.log.append((Y, "maimed", m["id"], c, H, S, odds, u))
+                return
             if u < odds:
                 if hero[0]:   # P5-06 7.7: the hero's slaying
                     e = w.append("monster_slain_by_hero", region=lr,
@@ -863,10 +1139,7 @@ class Monsters:
                 self.log.append((Y, "slain", m["id"], c, H, S, odds, u))
                 return
             if u < odds + (1000 - odds) * t["drive_permille"] // 1000:
-                e = w.append("monster_driven_off", region=lr, participants=(("monster", MONSTER, m["id"]),
-                                                                            ("civilization", CIV, c)),
-                             causes=(raid_e,))
-                m["status"], m["sleeping"], m["drive_until"] = ASLEEP, e, Y + t["drive_years"]
+                self.driven_off(m, kd, c, raid_e, lr, False)
                 self.log.append((Y, "driven", m["id"], c, H, S, odds, u))
                 return
             self.log.append((Y, "hunt failed", m["id"], c, H, S, odds, u))
@@ -879,6 +1152,47 @@ class Monsters:
                 self.heroes_slain_now.add(hero[0])
                 self.log.append((Y, "hero slain", m["id"], c, hero[0]))
                 return
+
+    def driven_off(self, m, kd, c, raid_e, lr, maimed):
+        """P5-02 6.4.2's driving off; P6-09a 6.5 (`maimed`) and 6.6 (the move, directly after the event)."""
+        w, t = self.w, self.t
+        extra = {}
+        if self.has_value("monster_driven_off", "maimed"):
+            extra["values"] = (1 if maimed else 0,)
+        e = w.append("monster_driven_off", region=lr, participants=(("monster", MONSTER, m["id"]),
+                                                                    ("civilization", CIV, c)),
+                     causes=(raid_e,), **extra)
+        m["status"], m["sleeping"], m["drive_until"] = ASLEEP, e, w.year + t["drive_years"]
+        if V061:
+            self.roam(m, kd, e)
+        return e
+
+    def roam(self, m, kd, d):
+        """P6-09a 6.6: a driven-off monster of a roaming kind takes a new lair within `roams` borders."""
+        w = self.w
+        h = myth(kd, "roams")
+        if h <= 0 or m["holds"]:
+            return
+        k = m["kind"]
+        old = m["lair"]
+        targets = roam_targets(self.geo.hops(self.lair_region(m)), h, self.regions, w.geo.islet, self.open_lair_in,
+                               lambda r: self.habitat_kind(k, r), myth(kd, "habitat_min"))
+        if not targets:
+            return
+        r2 = targets[pnr.weighted(w.draw("hist.monsters.roam", m["id"], 0, 0), [x[1] for x in targets])][0]
+        s2 = len(self.sites) + 1
+        if s2 > SITES_MAX:
+            pe.fatal("history: bound: sites exceed 1000000")
+        cell = self.lair_cell(k, r2)
+        lname = self.lair_name(k, s2, m["root"])
+        e = w.append("monster_moved", region=r2, participants=(("monster", MONSTER, m["id"]), ("lair", SITE, s2),
+                                                               ("former", SITE, old)), causes=(d,))
+        self.sites.append(dict(id=s2, name=lname, kind=LAIR, region=r2, x=cell[0], y=cell[1], settlement=0, founder=0,
+                               monster=m["id"], origin_year=w.year, origin_event=e, ended_year=None, ending_event=0,
+                               ending=OPEN, hostile=None))
+        self.end_site(old, e, END_ROAMED)
+        m["lair"] = s2
+        self.log.append((w.year, "moved", m["id"], old, s2, r2))
 
     def huntable_by(self, c):
         """P5-08 6.3 (lead ruling PN5): some awake monster (a sealed one is asleep) remembers a raid on c within
@@ -1012,6 +1326,8 @@ class Monsters:
         self.undead()
         if not self.created_this_step:
             self.wild_appearance(quiet=False)
+        if V061:   # P6-09a 6.8: after the ordinary creation attempts
+            self.floor(quiet=False)
 
     def t6(self):
         self.outposts_left(quiet=False)
@@ -1030,6 +1346,8 @@ class Monsters:
                     w.quiet_events_left(0) > 0:
                 self.die_of_age(m)
         self.wild_appearance(quiet=True)
+        if V061:   # P6-09a 6.8
+            self.floor(quiet=True)
         self.outposts_left(quiet=True)
         if self.deep is not None:   # P5-07 6.1: Q4 deepening
             self.deep.q4()
@@ -1099,6 +1417,312 @@ def name_problem(nm, parts):
 # Fixture data (19.3): monsters-small and zero (I0). In-memory edits of a data set, as the conflict reference's
 # stress data (READINGS X1: the "hand-made root" of 19.3 is these edits applied to the fixture root geo).
 # ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# P6-09a (docs/specs/p6-09a-named-monsters.md r1): the catalogue rows of 8.1 and 8.2, the reader checks N1 to N8 of
+# 11, the invariants of 17 on rows and layers, the report v24 lines of 12. Written from the spec alone.
+
+MONSTER_T, SITE_T = 8, 9   # entity types (P5-02 8)
+KIND_149 = (149, "monster_moved", 1, 0, (("monster", MONSTER_T, 1, 1), ("lair", SITE_T, 1, 1), ("former", SITE_T, 1, 1)), ())
+# (kind id, key, 1-based value seq, value key, low, high): appended after the kinds' existing values
+APPENDED_061 = ((44, "monster_appeared", 1, "floor", 1, 1), (48, "monster_raid", 3, "curse", 1, 1000),
+                (51, "monster_driven_off", 1, "maimed", 1, 1))
+SPARSE_061 = {(44, 1), (48, 3), (51, 1)}   # 8.1: written only where they apply; a missing row reads as 0
+SALIENCE_149 = 35
+SUMMARY_149 = True
+TEMPLATE_149 = "Driven from {former}, {monster} took a new lair at {lair} in {@region}."
+CLAUSE_48 = "{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}"
+CLAUSE_51_SPEC = "{maimed?|; its wounds closed, and it was not slain}"
+# Reading T-3: by P3-04 8.4 as amended (pe.choice_word) a two-word choice gives word 0 for the value 1 and word 1
+# otherwise, the reverse of what 8.2 wants; 8.2 itself says "otherwise repeats the second text", so the reference
+# holds the three-text form (the text for 0, for 1, for more).
+CLAUSE_51 = "{maimed?|; its wounds closed, and it was not slain|; its wounds closed, and it was not slain}"
+KIND_COUNT_061 = 149
+STREAM_COUNT_061 = 185
+SCHEMA_061 = 36
+GENERATOR_061 = "0.61.0"
+HISTORY_FORMAT_061 = 24
+WORLD_FORMAT_061 = 21
+SCHEMA_REFUSAL_061 = "world schema version 35, this build reads 36"
+ENDING_WORD_10 = "moved on"
+STATS_061 = ("monsters_moved", "monsters_maimed", "wastings_laid", "monster_floor", "monsters_new_kinds")
+
+
+def template_061(key, template):
+    """8.2: the as-built template of 48 or 51 with its clause directly before the final full stop (idempotent)."""
+    clause = {"monster_raid": CLAUSE_48, "monster_driven_off": CLAUSE_51}.get(key)
+    if clause is None or clause in template:
+        return template
+    assert template.endswith("."), template
+    return template[:-1] + clause + "."
+
+
+def site_ending_ok(v):
+    return 0 <= v <= END_ROAMED   # N1
+
+
+def _val(x, e, key):
+    """A value read with the rule of 8.1: a missing row, or a catalogue without the value, reads as 0."""
+    seq = x.vkeys.get(x.ev[e][3], {}).get(key)
+    return 0 if seq is None else x.vals.get(e, {}).get(seq, 0)
+
+
+def myth_reader_problems(res, first=False):
+    """11: N1 to N8 on rows, in the readers' form, in the order N1 .. N8 (each over its rows in key order)."""
+    x = Rows(res)
+    out = []
+    S = lambda s, why: out.append("corrupt table 'site': row %d: %s" % (s, why))        # noqa: E731
+    M = lambda m, why: out.append("corrupt table 'monster': row %d: %s" % (m, why))     # noqa: E731
+    E = lambda e, why: out.append("corrupt table 'event': row %d: %s" % (e, why))       # noqa: E731
+    moved = x.kid.get("monster_moved")
+    sites = {s[0]: s for s in x.sites}
+    # N1
+    for s in x.sites:
+        if not site_ending_ok(s[13]):
+            S(s[0], "ending %d not 0 to 10" % s[13])
+    # N2
+    origin_of = {}
+    for s in x.sites:
+        origin_of.setdefault(s[10], []).append(s[0])
+        e = x.ev.get(s[10])
+        if e is not None and e[3] == moved and (e[1] != s[9] or x.role(e[0], "lair") != [s[0]]):
+            S(s[0], "origin_event %d is not an event of its year naming this site" % s[10])
+    for e in x.events_of("monster_moved"):
+        if len([q for q in origin_of.get(e[0], ()) if x.role(e[0], "lair") == [q]]) != 1:
+            E(e[0], "monster_moved without its site row")
+    # N3
+    for s in x.sites:
+        if s[13] == END_ROAMED:
+            e = x.ev.get(s[12])
+            if not (s[2] == LAIR and e is not None and e[3] == moved and e[1] == s[11] and
+                    x.role(e[0], "former") == [s[0]] and x.role(e[0], "monster") == [s[8]]):
+                S(s[0], "ending_event %d is not this lair's leaving" % s[12])
+    # N4
+    for e in x.events_of("monster_moved"):
+        m = (x.role(e[0], "monster") or [0])[0]
+        a = sites.get((x.role(e[0], "lair") or [0])[0])
+        b = sites.get((x.role(e[0], "former") or [0])[0])
+        if not (a and b and a[0] != b[0] and a[2] == LAIR and b[2] == LAIR and a[8] == m and b[8] == m and
+                b[12] == e[0]):
+            E(e[0], "monster_moved %d does not join two lairs of its monster" % e[0])
+            continue
+        cs = x.causes.get(e[0], [])
+        d = x.ev.get(cs[0]) if len(cs) == 1 else None
+        if not (d is not None and x.key[d[3]] == "monster_driven_off" and d[1] == e[1] and
+                x.role(d[0], "monster") == [m]):
+            E(e[0], "monster_moved %d is not caused by its driving off" % e[0])
+    # N5
+    lairs = {}
+    for s in x.sites:
+        if s[2] == LAIR and s[8]:
+            lairs.setdefault(s[8], []).append(s)
+    for m in x.monsters:
+        if m[3] != max([s[0] for s in lairs.get(m[0], [])] or [0]):
+            M(m[0], "lair_site %d is not this monster's last lair" % m[3])
+    # N6
+    for mid in sorted(lairs):
+        ls = lairs[mid]
+        for a, b in zip(ls, ls[1:]):
+            if a[13] in (END_MOVED, END_ROAMED) and a[11] != b[9] or a[13] == OPEN:
+                S(a[0], "lair overlaps the next lair of monster %d" % mid)
+    # N7
+    for kid, key, seq, vk, lo, hi in APPENDED_061:
+        if key not in x.kid or vk not in x.vkeys.get(x.kid[key], {}):
+            continue
+        for e in x.events_of(key):
+            v = x.vals.get(e[0], {}).get(x.vkeys[e[3]][vk])
+            if v is not None and not lo <= v <= hi:
+                out.append("corrupt table 'event_value': row (%d, %d): value %d of %s.%s outside %d to %d" % (
+                    e[0], x.vkeys[e[3]][vk], v, key, vk, lo, hi))
+    # N8
+    fl = [e[0] for e in x.events_of("monster_appeared") if _val(x, e[0], "floor") == 1]
+    for e in fl[1:]:
+        E(e, "a second floor appearance")
+    return out[:1] if first else out
+
+
+def myth_invariant_violations(res, kinds, tuning, E, borders, geo=None, led=None):
+    """17's invariants 1 (the amended 6), 2 and 4 to 9 and 12 on rows; 3, 4 and 9 need `geo`: dict(n, region, water,
+    habitability, elevation, biome (or None), biome_keys {id: key}, region_biomes [(region, biome key, cells)],
+    taken(site) -> set of cells taken at the site's origin, or None). kinds: [(key, def)] in id order. led:
+    optional predicate (civilization, year) -> bool for invariant 5's "no hero or champion to lead"."""
+    x = Rows(res, borders)
+    out = []
+    kd = lambda k: kinds[k - 1][1]                         # noqa: E731
+    f = lambda k, name: kd(k).get(name, MYTH_ABSENT[name])  # noqa: E731
+    mon = {m[0]: m for m in x.monsters}
+    deep = {k for k, (_key, d) in enumerate(kinds, 1) if d["wake"] == "deep"}
+    lairs = {}
+    for s in x.sites:
+        if s[2] == LAIR and s[8]:
+            lairs.setdefault(s[8], []).append(s)
+    # 1 (6 amended) and 2
+    for m in x.monsters:
+        ls = lairs.get(m[0], [])
+        if not ls:
+            out.append("1: monster %d has no lair" % m[0])
+            continue
+        for a, b in zip(ls, ls[1:]):
+            if a[13] not in (END_MOVED, END_ROAMED) or a[11] != b[9]:
+                out.append("1: lair %d of monster %d ended %s with code %d, next lair from %d" % (
+                    a[0], m[0], a[11], a[13], b[9]))
+        last = ls[-1]
+        if m[9] in (AWAKE, ASLEEP) and last[13] != OPEN:
+            out.append("1: living monster %d with an ended last lair" % m[0])
+        if m[9] in (SLAIN, DIED) and (last[13] == OPEN or last[11] != m[6]):
+            out.append("1: ended monster %d last lair ended %s, died %s" % (m[0], last[11], m[6]))
+        if sum(1 for s in ls if s[13] == OPEN) > (1 if m[9] in (AWAKE, ASLEEP) else 0):
+            out.append("2: monster %d has more than one open lair" % m[0])
+    marks = sorted(set([s[10] for s in x.sites] + [s[12] for s in x.sites if s[12]]))
+    for e in marks:
+        regs = [s[3] for s in x.sites if s[2] == LAIR and s[10] <= e and (s[12] == 0 or e < s[12])
+                and not (s[8] in mon and mon[s[8]][2] in deep)]
+        if len(regs) != len(set(regs)):
+            out.append("2: two open lairs in one region at e%d" % e)
+    # habitat by rows
+    H = None
+    if geo is not None:
+        shore = shore_counts(geo["region"], geo["water"], geo["n"])
+        rb = {}
+        for r, key, cells in geo["region_biomes"]:
+            rb.setdefault(r, []).append((key, cells))
+
+        def H(k, r):   # noqa: E306
+            return habitat_value(rb.get(r, ()), {b["biome"]: b["weight"] for b in kd(k)["biomes"]}, shore.get(r, 0),
+                                 f(k, "shore_weight"))
+    # 3
+    if geo is not None:
+        n = geo["n"]
+        for s in x.sites:
+            if s[2] != LAIR or s[6] or s[8] not in mon:
+                continue
+            k = mon[s[8]][2]
+            ground = f(k, "lair_ground")
+            if ground == "any" or x.kind_of(s[10]) not in ("monster_appeared", "monster_moved"):
+                continue
+            taken = geo["taken"](s) if geo.get("taken") else set()
+            cells = []
+            for i in range(n * n):
+                if geo["region"][i] == s[3] and geo["water"][i] == 0 and (i % n, i // n) not in taken:
+                    cells.append((i % n, i // n, geo["habitability"][i], geo["elevation"][i]))
+            ids = {b for b, key in geo["biome_keys"].items() if key in f(k, "lair_biomes")}
+            bl = geo.get("biome")
+            want = lair_rank(ground, cells, (lambda cx, cy: bl is not None and bl[cy * n + cx] in ids),
+                             (lambda cx, cy: is_shore(geo["water"], n, cx, cy)))
+            if want is not None and want != (s[4], s[5]):
+                out.append("3: lair %d of kind %d at (%d, %d), its ground gives (%d, %d)" % (
+                    s[0], k, s[4], s[5], want[0], want[1]))
+    # 4
+    if geo is not None:
+        c = tuning.get("prey_shore_cells", TUNING_ABSENT_061["prey_shore_cells"])
+        for e in x.events_of("monster_raid"):
+            k = mon[x.role(e[0], "monster")[0]][2]
+            u = x.stl.get(e[6])
+            if f(k, "prey") == "shore" and u is not None and not near_lake_cell(geo["water"], geo["n"], u[2], u[3], c):
+                out.append("4: raid e%d on settlement %d with no lake within %d cells" % (e[0], e[6], c))
+    # 5
+    for m in x.monsters:
+        if f(m[2], "hero_only") and m[7] and x.kind_of(m[7]) == "monster_slain":
+            out.append("5: hero_only monster %d died by a monster_slain e%d" % (m[0], m[7]))
+    for e in x.events_of("monster_driven_off"):
+        if _val(x, e[0], "maimed") == 1:
+            mid = x.role(e[0], "monster")[0]
+            if not f(mon[mid][2], "hero_only"):
+                out.append("5: maimed e%d names monster %d of a kind that is not hero_only" % (e[0], mid))
+            if led is not None and led(x.role(e[0], "civilization")[0], e[1]):
+                out.append("5: maimed e%d though its civilization had a leader for the hunt" % e[0])
+    # 6
+    for e in x.events_of("monster_moved"):
+        mid = x.role(e[0], "monster")[0]
+        k = mon[mid][2]
+        h = f(k, "roams")
+        if h <= 0:
+            out.append("6: monster_moved e%d of a kind that does not roam" % e[0])
+        cs = x.causes.get(e[0], [])
+        d = x.ev.get(cs[0]) if len(cs) == 1 else None
+        if d is None or x.key[d[3]] != "monster_driven_off" or d[1] != e[1] or x.role(d[0], "monster") != [mid] \
+                or d[0] != e[0] - 1:
+            out.append("6: monster_moved e%d does not directly follow its driving off" % e[0])
+        old = {s[0]: s for s in x.sites}.get((x.role(e[0], "former") or [0])[0])
+        if old is not None and borders is not None:
+            hp = x.hops(old[3]).get(e[5])
+            if hp is None or not 1 <= hp <= h:
+                out.append("6: monster_moved e%d over %s borders (roams %d)" % (e[0], hp, h))
+        if any(s[2] == LAIR and s[3] == e[5] and s[10] < e[0] and (s[12] == 0 or e[0] <= s[12])
+               and not (s[8] in mon and mon[s[8]][2] in deep) for s in x.sites):
+            out.append("6: monster_moved e%d into a region with an open lair" % e[0])
+        if H is not None and not habitat_ok(H(k, e[5]), f(k, "habitat_min")):
+            out.append("6: monster_moved e%d into a region below its habitat" % e[0])
+    # 7
+    for e in x.events_of("monster_raid"):
+        k = mon[x.role(e[0], "monster")[0]][2]
+        want = f(k, "curse_years") if f(k, "curse_permille") > 0 else 0
+        if _val(x, e[0], "curse") != want:
+            out.append("7: raid e%d curse %d, its kind gives %d" % (e[0], _val(x, e[0], "curse"), want))
+    # 8
+    fl = [e for e in x.events_of("monster_appeared") if _val(x, e[0], "floor") == 1]
+    if len(fl) > 1:
+        out.append("8: %d floor appearances" % len(fl))
+    fk = {k for k in range(1, len(kinds) + 1) if f(k, "floor_rank") > 0}
+    for e in fl[:1]:
+        if any(m[2] in fk and m[5] < e[0] for m in x.monsters):
+            out.append("8: floor appearance e%d after a monster of a floor kind" % e[0])
+        if mon[x.role(e[0], "monster")[0]][2] not in fk:
+            out.append("8: floor appearance e%d of a kind that is no floor kind" % e[0])
+        fy = floor_year(E, tuning.get("floor_after_permille", 0))
+        if tuning.get("floor_after_permille", 0) <= 0 or e[1] < fy:
+            out.append("8: floor appearance e%d in %d before %d" % (e[0], e[1], fy))
+    # 9
+    if H is not None:
+        for m in x.monsters:
+            k = m[2]
+            if (f(k, "habitat_min") > 0 or f(k, "shore_weight") > 0) and x.kind_of(m[5]) == "monster_appeared":
+                r = x.ev[m[5]][5]
+                if not habitat_ok(H(k, r), f(k, "habitat_min")):
+                    out.append("9: monster %d born in region %d below its habitat" % (m[0], r))
+    return out
+
+
+def old_kind_ids_ok(kind_rows, old=("dragon", "giant", "ogre", "troll", "undead", "wyvern", "ymrach", "ysgarth",
+                                    "zhakul")):
+    """17 item 12: the old kinds keep ids 1 to 9 (monster_kind rows (id, key, ...))."""
+    return [k[1] for k in kind_rows[:len(old)]] == list(old)
+
+
+# --- 12: history report v24
+def lairs_of(sites, m):
+    return [s for s in sites if s[2] == LAIR and s[8] == m]
+
+
+def monster_line_fragments(res):
+    """{monster id: (lairs fragment, maimed fragment)}: `; lairs <n>` for a monster with more than one lair (after
+    its lair reference), `; maimed <n>` for one maimed at least once (reading T-9: after the line's other parts
+    that 0.60.0 prints, before a hoard fragment's place is the engine's to state; see the tests notes)."""
+    x = Rows(res)
+    maimed = {}
+    for e in x.events_of("monster_driven_off"):
+        if _val(x, e[0], "maimed") == 1:
+            mid = x.role(e[0], "monster")[0]
+            maimed[mid] = maimed.get(mid, 0) + 1
+    out = {}
+    for m in x.monsters:
+        n = len(lairs_of(x.sites, m[0]))
+        out[m[0]] = ("; lairs %d" % n if n > 1 else "", "; maimed %d" % maimed[m[0]] if m[0] in maimed else "")
+    return out
+
+
+def stats_061(res):
+    """12: the five [stats] lines appended at the end (full only), as (key, text)."""
+    x = Rows(res)
+    new = [k[0] for k in res.get("monster_kind", []) if k[1] in NEW_KIND_KEYS]
+    return [("monsters_moved", str(len(x.events_of("monster_moved")))),
+            ("monsters_maimed", str(sum(1 for e in x.events_of("monster_driven_off") if _val(x, e[0], "maimed") == 1))),
+            ("wastings_laid", str(sum(1 for e in x.events_of("monster_raid") if _val(x, e[0], "curse") > 0))),
+            ("monster_floor", str(min(1, sum(1 for e in x.events_of("monster_appeared")
+                                             if _val(x, e[0], "floor") == 1)))),
+            ("monsters_new_kinds", "/".join(str(sum(1 for m in x.monsters if m[2] == k)) for k in new)
+             if new else "0/0/0/0")]
+
 
 MONSTERS_SMALL_KINDS = dict(wake_rate_x=2000, overrun_permille=1000)
 MONSTERS_SMALL_TUNING = dict(living_permille=1000)
@@ -1251,7 +1875,7 @@ def invariant_violations(res, kinds, tuning, E, borders, R=None, quiet_max=3, qu
     # P5-08 13 item 14: a monster sent by a god (divine_monster, kind 103) is born of that event, awake, outside the
     # world cap; its divine_monster is its appearance and the waking its raids cite
     div = ("divine_monster",) if "divine_monster" in x.kid else ()
-    mkinds = mkinds + div
+    mkinds = mkinds + div + (("monster_moved",) if "monster_moved" in x.kid else ())   # P6-09a 8.1
     sent = {x.role(e[0], "monster")[0] for e in x.events_of(*div)} if div else set()
     R = R if R is not None else len(res.get("region", [])) or len({b for bb in borders for b in bb[:2]})
     Lw = max(1, R * tuning["living_permille"] // 1000)

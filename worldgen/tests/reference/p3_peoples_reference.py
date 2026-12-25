@@ -351,6 +351,8 @@ KIND_ID = {k["key"]: k["id"] for k in COMPILED}
 
 
 def catalogue_kinds():
+    if len(pe.COMPILED) == 149:   # P6-09a 8.1 (0.61.0, served by p6_09a_serve.use_061): kind 149
+        return pe.COMPILED_061
     if len(pe.COMPILED) == 148:   # P6-02 11.1 (0.44.0, served by p6_02_serve.use_044): kinds 142 to 148
         return pe.COMPILED_044
     if len(pe.COMPILED) == 141:   # FA-04 12.1 (0.39.0, served by fa_04_serve.use_039): kinds 136 to 141

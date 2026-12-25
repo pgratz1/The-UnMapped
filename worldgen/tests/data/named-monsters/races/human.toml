@@ -1,0 +1,47 @@
+[race.human]
+order = 5
+name = "Human"
+plural = "Humans"
+adjective = "Human"
+camp = "neutral"
+awakening_share = "0.83"
+lifespan_years = 70
+generation_years = 25
+growth_permille = 15
+density_permille = 1000
+site_weights = { fertility = 60, forage = 10, timber = 10, ore = 5, fresh_water = 15 }
+cell_weights = { ore = 0, height = 0, inland = 0, port = 1000, habitability = 1000 }
+biomes = [
+  { biome = "grassland", weight = 300 },
+  { biome = "steppe", weight = 100 },
+  { biome = "temperate_forest", weight = 100 },
+  { biome = "marsh", weight = -100 },
+  { biome = "heath", weight = -100 },
+  { biome = "fen", weight = -200 },
+  { biome = "highland_moor", weight = -200 },
+  { biome = "alpine", weight = -500 },
+]
+upland = -300
+coast = 200
+expansion = 700
+aggression = 400
+prowess_permille = 1000
+muster_permille = 1000
+conceal_min = 1001
+home_defense_permille = 0
+odds_min_permille = 700
+awakening_quarrel = 0
+hidden_years = 300
+awakening_population = 0
+settlement_kinds = ["hamlet", "village", "town", "city", "fortress"]
+culture = "human"
+stances = []
+origin_allies = []
+ally_join_permille = 600
+mining_permille = 0
+# P5-07 r2 4.5: the pace of deep warren delving (a race delves mines or warrens, not both).
+delving_permille = 0
+temper_weights = { steady = 400, warlike = 175, peaceable = 175, grasping = 125, just = 125 }
+general_permille = 450
+hero_permille = 150
+magic_permille = 500

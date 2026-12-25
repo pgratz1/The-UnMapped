@@ -1,0 +1,27 @@
+# P6-09a 20.3: lines the v24 report of H33 (h33-v24.toml) must contain, `<level> <line>`;
+# `contains <level> <text>`: a line of that level contains the text. Written by
+# worldgen/tests/reference/p6_09a_h33_fixture.py from p3_report_reference.py at 0.61.0 on the fixture
+# (never C++ output).
+full # worldgen history v24
+summary # worldgen history v24
+full   m36 Zog the Many-Headed: Hydra, asleep, lair The Mire of Zog (si110) in Synthetic be (rg14), since 9999 e2085, raids 1, killed 44, hoard 0; maimed 1
+full   m37 Aruth Goldwing: Griffin, asleep, lair The High Nest of Aruth (si112); lairs 2 in Synthetic f (rg5), since 9999 e2088, raids 1, killed 9, hoard 0
+full   m38 Old Mother Brun: Hag, awake, lair The Black Hearth of Brun (si113) in Synthetic bi (rg18), since 9999 e2092, raids 1, killed 12, hoard 0
+full   si110 The Mire of Zog: lair in Synthetic be (rg14) at 120 140, since 9999 e2085; open
+full   si111 Aruth's Aerie: lair in Synthetic be (rg14) at 126 151, since 9999 e2088; ended 9999 e2091 moved on
+full   si112 The High Nest of Aruth: lair in Synthetic f (rg5) at 100 50, since 9999 e2091; open
+full   si113 The Black Hearth of Brun: lair in Synthetic bi (rg18) at 136 148, since 9999 e2092; open
+full monsters_moved = 1
+full monsters_maimed = 1
+full wastings_laid = 1
+full monster_floor = 1
+full monsters_new_kinds = 1/1/1/0
+contains full Zog the Many-Headed, a hydra of many heads, made its lair in Synthetic be.
+contains full Zog the Many-Headed crawled out of the fen upon Gnaz-Kax Pit; 44 died.
+contains full The Slatch Horde drove Zog the Many-Headed back to its lair in Synthetic be; its wounds closed, and it was not slain.
+contains full Aruth Goldwing, a great griffin of the peaks, made its lair in Synthetic be.
+contains full Aruth Goldwing stooped on the herds of Beesnox; nine died.
+contains full The Slatch Horde drove Aruth Goldwing back to its lair in Synthetic be.
+contains full Driven from Aruth's Aerie, Aruth Goldwing took a new lair at the High Nest of Aruth in Synthetic f.
+contains full Old Mother Brun, a hag of the old wood, made its lair in Synthetic bi.
+contains full Old Mother Brun soured the wells of Gnagdruz Hole; 12 died, and a wasting lay on the land for 40 years.

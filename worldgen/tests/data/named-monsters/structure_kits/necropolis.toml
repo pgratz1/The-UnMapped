@@ -1,0 +1,33 @@
+# Structure kit of the necropolis (spec P6-09 13). Generator 0.59.0. Sizes in steps.
+# Read by the derivation stage `structures` only.
+[structure_kit.necropolis]
+family = 4
+top = -1
+up_min = 0
+up_max = 0
+core = 0
+cellar = 0
+yard = 0
+count_min = 1
+count_max = 3
+span_min = 16
+span_max = 28
+sub_min = 2
+sub_max = 6
+gap_min = 0
+gap_max = 0
+room_min = 2
+room_max = 4
+main_min = 3
+main_max = 4
+vault = 2
+branch = 0
+extent = 40
+loops_max = 1
+loop_permille = 300
+shape = 1
+descent = 1
+inhabitant_last = 1
+hidden = 0
+sealed_door = 1
+burrows = 1
