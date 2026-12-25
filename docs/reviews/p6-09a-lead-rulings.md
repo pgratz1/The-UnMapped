@@ -38,3 +38,16 @@ Rulings by the lead on the points of spec `docs/specs/p6-09a-named-monsters.md` 
 - **L-A25 (R-3).** N7 accepts a stored 0 for `floor`, `curse` and `maimed`, by the rule that a missing value row reads as 0 (P6-02 L-R8); the spec's range for `curse` applies to values the engine writes.
 - **L-A26 (R-4).** `; maimed <n>` stands at the end of the monster line.
 - **L-A27 (R-5).** Accepted as built; the auditor is asked whether any path loads content without `check_history_data`.
+
+## Rulings on the calibration (2026-12-25)
+
+Source: `docs/reviews/p6-09a-calibration.md` (three sweeps, the cap; final values in d0e3d8d2).
+
+- **L-A28. The two refusals of the world report are blocking.** `site_plan: p<N> part <M> is malformed` (about 1 world in 100; seed 111 at 1024, seed 4 at 2048; none at 0.60.0) and `land_mark: artifact a6 has 1 marks of kind 8` (seed 104). Each is traced to its root cause by an engineer before any golden is re-recorded. The fix goes where the fault is (writer or reader); if a derive rule met a history it never met before, the rule is corrected and the spec that owns it gets a line in the as-built spec of this stage. After the fix the 200 worlds are generated once more and `report` must pass on all of them and on the 2048 sample.
+- **L-A29. NM6 is restated.** A move in 22.7% of worlds against 25%. The raid guard G-9 is the more important bound and no new rule value is added for this. The bound becomes "20 to 60% of worlds" in the as-built spec, with the measured value.
+- **L-A30. NM4's floor is a reported miss.** Three worlds hold three kinds (seeds 69, 129, 195; fifteen at 0.60.0). By the spec the miss is reported, not restated. It goes to Paul at a check-in with the three seeds; P6-09b (the floor kinds of the great matter) and P6-09c add content to exactly these worlds, and P6-10 re-measures.
+- **L-A31. G-8 for the ysgarth is not accepted untraced.** 32 worlds against a bound of 38 (45 at base), already 31 at the spec's values. The engineer of L-A28 states the cause (which rule takes the ysgarth's place: a cap, a den, a pantheon sending, the give-way rule). The lead rules again on the cause.
+- **L-A32. NM1's hard floor at 512.** Seeds 9 and 12 at 512 hold no new kind though the floor is on. The engineer states why (no candidate region, or a fault). 512 is not the default size; if it is "no candidate region" the as-built spec says so and the floor is hard at 1024 and above only.
+- **L-A33. Stale copies and the stopped reference check** (`p6_09a_serve.py` `SHIPPED_TUNING` and kind tables, `p3_data_reference.py` line 4884, `p6_09a_api.hpp` line 169; `p6_09a_named_monsters_reference.py check` stopping on `culture.dwarven.naming.order_forms`; `ctl.sh shipped` needing `SHIPPED=1`) go to the test writer with steps 6 to 9.
+- **L-A34. `kin_removed` median 0** against the spec's expected 1 to 3 is recorded in the as-built spec as measured; no rule change.
+- **L-A35. Audit advisory A1 is fixed in this stage:** an unknown key in a monster's `lair_biomes` is fatal at load. A2 to A7 go to the P6-10 list.
