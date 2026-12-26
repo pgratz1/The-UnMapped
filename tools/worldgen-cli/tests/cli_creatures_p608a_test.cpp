@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "../../../worldgen/tests/derive/p6_08a_checks.hpp"
+#include "../../../worldgen/tests/p6_09a_identity.hpp"
 #include "cli_test_support.hpp"
 #include "png_decode.hpp"
 #include "worldgen/core/sha256.hpp"
@@ -44,8 +45,9 @@ bool integrated() {
         }                                                                                            \
     } while (false)
 
-fs::path make(const Sandbox& sb, const std::string& name, std::uint64_t seed = 0, int size = 512, const std::string& until = "") {
-    std::vector<std::string> args = {"--out", u8(sb.file(name + ".db")), "--data", u8(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"),
+// `control`: the control root of P6-09a (L-A42 (a)), on which the engine writes the 0.60.0 world; the identity case uses it.
+fs::path make(const Sandbox& sb, const std::string& name, std::uint64_t seed = 0, int size = 512, const std::string& until = "", bool control = false) {
+    std::vector<std::string> args = {"--out", u8(sb.file(name + ".db")), "--data", u8(control ? clitest::control_data() : fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"),
                                      "--seed", std::to_string(seed), "--map-size", std::to_string(size)};
     if (!until.empty()) {
         args.push_back("--until");
@@ -191,12 +193,14 @@ TEST_CASE("cli P6-08a 13.4 (slow) [r2]: shipped seeds 0 and 1 at 1024 keep every
     REQUIRE(want.size() > 100U);
     for (const std::uint64_t seed : {std::uint64_t{0}, std::uint64_t{1}}) {
         const std::string name = "shipped-" + std::to_string(seed) + "-1024";
-        const fs::path db = make(sb, name, seed, 1024);
+        const fs::path db = make(sb, name, seed, 1024, "", true);   // P6-09a L-A42: the control root
         for (const std::string& line : lines_of(run_ok(sb, {"hash", "--db", u8(db), "--detail"}))) {
             if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table land_mood ") ||
                 starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place ") ||
                 starts_with(line, "table quest_template ") || starts_with(line, "table quest_template_param ") || starts_with(line, "table quest_hook ") ||
-                starts_with(line, "table quest_hook_param "))
+                starts_with(line, "table quest_hook_param ") ||
+                // P6-09a 20.2 step 9: the tables of later stages (P6-08d sky, P6-09 structures) are not in the 0.56.0 record
+                starts_with(line, "table sky_") || starts_with(line, "table structure"))
                 continue;
             got.push_back(name + " " + line);
         }
@@ -219,7 +223,7 @@ TEST_CASE("cli P6-08a 13.4 (slow) [r2]: shipped seeds 0 and 1 at 1024 keep every
         }
         for (const std::string& l : pa::hook_row_lines(pa::load_world(u8(db)))) got.push_back(name + " " + l);   // [r2]
     }
-    CHECK(got == want);
+    CHECK(p609a_identity::narrowed(got) == p609a_identity::narrowed(want));   // P6-09a 20.2 step 9: without the catalogue lines and the report hashes
 }
 
 }  // TEST_SUITE

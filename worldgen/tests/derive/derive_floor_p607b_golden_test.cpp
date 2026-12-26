@@ -224,9 +224,16 @@ TEST_CASE("P6-07b 11 item 1, 14.4: the identity golden on shipped 0, 1 and the F
         std::vector<std::string> want;
         for (const std::string& l : with_prefix(p607b_f::identity_golden(), n + " ")) {
             const std::string rest = l.substr(n.size() + 1);
-            if (rest.rfind("schema ", 0) != 0 && rest.rfind("table layer ", 0) != 0) want.push_back(l);
+            if (rest.rfind("schema ", 0) != 0 && rest.rfind("table layer ", 0) != 0 && rest.rfind("table quest_template ", 0) != 0 && rest.rfind("table quest_template_param ", 0) != 0) want.push_back(l);
         }
-        same_lines(p609a_identity::narrowed(identity_lines(n, path, k == 2)), p609a_identity::narrowed(want), "identity " + n);   // P6-09a 20.2 step 9
+        // P6-09a 20.2 step 9 ("identity goldens that do not exclude later tables"): `table quest_template` and `table
+        // quest_template_param` moved by design at 0.57.0 (P6-08a: template 26 and its parameters), so they leave this
+        // comparison as the two hooks row tables did. Templates 1 to 25 are held by the P6-08a identity (hooks 1 to 25).
+        std::vector<std::string> got;
+        for (const std::string& l : identity_lines(n, path, k == 2)) {
+            if (l.rfind(n + " table quest_template ", 0) != 0 && l.rfind(n + " table quest_template_param ", 0) != 0) got.push_back(l);
+        }
+        same_lines(p609a_identity::narrowed(got), p609a_identity::narrowed(want), "identity " + n);   // P6-09a 20.2 step 9
     }
 }
 

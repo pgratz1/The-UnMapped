@@ -25,6 +25,7 @@
 
 #include "p6_09d_api.hpp"
 #include "worldgen/core/sha256.hpp"
+#include "../p6_09a_identity.hpp"
 #include "worldgen/inspect/hashes.hpp"
 #include "worldgen/inspect/history_report.hpp"
 
@@ -431,7 +432,7 @@ TEST_CASE("P6-09d 17 invariant 1 (slow): seeds 0 and 1 at 1024 keep every layer,
             if (l.rfind(c.name + " ", 0) == 0) want.push_back(l);
         }
         REQUIRE(want.size() > 80U);
-        CHECK(got == want);
+        CHECK(p609a_identity::narrowed(got) == p609a_identity::narrowed(want));   // P6-09a 20.2 step 9: without the catalogue lines and the report hashes
     }
 }
 
