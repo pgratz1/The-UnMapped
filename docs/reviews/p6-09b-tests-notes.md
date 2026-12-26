@@ -120,3 +120,41 @@ A full run now ends with the stage `matter`, so each older test that held a full
 For the lead: the two `great` cases show that a corrupt `structure.great` is reported by the matter reader in the world report, not by ST14. The specs allow it (P6-09b 15 and 17; P6-09 18 says only that the report runs verify), and the as-built spec could say so.
 
 Run on linux-gcc-release: the 21 entries that were red for this reason or held the three unrun fixes (roads page count, spellbooks schema + 11, rock eighth from the end) and the six matter entries: 27 of 27 passed. The full default suite: 239 entries (slow excluded), 235 passed, 4 failed, all of them pins left for validation: `worldgen-tests-alliances` (`history_alliances_data_test.cpp:342`), `worldgen-tests-other` (`db_determinism_test.cpp:385`, `stages_pipeline_test.cpp:498, 511`, `data_history_golden_test.cpp:46, 53`), `worldgen-cli-tests-history-settings` (`cli_history_settings_test.cpp:528, 542, 554`), `worldgen-cli-tests-other` (`cli_p1_generate_test.cpp:92 to 175`, `cli_golden_test.cpp:132, 135`).
+
+## 9. After calibration (2026-12-26; lead rulings L-B13 to L-B17)
+
+**Witnesses.** `WITNESS_SEEDS` in the reference is the list of L-B14, and the golden's `witness` lines are recorded again from the reference. Each was checked with the reference on the calibration's stored world (`~/.cache/the-unmapped/out/p6-09b/calib/final/<seed>.db`): `check-world` 0 differences, `thin` 0, `widened` 0; on the eight of these seeds that the 0.61.0 sweep (`p6-09a/calib3/final`) also holds, the reference gives the same rows from the 0.61.0 world.
+
+| Kind | Seed | Score | Title |
+| --- | --- | --- | --- |
+| `scourge` | 0 | 636 | The Terror of the Howes of Skrig-Snaz's Shadow |
+| `last_refuge` | 6 | 1028 | The Last Days of Nelenn |
+| `fallen_realm` | 2 | 704 | The Ashes of Gritch Pit |
+| `dark_relic` | 4 | 932 | The Bane of Lichenshaw |
+| `dominion` | 25 | 665 | The Yoke of the Mard League |
+| `horror_awake` | 9 | 910 | The Loss of Gronnour's Furnace |
+| `long_war` | 3 | 963 | The War for the Bare Sward |
+| `hidden_faith` | 21 | 681 | The Hidden Fire of Sinrie |
+| `horror_sealed` | 125 | 530 | The Sleeper of Drulithain's Delving |
+| `hoard_regalia` | 19 | 1042 | The Hoard of Mork's Wallow |
+| `blighted_land` | none as the great matter (L-B14) | | lesser matter 3 of seed 19: score 630, one stored event, The Withering of Glaefanland |
+| ladder, step 2 | 123 (`LADDER_SEEDS`) | 750 | The War for Sprayholt (`long_war`; L-B17) |
+
+- The reference's `SWEEP` is now the calibration's 200 worlds; the 0.61.0 sweep holds only 53 seeds and not 21, 25 or 125.
+- New golden line `witness_lesser <seed> kind <key> rank <id> score <S> events <n> title <title>` (`LESSER_WITNESSES` in the reference). Seed 19 is used and not the calibration's seed 10, because 19 is already a witness world: the slow entry generates no world for it. The slow entry now generates 12 worlds at 1024 (seeds 0 and 7 and the eleven witness lines, seed 0 shared).
+- The ladder world 123 is kept, in its own constant, so that the slow entry still holds one world with `matter.floor` above 0.
+
+**Checks added.**
+
+- `-matter-property` (`check_world`, every default world the entry already generates, and every witness world of the slow entry): `matter.widened` 0; an unwidened great matter that is not thin stores three events or more, and a stored matter with fewer than three events is a lesser matter. This is the floor test's consequence and names no kind: it is all that keeps a `blighted_land` from the first place. The witness case now runs the default-world checks on every witness (the exception for seed 81's `thin` 1 is gone).
+- `-matter-golden`: `matter.widened` 0 in the nine golden worlds; the witness seeds are the list above; the great-matter witnesses cover every regular kind but `blighted_land`, none thin; the lesser witness is a `blighted_land` of rank 2 or more with fewer than three events.
+- `-matter-unit`, new grid `choice-floor-blight` (from `choice-floor-next`, with the blight of `k11-blighted-land`): the blight is eligible at 643 and second in the total order, is passed over for its two stored events like the leader before it, and becomes lesser matter 3. Seven expect lines, worked by hand before the reference ran; the reference agreed with each (one further line of mine, `expect no event m3 e1`, was wrong as written, since a prefix also matches e10 and e13, and was removed). The golden gains the grid's 37 lines.
+
+**The calibration's edits to test files (asked by the lead): sound.**
+
+- `grids.txt`: grid `base` sets the five starting values, every grid inherits them, and the hand-worked expects stand. `grids`: 55 grids, 249 expect lines, 0 failures (54 and 242 before the new grid).
+- `p6_09b_checks.hpp`: the five constants (bases 180, 550, 520; `worthy_score` 300; `war_min_years` 15) equal the reference's `KINDS` and `FIELDS`, and L-B13.
+- The golden: `golden --check` was identical on head fa589ed1 before any edit of this section, so every line was the reference's and none was recorded from the engine. After the edits the lines that moved are the `witness` lines, the one `witness_lesser` line and the new grid's lines; no `kind`, `field`, `data`, `reader` or `world` line moved.
+- One thing for the as-built spec, not a test fault: 14.3 still says `matter.widened` is "1 only with `matter.floor` 4"; under L-B3 it may be 1 with floor 0 (the scan in `stored_problems` already allows both).
+
+Run on linux-gcc-release after these edits (`ctest -R matter`, log in `~/.cache/the-unmapped/out/p6-09b/tests3/`): 6 of 6 passed, the slow entry `worldgen-tests-slow-matter` among them (381 s), so the engine gives every witness line.

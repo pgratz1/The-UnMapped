@@ -144,11 +144,30 @@ TEST_CASE("P6-09b 23: the golden holds the data cases, the reader cases, the gri
         CHECK(with_prefix(golden(), "world " + c.name + " meta ").size() == 15U);
         CHECK(with_prefix(golden(), "world " + c.name + " dossier ").size() == 1U);
         CHECK(world_value(c.name, "meta matter.thin") == "0");     // invariant 9: no thin default world
+        CHECK(world_value(c.name, "meta matter.widened") == "0");  // GM2, L-B13: no widened default world
         CHECK(world_value(c.name, "table matter_kind") == world_value("shipped-0-512", "table matter_kind"));
     }
     CHECK(have == std::vector<std::string>{"shipped-0-512", "shipped-1-512", "shipped-2-512", "shipped-3-512", "shipped-4-512", "shipped-0-1024",
                                            "shipped-1-1024", "shipped-7-1024", "shipped-42-1024"});
-    CHECK(witnesses().size() >= 9U);
+    // L-B14, L-B17: ten of the eleven regular kinds have a great-matter witness (the lowest seed of the calibration's
+    // 200 worlds), none of them thin, and one ladder world; `blighted_land` has a lesser-matter witness only
+    std::vector<std::string> seeds;
+    std::set<std::string> great_kinds;
+    for (const Witness& x : witnesses()) {
+        seeds.push_back(std::to_string(x.seed));
+        CHECK(x.thin == 0);
+        if (x.floor == 0) great_kinds.insert(x.kind);
+    }
+    CHECK(seeds == std::vector<std::string>{"0", "6", "2", "4", "25", "9", "3", "21", "125", "19", "123"});
+    std::set<std::string> regular;
+    for (int k = 1; k <= 11; ++k) regular.insert(kind(k).key);
+    regular.erase("blighted_land");
+    CHECK(great_kinds == regular);
+    const auto ls = lesser_witnesses();
+    REQUIRE(ls.size() == 1U);
+    CHECK(ls[0].kind == "blighted_land");
+    CHECK(ls[0].rank >= 2);
+    CHECK(ls[0].events < 3);   // below the floor test's three events: why it is no great matter
     CHECK(with_prefix(golden(), "grid ").size() > 500U);
 }
 

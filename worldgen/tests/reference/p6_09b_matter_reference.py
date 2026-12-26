@@ -53,7 +53,10 @@ GRIDS = os.path.join(DATA_DIR, "grids.txt")
 _CACHE = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out")
 OUT = os.path.join(_CACHE, "p6-09b", "tests")
 INPUTS = os.path.join(_CACHE, "p6-09a", "goldens4", "inputs")   # 0.61.0 worlds of game/data: shipped-<seed>-<size>.db
-SWEEP = os.path.join(_CACHE, "p6-09a", "calib3", "final")
+# the 200 default worlds at 1024 of the calibration (docs/reviews/p6-09b-calibration.md, section 2). They are engine worlds
+# of the shipped files, but the reference reads only their earlier tables (the stage changes no earlier byte, section
+# 20): on the seeds that p6-09a/calib3/final also holds (0.61.0 worlds) the result is the same, row for row.
+SWEEP = os.path.join(_CACHE, "p6-09b", "calib", "final")
 
 # ---------------------------------------------------------------------------
 # 5, 13.1: the compiled kinds and the shipped data: number, key, floor_only, base, label, forms
@@ -167,9 +170,16 @@ TABLE_ORDER = {"matter_kind": "id", "matter": "id", "matter_place": "matter, seq
 GOLDEN_CASES = ([("shipped-%d-512" % s, s, 512) for s in range(5)] +
                 [("shipped-%d-1024" % s, s, 1024) for s in (0, 1, 7, 42)])
 READER_BASE = "shipped-0-512"
-# the census of the 53 sweep worlds (2026-12-26): the lowest seed whose great matter is of each regular kind (none for
-# long_war and hidden_faith), and seed 123, the one world on the ladder (step 2)
-WITNESS_SEEDS = (0, 4, 6, 11, 19, 56, 81, 110, 123, 140)
+# The witnesses after calibration (lead rulings L-B14 and L-B17; calibration report section 5.1): the lowest seed of 200
+# whose great matter is of each regular kind, in kind order as the ruling lists them: scourge 0, last_refuge 6,
+# fallen_realm 2, dark_relic 4, dominion 25, horror_awake 9, long_war 3, hidden_faith 21, horror_sealed 125,
+# hoard_regalia 19. `blighted_land` is the great matter of no world of 200 (L-B14): its witness is a lesser matter.
+WITNESS_SEEDS = (0, 6, 2, 4, 25, 9, 3, 21, 125, 19)
+# a world on the ladder (step 2), kept from the first census; L-B17 names its matter for the critic
+LADDER_SEEDS = (123,)
+# (seed, kind): a kind with no great-matter witness, as a lesser matter. Seed 19 is already a witness world, so the
+# slow entry generates no world for it (the calibration's lowest such seed is 10).
+LESSER_WITNESSES = ((19, 11),)
 
 
 class Fatal(Exception):
@@ -2744,9 +2754,9 @@ def golden_text(inputs=INPUTS):
         if got is None or got[0] != got[1]:
             fatal("reader case %s on %s: %r" % (case[0], READER_BASE, got))
         L.append("reader %s | %s | %s" % (case[0], case[1], got[1]))
-    # 23 (slow entry): one witness world per regular kind, as far as the sweep's seeds hold one (lowest seed), and the
-    # sweep's ladder world; each a default world at 1024.
-    for seed in WITNESS_SEEDS:
+    # 23 (slow entry): one witness world per regular kind that is a great matter in the calibration's 200 worlds
+    # (lowest seed), and a ladder world; each a default world at 1024.
+    for seed in WITNESS_SEEDS + LADDER_SEEDS:
         path = os.path.join(SWEEP, "%d.db" % seed)
         if not os.path.exists(path):
             fatal("no witness world %s" % path)
@@ -2754,6 +2764,15 @@ def golden_text(inputs=INPUTS):
         m = tables["matter"][0]
         L.append("witness %d kind %s floor %s thin %s score %d title %s" % (seed, KIND_KEY[m[1]], meta["matter.floor"],
                                                                         meta["matter.thin"], m[4], m[7]))
+    # L-B14: a kind that is the great matter of no world, as a lesser matter: its rank, score and stored events
+    for seed, k in LESSER_WITNESSES:
+        _w, _res, tables, meta = world_result(os.path.join(SWEEP, "%d.db" % seed))
+        ms = [m for m in tables["matter"][1:] if m[1] == k]
+        if len(ms) != 1:
+            fatal("seed %d holds no lesser matter of kind %s" % (seed, KIND_KEY[k]))
+        m = ms[0]
+        L.append("witness_lesser %d kind %s rank %d score %d events %d title %s" % (
+            seed, KIND_KEY[k], m[0], m[4], sum(1 for e in tables["matter_event"] if e[0] == m[0]), m[7]))
     for name, seed, size in GOLDEN_CASES:
         path = os.path.join(inputs, "%s.db" % name)
         if not os.path.exists(path):

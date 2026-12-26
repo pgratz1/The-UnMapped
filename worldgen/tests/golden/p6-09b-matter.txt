@@ -841,6 +841,43 @@ grid choice-floor-widen event m2 e8 role 4
 grid choice-floor-widen key m1 1 21:2 class 3 place 3 holder 0
 grid choice-floor-widen key m1 2 21:1 class 3 place 4 holder 0
 grid choice-floor-widen counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
+grid choice-floor-blight lines 36
+grid choice-floor-blight cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
+grid choice-floor-blight cand k11 20:10 state 1 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 1=6:1,3=3:1
+grid choice-floor-blight cand k4 10:1 state 1 score 610 heart site:105 e21 B 160 n 1/1/0/0 core 1=8:7,3=3:2
+grid choice-floor-blight cand k1 8:6 state 1 score 570 heart site:104 e20 B 0 n 1/1/0/0 core 1=8:6,3=3:1
+grid choice-floor-blight cand k10 7:1 state 2 score 560 heart town:30 e32 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:3
+grid choice-floor-blight cand k2 8:8 state 2 score 470 heart site:100 e22 B 0 n 1/1/0/0 core 1=8:8,4=3:3
+grid choice-floor-blight matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+grid choice-floor-blight matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+grid choice-floor-blight matter m3 kind 11 state 1 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
+grid choice-floor-blight place m1 1 role 1 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
+grid choice-floor-blight place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
+grid choice-floor-blight place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid choice-floor-blight place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid choice-floor-blight place m2 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
+grid choice-floor-blight place m2 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
+grid choice-floor-blight place m3 1 role 1 form 4 site 0 town 0 cell 1,130,110 x0 ref 0:0
+grid choice-floor-blight place m3 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid choice-floor-blight place m3 3 role 3 form 2 site 0 town 30 cell 3,900,900 x0 ref 6:1
+grid choice-floor-blight place m3 4 role 6 form 2 site 0 town 10 cell 1,100,100 x0 ref 3:1
+grid choice-floor-blight actor m1 1 role 1 7:1 e32
+grid choice-floor-blight actor m1 2 role 6 2:2 e32
+grid choice-floor-blight actor m1 3 role 4 3:3 e32
+grid choice-floor-blight actor m2 1 role 1 8:1 e6
+grid choice-floor-blight actor m2 2 role 3 3:2 e6
+grid choice-floor-blight actor m3 1 role 1 6:1 e10
+grid choice-floor-blight actor m3 2 role 3 3:1 e13
+grid choice-floor-blight event m1 e30 role 1
+grid choice-floor-blight event m1 e31 role 2
+grid choice-floor-blight event m1 e32 role 4
+grid choice-floor-blight event m2 e5 role 1
+grid choice-floor-blight event m2 e6 role 4
+grid choice-floor-blight event m3 e10 role 4
+grid choice-floor-blight event m3 e13 role 3
+grid choice-floor-blight key m1 1 21:1 class 3 place 3 holder 0
+grid choice-floor-blight key m1 2 21:2 class 3 place 4 holder 0
+grid choice-floor-blight counts candidates 6 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 2 margin 90 score 560 skipped 0 thin 0 title_fallback 0 widened 0
 grid unredressed-off lines 22
 grid unredressed-off cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid unredressed-off cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
@@ -1158,15 +1195,17 @@ reader GM7-hook | DELETE FROM matter_hook WHERE matter = 1 AND hook = (SELECT mi
 reader GM8-candidates | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.candidates' | meta: matter.candidates is 2 and does not fit the matters
 reader GM8-hooks | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.hooks' | meta: matter.hooks is 9 and does not fit the matters
 witness 0 kind scourge floor 0 thin 0 score 636 title The Terror of the Howes of Skrig-Snaz's Shadow
-witness 4 kind dark_relic floor 0 thin 0 score 932 title The Bane of Lichenshaw
 witness 6 kind last_refuge floor 0 thin 0 score 1028 title The Last Days of Nelenn
-witness 11 kind fallen_realm floor 0 thin 0 score 1003 title The Ashes of Skonk-Skiz
+witness 2 kind fallen_realm floor 0 thin 0 score 704 title The Ashes of Gritch Pit
+witness 4 kind dark_relic floor 0 thin 0 score 932 title The Bane of Lichenshaw
+witness 25 kind dominion floor 0 thin 0 score 665 title The Yoke of the Mard League
+witness 9 kind horror_awake floor 0 thin 0 score 910 title The Loss of Gronnour's Furnace
+witness 3 kind long_war floor 0 thin 0 score 963 title The War for the Bare Sward
+witness 21 kind hidden_faith floor 0 thin 0 score 681 title The Hidden Fire of Sinrie
+witness 125 kind horror_sealed floor 0 thin 0 score 530 title The Sleeper of Drulithain's Delving
 witness 19 kind hoard_regalia floor 0 thin 0 score 1042 title The Hoard of Mork's Wallow
-witness 56 kind dominion floor 0 thin 0 score 968 title The Dominion of Slakreegg Hole
-witness 81 kind scourge floor 0 thin 0 score 530 title Gliecann the Red, Scourge of the Buskeex Mob
-witness 110 kind long_war floor 0 thin 0 score 843 title The Long War of the Aakh'krol Horde and the Realm of Aennitha
 witness 123 kind long_war floor 2 thin 0 score 750 title The War for Sprayholt
-witness 140 kind horror_awake floor 0 thin 0 score 1120 title The Dark under the Warrens of Kourthond
+witness_lesser 19 kind blighted_land rank 3 score 630 events 1 title The Withering of Glaefanland
 world shipped-0-512 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
 world shipped-0-512 table matter 1 9b9a2e3f4fcd9177ae8f8cee50da4b92125451c34e6d403856af045811f5b691
 world shipped-0-512 table matter_place 4 900e4ee7ca1b1689a479d507a6e3d374a887bcc784b7b0021194209247f3b61c

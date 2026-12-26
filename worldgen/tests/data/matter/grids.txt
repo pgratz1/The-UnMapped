@@ -724,6 +724,29 @@ expect no event m1 e2
 expect no event m2 e1
 expect counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
 
+grid choice-floor-blight from=choice-floor-next   # L-B14: a blight that outscores the taken candidate stores two events
+figure id=1 civ=3 name=Witch
+event id=10 kind=blight year=700 region=1 r.figure=1 r.civilization=1 v.strength=3 v.dead=100
+event id=13 kind=settlement_abandoned year=730 region=1 r.settlement=11 r.civilization=1 c=10
+mark id=1 region=1 x=130 y=110 event=10
+mark id=2 region=1 x=131 y=111 event=10
+control id=c1 region=1 from=0 civ=1
+# The blight of grid k11-blighted-land in the world of choice-floor-next: K11 20:10, X = {10} and what it caused {13}:
+# S = 380 + 20 + 40 + 3 + 200 = 643, eligible (>= 450) and second in the total order. No special rule keeps a blight
+# from the first place: the walk of 7.1 (L-B3) passes it over because it stores 2 events (the floor test asks 3), as
+# it passes over K1 8:1 (732, 2 events) before it and K4 10:1 and K1 8:6 (1 event each) after it. K10 7:1 (560, events
+# {30, 31, 32}) is again the first that passes: the great matter, floor 0, not widened; margin 560 - 470 = 90.
+# Lesser (7.3 asks no floor test): K1 8:1 is matter 2 as before; K11 20:10: another kind, core set {6:1, 3:1} apart
+# from {7:1} and {8:1, 3:2}, heart the mark's cell in region 1: matter 3; K4 10:1, K1 8:6 and K2 8:8 are refused as
+# before. i0 = (10 + 31 * 1) mod 2 = 1.
+expect order k1:8:1 k11:20:10 k4:10:1 k1:8:6 k10:7:1 k2:8:8
+expect cand k11 20:10 state 1 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 1=6:1,3=3:1
+expect matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+expect matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect matter m3 kind 11 state 1 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
+expect no matter m4
+expect counts candidates 6 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 2 margin 90 score 560 skipped 0 thin 0 title_fallback 0 widened 0
+
 grid unredressed-off from=k01-horror-awake   # allow_unredressed 0 passes over the state-3 leader; it is the lesser matter
 tuning allow_unredressed=0
 # Eligible for rank 1: the K2 (481 >= 450, state 2). The K1 (732, state 3) is still a lesser matter. No candidate

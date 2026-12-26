@@ -282,6 +282,25 @@ inline std::vector<Witness> witnesses() {
     }
     return out;
 }
+// `witness_lesser <seed> kind <key> rank <matter id> score <S> events <n> title <title>` (lead ruling L-B14): a kind that
+// is the great matter of no calibrated world, as a lesser matter of a witness world.
+struct LesserWitness {
+    std::uint64_t seed;
+    std::string kind;
+    I64 rank, score, events;
+    std::string title;
+};
+inline std::vector<LesserWitness> lesser_witnesses() {
+    std::vector<LesserWitness> out;
+    for (const std::string& l : with_prefix(golden(), "witness_lesser ")) {
+        const auto t = tokens(l);
+        REQUIRE_MESSAGE(t.size() > 11U, l);
+        const std::string mark = " title ";
+        out.push_back({static_cast<std::uint64_t>(std::stoull(t[1])), t[3], std::stoll(t[5]), std::stoll(t[7]), std::stoll(t[9]),
+                       l.substr(l.find(mark) + mark.size())});
+    }
+    return out;
+}
 // The world cases of the golden (`world <name> ...`): shipped-<seed>-<size>.
 struct WorldCase {
     std::string name;

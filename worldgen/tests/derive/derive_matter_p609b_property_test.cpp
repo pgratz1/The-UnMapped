@@ -5,7 +5,8 @@
 // MatterIndex::load (GM0 to GM8, which is invariants 3, 4, 8 and 10 in full), the [great_matter] block from the stored
 // rows, the same bytes on a second run and with threads 1 and 4, and identity against 0.61.0 (20) on seeds 0, 1 and 42
 // at 512. In the slow suite `matter-slow` (`worldgen-tests-slow-matter`): identity and the invariants at 1024 on seeds
-// 0 and 7, and one witness world per regular kind from the reference's census (the golden's `witness` lines).
+// 0 and 7, and one witness world per regular kind from the calibration's 200 worlds (the golden's `witness` lines; lead
+// rulings L-B14 and L-B17), with a ladder world and `blighted_land` as a lesser matter (`witness_lesser`).
 //
 // The part of invariants 4, 8 and 10 that needs the candidates of 5 and 6 again is not recomputed here in C++: the
 // independent recomputation is the Python reference's `check-world`, which validation runs on these worlds (23).
@@ -50,6 +51,20 @@ void check_world(const std::string& path, bool default_world = true) {
                                                                            << r[3] << " events " << r[4]);
     }
     CHECK(w.meta.at("generator_version") == VERSION);
+    // Calibration (lead ruling L-B13): at the shipped tuning no default world is widened. An unwidened great matter
+    // that is not thin passed the floor test of 7.2 as composed, so it stores three events or more; a matter with
+    // fewer is a lesser matter (7.3 asks no floor test). That is all that keeps a `blighted_land`, whose candidates
+    // store one or two events at this version, from the first place (L-B14): there is no rule about the kind.
+    const I64 widened = w.meta_int("matter.widened");
+    if (default_world) CHECK(widened == 0);
+    if (widened == 0 && w.meta_int("matter.thin") == 0) {
+        CHECK(w.of("matter_event", 1).size() >= 3U);
+        for (const Row& m : w.rows("matter")) {
+            if (w.of("matter_event", num(m, 0)).size() < 3U) {
+                CHECK_MESSAGE(num(m, 0) >= 2, "a matter of kind " << kind(static_cast<int>(num(m, 1))).key << " with fewer than three events is the great matter");
+            }
+        }
+    }
 }
 std::vector<std::string> detail_lines(const std::string& path) {
     auto opened = worldgen::db::WorldReader::open(path);
@@ -159,15 +174,15 @@ TEST_CASE("P6-09b 19, 20: identity and the invariants at 1024, seeds 0 and 7") {
     }
 }
 
-TEST_CASE("P6-09b 23: one witness world per regular kind from the census, and the census' ladder world") {
+TEST_CASE("P6-09b 23: one witness world per regular kind from the calibration, a ladder world and the lesser blight") {
     P609B_REQUIRE_INTEGRATED();
     const auto ws = witnesses();
-    REQUIRE(ws.size() >= 9U);
+    REQUIRE(ws.size() == 11U);
     for (const Witness& x : ws) {
         CAPTURE(x.seed);
         const std::string path = p609bapi::shipped_world(x.seed, 1024);
-        // the reference finds seed 81 thin (one event; tests notes F-2): its matter.thin is the golden's, not GM12's 0
-        check_world(path, false);
+        // after L-B3 and the calibration no witness is thin or widened (L-B13): the default-world checks hold
+        check_world(path);
         const World w = read_world(path);
         const Row& m = w.rows("matter").at(0);
         CHECK(kind(static_cast<int>(num(m, 1))).key == x.kind);
@@ -175,6 +190,23 @@ TEST_CASE("P6-09b 23: one witness world per regular kind from the census, and th
         CHECK(num(m, 4) == x.score);
         CHECK(m[7] == x.title);
         CHECK(w.meta_int("matter.thin") == x.thin);
+    }
+    // L-B14: `blighted_land` is the great matter of no calibrated world; its witness is a lesser matter, which stores
+    // fewer than three events and so could not have passed the floor test as the great matter
+    const auto ls = lesser_witnesses();
+    REQUIRE(ls.size() == 1U);
+    for (const LesserWitness& x : ls) {
+        CAPTURE(x.seed);
+        const World w = read_world(p609bapi::shipped_world(x.seed, 1024));
+        REQUIRE(x.rank >= 2);
+        REQUIRE(w.rows("matter").size() >= static_cast<std::size_t>(x.rank));
+        const Row& m = w.rows("matter").at(static_cast<std::size_t>(x.rank - 1));
+        CHECK(num(m, 0) == x.rank);
+        CHECK(kind(static_cast<int>(num(m, 1))).key == x.kind);
+        CHECK(num(m, 4) == x.score);
+        CHECK(m[7] == x.title);
+        CHECK(static_cast<I64>(w.of("matter_event", x.rank).size()) == x.events);
+        CHECK(x.events < 3);
     }
 }
 

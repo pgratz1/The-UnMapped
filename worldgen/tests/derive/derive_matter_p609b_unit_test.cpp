@@ -88,7 +88,7 @@ TEST_CASE("P6-09b 23: every fixture section 23 names is a grid, and the golden h
     }
     for (const char* n : {"k01-horror-awake", "k02-horror-sealed", "k03-dark-relic", "k04-hoard-regalia", "k05-scourge", "k06-last-refuge",
                           "k07-fallen-realm", "k08-long-war", "k09-dominion", "k09-bearer-118", "k09-bearer-117", "k09-bearer-before",
-                          "choice-floor-next", "choice-floor-widen", "k10-hidden-faith", "k11-blighted-land", "k12-great-delve",
+                          "choice-floor-next", "choice-floor-widen", "choice-floor-blight", "k10-hidden-faith", "k11-blighted-land", "k12-great-delve",
                           "k13-elder-seat", "order-ties", "ladder-1", "ladder-2", "ladder-4", "ladder-floor-places", "ladder-floor-regions",
                           "ladder-floor-actors", "ladder-floor-keys", "ladder-floor-events", "ladder-floor-next", "ladder-floor-delve",
                           "ladder-floor-widen-realms", "ladder-floor-widen-regions", "ladder-floor-thin", "lesser", "lesser-off",
@@ -205,7 +205,7 @@ TEST_CASE("P6-09b 7.3, 4.3: lesser matters, lesser_max 0 and allow_unredressed 0
 
 TEST_CASE("P6-09b L-B2, L-B3: K9's bearer by a 118 or a 117 in the ruler's time; the floor test on the regular choice") {
     P609B_REQUIRE_INTEGRATED();
-    check_grids({"k09-bearer-118", "k09-bearer-117", "k09-bearer-before", "choice-floor-next", "choice-floor-widen"});
+    check_grids({"k09-bearer-118", "k09-bearer-117", "k09-bearer-before", "choice-floor-next", "choice-floor-widen", "choice-floor-blight"});
 }
 
 TEST_CASE("P6-09b 4.7, 4.8, 8, 9: loc(a) for the six holding states, the seat place and the places of each role and form") {
