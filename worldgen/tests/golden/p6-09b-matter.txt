@@ -21,18 +21,18 @@ kind 1 horror_awake floor_only 0 base 520 label A horror awake | {subject} Unbou
 kind 2 horror_sealed floor_only 0 base 420 label A horror sealed | The Sleeper of {heart}|The Seal on {subject}|The Shut Gate of {heart}
 kind 3 dark_relic floor_only 0 base 420 label A dark relic | The Shadow of {subject}|The Curse on {realm}|The Bane of {heart}
 kind 4 hoard_regalia floor_only 0 base 400 label Regalia in a hoard | {subject} in the Hoard of {heart}|The Lost Crown of {realm}|The Hoard of {heart}
-kind 5 scourge floor_only 0 base 260 label A scourge | {subject}, Scourge of {realm}|The Terror of {heart}
+kind 5 scourge floor_only 0 base 180 label A scourge | {subject}, Scourge of {realm}|The Terror of {heart}
 kind 6 last_refuge floor_only 0 base 480 label A last refuge | The Last Hearth of {people}|The Twilight of {people}|The Last Days of {heart}
 kind 7 fallen_realm floor_only 0 base 200 label A fallen realm | The Fall of {subject}|The Unavenged of {heart}|The Ashes of {heart}
-kind 8 long_war floor_only 0 base 300 label A war without end | The Long War of {realm} and {realm2}|The War for {heart}
+kind 8 long_war floor_only 0 base 550 label A war without end | The Long War of {realm} and {realm2}|The War for {heart}
 kind 9 dominion floor_only 0 base 240 label A dominion | The Yoke of {subject}|The Bound Crowns of {heart}|The Dominion of {heart}
-kind 10 hidden_faith floor_only 0 base 300 label A hidden faith | The Hidden Fire of {god}|{subject} in the Dark|The Whisper in {heart}
+kind 10 hidden_faith floor_only 0 base 520 label A hidden faith | The Hidden Fire of {god}|{subject} in the Dark|The Whisper in {heart}
 kind 11 blighted_land floor_only 0 base 380 label A blighted land | The Blight on {heart}|The Withering of {heart}
 kind 12 great_delve floor_only 1 base 0 label A great delve | The Depths of {heart}
 kind 13 elder_seat floor_only 1 base 0 label An elder seat | The First Seat of {people}|The Old Seat at {heart}
 field enabled 0 1 1
 field allow_unredressed 0 1 1
-field worthy_score 0 10000 450
+field worthy_score 0 10000 300
 field lesser_max 0 8 3
 field lesser_min_score 0 10000 300
 field events_w 0 1000 10
@@ -50,7 +50,7 @@ field refuge_min_lost 1 1000 5
 field fallen_min_towns 0 1000 4
 field fallen_min_years 0 12000 800
 field fallen_window_years 0 12000 300
-field war_min_years 0 12000 150
+field war_min_years 0 12000 15
 field dominion_min_vassals 1 100 2
 field faith_min_towns 1 100 1
 field blight_min_strength 1 3 3
@@ -69,12 +69,12 @@ words place |heart|approach|stronghold|key place|record|seat|scar
 words tie free|heart|holds a key|near|on its land|kin
 data number | dark_relic | [matter.dark_relic]\nnumber = 4\nlabel = "A dark relic"\nbase = 420\nenabled = 1\nforms = ["The Shadow of {subject}", "The Curse on {realm}", "The Bane of {heart}"]\n | matter dark_relic: number 4 differs from the compiled number 3
 data floor-disabled | elder_seat | [matter.elder_seat]\nnumber = 13\nlabel = "An elder seat"\nbase = 0\nenabled = 0\nforms = ["The First Seat of {people}", "The Old Seat at {heart}"]\n | matter elder_seat: a floor kind cannot be disabled
-data placeholder | scourge | [matter.scourge]\nnumber = 5\nlabel = "A scourge"\nbase = 260\nenabled = 1\nforms = ["{monster} Unbound", "The Terror of {heart}"]\n | matter scourge: forms[0]: unknown placeholder 'monster'
-data braces | long_war | [matter.long_war]\nnumber = 8\nlabel = "A war without end"\nbase = 300\nenabled = 1\nforms = ["The War for {heart", "The War for {heart}"]\n | matter long_war: forms[0]: unbalanced braces
+data placeholder | scourge | [matter.scourge]\nnumber = 5\nlabel = "A scourge"\nbase = 180\nenabled = 1\nforms = ["{monster} Unbound", "The Terror of {heart}"]\n | matter scourge: forms[0]: unknown placeholder 'monster'
+data braces | long_war | [matter.long_war]\nnumber = 8\nlabel = "A war without end"\nbase = 550\nenabled = 1\nforms = ["The War for {heart", "The War for {heart}"]\n | matter long_war: forms[0]: unbalanced braces
 data last-form | dominion | [matter.dominion]\nnumber = 9\nlabel = "A dominion"\nbase = 240\nenabled = 1\nforms = ["The Dominion of {heart}", "The Yoke of {subject}"]\n | matter dominion: the last form may use only {heart}
 data bar | blighted_land | [matter.blighted_land]\nnumber = 11\nlabel = "A blighted land"\nbase = 380\nenabled = 1\nforms = ["The Blight|{heart}", "The Withering of {heart}"]\n | matter blighted_land: forms[0] holds '|'
 data missing | hidden_faith |  | matter hidden_faith: kind hidden_faith has no data
-data unknown | lost_cause | [matter.lost_cause]\nnumber = 14\nlabel = "A scourge"\nbase = 260\nenabled = 1\nforms = ["{subject}, Scourge of {realm}", "The Terror of {heart}"]\n | matter lost_cause: unknown kind
+data unknown | lost_cause | [matter.lost_cause]\nnumber = 14\nlabel = "A scourge"\nbase = 180\nenabled = 1\nforms = ["{subject}, Scourge of {realm}", "The Terror of {heart}"]\n | matter lost_cause: unknown kind
 grid base lines 13
 grid base matter m1 kind 13 state 2 floor 4 score 50 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
 grid base place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
@@ -1157,18 +1157,18 @@ reader GM7-dungeon | UPDATE matter_dungeon SET tie = CASE matter WHEN 1 THEN 1 +
 reader GM7-hook | DELETE FROM matter_hook WHERE matter = 1 AND hook = (SELECT min(hook) FROM matter_hook WHERE matter = 1) | matter_hook: rows disagree at m1
 reader GM8-candidates | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.candidates' | meta: matter.candidates is 2 and does not fit the matters
 reader GM8-hooks | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.hooks' | meta: matter.hooks is 9 and does not fit the matters
-witness 0 kind scourge floor 0 thin 0 score 716 title The Terror of the Howes of Skrig-Snaz's Shadow
+witness 0 kind scourge floor 0 thin 0 score 636 title The Terror of the Howes of Skrig-Snaz's Shadow
 witness 4 kind dark_relic floor 0 thin 0 score 932 title The Bane of Lichenshaw
 witness 6 kind last_refuge floor 0 thin 0 score 1028 title The Last Days of Nelenn
 witness 11 kind fallen_realm floor 0 thin 0 score 1003 title The Ashes of Skonk-Skiz
 witness 19 kind hoard_regalia floor 0 thin 0 score 1042 title The Hoard of Mork's Wallow
 witness 56 kind dominion floor 0 thin 0 score 968 title The Dominion of Slakreegg Hole
-witness 81 kind scourge floor 0 thin 0 score 610 title Gliecann the Red, Scourge of the Buskeex Mob
-witness 110 kind horror_sealed floor 0 thin 0 score 530 title The Sleeper of the Coils of Kodgali
-witness 123 kind fallen_realm floor 2 thin 0 score 744 title The Fall of the Slobgnuz Mob
+witness 81 kind scourge floor 0 thin 0 score 530 title Gliecann the Red, Scourge of the Buskeex Mob
+witness 110 kind long_war floor 0 thin 0 score 843 title The Long War of the Aakh'krol Horde and the Realm of Aennitha
+witness 123 kind long_war floor 2 thin 0 score 750 title The War for Sprayholt
 witness 140 kind horror_awake floor 0 thin 0 score 1120 title The Dark under the Warrens of Kourthond
-world shipped-0-512 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-0-512 table matter 1 a81be76c5b508b015e420f3ab82fff9044dccdc292e2dfe33507616cd04830c1
+world shipped-0-512 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-0-512 table matter 1 9b9a2e3f4fcd9177ae8f8cee50da4b92125451c34e6d403856af045811f5b691
 world shipped-0-512 table matter_place 4 900e4ee7ca1b1689a479d507a6e3d374a887bcc784b7b0021194209247f3b61c
 world shipped-0-512 table matter_actor 2 1b08cb43fa9d919a35ab6f54265a6941a734c1911ae4716e2b7670fd6b47eed5
 world shipped-0-512 table matter_event 12 d879a512f1dc120cb609c345750cd7af6f0f215964f324a49fdb3c6a264e1cc8
@@ -1185,19 +1185,19 @@ world shipped-0-512 meta matter.keys_short 0
 world shipped-0-512 meta matter.kind 5
 world shipped-0-512 meta matter.lesser 0
 world shipped-0-512 meta matter.margin 0
-world shipped-0-512 meta matter.score 731
+world shipped-0-512 meta matter.score 651
 world shipped-0-512 meta matter.skipped 0
 world shipped-0-512 meta matter.thin 0
 world shipped-0-512 meta matter.title_fallback 0
 world shipped-0-512 meta matter.widened 0
-world shipped-0-512 block 27 f2d454a12cc281847e4c9bd5646f0169d9c2fb8dd5587dfe1bee26dd3bdecdf3
+world shipped-0-512 block 27 851941bce3e4e34220c29be8e8350647a3de6b81de5007219e43c945d972a04b
 world shipped-0-512 line kind = scourge
 world shipped-0-512 line title = The Terror of the Barrows of Grunkgnuzz's Fall
 world shipped-0-512 line state = unredressed
-world shipped-0-512 dossier_skeleton 8 fd6ffd2b2975520bb18be114a0b20fae8119157cc4bc994f3de13187faee35b4
+world shipped-0-512 dossier_skeleton 8 c5aee471f2afab3dc90caebad14e38b596654302e8b7eebf1d38317abe9e2a4f
 world shipped-0-512 dossier PENDING-VALIDATION
-world shipped-1-512 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-1-512 table matter 3 2c2e5f3ad7a3aaaab88be785938582df073fc544283caab32d345e5e038fb5e3
+world shipped-1-512 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-1-512 table matter 3 5e47d4e0eadbf87be4d6219e6b0bcd601ae54bafc016e152b017fd2cae2887df
 world shipped-1-512 table matter_place 10 faa4bd2ce5ff0665afbb4458eaf0d7038ea3135f8c94a7cb4038ee594f032f62
 world shipped-1-512 table matter_actor 8 8b3510c827a3c1624a842de490725fbc99e164518d19f8c6c4f4387bb01500f0
 world shipped-1-512 table matter_event 21 cdb2b601c239bb0d831fedbe0e429ae5c5459fb1e6c5a47613b06ae7816cfcb3
@@ -1213,20 +1213,20 @@ world shipped-1-512 meta matter.hooks 6
 world shipped-1-512 meta matter.keys_short 0
 world shipped-1-512 meta matter.kind 3
 world shipped-1-512 meta matter.lesser 2
-world shipped-1-512 meta matter.margin 117
+world shipped-1-512 meta matter.margin 129
 world shipped-1-512 meta matter.score 753
 world shipped-1-512 meta matter.skipped 0
 world shipped-1-512 meta matter.thin 0
 world shipped-1-512 meta matter.title_fallback 0
 world shipped-1-512 meta matter.widened 0
-world shipped-1-512 block 27 c410ab0c9c314e63875f2fdd9333fe5cda845289ba1d42bb825b63739e7bb3bc
+world shipped-1-512 block 27 70bd7ea5e90f360d781e3177c76703af469c38976c8dceadee1f8f5eec881965
 world shipped-1-512 line kind = dark_relic
 world shipped-1-512 line title = The Bane of Wolf's Vale
 world shipped-1-512 line state = contained
-world shipped-1-512 dossier_skeleton 20 0a2f59b2c51c8495a7d58b0369ca8e4c2fe6f4f66acec920d2a8251ceaacb6ef
+world shipped-1-512 dossier_skeleton 20 e59fff4f42e66ce3eb895432f68f9dd6685266a3df22db2669f0af996ccac4a6
 world shipped-1-512 dossier PENDING-VALIDATION
-world shipped-2-512 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-2-512 table matter 3 72cb9489f72efcf51a1dd5d239221bf4b031529a9853cac099f3376587a3669c
+world shipped-2-512 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-2-512 table matter 3 53a94564b28e0fe75f51ce9963ec472bab455a6b7f877690b08df3e09d706e99
 world shipped-2-512 table matter_place 11 63230125ebd10e015a215276b671b0408e3f09f1a174d86ed9a6705ad33f73fa
 world shipped-2-512 table matter_actor 7 60d9187a3c5b745359cf1005231cd746786cb7f1ffebede07a67de8917aa6445
 world shipped-2-512 table matter_event 19 a202d4645f20c4b39992785cf195ec7dbf686a9f832119237b471134608803d9
@@ -1242,20 +1242,20 @@ world shipped-2-512 meta matter.hooks 3
 world shipped-2-512 meta matter.keys_short 0
 world shipped-2-512 meta matter.kind 6
 world shipped-2-512 meta matter.lesser 2
-world shipped-2-512 meta matter.margin 560
+world shipped-2-512 meta matter.margin 595
 world shipped-2-512 meta matter.score 1075
 world shipped-2-512 meta matter.skipped 0
 world shipped-2-512 meta matter.thin 0
 world shipped-2-512 meta matter.title_fallback 0
 world shipped-2-512 meta matter.widened 0
-world shipped-2-512 block 27 f7b2ec41aebc9474756682bdcb6ee7bd59abec1dd34699572fc033a7b9ccda7a
+world shipped-2-512 block 27 5ba6b7ddb7d12593de4313aa5e9f8e4411b972019407b4cb0af4b9df6fe42f8a
 world shipped-2-512 line kind = last_refuge
 world shipped-2-512 line title = The Last Days of Skrunk-Grot
 world shipped-2-512 line state = unredressed
-world shipped-2-512 dossier_skeleton 20 c5b59a2de1ec82066f4c48b538ace4c8415e22986cc4d27be7dad413e27cc57d
+world shipped-2-512 dossier_skeleton 20 8f09ae5687dd52e3d57280ccf0958b0a949fc5a0e75d0105f3a10e9d2a30d903
 world shipped-2-512 dossier PENDING-VALIDATION
-world shipped-3-512 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-3-512 table matter 1 e8ce1fc36c794388e15b5db4c12bd4cfadbcc893dda564df142d5553c97032e9
+world shipped-3-512 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-3-512 table matter 1 f92188829167f79a39f76725aa622a262f565357d4c2ce1310ad1f4576937c83
 world shipped-3-512 table matter_place 9 87d98b675f6a4cdf1cf1f3e2895ec56b37c94c5ff6ba8f8827f6c907744a0545
 world shipped-3-512 table matter_actor 3 d033e797e894f24993b9e1a10c6dc2c9d90a482b5b4c8dcc0f7953fe7e12b1e5
 world shipped-3-512 table matter_event 12 d9798b7baa80aef450ad5190c4fa4515e7b01ea13655fa6bbb65b2ae47cb8159
@@ -1272,19 +1272,19 @@ world shipped-3-512 meta matter.keys_short 0
 world shipped-3-512 meta matter.kind 5
 world shipped-3-512 meta matter.lesser 0
 world shipped-3-512 meta matter.margin 90
-world shipped-3-512 meta matter.score 777
+world shipped-3-512 meta matter.score 697
 world shipped-3-512 meta matter.skipped 0
 world shipped-3-512 meta matter.thin 0
 world shipped-3-512 meta matter.title_fallback 0
 world shipped-3-512 meta matter.widened 0
-world shipped-3-512 block 27 1bf792f0540b97615c4016214c3ccb9a7f0ee28a894895c9a96e637e0863403f
+world shipped-3-512 block 27 fe5e710a28b6b9d663a01124d5797004cc80f82d9558dad191e2193e1d575a04
 world shipped-3-512 line kind = scourge
 world shipped-3-512 line title = The Terror of the Howes of Grununk Pit
 world shipped-3-512 line state = unredressed
-world shipped-3-512 dossier_skeleton 8 ef022c067fabde0cca9da875eb5a9c9f88f5e861c8802207771d288bfdc0be9f
+world shipped-3-512 dossier_skeleton 8 acb4f6634b90c96dd27fc6ad0ac9cd161e8aef6e83d91e53700105712c3a3950
 world shipped-3-512 dossier PENDING-VALIDATION
-world shipped-4-512 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-4-512 table matter 2 97da3bababfb4a3bcd9343a3d3255048f59149978db37503d7eb32afa0a08cb4
+world shipped-4-512 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-4-512 table matter 2 1e7af37e2e1d6dc6b81642edbdb1aaa632b13cda45f8d71b356711fd65e5cdda
 world shipped-4-512 table matter_place 10 b3280e71e74c195507aaa9a0f1b92dd923c44b5213d39a1bdd2edce96dfa841d
 world shipped-4-512 table matter_actor 12 ef284bc436cce30ca6ea35e638fbfc246512f44f39e2cd0d13c6f2590e0fafa7
 world shipped-4-512 table matter_event 16 100200b6cf335905cece1a5593d669af0043abd5cf30900fc27a76becec7d27c
@@ -1310,10 +1310,10 @@ world shipped-4-512 block 27 e43f8da16949ae25d3529385e3d565431a972e92ec97c95df2f
 world shipped-4-512 line kind = dark_relic
 world shipped-4-512 line title = The Shadow of Twiglo
 world shipped-4-512 line state = at large
-world shipped-4-512 dossier_skeleton 14 cc963c763c96b0fc9c0ebddbde415965229f5940a0f51aa796a69db6ab8e62b5
+world shipped-4-512 dossier_skeleton 14 ac11289f7cd6211efc5d7ecce0ee2d445a86549f4fde757828d825ec331be4a5
 world shipped-4-512 dossier PENDING-VALIDATION
-world shipped-0-1024 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-0-1024 table matter 3 7d38f5e1d2ad4d6156e1278173b37010787192c3b375ef160dfb330dbfd4a461
+world shipped-0-1024 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-0-1024 table matter 3 2b83c117888cbfa0f2b77b6276bc99dd41d82ed1539e4178006d8dd58454fa00
 world shipped-0-1024 table matter_place 11 1d9453ae0ce956e432b50ed3634ade3bab0354af2229ba51e7bdba166ac5c255
 world shipped-0-1024 table matter_actor 10 a43c4477db69abae70b3888e6d707bd8fae90e241ab2eb6d9e3b0457bfb0abd4
 world shipped-0-1024 table matter_event 17 d30c866f3552f7117deac511077aabe8a34b6aff531abbb500a3f5e53e7d5005
@@ -1329,20 +1329,20 @@ world shipped-0-1024 meta matter.hooks 3
 world shipped-0-1024 meta matter.keys_short 0
 world shipped-0-1024 meta matter.kind 5
 world shipped-0-1024 meta matter.lesser 2
-world shipped-0-1024 meta matter.margin 86
-world shipped-0-1024 meta matter.score 716
+world shipped-0-1024 meta matter.margin 6
+world shipped-0-1024 meta matter.score 636
 world shipped-0-1024 meta matter.skipped 0
 world shipped-0-1024 meta matter.thin 0
 world shipped-0-1024 meta matter.title_fallback 0
 world shipped-0-1024 meta matter.widened 0
-world shipped-0-1024 block 27 dd5d5fc27ee56ba369d0ca507d4962148e513ea287239502d374533a089d6175
+world shipped-0-1024 block 27 10209bde813a34e53f10c78617455ef89b1225b529578b19a3a2139905b53824
 world shipped-0-1024 line kind = scourge
 world shipped-0-1024 line title = The Terror of the Howes of Skrig-Snaz's Shadow
 world shipped-0-1024 line state = unredressed
-world shipped-0-1024 dossier_skeleton 20 dca2d95a1b3ef925b2b2695922278a9b04b94f9cf98dd0a16cfdbc08730f8140
+world shipped-0-1024 dossier_skeleton 20 140cb4a7fbe209962877ec9687735d6c36712022b12fd69642183f28ef19be0d
 world shipped-0-1024 dossier PENDING-VALIDATION
-world shipped-1-1024 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-1-1024 table matter 3 ee92ceb72af4dc11b42f67e61217f7db2b14cdc5a11835498636da6bb58eaa52
+world shipped-1-1024 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-1-1024 table matter 3 81e4737e1890c15e9e82862deae6814005bc5c4fb9ccfec15e14c001cd4a250e
 world shipped-1-1024 table matter_place 14 c8a83548228f3764c8c5b1397f452cca8767c100c39585f4e58bc17fc090dde8
 world shipped-1-1024 table matter_actor 12 700e25ac2853263ae6a31c78a2d6a42b8c10562f79045e1165123d9ddc57314e
 world shipped-1-1024 table matter_event 18 ad7c08962c4d7b71139784586e05e50dfd521a27b9e6b74858407a476e7e7077
@@ -1359,19 +1359,19 @@ world shipped-1-1024 meta matter.keys_short 0
 world shipped-1-1024 meta matter.kind 5
 world shipped-1-1024 meta matter.lesser 2
 world shipped-1-1024 meta matter.margin 64
-world shipped-1-1024 meta matter.score 857
+world shipped-1-1024 meta matter.score 777
 world shipped-1-1024 meta matter.skipped 0
 world shipped-1-1024 meta matter.thin 0
 world shipped-1-1024 meta matter.title_fallback 0
 world shipped-1-1024 meta matter.widened 0
-world shipped-1-1024 block 27 ab9b99b108dad5f423ee2a33a7d70c3788ed7ad4ac1443d2f42e37fbc66826e4
+world shipped-1-1024 block 27 0e888a9e23f335ea269af886a297663dd0cb0bad5e9edb725920b59d9d9ed0b8
 world shipped-1-1024 line kind = scourge
 world shipped-1-1024 line title = Thaark, Scourge of the Sawy Ring
 world shipped-1-1024 line state = unredressed
-world shipped-1-1024 dossier_skeleton 20 e8dc040c4cb24218f8cceaef72604fc9f9a35a59ff723ccd2b9e6bc346798e8d
+world shipped-1-1024 dossier_skeleton 20 c67829f32c61ea24f7903cffa2a6e20c37dee0a8715b625aa450a54c56077e62
 world shipped-1-1024 dossier PENDING-VALIDATION
-world shipped-7-1024 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-7-1024 table matter 3 02d31ad05bb1ad9259de82d2b6e107bbf433dc8dbb29aeadd407b681ad0f1105
+world shipped-7-1024 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-7-1024 table matter 3 1af28310d963f299cabe36ef8bb2933d612231a16cdf38082e5356e7d77178f1
 world shipped-7-1024 table matter_place 17 00b9b38701f0bdc2109a952dd5ab1d427c70efd367da3b00a2a28d39c0ce48b4
 world shipped-7-1024 table matter_actor 9 ef975d3ab497389498788509537fe01d1d2a3f81afb457871be8271df040f954
 world shipped-7-1024 table matter_event 23 a464111398d167a3d1861fb2065689a4441f64bf9aba5f333a4b309c2e392d9b
@@ -1397,16 +1397,16 @@ world shipped-7-1024 block 27 97084b245811fba436f1a488a58d191a455460613a0e23ba4f
 world shipped-7-1024 line kind = last_refuge
 world shipped-7-1024 line title = The Twilight of Humans
 world shipped-7-1024 line state = unredressed
-world shipped-7-1024 dossier_skeleton 20 3e140895e8e96cf20ddfacbe7b46a56f18f894eb4b7198b484e02a92614ad1d1
+world shipped-7-1024 dossier_skeleton 20 4aa1967d992dfddc962894605bc5969d762d31fe535d3b9d61966f36d2dbc9e1
 world shipped-7-1024 dossier PENDING-VALIDATION
-world shipped-42-1024 table matter_kind 13 8a6d5879d0f68b7cf1982bbc1ceecfa7eb4d99f111a9f5b774548bf2d041429f
-world shipped-42-1024 table matter 3 dd656f70f55262e21d0587a046509ef0590622f8d09de6254c43e0380b9ab277
-world shipped-42-1024 table matter_place 18 55580f9a22fe4879e9982432ea0cbbebc92d80c6af23e858f4273e827efee74f
-world shipped-42-1024 table matter_actor 14 804b0a246786fd61ef29702ac7042c2bc504574528d188e51dc16d2c24e9dbb0
-world shipped-42-1024 table matter_event 29 6650b3e408a4215c1756345cb32dd0b21cc97564174b68a31f55aea2557e8d37
+world shipped-42-1024 table matter_kind 13 fbc331bba41c4884688ab7479108f46b158f9595019f65beba6a9986e939a165
+world shipped-42-1024 table matter 3 7cde2a0aef33bec28dd8d00e8c7f14d2b2bc3111ce51dd7a51117d6a1e260dc9
+world shipped-42-1024 table matter_place 18 b6fa39bf41a6ef038e5230e4f1b88957e45c6113ded7e99429c09ef614cde26e
+world shipped-42-1024 table matter_actor 14 0a522689462846115dfb3fce232818d11320b27b0c97d21230258848009c110e
+world shipped-42-1024 table matter_event 29 9f13eaee05c3ae77028e5ddb51186a31e0e6406c247ce957c40535373dfb39a5
 world shipped-42-1024 table matter_key 5 9c36984ebf5ca97d811c8698134136ba382a1486e08e003094453b55d590929c
 world shipped-42-1024 table matter_dungeon 3 808291eea1cea8b4121463df062f30368c926ca3e4842f38b6f3bfa69348cbf5
-world shipped-42-1024 table matter_hook 12 bcc2f645c5584cddda310fb496befcd5b480235973a2976090d5c4644ad41c1e
+world shipped-42-1024 table matter_hook 12 767b264e8da15cc0992493b68be89ccb93a65b4733ee1d8a7dbd6cc127acc266
 world shipped-42-1024 meta matter.candidates 4
 world shipped-42-1024 meta matter.floor 0
 world shipped-42-1024 meta matter.great_free 0
@@ -1422,9 +1422,9 @@ world shipped-42-1024 meta matter.skipped 0
 world shipped-42-1024 meta matter.thin 0
 world shipped-42-1024 meta matter.title_fallback 0
 world shipped-42-1024 meta matter.widened 0
-world shipped-42-1024 block 27 31bcfb97e1db4eecdea96fbedd19abb9703a24ad33b211a79c1c1f34f69d348c
+world shipped-42-1024 block 27 042cdd3e4fa809f58dcb480e18ce26e3e902e426e7ef8529aa7cba5d0cce5f76
 world shipped-42-1024 line kind = fallen_realm
 world shipped-42-1024 line title = The Unavenged of Glalivedell
 world shipped-42-1024 line state = unredressed
-world shipped-42-1024 dossier_skeleton 20 6610019ce3704bf4b08261657cdd70d88df6f2c48c76cf2e0af62b9d5f2e1701
+world shipped-42-1024 dossier_skeleton 20 c272ca66d40ef4d412876c3370fdbaf9034d444e66a4f38420eed72610bfc6ff
 world shipped-42-1024 dossier PENDING-VALIDATION
