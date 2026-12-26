@@ -162,7 +162,10 @@ TEST_CASE("cli P6-09a 16 I-2: hash --detail of the kinds-off world equals 0.60.0
         const fs::path w = make(sb, "off-" + std::to_string(seed), root, seed);
         std::istringstream in(run_ok(sb, {"hash", "--db", u8(w), "--detail"}));
         std::map<std::string, std::string> now;
-        for (std::string l; std::getline(in, l);) now[l.substr(0, l.rfind(' '))] = l;
+        for (std::string l; std::getline(in, l);) {
+            if (l.rfind("table matter", 0) == 0) continue;   // P6-09b (0.62.0): the eight matter tables are newer than the 0.60.0 record
+            now[l.substr(0, l.rfind(' '))] = l;
+        }
         CHECK(now.size() == old.size());
         for (const auto& [key, line] : old) {
             if (free.count(key) != 0U) continue;

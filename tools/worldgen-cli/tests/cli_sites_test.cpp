@@ -110,7 +110,8 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
             std::vector<std::string> v;
             for (const std::string& l : lines_of(out)) {
                 if (!starts_with(l, "file ") && !starts_with(l, "schema ") && !starts_with(l, "table meta ") &&
-                    !starts_with(l, "table land_mark ") && !starts_with(l, "table layer ") && !starts_with(l, "table rock_district ") && !starts_with(l, "table plan_kit ") && !starts_with(l, "table plan_part ") && !starts_with(l, "table land_mood ") && !starts_with(l, "table creature_kind ") && !starts_with(l, "table creature_rule ") && !(starts_with(l, "table creature_place ") || (starts_with(l, "table sky_") || starts_with(l, "table structure"))) && !starts_with(l, "table site_plan ") && !starts_with(l, "layer rock_district ") && !starts_with(l, "table spellbook ") && !starts_with(l, "table chronicle ") && !starts_with(l, "table quest_")) {
+                // P6-09b (0.62.0): the stage matter runs last, so the eight matter tables are left out with the other later stages' tables
+                    !starts_with(l, "table land_mark ") && !starts_with(l, "table layer ") && !starts_with(l, "table rock_district ") && !starts_with(l, "table plan_kit ") && !starts_with(l, "table plan_part ") && !starts_with(l, "table land_mood ") && !starts_with(l, "table creature_kind ") && !starts_with(l, "table creature_rule ") && !(starts_with(l, "table creature_place ") || (starts_with(l, "table sky_") || starts_with(l, "table structure"))) && !starts_with(l, "table site_plan ") && !(starts_with(l, "layer rock_district ") || starts_with(l, "table matter")) && !starts_with(l, "table spellbook ") && !starts_with(l, "table chronicle ") && !starts_with(l, "table quest_")) {
                     v.push_back(l);
                 }
             }

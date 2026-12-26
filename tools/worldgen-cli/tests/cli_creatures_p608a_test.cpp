@@ -110,12 +110,23 @@ TEST_CASE("cli P6-08a 3 [r2], 13.4, 17: --until plans, moods, creatures and hook
         CHECK(line_of(hc, t) == line_of(hp, t));
         CHECK(line_of(hf, t) != line_of(hc, t));
     }
-    // --until hooks is the full run
+    // --until hooks is the full run but for the stage matter (P6-09b, 0.62.0), which follows it: every line of
+    // hash --detail but `file`, `schema`, `table meta` and the eight matter tables
     const fs::path deflt = make(sb, "default", 0, 512);
-    CHECK(run_ok(sb, {"hash", "--db", u8(deflt)}) == run_ok(sb, {"hash", "--db", u8(full)}));
+    const auto before_matter = [](const std::string& text) {
+        std::vector<std::string> out;
+        for (const std::string& l : lines_of(text)) {
+            if (!starts_with(l, "file ") && !starts_with(l, "schema ") && !starts_with(l, "table meta ") && !starts_with(l, "table matter")) out.push_back(l);
+        }
+        return out;
+    };
+    const std::string hd = run_ok(sb, {"hash", "--db", u8(deflt), "--detail"});
+    CHECK(before_matter(hd) == before_matter(hf));
+    CHECK(before_matter(hf).size() > 20U);
+    CHECK(run_ok(sb, {"hash", "--db", u8(deflt)}) == run_ok(sb, {"hash", "--db", u8(make(sb, "matter", 0, 512, "matter"))}));   // the last stage's --until is the full run
     const pa::World wc = pa::load_world(u8(creatures)), wf = pa::load_world(u8(full));
     CHECK(wc.stages.back() == "creatures");
-    CHECK(wf.stages.back() == "matter");
+    CHECK(wf.stages.back() == "hooks");   // `full` is the --until hooks world
     const std::string rp = run_ok(sb, {"report", "--db", u8(plans)}), rm = run_ok(sb, {"report", "--db", u8(moods)}),
                       rf = run_ok(sb, {"report", "--db", u8(full)});
     for (const std::string* r : {&rp, &rm, &rf}) CHECK(starts_with(*r, "# worldgen report v22"));

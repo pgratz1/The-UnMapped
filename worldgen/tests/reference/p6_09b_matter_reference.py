@@ -1945,9 +1945,11 @@ def reader_problem(w):
     stored_x = [r[0] for r in st["matter_dungeon"]]
     # [integration] 13.2: with `enabled` 0 the stage writes matter_kind only, so no great structure has a row
     stage_on = w.meta.get("matter.enabled") != "0"
+    # lead ruling L-B9: the spec's single form `m<matter>`; a great structure without a row has no matter, so m0
+    matter_of_x = {r[0]: r[1] for r in st["matter_dungeon"]}
     for x in sorted(set(stored_x) | set(greats)):
         if x not in greats or (stage_on and x not in stored_x):
-            return "matter_dungeon: x%d names a missing structure" % x
+            return "matter_dungeon: m%d names a missing structure" % matter_of_x.get(x, 0)
     hook_ids = {h["id"] for h in w.hooks}
     for r in st["matter_hook"]:
         if r[1] not in hook_ids:

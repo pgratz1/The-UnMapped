@@ -487,7 +487,24 @@ TEST_CASE("P6-09 19, 27.1: ST0 to ST14 give each check's exact first error on th
         } else if (name.rfind("st14_", 0) == 0) {
             CHECK(p609api::index_problem(path).empty());   // ST0 to ST13 pass: only the recomputation sees it
             CHECK(p609api::verify_problem(path) == want);
-            CHECK(p609api::report_problem(path) == want);  // report runs verify (18)
+            // report runs verify (18). P6-09b 15, 17 (0.62.0): the report loads MatterIndex for its [great_matter] block
+            // before it verifies the structures, and GM4 holds matter_dungeon against the great structures ("a great
+            // one, and every great one present"), so a planted change of `great` is that reader's first error, in the
+            // spec's single form (lead ruling L-B9; a great structure without a row has no matter: m0)
+            const std::string rep = p609api::report_problem(path);
+            if (name == "st14_great_extra") {
+                CHECK(rep == "matter_dungeon: m0 names a missing structure");
+            } else if (name == "st14_great_unset") {
+                const std::string head = "matter_dungeon: m", tail = " names a missing structure";
+                REQUIRE(rep.size() > head.size() + tail.size());
+                CHECK(rep.rfind(head, 0) == 0);
+                CHECK(rep.compare(rep.size() - tail.size(), tail.size(), tail) == 0);
+                const std::string id = rep.substr(head.size(), rep.size() - head.size() - tail.size());
+                CHECK(id.find_first_not_of("0123456789") == std::string::npos);
+                CHECK(id != "0");   // the row of x30 names its matter
+            } else {
+                CHECK(rep == want);
+            }
         } else {
             CHECK(p609api::index_problem(path) == want);
             CHECK(p609api::report_problem(path) == want);
