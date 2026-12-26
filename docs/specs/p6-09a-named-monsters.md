@@ -713,6 +713,7 @@ Items 1 to 9 are r1's (some are "or later"); items 10 onward are what the review
 35. Mines, deep wakings and holds lost to the deep, over more seeds (400 worlds halve the error).
 36. G-8 for the deep kinds: re-measure the shares of deep wakings against the draw weights over a larger sample (L-A73).
 37. The rows of 19 that were not run again after the critic round: the RH rows, the samples of G-16 other than the 200, the cost.
+38. P6-08 section 24 invariant 4: its wording exempts quay leads from "built" but not their bridges (part kind 6, use 4), which lie outside the build ring with the lead; the reference exempts them since L-A75, and the P6-08 spec text is amended at the phase close. The world file's size (19.4): the median grew by 22.5 KB against a bound of 16 KB (L-A76), reported.
 
 ## Revision notes
 

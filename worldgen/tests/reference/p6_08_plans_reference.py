@@ -4033,8 +4033,8 @@ def invariant_failures(res):
                             pid, seq, kind, use, q[0], q[1]))
                         break
             below_sq = V056 and kind == 7 and use == 10 and not all(inside1(Wr, C, q) for q in pts)   # 10.2 (c)
-            if ((kind == 5 and use in (1, 2, 3, 5)) or (kind == 6 and use != 8) or (kind == 7 and use == 10)) and \
-                    not below_sq:
+            if ((kind == 5 and use in (1, 2, 3, 5)) or (kind == 6 and use not in (4, 8)) or (kind == 7 and use == 10)) and \
+                    not below_sq:   # L-A75: the bridge of a quay lead (use 4) lies outside the ring with its lead
                 for q in pts:
                     if not inside1(Wr, C, q) and not near_boundary(Wr, q):
                         f.append("4: p%d part %d kind %d use %d point %d,%d is not built" % (
