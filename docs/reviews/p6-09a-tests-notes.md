@@ -615,3 +615,41 @@ one round: 43 of 43 entries passed. The pin entries of 12.6 that the expression 
 - The spec's table 4.3 (`docs/specs/p6-09a-named-monsters.md` line 128) still gives 4 as the shipped value of
   `prey_shore_cells`; the shipped file and the references hold 16. A line for the as-built spec.
 - The seed 104 witness (13.4).
+
+## 14. Round 5 (2026-12-26, the slow identity cases; engine 0.61.0, head f6e650b6 at the start)
+
+Result: `ctest -L slow -j 3` on `linux-gcc-release`, **56 of 56** (7979 s; was 50 of 56). Test files only (commit
+8726eca1); no golden, no engine or data file and no expectation about 0.61.0 behaviour changed. Scripts and logs:
+`~/.cache/the-unmapped/out/p6-09a/goldens5/` (`r1.sh`, `r2.sh`, `slow.sh`; `r1-ctest.log`, `r2-ctest.log`, `slow.log`).
+Two fix-and-run rounds of three were used, and one full slow run.
+
+### 14.1 What each entry needed
+
+| Entry | File | Change |
+| --- | --- | --- |
+| `worldgen-tests-slow-sky` | `derive_sky_p608d_property_test.cpp` | both sides through `p609a_identity::narrowed` (the three catalogue lines and the two report hashes leave; 78 of 83 lines held) |
+| `-slow-structures` | `derive_structures_p609_property_b_test.cpp` | the same (83 of 88) |
+| `-slow-structures-p609d` | `derive_structures_p609d_golden_test.cpp` | the same (88 of 93) |
+| `-slow-rock` | `derive_rock_p607a_property_test.cpp` | `narrowed`, and the four hooks tables (`quest_hook`, `quest_hook_param`, `quest_template`, `quest_template_param`) leave both sides: they moved by design after 0.52.0 (P6-07b, P6-08a) |
+| `-slow-floor` | `derive_floor_p607b_golden_test.cpp` | `quest_template` and `quest_template_param` leave both sides (P6-08a's template 26 and its parameters); the case was already narrowed |
+| `worldgen-cli-tests-slow-other` | `cli_creatures_p608a_test.cpp`, `cli_plans_p608c_test.cpp` | the two identity cases generate with `--data clitest::control_data()` (`make(..., control = true)`) and compare through `narrowed`; the creatures case also drops `table sky_*` and `table structure*`, which the 0.56.0 record does not hold |
+
+The sky, structures and holds cases already ran on the control root (`p603api::shipped()`); the default cases of the two
+CLI files still generate from `game/data`, as before.
+
+### 14.2 Notes
+
+- The validation review names one differing line for the floor case (`table quest_template`). `same_lines` reports
+  only the first difference per world; `table quest_template_param` differs as well (round 1), for the same cause.
+- The validation review gives the CLI creatures case as a control-root matter only. On the control root 28 lines were
+  still left over: the sky and structure tables of P6-08d and P6-09, the old fault of step 9. Every other line of the
+  0.56.0 record, the hook rows of templates 1 to 25 included, equals the control-root world.
+- What the dropped hooks lines held is held elsewhere: hooks 1 to 25 by `p6-08a-identity.txt` (default and slow), the
+  rows by the hooks and floor world cases.
+- The slow identity cases, like the default ones, say nothing about a real 0.61.0 world (L-A46; condition (c) of L-A42).
+
+### 14.3 Rerun in the default suite
+
+`worldgen-tests-floor-golden`, `-rock-property`, `-sky-property`, `-structures-property-b`, `-structures-p609d-golden`,
+`worldgen-cli-tests-plans-p608c`, `-creatures` and the two partition entries: all pass. No new test file, no new
+`SHARD` line. Other presets were not built.
