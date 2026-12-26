@@ -286,3 +286,77 @@ worlds, so at most one or two mines and no measurable number of holds. A wider f
 mining race, removes 189 raids (4% of the new kinds' raids) and 2 flights and leaves the dwarves outside the new
 monsters' stories. I do not expect either to bring back the 20 to 26 holds; I would leave the rules as they are and
 measure holds lost again at the phase close over more seeds (400 worlds halve the error).
+
+## 11. Trace of V3-1 (2026-12-26; trace only, nothing built or changed)
+
+**Result.** V3-1 is not a lane and not the dry rule. Both failing parts are the **bridge of a quay lead** (part kind 6 is a
+bridge; use 4 is the use of its street, the quay lead, P6-08 9.1 and 17). The writer is right; invariant 4 as written,
+and as the reference reads it, has a gap. It is latent since the reference's scan exists: a 0.56.0 world fails the
+same way.
+
+### 11.1 What the two parts are
+
+| world | plan | failing part | its street | gate | quay |
+|---|---|---|---|---|---|
+| seed 129 | 33 (kit 2, unwalled, centre moved to (45, −45)) | 19: bridge, use 4, ref 10, (14, −14) to (18, −18), width 4 | 10: quay lead, use 4, (0, 0) to (20, −20), ref harbour 18 | 5: water gate (22, −18) to (18, −22) | 34: (0, 0) to (8, 8) |
+| seed 45 | 100 (kit 2, unwalled, centre (0, 0)) | 11: bridge, use 4, ref 7, (25, −25) to (18, −18), width 4 | 7: quay lead, use 4, (32, −32) to (18, −18), ref harbour 70 | 3: water gate (16, −20) to (20, −16) | 20: (32, −32) to (40, −32) |
+
+Neither plan stores a lane (no part of kind 5, use 5); plan 33 has seven arc pieces, none involved. A quay lead runs
+from the quay centre Q_h, which is outside the footprint or the build ring, to the gate G_k on the build ring (9.1),
+so all of it but its last 1.5 m is outside the build ring by construction. 9.3 gives every street a bridge over each
+run of river samples, the quay lead included (17: "a bridge carries its street's use"; PL3 allows a bridge the uses 1
+to 4 and 8). When a river runs between the quay and the gate, the bridge is outside the build ring too.
+
+Invariant 4 (P6-08 24) exempts quay leads from "built" but lists kind 6 whole: "every point of kinds 5 (uses 1 to 3 and
+5), 6 and the square is built ... gates, quay leads, quays, landings and the burial ground may leave it". P6-08c
+amended it for the link and its bridges (use 8) only. The reference's scan (`invariant_failures_056`, the two tests
+`kind == 6 and use != 8`) follows that text, so every bridge on a quay lead more than 1.5 m outside the ring fails.
+
+### 11.2 Not the dry rule (question 1)
+
+- The dry rule (e74b6d24) touches `Builder::lanes` (the closing piece) and `Builder::arcs`, and adds a refusal of a
+  bridge of use 5 or 7 in the assembly. Quay leads are stored in `plans_frame.cpp` (`store_street(..., STREET_QUAY,
+  ...)`) and their bridges by 9.3; neither changed. `git log main..HEAD` over the five plans sources shows that one
+  commit only.
+- By the reference alone: a copy of `p6_08_plans_reference.py` with the two L-A36 conditions taken out (the lane's
+  `if any(riv_s(samples([Pi, end])[0]))` made false, the arc's `and not any(riv_s(...))` removed) derives seeds 129
+  and 45 again: `site_plan` equal, and 0 of 145 and 0 of 144 plans differ in any `plan_part` row from the stored
+  world. The 0.60.0 rule writes the same two worlds' plans byte for byte; the dry rule changed nothing in them.
+- Latent, shown: the kept world `~/.cache/the-unmapped/out/p6-08c/critic/w207.db` (generator 0.56.0, seed 207) holds
+  one bridge of use 4 (plan 22, part 12), and today's reference with `--056 check-world ... --tuning shipped` gives
+  `FAIL 4: p22 part 12 kind 6 use 4 point -13,6 is not built`. That world was not among P6-08c's 40.
+- Why 0 failures at 0.60.0 on these seeds: of all world files kept under `out/` (about 7,000 with a `plan_part`
+  table, 520 of them 0.60.0), the only bridges of use 4 are these three. The new histories happen to put two harbour
+  towns of kit 2 on a river mouth.
+
+### 11.3 On the ground (question 2)
+
+Images: `~/.cache/the-unmapped/out/p6-09a/v31/129-plan-33.png` and `45-plan-100.png` (`render --plan`, 8 px per m).
+
+- Seed 129: the lead is 21 samples, 19 of them outside the build ring by more than 1.5 m (27.6 m at the quay). The
+  bridge's 5 samples are 8.3, 6.9, 5.5, 4.1 and 2.8 m outside the ring (Euclidean, to the ring's polygon), all inside
+  the footprint. It carries the lead over a small river that runs along the west side of the gate court to the sea,
+  2 m short of the water gate.
+- Seed 45: the lead is 15 samples; the bridge is 8 samples, (25, −25) to the gate point (18, −18): 9.9, 8.5, 7.1,
+  5.7, 4.2 and 2.8 m outside, then two within 1.5 m. The river runs through the water gate: the main street has its
+  own bridge (part 10, use 1, (18, −18) to (7, −7)) inside, and the two meet at the gate.
+- Each is a bridge over river samples only (no open water: 9.1's lead has none), crosses no wall (both plans are
+  unwalled, and a lead ends at its gate), and no plot: the plots lie inside the ring, the lead outside. The picture
+  is the right one: a causeway from the water gate over the stream to the quay.
+- Seen in passing in seed 45, not traced: the below lots of the hold are drawn under the river mouth. They are
+  underground parts; whether that is wanted is a question for P6-10.
+
+### 11.4 How common, and the fix (question 3)
+
+- 53 kept worlds at 0.61.0: 11 quay leads, 2 bridges of use 4, 2 failures of invariant 4 (seeds 129, 45). Every
+  bridge of use 4 on record fails (3 of 3 with w207); it will recur wherever a harbour lead crosses a river.
+- **Fix: no writer change.** (1) The reference: in `invariant_failures_056`, exempt `kind == 6 and use == 4` from both
+  tests of invariant 4 (footprint and built), as the link's bridges are (`use not in (4, 8)`); invariant 3 still
+  binds the lead (river samples under a bridge part, no open water). (2) The as-built spec, P6-08 24 invariant 4:
+  "... kinds 5 (uses 1 to 3 and 5), 6 (but the bridges of quay leads) ...; gates, quay leads and their bridges ... may
+  leave it", with a proposals entry if the lead wants one.
+- **What moves: nothing stored.** No world byte, none of the 24 hash cases, no pin, no golden (the scan's output is
+  not in a golden; no C++ test holds invariant 4, the engine's reader PL1 to PL7 has no built test for bridges). Only
+  the reference's verdict on seeds 129 and 45 (and w207) goes from 1 failure to 0.
+- The other way, a writer that lays no bridge outside the ring, would break "roads never cross water without a
+  bridge" or drop the lead, and would change world bytes. I do not recommend it.
