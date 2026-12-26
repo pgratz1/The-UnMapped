@@ -229,6 +229,8 @@ template <class MetaFn>
 // places are not read and may be empty). The further spans in key order:
 // region names ascending (region, from_year); chronicles, land marks, quest
 // hooks, structures ascending id; quest hook params ascending (hook, seq);
+// quest template params ascending (template, seq) (spec 2: the committed
+// quest_template_param rows give a hook parameter's type);
 // structure sites ascending site; event sites in table order. kinds: the
 // thirteen kinds' data, ascending number. great_first: meta structures.great
 // (0 none). map_size: n. world.end_year: E.
@@ -239,6 +241,7 @@ struct MatterInput {
     std::span<const db::LandMarkTableRow> land_marks;
     std::span<const db::QuestHookRow> quest_hooks;
     std::span<const db::QuestHookParamRow> quest_hook_params;
+    std::span<const db::QuestTemplateParamRow> quest_template_params;
     std::span<const db::StructureTableRow> structures;
     std::span<const db::StructureSiteTableRow> structure_sites;
     std::span<const db::EventSiteTableRow> event_sites;

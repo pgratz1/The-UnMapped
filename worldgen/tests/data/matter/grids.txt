@@ -355,6 +355,34 @@ event id=13 kind=vassal_rebelled year=700 r.rebel=2 r.overlord=1
 # X = {10, 11, 12, 13}: 40; realms 3: 120; span 200 -> 20; B = 80 + 80. S = 240 + 40 + 120 + 20 + 160 = 580. Event e10.
 expect cand k9 3:1 state 1 score 580 heart town:10 e10 B 160 n 4/3/0/200 core 1=3:1,3=3:2
 
+# K9's bearer as ruled by the lead (L-B2): the overlord's ruler at E when a bearer_corrupted names that figure, or an
+# artifact_corrupted names the overlord as `civilization` with an id above the since_event of the ruler's open row.
+grid k09-bearer-118 from=k09-dominion   # L-B2, first half: a 118 names the ruler (here before his rule began)
+figure id=1 civ=1 name=Uther
+rel id=r1 at=6 a=1 bt=3 b=1 kind=ruled since=640 se=12
+artifact id=1 kind=3 civ=3 name=Grim~Torc
+event id=9 kind=bearer_corrupted year=480 r.artifact=1 r.figure=1 r.civilization=1
+# e9 is no event of kinds 121 to 128, so X, n and the span are those of k09-dominion; the artifact was corrupted once
+# (no K3). B = 80 * 2 + 80 (the bearer) = 240. S = 240 + 30 + 120 + 15 + 240 = 645. The bearer follows the threat in
+# the core; no event of X names him, so his actor row holds the defining event e11.
+expect cand k9 3:1 state 1 score 645 heart town:10 e11 B 240 n 3/3/0/150 core 1=3:1,2=6:1,3=3:2,3=3:3
+expect no cand k3
+expect actor m1 2 role 2 6:1 e11
+
+grid k09-bearer-117 from=k09-dominion   # L-B2, second half: a 117 names the overlord after its ruler's row began
+figure id=1 civ=1 name=Uther
+rel id=r1 at=6 a=1 bt=3 b=1 kind=ruled since=640 se=12
+artifact id=1 kind=3 civ=3 name=Grim~Torc
+event id=13 kind=artifact_corrupted year=700 r.artifact=1 r.civilization=1
+# e13 > since_event 12: the court was corrupted in this ruler's time. X as k09-dominion (117 is not of 121 to 128).
+expect cand k9 3:1 state 1 score 645 heart town:10 e11 B 240 n 3/3/0/150 core 1=3:1,2=6:1,3=3:2,3=3:3
+expect actor m1 2 role 2 6:1 e11
+
+grid k09-bearer-before from=k09-bearer-117   # the 117 is not above the row's since_event (13 = 13): no bearer
+set head=rel id=r1 se=13
+expect cand k9 3:1 state 1 score 565 heart town:10 e11 B 160 n 3/3/0/150 core 1=3:1,3=3:2,3=3:3
+expect no actor m1 2 role 2
+
 # ---- K10 hidden_faith ------------------------------------------------------------------------------------------------
 grid k10-hidden-faith from=base   # an evil cult hidden in a standing town (1); an open faith (2); hidden in a ruin (3)
 faction id=1 kind=1 god=2 status=2 founding_event=10 name=The~Ashen~Hand
@@ -629,38 +657,75 @@ faction id=1 kind=1 god=2 status=2 founding_event=30 name=The~Ashen~Hand
 rel id=h1 at=7 a=1 bt=4 b=30 kind=hidden_in since=600 se=32
 event id=5 kind=deep_woken year=400 region=2 r.monster=1 r.civilization=2
 event id=6 kind=hold_lost year=420 region=2 r.monster=1 r.civilization=2 r.lair=100
+event id=7 kind=monster_raid year=430 region=2 r.monster=1 r.civilization=2
 event id=20 kind=deep_woken year=450 r.monster=6 r.civilization=1
 event id=21 kind=artifact_hoarded year=500 r.artifact=1 r.monster=7 r.civilization=2
 event id=22 kind=deep_sealed year=520 r.civilization=3 r.monster=8
 event id=30 kind=cult_founded year=300 r.faction=1 r.god=2 r.civilization=3
 event id=31 kind=cult_suppressed year=590 r.faction=1 r.god=2 r.civilization=3
 event id=32 kind=cult_hidden year=600 r.faction=1 r.god=2 r.civilization=3 r.settlement=30
-# Great: K1 8:1, 732 (grid k01), core set {8:1, 3:2}, heart site 100.
+# [integration, L-B3] e7 (a raid by the horror, which is no scourge: wake 3) gives the leader a third event, so it
+# passes the floor test of 7.1 as ruled and stays the great matter; without e7 see grid choice-floor-next.
+# Great: K1 8:1: X {5, 6, 7}: 30; realms {2}: 40; span 30 -> 3; B 150: 520 + 30 + 40 + 3 + 150 = 743; its latest of
+#   94/95/96/99 is still e6. Core set {8:1, 3:2}, heart site 100. Floor test: places heart 100 (region 2), approach
+#   town 20, floor keys at sites 50 (region 2) and 51 (region 3): 4 places / 2 regions / 2 actors / 2 keys / 3 events.
 # K4 10:1: X {21}: 400 + 10 + 40 + 160 = 610: its heir 3:2 is in the great matter's core set: refused.
 # K1 8:6: X {20}: 520 + 10 + 40 = 570: the kind is taken: refused.
 # K10 7:1: 560 (as grid k10, with realm 3 and town 30): another kind, core set {7:1}, heart town 30: lesser matter 2;
 #   i0 = (1 + 31 * 3) mod 3 = 1, and the name opens the title, so it keeps its "The ".
-# The great matter is not floor-tested on the regular path (7.1): it holds 2 events, so matter.thin is 1 (invariant 9).
-# K2 8:8: X {22}: 420 + 10 + 40 = 470: its heart is site 100, the great matter's: refused.
+# K2 8:8: X {22}: 420 + 10 + 40 = 470: its heart is site 100, the great matter's: refused. Margin 743 - 610 = 133.
 expect order k1:8:1 k4:10:1 k1:8:6 k10:7:1 k2:8:8
-expect matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect matter m1 kind 1 state 3 floor 0 score 743 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 expect matter m2 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
 expect no matter m3
 expect no key m2
-expect counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 122 score 732 skipped 0 thin 1 title_fallback 0 widened 0
+expect counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 133 score 743 skipped 0 thin 0 title_fallback 0 widened 0
 
 grid lesser-off from=lesser   # lesser_max 0: the great matter alone
 tuning lesser_max=0
-expect matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect matter m1 kind 1 state 3 floor 0 score 743 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 expect no matter m2
+
+# ---- 7.1 as ruled by the lead (L-B3): the floor test on the regular path ----------------------------------------------
+grid choice-floor-next from=lesser   # L-B3: the eligible leader fails the floor test; the first that passes is taken
+drop head=event id=7
+# All five candidates are eligible (S >= 450). Walk: K1 8:1 (732: X {5, 6}, 2 events: fails); K4 10:1 (610: X {21}, 1
+# event: fails); K1 8:6 (570: X {20}, 1 event: fails); K10 7:1 (560): heart town 30 (region 3), approach town 20
+# (region 2), floor keys at sites 50 and 51: 4 places / 2 regions; actors threat 7:1, patron 2:2, warden 3:3; 2 keys;
+# events {30, 31, 32}: it passes and is the great matter, floor 0, not widened. Margin (T-5): 560 - 470 (the next in
+# the total order) = 90. Lesser: K1 8:1 (another kind, core {8:1, 3:2} apart from {7:1}, another heart): matter 2;
+# K4 10:1: its heir 3:2 is in matter 2's core set: refused; K1 8:6: the kind is taken; K2 8:8: matter 2's heart.
+expect order k1:8:1 k4:10:1 k1:8:6 k10:7:1 k2:8:8
+expect matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+expect matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect no matter m3
+expect no key m2
+expect counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 1 margin 90 score 560 skipped 0 thin 0 title_fallback 0 widened 0
+
+grid choice-floor-widen from=k01-horror-awake   # L-B3: no eligible candidate passes: the first is taken and widened
+# Eligible: K1 8:1 (732) and K2 8:2 (481 >= 450); each holds 2 events and fails the floor test. The first, K1 8:1, is
+# taken: floor 0, widened 1. Before the widening: heart site 100 (region 2), approach town 20, floor keys at sites 50
+# and 51 (regions 2 and 3): 4 places / 2 regions / 2 actors (threat 8:1, heir 3:2) / 2 keys / 2 events. Rules 1 and 2
+# name no short count. Rule 3: the subject is no realm, so no race is asked: the events not yet stored in ascending
+# id: e1, role 2; then 3 are stored. Thin 0. Margin 732 - 481 = 251. Lesser: K2 8:2 (481 >= 300), which is not widened.
+expect matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect matter m2 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
+expect event m1 e1 role 2
+expect event m1 e5 role 1
+expect event m1 e6 role 4
+expect no event m1 e2
+expect no event m2 e1
+expect counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
 
 grid unredressed-off from=k01-horror-awake   # allow_unredressed 0 passes over the state-3 leader; it is the lesser matter
 tuning allow_unredressed=0
 # Eligible for rank 1: the K2 (481 >= 450, state 2). The K1 (732, state 3) is still a lesser matter. No candidate
-# follows the great matter in the total order: margin 0. The great matter holds 2 events (X = {7, 8}): thin 1.
+# follows the great matter in the total order: margin 0. The great matter holds 2 events (X = {7, 8}) and is the only
+# eligible candidate: [integration, L-B3] it is taken and widened, rule 3 adds e1 (the subject is no realm): thin 0.
+expect event m1 e1 role 2
 expect matter m1 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
 expect matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
-expect counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 1 margin 0 score 481 skipped 0 thin 1 title_fallback 0 widened 0
+expect counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 1 margin 0 score 481 skipped 0 thin 0 title_fallback 0 widened 1
 
 # ---- 4.7, 4.8: loc(a) and the seat place -----------------------------------------------------------------------------
 grid loc from=base   # one relic per holding state (relic_min_corruptions 1), each corrupted once in an event naming realm 1
@@ -873,6 +938,9 @@ event id=13 kind=cult_suppressed year=590 r.faction=1 r.god=2 r.civilization=3
 # x5 (site 120 at (150,150), far, region 1 held by nobody, no founder): not tied; it is the heart of matter 2.
 # x6 (site 133 at (100,300), far): its founder realm 2 is an actor: tie 5; the copy 23:1 is its great key.
 # x7 (site 134 at (100,500), far, no bond): free.
+# [integration, L-B3] Both candidates are eligible and hold 2 events: none passes the floor test, so the first (K1) is
+# taken and widened: rule 3 adds e1; 5 places / 3 regions / 2 actors / 3 keys / 3 events: thin 0, widened 1.
+expect event m1 e1 role 2
 expect matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 expect cand k10 7:1 state 2 score 489 heart site:120 e13 B 100 n 2/1/0/290 core 1=7:1,6=2:2,4=3:3
 expect dungeon x1 m1 tie 1
@@ -888,7 +956,7 @@ expect key m1 3 23:1 class 2 place 5 holder 0
 expect no key m1 4
 expect place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x1 ref 0:0
 expect place m1 3 role 4 form 1 site 130 town 0 cell 1,120,100 x2 ref 0:0
-expect counts candidates 2 floor 0 great_free 1 great_keyless 1 great_tied 5 hooks 0 keys_short 0 kind 1 lesser 1 margin 243 score 732 skipped 0 thin 1 title_fallback 0 widened 0
+expect counts candidates 2 floor 0 great_free 1 great_keyless 1 great_tied 5 hooks 0 keys_short 0 kind 1 lesser 1 margin 243 score 732 skipped 0 thin 0 title_fallback 0 widened 1
 
 # ---- 12 hooks --------------------------------------------------------------------------------------------------------
 grid hooks from=k01-horror-awake   # each tie; a hook linked to two matters; a plain integer parameter is no bond
@@ -913,6 +981,7 @@ hparam hook=7 seq=2 value=1
 # h5: target = matter 1's subject (tie 1); its giver 3:3 is matter 2's warden (tie 2): linked to both.
 # h6: no site, and its settlement 30 is the settlement of matter 2's heart: tie 3.
 # h7: its parameter 2 is a plain integer (type 0) that equals a subject id: no link.
+# [integration, L-B3] as grid choice-floor-widen: the great matter is widened by e1: thin 0, widened 1.
 expect hook m1 h1 tie 1
 expect hook m2 h2 tie 1
 expect hook m1 h3 tie 2
@@ -925,7 +994,7 @@ expect no hook m1 h6
 expect no hook m1 h7
 expect no hook m2 h7
 expect no hook m2 h1
-expect counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 4 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 1 title_fallback 0 widened 0
+expect counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 4 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
 
 # ---- 10.4 titles -----------------------------------------------------------------------------------------------------
 grid titles-all from=k03-dark-relic   # every placeholder; a name at the title's first byte keeps its "The "

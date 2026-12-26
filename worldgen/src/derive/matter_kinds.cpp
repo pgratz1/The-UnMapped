@@ -569,7 +569,8 @@ void dominions(Build& b) {
         return;
     }
     const HookFacts& f = b.f;
-    const Id k117 = HookFacts::kind("artifact_corrupted"), k125 = HookFacts::kind("vassal_rebelled");
+    const Id k117 = HookFacts::kind("artifact_corrupted"), k118 = HookFacts::kind("bearer_corrupted"),
+             k125 = HookFacts::kind("vassal_rebelled");
     const std::vector<Id> yoke = {HookFacts::kind("vassal_submitted"), HookFacts::kind("vassal_tribute"),
                                   HookFacts::kind("vassal_joined_war"), HookFacts::kind("vassal_refused"),
                                   HookFacts::kind("vassal_rebelled"),   HookFacts::kind("vassal_freed"),
@@ -616,13 +617,20 @@ void dominions(Build& b) {
             }
         }
         c.core.push_back(CoreActor{MATTER_ROLE_THREAT, T_CIV, o.id});
-        // Spec correction C4: artifact_corrupted names no figure; the ruler at
-        // E is the bearer when a 117 names o as `civilization` after that
-        // ruler came to rule.
+        // Lead ruling L-B2 (spec correction C4: artifact_corrupted names no
+        // figure): the ruler at E is the bearer when a bearer_corrupted (118)
+        // names that figure, or when a 117 names o as `civilization` with an
+        // id above the since_event of the ruler's open `ruled` row.
         Id bearer = 0;
         for (const db::RelationRow* r : f.relations("ruled")) {
             if (r->until || r->a_type != T_FIGURE || r->b_type != T_CIV || r->b_id != o.id) {
                 continue;
+            }
+            for (const Id id : f.of_entity(T_FIGURE, r->a_id)) {
+                const db::EventRow* e = f.event(id);
+                if (e != nullptr && e->kind == k118 && f.names(*e, "figure", r->a_id)) {
+                    bearer = r->a_id;
+                }
             }
             for (const Id id : f.of_entity(T_CIV, o.id)) {
                 const db::EventRow* e = f.event(id);

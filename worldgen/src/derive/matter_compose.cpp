@@ -498,15 +498,52 @@ void compose_keys(const MatterFacts& mf, const MatterTuning& t, Composed& m, con
     }
 }
 
+// 12: the type of parameter seq of a template, from the committed
+// quest_template_param rows (spec 2; ascending (template, seq)); 0 none.
+Id param_type(std::span<const db::QuestTemplateParamRow> rows, Id templ, Id seq) {
+    const auto it = std::lower_bound(rows.begin(), rows.end(), std::make_pair(templ, seq),
+                                     [](const db::QuestTemplateParamRow& r, const std::pair<Id, Id>& k) {
+                                         return std::make_pair(r.templ, r.seq) < k;
+                                     });
+    return it != rows.end() && it->templ == templ && it->seq == seq ? it->type : Id{0};
+}
+
 // 12: the typed parameters of a hook, (type, value) with both non-zero.
-std::vector<Ref> typed_params(const db::QuestHookRow& h, std::span<const std::int64_t> values) {
+std::vector<Ref> typed_params(const MatterFacts& mf, const db::QuestHookRow& h,
+                              std::span<const db::QuestHookParamRow> params) {
     std::vector<Ref> out;
-    const HookTemplate* t = hook_template(static_cast<int>(h.templ));
-    for (std::size_t i = 0; t != nullptr && i < t->params.size() && i < values.size(); ++i) {
-        if (t->params[i].type != 0 && values[i] != 0) {
-            out.emplace_back(t->params[i].type, values[i]);
+    for (const db::QuestHookParamRow& p : params) {
+        const Id type = param_type(mf.in.quest_template_params, h.templ, p.seq);
+        if (type != 0 && p.value != 0) {
+            out.emplace_back(type, p.value);
         }
     }
+    return out;
+}
+
+// P6-07 2: the sites a hook points at (its site, a target site, the site of
+// a target chronicle, its parameters of type site), ascending, distinct.
+std::vector<Id> points_at(const MatterFacts& mf, const db::QuestHookRow& h, std::span<const Ref> typed) {
+    std::vector<Id> out;
+    if (h.site != 0) {
+        out.push_back(h.site);
+    }
+    if (h.target_type == T_SITE && h.target_id != 0) {
+        out.push_back(h.target_id);
+    }
+    if (h.target_type == HOOK_TYPE_CHRONICLE) {
+        const db::ChronicleRow* k = by_id(mf.in.chronicles, h.target_id);
+        if (k != nullptr && k->site != 0) {
+            out.push_back(k->site);
+        }
+    }
+    for (const Ref& r : typed) {
+        if (r.first == T_SITE) {
+            out.push_back(r.second);
+        }
+    }
+    std::sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
     return out;
 }
 
@@ -635,15 +672,15 @@ std::vector<std::pair<Id, int>> hook_links(const MatterFacts& mf, const Composed
     std::size_t p = 0;
     const std::span<const db::QuestHookParamRow> params = mf.in.quest_hook_params;
     for (const db::QuestHookRow& h : mf.in.quest_hooks) {  // ascending id
-        std::vector<std::int64_t> values;
         while (p < params.size() && params[p].hook < h.id) {
             ++p;
         }
-        for (; p < params.size() && params[p].hook == h.id; ++p) {
-            values.push_back(params[p].value);
+        const std::size_t first = p;
+        while (p < params.size() && params[p].hook == h.id) {
+            ++p;
         }
-        const std::vector<Ref> typed = typed_params(h, values);
-        const std::vector<Id> points = hook_points_at(h, values, mf.in.chronicles);
+        const std::vector<Ref> typed = typed_params(mf, h, params.subspan(first, p - first));
+        const std::vector<Id> points = points_at(mf, h, typed);
         const Ref giver{h.giver_type, h.giver_id}, target{h.target_type, h.target_id};
         int tie = 0;
         // 1: the subject.

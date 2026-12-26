@@ -23,7 +23,7 @@
 #include "png_decode.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P609B_API 1   // (the same switch as worldgen/tests/derive/p6_09b_api.hpp)
+#define UNMAPPED_P609B_API 1   // (the same switch as worldgen/tests/derive/p6_09b_api.hpp)
 
 namespace {
 

@@ -178,7 +178,11 @@ struct Composed {
 };
 // 8 to 11: `great`: as the great matter M1 (keys and the ties of 11).
 [[nodiscard]] Composed compose(const MatterFacts& mf, const MatterTuning& t, const Cand& c, bool great);
-// 7.2: the widening of a K13 matter that fails the floor test.
+// 7.2: the widening of a matter that fails the floor test: K13 on step 4,
+// and by lead ruling L-B3 the first candidate of an eligible set of 7.1 none
+// of whose candidates passes. Rule 1's "other" realm and rule 3's race are
+// those of the subject when it is a realm; another subject excludes no realm
+// and rule 3 then takes events in ascending id only.
 void widen(const MatterFacts& mf, Composed& m);
 // Invariant 9: the five counts and the floor test.
 struct Richness {

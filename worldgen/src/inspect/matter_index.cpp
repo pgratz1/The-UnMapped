@@ -51,6 +51,7 @@ struct InputHolder {
     std::vector<db::LandMarkTableRow> land_marks;
     std::vector<db::QuestHookRow> hooks;
     std::vector<db::QuestHookParamRow> hook_params;
+    std::vector<db::QuestTemplateParamRow> template_params;
     std::vector<db::StructureTableRow> structures;
     std::vector<db::StructureSiteTableRow> structure_sites;
     std::vector<db::EventSiteTableRow> event_sites;
@@ -69,6 +70,7 @@ std::optional<db::Error> fill(InputHolder& h, const db::WorldReader& world, cons
     if (auto e = take(db::read_land_mark_rows(world), h.land_marks)) return e;
     if (auto e = take(db::read_quest_hook_rows(world), h.hooks)) return e;
     if (auto e = take(db::read_quest_hook_param_rows(world), h.hook_params)) return e;
+    if (auto e = take(db::read_quest_template_param_rows(world), h.template_params)) return e;
     if (auto e = take(db::read_structure_rows(world), h.structures)) return e;
     if (auto e = take(db::read_structure_site_rows(world), h.structure_sites)) return e;
     if (auto e = take(db::read_event_site_rows(world), h.event_sites)) return e;
@@ -113,6 +115,7 @@ std::optional<db::Error> fill(InputHolder& h, const db::WorldReader& world, cons
     h.in.land_marks = h.land_marks;
     h.in.quest_hooks = h.hooks;
     h.in.quest_hook_params = h.hook_params;
+    h.in.quest_template_params = h.template_params;
     h.in.structures = h.structures;
     h.in.structure_sites = h.structure_sites;
     h.in.event_sites = h.event_sites;

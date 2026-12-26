@@ -609,7 +609,8 @@ inline std::vector<std::string> block_lines(const World& w) {
     std::string ties, lesser_kinds;
     for (const Row& r : w.rows("matter_dungeon")) ties += (ties.empty() ? "" : ",") + r[0] + ":" + r[1] + ":" + r[2];
     for (std::size_t k = 1; k < ms.size(); ++k) lesser_kinds += (k > 1U ? "," : "") + kind(static_cast<int>(num(ms[k], 1))).key;
-    return {"[great_matter]",
+    // [integration] an empty value is printed `<key> =` with no trailing space (P0-04 7; replaces T-18's second half)
+    std::vector<std::string> block = {"[great_matter]",
             "kind = " + (m1 != nullptr ? kind(static_cast<int>(num(*m1, 1))).key : std::string("none")),
             "title = " + (m1 != nullptr ? (*m1)[7] : std::string()),
             "state = " + (m1 != nullptr ? state_words().at(static_cast<std::size_t>(num(*m1, 2))) : std::string()),
@@ -636,6 +637,10 @@ inline std::vector<std::string> block_lines(const World& w) {
             "lesser_kinds = " + lesser_kinds,
             "thin = " + g("thin"),
             "widened = " + g("widened")};
+    for (std::string& l : block) {
+        while (!l.empty() && l.back() == ' ') l.pop_back();
+    }
+    return block;
 }
 // `report --matter` without the texts this header cannot render (reading T-21): per matter the heading, the line of label,
 // state and score, and each block's header with its number of rows.
@@ -900,7 +905,9 @@ inline std::vector<std::string> stored_problems(const World& w) {
         const I64 thin = w.meta_int("matter.thin"), widened = w.meta_int("matter.widened");
         if ((thin == 1) == rich || thin < 0 || thin > 1) bad("9: matter.thin " + d(thin) + " does not fit the rows");
         if (floor >= 1 && floor <= 3 && !rich) bad("9: floor " + d(floor) + " below the floor of richness");
-        if (widened != 0 && (widened != 1 || floor != 4)) bad("9: widened without floor 4");
+        // lead ruling L-B3: the regular choice (floor 0) is widened when no eligible candidate passes the floor test
+        if (widened != 0 && (widened != 1 || (floor != 4 && floor != 0))) bad("9: widened without floor 0 or 4");
+        if (floor == 0 && !rich && widened != 1) bad("9: a regular choice below the floor of richness that was not widened");
     }
     // 10 (codes; the tie itself is the reference's check)
     std::pair<I64, I64> prev{0, 0};

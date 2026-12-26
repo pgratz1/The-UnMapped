@@ -121,6 +121,8 @@ MatterFacts::MatterFacts(const MatterInput& input) : in(input), f(input.world) {
     require_order(in.quest_hooks, "quest_hook", true, id);
     require_order(in.quest_hook_params, "quest_hook_param", true,
                   [](const db::QuestHookParamRow& r) { return std::make_pair(r.hook, r.seq); });
+    require_order(in.quest_template_params, "quest_template_param", true,
+                  [](const db::QuestTemplateParamRow& r) { return std::make_pair(r.templ, r.seq); });
     require_order(in.structures, "structure", true, id);
     require_order(in.structure_sites, "structure_site", true, [](const db::StructureSiteTableRow& r) { return r.site; });
     require_order(in.world.region_control, "region_control", true,
@@ -444,13 +446,33 @@ MatterRun run_matters(const MatterFacts& mf, const MatterTuning& t) {
     const auto margin_at = [&regular](std::size_t i) {
         return i + 1 < regular.size() ? regular[i].score - regular[i + 1].score : std::int64_t{0};
     };
-    // 7.1: the first candidate of the eligible set.
+    // 7.1 with lead ruling L-B3: the eligible set is walked in the total
+    // order and the first candidate that passes the floor test of 7.2 is
+    // taken; when the set is not empty and none passes, its first candidate
+    // is taken and widened by the rules of 7.2 (matter.widened 1, floor 0).
+    // The ladder is entered only when the eligible set is empty.
+    bool any_eligible = false;
+    std::optional<Composed> first_eligible;
+    std::size_t first_index = 0;
     for (std::size_t i = 0; i < regular.size() && !great; ++i) {
         const Cand& c = regular[i];
-        if (c.score >= t.worthy_score && (t.allow_unredressed == 1 || c.state != MATTER_STATE_UNREDRESSED)) {
-            great = compose(mf, t, c, true);
-            margin = margin_at(i);
+        if (c.score < t.worthy_score || (t.allow_unredressed != 1 && c.state == MATTER_STATE_UNREDRESSED)) {
+            continue;
         }
+        Composed m = compose(mf, t, c, true);
+        if (richness(m).ok()) {
+            great = std::move(m);
+            margin = margin_at(i);
+        } else if (!any_eligible) {
+            first_eligible = std::move(m);
+            first_index = i;
+        }
+        any_eligible = true;
+    }
+    if (!great && first_eligible) {
+        widen(mf, *first_eligible);
+        great = std::move(first_eligible);
+        margin = margin_at(first_index);
     }
     // 7.2 step 1: below the bar, the first that passes the floor test.
     for (std::size_t i = 0; i < regular.size() && !great; ++i) {
@@ -871,6 +893,9 @@ void run_matter(StageContext& context) {
     const derive::SitesInput sin = sites_input_from(context);
     const std::vector<std::pair<std::int64_t, std::int64_t>> resting =
         derive::resting_places(sin, context.derived_sites());
+    // Spec 2: the committed quest_template_param rows, which the hooks stage
+    // wrote from this one function.
+    const std::vector<db::QuestTemplateParamRow> template_params = derive::quest_template_param_rows();
     derive::MatterInput in;
     derive::HooksInput& w = in.world;
     w.end_year = context.history_params().span;
@@ -905,6 +930,7 @@ void run_matter(StageContext& context) {
     in.land_marks = context.land_marks();
     in.quest_hooks = context.quest_hooks();
     in.quest_hook_params = context.quest_hook_params();
+    in.quest_template_params = template_params;
     in.structures = context.structures();
     in.structure_sites = context.structure_sites();
     in.event_sites = context.event_sites();

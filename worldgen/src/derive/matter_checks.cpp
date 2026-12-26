@@ -154,7 +154,9 @@ std::optional<std::string> check_shape(const MatterTables& tb) {
 }
 
 // GM4: every reference resolves; a place's cell is its entity's.
-std::optional<std::string> check_refs(const MatterTables& tb, const MatterFacts& mf) {
+// every_great: every great structure must have its row (not with tuning
+// `enabled` 0, when the stage writes matter_kind only, 13.2).
+std::optional<std::string> check_refs(const MatterTables& tb, const MatterFacts& mf, bool every_great) {
     const HooksInput& w = mf.in.world;
     const auto event = [&mf](Id e) { return mf.f.event(e) != nullptr; };
     for (const db::MatterRow& m : tb.matters) {
@@ -231,7 +233,7 @@ std::optional<std::string> check_refs(const MatterTables& tb, const MatterFacts&
         }
         ++g;
     }
-    if (g < greats.size()) {
+    if (every_great && g < greats.size()) {
         return missing("matter_dungeon", 0, "structure");
     }
     for (const db::MatterHookRow& h : tb.hooks) {
@@ -268,7 +270,7 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
     MatterInput in = *input;
     in.kinds = kinds;
     const MatterFacts mf(in);
-    if (auto bad = check_refs(tb, mf)) return bad;  // GM4
+    if (auto bad = check_refs(tb, mf, meta.tuning.enabled != 0)) return bad;  // GM4
     const MatterTuning& t = meta.tuning;
     // GM5: each matter's (kind, subject) holds at E, tested alone.
     std::int64_t skipped = 0;

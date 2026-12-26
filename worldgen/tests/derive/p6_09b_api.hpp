@@ -32,7 +32,7 @@
 #include "p6_09b_checks.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P609B_API 1
+#define UNMAPPED_P609B_API 1
 
 namespace p609bapi {
 
@@ -52,7 +52,9 @@ inline bool live() { return INTEGRATED && engine_is_062(); }
 
 // --- Worlds -------------------------------------------------------------------------------------------------------------
 // The real game/data (with matters/ and derive/matter.toml at 0.62.0).
-inline const wd::ContentSet& shipped() { return p608dapi::shipped(); }
+// [integration] Since P6-09a the older suites' shipped() is the control root (game/data without the four new monster
+// kinds); game/data as it is, which the golden's `shipped-*` worlds are generated from, is chrono_test::shipped_061().
+inline const wd::ContentSet& shipped() { return chrono_test::shipped_061(); }
 // The shipped content with fields of derive.matter replaced (every edited field must be in the data: integration only).
 inline wd::ContentSet with_matter(const std::map<std::string, std::int64_t>& edits) {
     p607bapi::Fields f;   // GUESS: p607bapi::Fields is a list of (name, value) pairs, as file_edits() returns

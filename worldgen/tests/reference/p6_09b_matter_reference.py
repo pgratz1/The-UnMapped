@@ -854,9 +854,20 @@ def k9(w, th):
         if not (len(V) >= th["dominion_min_vassals"] or q == 1):
             continue
         X = [e for e in w.named(T_CIV, o) if w.events[e]["kind"] in VASSAL_KINDS]
-        ruler = ruler_at_e(w, o)
-        named117 = set(w.of_kind("artifact_corrupted"))
-        bearer = ruler if ruler and any(e in named117 for e in w.named(T_FIGURE, ruler)) else 0   # T-10: literal
+        # L-B2 (lead ruling; replaces the literal reading T-10): the ruler at E is the bearer when a bearer_corrupted
+        # (118) names that figure, or an artifact_corrupted (117) names o as `civilization` with an id above the
+        # since_event of that ruler's open `ruled` row.
+        ruled = next((r for r in w.relations if r["kind"] == "ruled" and r["a_type"] == 6 and r["b_type"] == 3 and
+                      r["b_id"] == o and r["until"] is None), None)
+        ruler = ruled["a_id"] if ruled else 0
+        bearer = 0
+        if ruler:
+            by118 = any((6, ruler) in {(t, i) for _s, role, t, i in w.parts.get(e, ()) if role == "figure"}
+                        for e in w.of_kind("bearer_corrupted"))
+            by117 = any(e > ruled["since_event"] and
+                        any(role == "civilization" and i == o for _s, role, _t, i in w.parts.get(e, ()))
+                        for e in w.of_kind("artifact_corrupted"))
+            bearer = ruler if by118 or by117 else 0
         core = [(THREAT, T_CIV, o)] + ([(BEARER, T_FIGURE, bearer)] if bearer else [])
         core += [(HEIR, T_CIV, r["a_id"]) for r in sorted(V, key=lambda r: (r["since"], r["a_id"]))[:4]]
         B = 80 * min(3, len(V)) + 80 * q + (80 if bearer else 0)
@@ -1455,9 +1466,10 @@ def compose(w, tun, data, cand, rank):
 
 
 def widen(w, tun, M):
-    """7.2: the widening of a K13 that fails the floor test. Actors, places and events only (T-17)."""
+    """7.2: the widening of a K13 that fails the floor test, and by L-B3 of the first eligible candidate of 7.1 when
+    none passes. Actors, places and events only (T-17)."""
     M.widened = 1
-    c = M.c["sid"]
+    c = M.c["sid"] if M.c["st"] == T_CIV else 0   # L-B3: a regular candidate's subject need not be a realm
     X = set(M.c["X"])
 
     def short(*names):
@@ -1483,8 +1495,8 @@ def widen(w, tun, M):
             continue
         add_place(w, M, P_SEAT, p_region(w, R))
     stored = {e for e, _r in M.events}
-    race = w.civs[c]["race"]
-    for e in list(w.named(T_RACE, race)) + sorted(w.events):
+    race_events = list(w.named(T_RACE, w.civs[c]["race"])) if c else []   # L-B3: no realm subject, no race step
+    for e in race_events + sorted(w.events):
         if len(stored) >= 3:
             break
         if e not in stored and e in w.events:
@@ -1516,7 +1528,16 @@ def derive(w, tun, data):
     great = None
     eligible = [c for c in cands if c["S"] >= tun["worthy_score"] and (tun["allow_unredressed"] or c["state"] != UNREDRESSED)]
     if eligible:
-        great = compose(w, tun, data, eligible[0], 1)
+        # L-B3 (lead ruling): walk the eligible set in the total order and take the first candidate that passes the
+        # floor test; when none passes, take the first and widen it (matter.widened 1, matter.floor 0).
+        for c in eligible:
+            M = compose(w, tun, data, c, 1)
+            if M.rich():
+                great = M
+                break
+        if great is None:
+            great = compose(w, tun, data, eligible[0], 1)
+            widen(w, tun, great)
     else:
         def walk(pool):
             for c in pool:
@@ -1720,7 +1741,9 @@ def block_lines(tables, meta):
     keys = [r for r in tables["matter_key"] if r[0] == 1]
     hooks = [r for r in tables["matter_hook"] if r[0] == 1]
     slash = lambda xs: "/".join(str(x) for x in xs)   # noqa: E731
-    return [
+    # [integration] An empty value is printed `<key> =` with no trailing space (P0-04 7, P3-07 6; replaces T-18's
+    # second half): the lines are stripped on the right.
+    return [l.rstrip(" ") for l in [
         "[great_matter]",
         "kind = " + (KIND_KEY[m1[1]] if m1 else "none"),
         "title = " + (m1[7] if m1 else ""),
@@ -1748,7 +1771,7 @@ def block_lines(tables, meta):
         "lesser_kinds = " + ",".join(KIND_KEY[r[1]] for r in tables["matter"][1:]),
         "thin = " + g("thin"),
         "widened = " + g("widened"),
-    ]
+    ]]
 
 
 def dossier_skeleton(tables):
@@ -1920,8 +1943,10 @@ def reader_problem(w):
             return "matter_key: m%d names a missing place" % r[0]
     greats = great_structures(w)
     stored_x = [r[0] for r in st["matter_dungeon"]]
+    # [integration] 13.2: with `enabled` 0 the stage writes matter_kind only, so no great structure has a row
+    stage_on = w.meta.get("matter.enabled") != "0"
     for x in sorted(set(stored_x) | set(greats)):
-        if x not in greats or x not in stored_x:
+        if x not in greats or (stage_on and x not in stored_x):
             return "matter_dungeon: x%d names a missing structure" % x
     hook_ids = {h["id"] for h in w.hooks}
     for r in st["matter_hook"]:
@@ -1993,9 +2018,18 @@ def invariants(w, tun, data, tables, meta, cands=None):
     if (floor > 0) != (not elig):
         bad("4: floor %d with %d eligible candidates" % (floor, len(elig)))
     if floor == 0:
+        # L-B3: the great matter is the first eligible candidate that passes the floor test, or the first of all,
+        # widened, when none passes.
         me = (-m1[4], m1[1], m1[5], m1[6])
-        if any(order_key(c) < me for c in elig) or not any(order_key(c) == me for c in elig):
-            bad("4: the great matter is not the first eligible candidate")
+        if not any(order_key(c) == me for c in elig):
+            bad("4: the great matter is not an eligible candidate")
+        else:
+            before = [c for c in elig if order_key(c) < me]
+            if meta["matter.widened"] == "1":
+                if before or any(compose(w, tun, data, c, 1).rich() for c in elig):
+                    bad("4: widened although a candidate passes the floor test, or not the first eligible candidate")
+            elif any(compose(w, tun, data, c, 1).rich() for c in before):
+                bad("4: an eligible candidate that passes the floor test precedes the great matter")
     if len(ms) - 1 > tun["lesser_max"]:
         bad("5: more lesser matters than lesser_max")
     kinds = [m[1] for m in ms]
@@ -2080,8 +2114,10 @@ def invariants(w, tun, data, tables, meta, cands=None):
         bad("9: matter.thin %s with counts %d/%d/%d/%d/%d" % (meta["matter.thin"], p, r, a, k, e))
     if floor in (1, 2, 3) and not rich:
         bad("9: floor %d below the richness floor" % floor)
-    if meta["matter.widened"] == "1" and floor != 4:
-        bad("9: widened without floor 4")
+    if meta["matter.widened"] == "1" and floor not in (0, 4):   # L-B3: also the widened regular choice
+        bad("9: widened without floor 0 or 4")
+    if floor == 0 and not rich and meta["matter.widened"] != "1":
+        bad("9: a regular choice below the richness floor that was not widened (L-B3)")
     hook_by = {h["id"]: h for h in w.hooks}
     for mid, h, tie in tables["matter_hook"]:
         M = _matter_from_rows(tables, mid)

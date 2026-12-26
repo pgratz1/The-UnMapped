@@ -89,7 +89,7 @@ grid base event m1 e3 role 2
 grid base key m1 1 21:1 class 3 place 3 holder 0
 grid base key m1 2 21:2 class 3 place 4 holder 0
 grid base counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 50 skipped 0 thin 0 title_fallback 0 widened 1
-grid k01-horror-awake lines 21
+grid k01-horror-awake lines 22
 grid k01-horror-awake cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid k01-horror-awake cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
 grid k01-horror-awake matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
@@ -104,14 +104,15 @@ grid k01-horror-awake actor m1 1 role 1 8:1 e6
 grid k01-horror-awake actor m1 2 role 3 3:2 e6
 grid k01-horror-awake actor m2 1 role 1 8:2 e8
 grid k01-horror-awake actor m2 2 role 4 3:3 e8
+grid k01-horror-awake event m1 e1 role 2
 grid k01-horror-awake event m1 e5 role 1
 grid k01-horror-awake event m1 e6 role 4
 grid k01-horror-awake event m2 e7 role 1
 grid k01-horror-awake event m2 e8 role 4
 grid k01-horror-awake key m1 1 21:2 class 3 place 3 holder 0
 grid k01-horror-awake key m1 2 21:1 class 3 place 4 holder 0
-grid k01-horror-awake counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 1 title_fallback 0 widened 0
-grid k02-horror-sealed lines 18
+grid k01-horror-awake counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
+grid k02-horror-sealed lines 19
 grid k02-horror-sealed cand k2 8:1 state 2 score 625 heart site:100 e6 B 100 n 2/2/0/50 core 1=8:1,4=3:1,3=3:2
 grid k02-horror-sealed cand k1 8:3 state 1 score 581 heart site:100 e9 B 0 n 2/1/0/10 core 1=8:3,3=3:2
 grid k02-horror-sealed matter m1 kind 2 state 2 floor 0 score 625 subject 8:1 y350 e6 o5 k0 title The Sleeper of Deepdelve
@@ -125,11 +126,12 @@ grid k02-horror-sealed actor m1 1 role 1 8:1 e6
 grid k02-horror-sealed actor m1 2 role 4 3:1 e6
 grid k02-horror-sealed actor m1 3 role 3 3:2 e5
 grid k02-horror-sealed actor m1 4 role 4 7:1 e6
+grid k02-horror-sealed event m1 e1 role 2
 grid k02-horror-sealed event m1 e5 role 1
 grid k02-horror-sealed event m1 e6 role 4
 grid k02-horror-sealed key m1 1 21:2 class 3 place 5 holder 0
 grid k02-horror-sealed key m1 2 21:1 class 3 place 6 holder 0
-grid k02-horror-sealed counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 0 margin 44 score 625 skipped 0 thin 1 title_fallback 0 widened 0
+grid k02-horror-sealed counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 0 margin 44 score 625 skipped 0 thin 0 title_fallback 0 widened 1
 grid k03-dark-relic lines 19
 grid k03-dark-relic cand k3 10:1 state 1 score 856 heart town:20 e14 B 220 n 4/3/0/560 core 2=3:2,2=6:2,3=3:1,7=6:1,6=2:2
 grid k03-dark-relic matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Shadow of the Black Crown
@@ -150,7 +152,7 @@ grid k03-dark-relic event m1 e15 role 3
 grid k03-dark-relic key m1 1 10:2 class 1 place 3 holder 1
 grid k03-dark-relic key m1 2 21:2 class 3 place 4 holder 0
 grid k03-dark-relic counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
-grid k04-hoard-regalia lines 11
+grid k04-hoard-regalia lines 13
 grid k04-hoard-regalia cand k4 10:1 state 1 score 610 heart site:100 e10 B 160 n 1/1/0/0 core 1=8:1,3=3:1
 grid k04-hoard-regalia matter m1 kind 4 state 1 floor 0 score 610 subject 10:1 y500 e10 o10 k0 title Crown of Alda in the Hoard of Wyrmscar
 grid k04-hoard-regalia place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
@@ -158,11 +160,13 @@ grid k04-hoard-regalia place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0
 grid k04-hoard-regalia place m1 3 role 6 form 2 site 0 town 10 cell 1,100,100 x0 ref 3:1
 grid k04-hoard-regalia actor m1 1 role 1 8:1 e10
 grid k04-hoard-regalia actor m1 2 role 3 3:1 e10
+grid k04-hoard-regalia event m1 e1 role 2
+grid k04-hoard-regalia event m1 e2 role 2
 grid k04-hoard-regalia event m1 e10 role 4
 grid k04-hoard-regalia key m1 1 10:2 class 1 place 1 holder 0
 grid k04-hoard-regalia key m1 2 10:3 class 1 place 1 holder 0
-grid k04-hoard-regalia counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 4 lesser 0 margin 0 score 610 skipped 0 thin 1 title_fallback 0 widened 0
-grid k05-scourge lines 16
+grid k04-hoard-regalia counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 4 lesser 0 margin 0 score 610 skipped 0 thin 0 title_fallback 0 widened 1
+grid k05-scourge lines 17
 grid k05-scourge cand k5 8:3 state 3 score 515 heart site:102 e12 B 106 n 2/1/1/290 core 1=8:3,3=3:1,6=2:2
 grid k05-scourge cand k5 8:1 state 1 score 398 heart site:100 e15 B 6 n 4/2/0/120 core 1=8:1
 grid k05-scourge matter m1 kind 5 state 3 floor 0 score 515 subject 8:3 y310 e12 o12 k0 title Morg, Scourge of Aldmark
@@ -174,11 +178,12 @@ grid k05-scourge place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0
 grid k05-scourge actor m1 1 role 1 8:3 e20
 grid k05-scourge actor m1 2 role 3 3:1 e20
 grid k05-scourge actor m1 3 role 6 2:2 e12
+grid k05-scourge event m1 e1 role 2
 grid k05-scourge event m1 e12 role 4
 grid k05-scourge event m1 e20 role 3
 grid k05-scourge key m1 1 21:1 class 3 place 4 holder 0
 grid k05-scourge key m1 2 21:2 class 3 place 5 holder 0
-grid k05-scourge counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 117 score 515 skipped 0 thin 1 title_fallback 0 widened 0
+grid k05-scourge counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 117 score 515 skipped 0 thin 0 title_fallback 0 widened 1
 grid k05-maimed lines 19
 grid k05-maimed cand k5 8:2 state 1 score 611 heart site:101 e19 B 206 n 5/2/0/155 core 1=8:2
 grid k05-maimed cand k5 8:3 state 3 score 515 heart site:102 e12 B 106 n 2/1/1/290 core 1=8:3,3=3:1,6=2:2
@@ -266,7 +271,7 @@ grid score-caps event m1 e30 role 4
 grid score-caps key m1 1 21:1 class 3 place 7 holder 0
 grid score-caps key m1 2 21:2 class 3 place 8 holder 0
 grid score-caps counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 6 lesser 0 margin 0 score 1230 skipped 0 thin 0 title_fallback 0 widened 0
-grid k07-fallen-realm lines 15
+grid k07-fallen-realm lines 16
 grid k07-fallen-realm cand k7 3:4 state 3 score 601 heart town:21 e30 B 300 n 2/2/0/10 core 7=3:4,1=3:2,8=1:1,3=7:1
 grid k07-fallen-realm matter m1 kind 7 state 3 floor 0 score 601 subject 3:4 y950 e30 o28 k1 title The Fall of Dunmar
 grid k07-fallen-realm place m1 1 role 1 form 2 site 0 town 21 cell 2,520,520 x0 ref 0:0
@@ -277,11 +282,12 @@ grid k07-fallen-realm actor m1 1 role 7 3:4 e30
 grid k07-fallen-realm actor m1 2 role 1 3:2 e30
 grid k07-fallen-realm actor m1 3 role 8 1:1 e30
 grid k07-fallen-realm actor m1 4 role 3 7:1 e30
+grid k07-fallen-realm event m1 e1 role 2
 grid k07-fallen-realm event m1 e28 role 1
 grid k07-fallen-realm event m1 e30 role 4
 grid k07-fallen-realm key m1 1 10:1 class 1 place 3 holder 2
 grid k07-fallen-realm key m1 2 21:2 class 3 place 4 holder 0
-grid k07-fallen-realm counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 7 lesser 0 margin 0 score 601 skipped 0 thin 1 title_fallback 0 widened 0
+grid k07-fallen-realm counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 7 lesser 0 margin 0 score 601 skipped 0 thin 0 title_fallback 0 widened 1
 grid k08-long-war lines 17
 grid k08-long-war cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
 grid k08-long-war matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The War for the Red Marches
@@ -353,6 +359,62 @@ grid k09-rebelled event m1 e13 role 3
 grid k09-rebelled key m1 1 21:1 class 3 place 4 holder 0
 grid k09-rebelled key m1 2 21:2 class 3 place 5 holder 0
 grid k09-rebelled counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 580 skipped 0 thin 0 title_fallback 0 widened 0
+grid k09-bearer-118 lines 18
+grid k09-bearer-118 cand k9 3:1 state 1 score 645 heart town:10 e11 B 240 n 3/3/0/150 core 1=3:1,2=6:1,3=3:2,3=3:3
+grid k09-bearer-118 matter m1 kind 9 state 1 floor 0 score 645 subject 3:1 y600 e11 o10 k0 title The Dominion of Alda
+grid k09-bearer-118 place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid k09-bearer-118 place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid k09-bearer-118 place m1 3 role 6 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
+grid k09-bearer-118 place m1 4 role 6 form 2 site 0 town 30 cell 3,900,900 x0 ref 3:3
+grid k09-bearer-118 place m1 5 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid k09-bearer-118 place m1 6 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid k09-bearer-118 actor m1 1 role 1 3:1 e12
+grid k09-bearer-118 actor m1 2 role 2 6:1 e11
+grid k09-bearer-118 actor m1 3 role 3 3:2 e10
+grid k09-bearer-118 actor m1 4 role 3 3:3 e12
+grid k09-bearer-118 event m1 e10 role 1
+grid k09-bearer-118 event m1 e11 role 4
+grid k09-bearer-118 event m1 e12 role 3
+grid k09-bearer-118 key m1 1 21:1 class 3 place 5 holder 0
+grid k09-bearer-118 key m1 2 21:2 class 3 place 6 holder 0
+grid k09-bearer-118 counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 645 skipped 0 thin 0 title_fallback 0 widened 0
+grid k09-bearer-117 lines 18
+grid k09-bearer-117 cand k9 3:1 state 1 score 645 heart town:10 e11 B 240 n 3/3/0/150 core 1=3:1,2=6:1,3=3:2,3=3:3
+grid k09-bearer-117 matter m1 kind 9 state 1 floor 0 score 645 subject 3:1 y600 e11 o10 k0 title The Dominion of Alda
+grid k09-bearer-117 place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid k09-bearer-117 place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid k09-bearer-117 place m1 3 role 6 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
+grid k09-bearer-117 place m1 4 role 6 form 2 site 0 town 30 cell 3,900,900 x0 ref 3:3
+grid k09-bearer-117 place m1 5 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid k09-bearer-117 place m1 6 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid k09-bearer-117 actor m1 1 role 1 3:1 e12
+grid k09-bearer-117 actor m1 2 role 2 6:1 e11
+grid k09-bearer-117 actor m1 3 role 3 3:2 e10
+grid k09-bearer-117 actor m1 4 role 3 3:3 e12
+grid k09-bearer-117 event m1 e10 role 1
+grid k09-bearer-117 event m1 e11 role 4
+grid k09-bearer-117 event m1 e12 role 3
+grid k09-bearer-117 key m1 1 21:1 class 3 place 5 holder 0
+grid k09-bearer-117 key m1 2 21:2 class 3 place 6 holder 0
+grid k09-bearer-117 counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 645 skipped 0 thin 0 title_fallback 0 widened 0
+grid k09-bearer-before lines 17
+grid k09-bearer-before cand k9 3:1 state 1 score 565 heart town:10 e11 B 160 n 3/3/0/150 core 1=3:1,3=3:2,3=3:3
+grid k09-bearer-before matter m1 kind 9 state 1 floor 0 score 565 subject 3:1 y600 e11 o10 k0 title The Dominion of Alda
+grid k09-bearer-before place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid k09-bearer-before place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid k09-bearer-before place m1 3 role 6 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
+grid k09-bearer-before place m1 4 role 6 form 2 site 0 town 30 cell 3,900,900 x0 ref 3:3
+grid k09-bearer-before place m1 5 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid k09-bearer-before place m1 6 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid k09-bearer-before actor m1 1 role 1 3:1 e12
+grid k09-bearer-before actor m1 2 role 3 3:2 e10
+grid k09-bearer-before actor m1 3 role 3 3:3 e12
+grid k09-bearer-before event m1 e10 role 1
+grid k09-bearer-before event m1 e11 role 4
+grid k09-bearer-before event m1 e12 role 3
+grid k09-bearer-before key m1 1 21:1 class 3 place 5 holder 0
+grid k09-bearer-before key m1 2 21:2 class 3 place 6 holder 0
+grid k09-bearer-before counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 565 skipped 0 thin 0 title_fallback 0 widened 0
 grid k10-hidden-faith lines 15
 grid k10-hidden-faith cand k10 7:1 state 2 score 560 heart town:20 e14 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:2
 grid k10-hidden-faith matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e14 o10 k0 title The Hidden Fire of Zul
@@ -385,7 +447,7 @@ grid k10-sanctum event m1 e14 role 4
 grid k10-sanctum key m1 1 21:2 class 3 place 3 holder 0
 grid k10-sanctum key m1 2 21:1 class 3 place 4 holder 0
 grid k10-sanctum counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 0 margin 0 score 560 skipped 0 thin 0 title_fallback 0 widened 0
-grid k11-blighted-land lines 15
+grid k11-blighted-land lines 16
 grid k11-blighted-land cand k11 20:10 state 1 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 1=6:1,3=3:1
 grid k11-blighted-land matter m1 kind 11 state 1 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
 grid k11-blighted-land place m1 1 role 1 form 4 site 0 town 0 cell 1,130,110 x0 ref 0:0
@@ -396,12 +458,13 @@ grid k11-blighted-land place m1 5 role 4 form 1 site 50 town 0 cell 2,520,500 x0
 grid k11-blighted-land place m1 6 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid k11-blighted-land actor m1 1 role 1 6:1 e10
 grid k11-blighted-land actor m1 2 role 3 3:1 e13
+grid k11-blighted-land event m1 e1 role 2
 grid k11-blighted-land event m1 e10 role 4
 grid k11-blighted-land event m1 e13 role 3
 grid k11-blighted-land key m1 1 21:1 class 3 place 5 holder 0
 grid k11-blighted-land key m1 2 21:2 class 3 place 6 holder 0
-grid k11-blighted-land counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 11 lesser 0 margin 0 score 643 skipped 0 thin 1 title_fallback 0 widened 0
-grid k11-dead lines 14
+grid k11-blighted-land counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 11 lesser 0 margin 0 score 643 skipped 0 thin 0 title_fallback 0 widened 1
+grid k11-dead lines 15
 grid k11-dead cand k11 20:10 state 3 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 7=6:1,3=3:1
 grid k11-dead matter m1 kind 11 state 3 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
 grid k11-dead place m1 1 role 1 form 4 site 0 town 0 cell 1,130,110 x0 ref 0:0
@@ -411,11 +474,12 @@ grid k11-dead place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid k11-dead place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid k11-dead actor m1 1 role 7 6:1 e10
 grid k11-dead actor m1 2 role 3 3:1 e13
+grid k11-dead event m1 e1 role 2
 grid k11-dead event m1 e10 role 4
 grid k11-dead event m1 e13 role 3
 grid k11-dead key m1 1 21:1 class 3 place 4 holder 0
 grid k11-dead key m1 2 21:2 class 3 place 5 holder 0
-grid k11-dead counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 11 lesser 0 margin 0 score 643 skipped 0 thin 1 title_fallback 0 widened 0
+grid k11-dead counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 11 lesser 0 margin 0 score 643 skipped 0 thin 0 title_fallback 0 widened 1
 grid k12-great-delve lines 15
 grid k12-great-delve relaxed cand k5 8:1 state 1 score 328 heart site:100 e12 B 6 n 2/1/0/20 core 1=8:1
 grid k12-great-delve matter m1 kind 12 state 2 floor 3 score 102 subject 24:7 y200 e10 o10 k0 title The Depths of Deepdelve
@@ -680,13 +744,13 @@ grid ladder-floor-thin event m1 e7 role 2
 grid ladder-floor-thin event m1 e8 role 3
 grid ladder-floor-thin key m1 1 21:1 class 3 place 3 holder 0
 grid ladder-floor-thin counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 1 kind 13 lesser 0 margin 0 score 70 skipped 0 thin 1 title_fallback 0 widened 1
-grid lesser lines 26
-grid lesser cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
+grid lesser lines 27
+grid lesser cand k1 8:1 state 3 score 743 heart site:100 e6 B 150 n 3/1/0/30 core 1=8:1,3=3:2
 grid lesser cand k4 10:1 state 1 score 610 heart site:105 e21 B 160 n 1/1/0/0 core 1=8:7,3=3:2
 grid lesser cand k1 8:6 state 1 score 570 heart site:104 e20 B 0 n 1/1/0/0 core 1=8:6,3=3:1
 grid lesser cand k10 7:1 state 2 score 560 heart town:30 e32 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:3
 grid lesser cand k2 8:8 state 2 score 470 heart site:100 e22 B 0 n 1/1/0/0 core 1=8:8,4=3:3
-grid lesser matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+grid lesser matter m1 kind 1 state 3 floor 0 score 743 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid lesser matter m2 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
 grid lesser place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid lesser place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
@@ -694,38 +758,90 @@ grid lesser place m1 3 role 4 form 1 site 105 town 0 cell 3,880,880 x0 ref 0:0
 grid lesser place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid lesser place m2 1 role 1 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid lesser place m2 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
-grid lesser actor m1 1 role 1 8:1 e6
-grid lesser actor m1 2 role 3 3:2 e6
+grid lesser actor m1 1 role 1 8:1 e7
+grid lesser actor m1 2 role 3 3:2 e7
 grid lesser actor m2 1 role 1 7:1 e32
 grid lesser actor m2 2 role 6 2:2 e32
 grid lesser actor m2 3 role 4 3:3 e32
 grid lesser event m1 e5 role 1
 grid lesser event m1 e6 role 4
+grid lesser event m1 e7 role 3
 grid lesser event m2 e30 role 1
 grid lesser event m2 e31 role 2
 grid lesser event m2 e32 role 4
 grid lesser key m1 1 10:1 class 1 place 3 holder 0
 grid lesser key m1 2 21:1 class 3 place 4 holder 0
-grid lesser counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 122 score 732 skipped 0 thin 1 title_fallback 0 widened 0
-grid lesser-off lines 17
-grid lesser-off cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
+grid lesser counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 133 score 743 skipped 0 thin 0 title_fallback 0 widened 0
+grid lesser-off lines 18
+grid lesser-off cand k1 8:1 state 3 score 743 heart site:100 e6 B 150 n 3/1/0/30 core 1=8:1,3=3:2
 grid lesser-off cand k4 10:1 state 1 score 610 heart site:105 e21 B 160 n 1/1/0/0 core 1=8:7,3=3:2
 grid lesser-off cand k1 8:6 state 1 score 570 heart site:104 e20 B 0 n 1/1/0/0 core 1=8:6,3=3:1
 grid lesser-off cand k10 7:1 state 2 score 560 heart town:30 e32 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:3
 grid lesser-off cand k2 8:8 state 2 score 470 heart site:100 e22 B 0 n 1/1/0/0 core 1=8:8,4=3:3
-grid lesser-off matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+grid lesser-off matter m1 kind 1 state 3 floor 0 score 743 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid lesser-off place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid lesser-off place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid lesser-off place m1 3 role 4 form 1 site 105 town 0 cell 3,880,880 x0 ref 0:0
 grid lesser-off place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
-grid lesser-off actor m1 1 role 1 8:1 e6
-grid lesser-off actor m1 2 role 3 3:2 e6
+grid lesser-off actor m1 1 role 1 8:1 e7
+grid lesser-off actor m1 2 role 3 3:2 e7
 grid lesser-off event m1 e5 role 1
 grid lesser-off event m1 e6 role 4
+grid lesser-off event m1 e7 role 3
 grid lesser-off key m1 1 10:1 class 1 place 3 holder 0
 grid lesser-off key m1 2 21:1 class 3 place 4 holder 0
-grid lesser-off counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 0 margin 122 score 732 skipped 0 thin 1 title_fallback 0 widened 0
-grid unredressed-off lines 21
+grid lesser-off counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 0 margin 133 score 743 skipped 0 thin 0 title_fallback 0 widened 0
+grid choice-floor-next lines 26
+grid choice-floor-next cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
+grid choice-floor-next cand k4 10:1 state 1 score 610 heart site:105 e21 B 160 n 1/1/0/0 core 1=8:7,3=3:2
+grid choice-floor-next cand k1 8:6 state 1 score 570 heart site:104 e20 B 0 n 1/1/0/0 core 1=8:6,3=3:1
+grid choice-floor-next cand k10 7:1 state 2 score 560 heart town:30 e32 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:3
+grid choice-floor-next cand k2 8:8 state 2 score 470 heart site:100 e22 B 0 n 1/1/0/0 core 1=8:8,4=3:3
+grid choice-floor-next matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+grid choice-floor-next matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+grid choice-floor-next place m1 1 role 1 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
+grid choice-floor-next place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
+grid choice-floor-next place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid choice-floor-next place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid choice-floor-next place m2 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
+grid choice-floor-next place m2 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
+grid choice-floor-next actor m1 1 role 1 7:1 e32
+grid choice-floor-next actor m1 2 role 6 2:2 e32
+grid choice-floor-next actor m1 3 role 4 3:3 e32
+grid choice-floor-next actor m2 1 role 1 8:1 e6
+grid choice-floor-next actor m2 2 role 3 3:2 e6
+grid choice-floor-next event m1 e30 role 1
+grid choice-floor-next event m1 e31 role 2
+grid choice-floor-next event m1 e32 role 4
+grid choice-floor-next event m2 e5 role 1
+grid choice-floor-next event m2 e6 role 4
+grid choice-floor-next key m1 1 21:1 class 3 place 3 holder 0
+grid choice-floor-next key m1 2 21:2 class 3 place 4 holder 0
+grid choice-floor-next counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 1 margin 90 score 560 skipped 0 thin 0 title_fallback 0 widened 0
+grid choice-floor-widen lines 22
+grid choice-floor-widen cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
+grid choice-floor-widen cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
+grid choice-floor-widen matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+grid choice-floor-widen matter m2 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
+grid choice-floor-widen place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
+grid choice-floor-widen place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
+grid choice-floor-widen place m1 3 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid choice-floor-widen place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid choice-floor-widen place m2 1 role 1 form 1 site 101 town 0 cell 3,880,900 x0 ref 0:0
+grid choice-floor-widen place m2 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
+grid choice-floor-widen actor m1 1 role 1 8:1 e6
+grid choice-floor-widen actor m1 2 role 3 3:2 e6
+grid choice-floor-widen actor m2 1 role 1 8:2 e8
+grid choice-floor-widen actor m2 2 role 4 3:3 e8
+grid choice-floor-widen event m1 e1 role 2
+grid choice-floor-widen event m1 e5 role 1
+grid choice-floor-widen event m1 e6 role 4
+grid choice-floor-widen event m2 e7 role 1
+grid choice-floor-widen event m2 e8 role 4
+grid choice-floor-widen key m1 1 21:2 class 3 place 3 holder 0
+grid choice-floor-widen key m1 2 21:1 class 3 place 4 holder 0
+grid choice-floor-widen counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
+grid unredressed-off lines 22
 grid unredressed-off cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid unredressed-off cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
 grid unredressed-off matter m1 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
@@ -740,14 +856,15 @@ grid unredressed-off actor m1 1 role 1 8:2 e8
 grid unredressed-off actor m1 2 role 4 3:3 e8
 grid unredressed-off actor m2 1 role 1 8:1 e6
 grid unredressed-off actor m2 2 role 3 3:2 e6
+grid unredressed-off event m1 e1 role 2
 grid unredressed-off event m1 e7 role 1
 grid unredressed-off event m1 e8 role 4
 grid unredressed-off event m2 e5 role 1
 grid unredressed-off event m2 e6 role 4
 grid unredressed-off key m1 1 21:1 class 3 place 3 holder 0
 grid unredressed-off key m1 2 21:2 class 3 place 4 holder 0
-grid unredressed-off counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 1 margin 0 score 481 skipped 0 thin 1 title_fallback 0 widened 0
-grid loc lines 22
+grid unredressed-off counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 1 margin 0 score 481 skipped 0 thin 0 title_fallback 0 widened 1
+grid loc lines 24
 grid loc cand k3 10:1 state 1 score 610 heart town:20 e11 B 140 n 1/1/0/0 core 2=3:2,3=3:1
 grid loc cand k3 10:2 state 1 score 610 heart town:30 e12 B 140 n 1/1/0/0 core 2=6:1,3=3:1
 grid loc cand k3 10:3 state 1 score 610 heart site:100 e13 B 140 n 1/1/0/0 core 2=8:1,3=3:1
@@ -765,11 +882,13 @@ grid loc place m1 5 role 4 form 4 site 0 town 0 cell 1,300,300 x0 ref 0:0
 grid loc place m1 6 role 4 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid loc actor m1 1 role 2 3:2 e11
 grid loc actor m1 2 role 3 3:1 e11
+grid loc event m1 e1 role 2
+grid loc event m1 e2 role 2
 grid loc event m1 e11 role 4
 grid loc key m1 1 10:2 class 1 place 4 holder 3
 grid loc key m1 2 10:5 class 1 place 5 holder 0
 grid loc key m1 3 10:3 class 1 place 6 holder 0
-grid loc counts candidates 8 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 610 skipped 0 thin 1 title_fallback 0 widened 0
+grid loc counts candidates 8 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 610 skipped 0 thin 0 title_fallback 0 widened 1
 grid places lines 22
 grid places cand k7 3:4 state 3 score 671 heart site:150 e30 B 240 n 3/2/2/10 core 7=3:4,1=3:5,8=1:1,3=7:1
 grid places matter m1 kind 7 state 3 floor 0 score 671 subject 3:4 y950 e30 o28 k1 title The Fall of Dunmar
@@ -865,7 +984,7 @@ grid keys-short key m1 3 21:1 class 3 place 5 holder 0
 grid keys-short key m1 4 21:2 class 3 place 6 holder 0
 grid keys-short dungeon x7 m1 tie 5
 grid keys-short counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 1 hooks 0 keys_short 2 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
-grid great lines 32
+grid great lines 33
 grid great cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid great cand k10 7:1 state 2 score 489 heart site:120 e13 B 100 n 2/1/0/290 core 1=7:1,6=2:2,4=3:3
 grid great matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
@@ -883,6 +1002,7 @@ grid great actor m1 2 role 3 3:2 e6
 grid great actor m2 1 role 1 7:1 e13
 grid great actor m2 2 role 6 2:2 e13
 grid great actor m2 3 role 4 3:3 e13
+grid great event m1 e1 role 2
 grid great event m1 e5 role 1
 grid great event m1 e6 role 4
 grid great event m2 e10 role 1
@@ -897,8 +1017,8 @@ grid great dungeon x4 m1 tie 4
 grid great dungeon x5 m2 tie 1
 grid great dungeon x6 m1 tie 5
 grid great dungeon x7 m0 tie 0
-grid great counts candidates 2 floor 0 great_free 1 great_keyless 1 great_tied 5 hooks 0 keys_short 0 kind 1 lesser 1 margin 243 score 732 skipped 0 thin 1 title_fallback 0 widened 0
-grid hooks lines 28
+grid great counts candidates 2 floor 0 great_free 1 great_keyless 1 great_tied 5 hooks 0 keys_short 0 kind 1 lesser 1 margin 243 score 732 skipped 0 thin 0 title_fallback 0 widened 1
+grid hooks lines 29
 grid hooks cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid hooks cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
 grid hooks matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
@@ -913,6 +1033,7 @@ grid hooks actor m1 1 role 1 8:1 e6
 grid hooks actor m1 2 role 3 3:2 e6
 grid hooks actor m2 1 role 1 8:2 e8
 grid hooks actor m2 2 role 4 3:3 e8
+grid hooks event m1 e1 role 2
 grid hooks event m1 e5 role 1
 grid hooks event m1 e6 role 4
 grid hooks event m2 e7 role 1
@@ -926,7 +1047,7 @@ grid hooks hook m1 h5 tie 1
 grid hooks hook m2 h2 tie 1
 grid hooks hook m2 h5 tie 2
 grid hooks hook m2 h6 tie 3
-grid hooks counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 4 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 1 title_fallback 0 widened 0
+grid hooks counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 4 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
 grid titles-all lines 19
 grid titles-all cand k3 10:1 state 1 score 856 heart town:20 e14 B 220 n 4/3/0/560 core 2=3:2,2=6:2,3=3:1,7=6:1,6=2:2
 grid titles-all matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Black Crown:Brymouth:Bry:Aldmark:Humans:Zul
@@ -1042,7 +1163,7 @@ witness 6 kind last_refuge floor 0 thin 0 score 1028 title The Last Days of Nele
 witness 11 kind fallen_realm floor 0 thin 0 score 1003 title The Ashes of Skonk-Skiz
 witness 19 kind hoard_regalia floor 0 thin 0 score 1042 title The Hoard of Mork's Wallow
 witness 56 kind dominion floor 0 thin 0 score 968 title The Dominion of Slakreegg Hole
-witness 81 kind blighted_land floor 0 thin 1 score 630 title The Withering of Tarhurst
+witness 81 kind scourge floor 0 thin 0 score 610 title Gliecann the Red, Scourge of the Buskeex Mob
 witness 110 kind horror_sealed floor 0 thin 0 score 530 title The Sleeper of the Coils of Kodgali
 witness 123 kind fallen_realm floor 2 thin 0 score 744 title The Fall of the Slobgnuz Mob
 witness 140 kind horror_awake floor 0 thin 0 score 1120 title The Dark under the Warrens of Kourthond
@@ -1069,7 +1190,7 @@ world shipped-0-512 meta matter.skipped 0
 world shipped-0-512 meta matter.thin 0
 world shipped-0-512 meta matter.title_fallback 0
 world shipped-0-512 meta matter.widened 0
-world shipped-0-512 block 27 c164778cb960ce164ab947ca2d37f72a7b2db23182594177b5dcb9c05612a055
+world shipped-0-512 block 27 f2d454a12cc281847e4c9bd5646f0169d9c2fb8dd5587dfe1bee26dd3bdecdf3
 world shipped-0-512 line kind = scourge
 world shipped-0-512 line title = The Terror of the Barrows of Grunkgnuzz's Fall
 world shipped-0-512 line state = unredressed
@@ -1156,7 +1277,7 @@ world shipped-3-512 meta matter.skipped 0
 world shipped-3-512 meta matter.thin 0
 world shipped-3-512 meta matter.title_fallback 0
 world shipped-3-512 meta matter.widened 0
-world shipped-3-512 block 27 6c190bf7268526d0ec16451fc01f0e9d11bbd84a6e3aacadef713f95827672f5
+world shipped-3-512 block 27 1bf792f0540b97615c4016214c3ccb9a7f0ee28a894895c9a96e637e0863403f
 world shipped-3-512 line kind = scourge
 world shipped-3-512 line title = The Terror of the Howes of Grununk Pit
 world shipped-3-512 line state = unredressed

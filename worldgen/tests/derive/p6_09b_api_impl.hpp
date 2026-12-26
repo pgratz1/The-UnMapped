@@ -167,6 +167,7 @@ struct Rows {
     std::vector<wdb::StructureSiteTableRow> structure_sites;
     std::vector<std::pair<std::int64_t, std::int64_t>> resting;   // (figure, rest(f))
     std::vector<wdv::MatterKindData> kind_data;                  // kind order
+    std::int64_t great_first = 0;                                // meta structures.great
 };
 inline Rows rows_of(const p609b_f::Grid& g) {
     using p609b_f::tilde;
@@ -466,7 +467,7 @@ inline Rows rows_of(const p609b_f::Grid& g) {
         } else if (r.head == "rest") {
             o.resting.emplace_back(i("figure"), i("site"));
         } else if (r.head == "great") {
-            // meta structures.great: the stage reads `structure.great`, not this key
+            o.great_first = i("id");   // [integration] meta structures.great: K12's G (spec 5, K12)
         } else {
             FAIL("grid " << g.name << ": unknown head " << r.head);
         }
@@ -503,36 +504,39 @@ inline Rows rows_of(const p609b_f::Grid& g) {
     }
     return o;
 }
-// GUESS: every member name of MatterInput ("the spans of 2, the kind data, E, n"); the names follow HooksInput and the
-// accessors 2 names. `event_sites` is the table K12 reads (reading T-13); drop the line if the input has none.
+// [integration] MatterInput as built (worldgen/derive/matter.hpp): the rows the hooks stage reads are in `world` (a
+// HooksInput, with E in world.end_year), the further spans beside it; `great_first` is meta structures.great.
 inline wdv::MatterInput input_of(const Rows& o, const p609b_f::Grid& g) {
     wdv::MatterInput in{};
-    in.regions = o.regions;
+    wdv::HooksInput& w = in.world;
+    w.end_year = g.end;
+    w.regions = o.regions;
+    w.region_control = o.control;
+    w.races = o.races;
+    w.gods = o.gods;
+    w.civilizations = o.civs;
+    w.settlements = o.settlements;
+    w.figures = o.figures;
+    w.books = o.books;
+    w.factions = o.factions;
+    w.monsters = o.monsters;
+    w.monster_kinds = o.monster_kinds;
+    w.artifacts = o.artifacts;
+    w.artifact_kinds = o.artifact_kinds;
+    w.artifact_holdings = o.holdings;
+    w.sites = o.sites;
+    w.derived_sites = o.dsites;
+    w.events = o.events;
+    w.event_participants = o.parts;
+    w.event_values = o.values;
+    w.event_causes = o.causes;
+    w.relations = o.relations;
+    w.dungeons = o.dungeons;
+    w.dungeon_prizes = o.prizes;
+    w.spellbooks = o.copies;
+    w.resting = o.resting;
     in.region_names = o.region_names;
-    in.region_control = o.control;
-    in.races = o.races;
-    in.gods = o.gods;
-    in.civilizations = o.civs;
-    in.settlements = o.settlements;
-    in.figures = o.figures;
-    in.books = o.books;
-    in.factions = o.factions;
-    in.monsters = o.monsters;
-    in.monster_kinds = o.monster_kinds;
-    in.artifacts = o.artifacts;
-    in.artifact_kinds = o.artifact_kinds;
-    in.artifact_holdings = o.holdings;
-    in.sites = o.sites;
-    in.derived_sites = o.dsites;
-    in.events = o.events;
-    in.event_participants = o.parts;
-    in.event_values = o.values;
-    in.event_causes = o.causes;
     in.event_sites = o.event_sites;
-    in.relations = o.relations;
-    in.dungeons = o.dungeons;
-    in.dungeon_prizes = o.prizes;
-    in.spellbooks = o.copies;
     in.chronicles = o.chronicles;
     in.land_marks = o.marks;
     in.quest_hooks = o.hooks;
@@ -540,9 +544,8 @@ inline wdv::MatterInput input_of(const Rows& o, const p609b_f::Grid& g) {
     in.quest_template_params = o.template_params;
     in.structures = o.structures;
     in.structure_sites = o.structure_sites;
-    in.resting = o.resting;
     in.kinds = o.kind_data;
-    in.end_year = g.end;
+    in.great_first = o.great_first;
     in.map_size = g.size;
     return in;
 }
