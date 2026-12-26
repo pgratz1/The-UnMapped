@@ -14,3 +14,12 @@ Sources: `docs/reviews/p6-09b-impl-notes.md` sections 2 and 3 (C1 to C5, reading
 - **L-B6. Readings accepted as taken:** the engineer's 2 to 15 and the test writer's T-1 to T-25, where they agree. Where the two differ, integration reports the difference with the spec's text and the lead rules; neither side is the authority. In particular: K3 fallen is "the corruptions whose figure is dead, then the three latest of those" (T-6); caps count rows added (T-11, T-12; engineer 4); keys, ties and record are not recomputed after a widening (T-17; engineer 5); `matter.widened` is 1 whenever the widening ran (T-16).
 - **L-B7. Support lines.** `matters` in `p3_01_history_fixture.hpp` and `p3_01_history_support.hpp` is accepted (as `structure_kits`). The lint's `DERIVE_DIRS` gains `stages/matter`: the determinism auditor's file, changed at the audit.
 - **L-B8. Goldens.** The identity golden and the dossier lines marked `PENDING-VALIDATION` are recorded by validation. Rulings that change the reference (L-B2, L-B3) are applied to the reference at integration, each edit listed in the integration notes, and the golden is recorded again from the reference only.
+
+## On integration (2026-12-27)
+
+Source: `docs/reviews/p6-09b-integration-notes.md` (seven differences, six decided from the spec's text).
+
+- **L-B9. GM4 on `matter_dungeon` keeps the spec's single form,** `m<matter> names a missing structure` (spec 15), as the engine has it; the reference's `x<structure>` form (T-18) is dropped. The test writer's point that a missing row has no matter is met by `m0`.
+- **L-B10. Widening a regular matter (L-B3) whose subject is not a realm:** as built. Rule 1 excludes no realm, and rule 3 skips the race step and takes events in ascending id. The as-built spec states it.
+- **L-B11. Witnesses.** After L-B3 seed 81 is a scourge, so `blighted_land` has no witness among the worlds run so far, and `long_war` and `hidden_faith` have none either. Calibration reports, over 200 worlds, the worlds of every kind by seed, and names a witness world for each kind that occurs; a kind that occurs in no world of 200 after calibration is reported to the lead before any pin is recorded.
+- **L-B12. The six differences decided at integration from the spec's text are accepted** (hook parameter types from `quest_template_param`; an `enabled` 0 world passes its own reader; an empty report value has no trailing space; the tests read `game/data`; the shim keeps `structures.great`).
