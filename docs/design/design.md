@@ -655,7 +655,7 @@ The signatures are data: each biome's TOML file names its scatter sets, weather,
 
 Settlements keep animals too. Farms and villages have sheep, cattle, pigs, chickens and a dog; towns and cities have dogs, cats, pigeons and draught horses or oxen. Each people has its own: elves keep deer and hounds, dwarves goats and mules, goblins rats and wolves, orcs boar and war dogs, and faeries keep none, with birds and wisps about them. Wild horses and draught animals appear as part of the scene; riding them waits for mounts.
 
-**Ollie.** Every world has one dog unlike the others: Ollie, a golden doodle, friendly to every player whatever their people. Ollie is an easter egg: he lives in one town or city, chosen at random for each world, and nothing points the player to him. Whether Ollie can follow the player is open.
+**Ollie.** Every world has one dog unlike the others: Ollie, a golden doodle, friendly to every player whatever their people. Ollie is an easter egg: he lives in one town or city, chosen at random for each world, and nothing points the player to him. Ollie can become the player’s companion, perhaps as the reward of a short quest; what that quest is and what a companion dog does are open.
 
 **Land marked by history**
 
