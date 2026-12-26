@@ -30,7 +30,7 @@ namespace history_fixture {
 // the required kind derive, (P6-07) of the required kind quest_hook, (P6-08 14)
 // of the required kind plan_kit, (P6-08d 9) of the required kind asterism, in this order.
 inline constexpr std::string_view DIRECTORIES[] = {"artifacts", "asterisms",    "beasts",     "cultures",  "derive",    "gods",
-                                                   "guilds",    "history",      "monsters",   "name_filters",
+                                                   "guilds",    "history",      "matters",    "monsters",   "name_filters",  // matters: P6-09b 13.1 (required)
                                                    "placenames", "plan_kits",   "quest_hooks", "races",
                                                    "structure_kits", "structure_styles"};   // P6-09 13, 14 (required)
 
