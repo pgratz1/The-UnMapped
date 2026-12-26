@@ -362,7 +362,7 @@ run in the mode of the current rules; a reference of a superseded stage is liste
 | sites `p6_04_sites` | `DB --tuning shipped` | 53 | 53 differ, as expected: it is the 0.46.0 rule, and P6-04a and P6-07b rewrote `dungeon` goals, `event_site`, den sites. Not a check of 0.61.0 |
 | prizes `p6_04a_prizes` | `DB --tuning shipped` | 53 | 31 worlds: only the line "unexpected meta keys `prizes.floor_*`" (P6-07b's keys). 22 worlds: also `dungeon_prize` and `dungeon` rows; these are exactly the 22 worlds where the floor added an item (`added` 1 to 4), which the floor reference recomputes |
 | floor `p6_07b_floor` | `--057 … DB --tuning shipped --cli` | 53 | 0 (covers the prize tables with the floor) |
-| marks `p6_05_land_marks` | `DB --tuning shipped` | 53 | 0 (with `--cli` one line: the reference pins report header v6) |
+| marks `p6_05_land_marks` | `DB --tuning shipped` | 53 | 0 (with `--cli` one line: the reference pins an older report header) |
 | spellbooks `p6_06_spellbooks` | `DB --tuning shipped` | 53 | 0 (with `--cli` the header pin, v8) |
 | hooks `p6_07_hooks` | `--057 DB --tuning shipped --cli` | 53 | 0 |
 | rock `p6_07a_rock` | `DB --tuning shipped --cli` | 53 | 0 |
