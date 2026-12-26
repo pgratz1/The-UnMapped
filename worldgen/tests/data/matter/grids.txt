@@ -1,0 +1,951 @@
+# P6-09b the great matter: hand-made grids (docs/specs/p6-09b-great-matter.md r2, section 23 "Hand fixtures").
+# Each grid is a set of committed rows in the format of the P6-07 grids (worldgen/tests/data/hooks/grids.txt), extended
+# with the derived rows this stage reads. Every `expect` line was worked out by hand from the spec before the reference
+# ran (the arithmetic is in the comments); the reference (p6_09b_matter_reference.py grids) requires each to be one of
+# its result lines, and the golden file holds every result line of every grid.
+#
+# Records (key=value; `-` is NULL; `~` in a name is a space; an `id=` on hold, rel and control lines only names the
+# record for `set` and `drop`):
+#   region id x y (seed cell) name | rname region from name | race id camp present name plural | god id camp name
+#   civ id race home capital founded founding_event ended ending_event name
+#   town id x y region founder owner pop ruined ruin_event name | figure id civ died name | book id author
+#   faction id kind civ god seat founding_event ended status name | monster id kind lair born_event died name
+#   mkind id wake might | artifact id kind civ mkind (maker_kind) maker god name | akind id class
+#   hold id artifact seq to state htype holder region settlement site x y event
+#   site id kind region x y settlement founder monster origin_event ended name (a history `site` row)
+#   dsite id kind region x y settlement founder origin_event (a `derived_site` row)
+#   event id kind year region settlement sal (salience) r.<role>=<ids> (an id may be type:id) v.<value>=<n> c=<causes>
+#   esite event site | rel id at a bt b kind since until se ue | control id region from to civ
+#   dungeon site itype inh | prize id site kind ref worth | copy id book site settlement
+#   chron id kind stype subject from state site settlement | mark id region x y event
+#   hook id template gt g tt t site settlement | hparam hook seq value | tparam template seq type
+#   struct id otype owner great | ssite site struct role | rest figure site | great id (structures.great)
+#   tuning <field>=<n> | kind key=<kind key> base=<n> enabled=<n> forms=<form>|<form> | end <E> | size <n>
+#   grid NAME from=BASE copies BASE's records, tuning and kind data; `drop head=H id=I` and `set head=H id=I k=v` edit.
+# Grid tuning and kind data: the shipped values of 13.1 and 13.2 unless a grid sets one.
+# Result lines (the golden's format):
+#   cand k<kind> <type>:<subject> state <s> score <S> heart <site:|town:|region:|cell:> e<defining event> B <bonus
+#     before the cap> n <n_e>/<n_r>/<n_u>/<span> core <role>=<type>:<id>,...     (7.1 step 1, in the total order)
+#   relaxed cand ...                                                           (7.2 step 2, when the ladder reaches it)
+#   matter m<id> kind state floor score subject <t>:<id> y<year> e<event> o<origin_event> k<chronicle> title <title>
+#   place m<id> <seq> role form site town cell <region>,<x>,<y> x<structure> ref <type>:<id>
+#   actor m<id> <seq> role <r> <type>:<ref> e<event> | event m<id> e<event> role <r>
+#   key m<id> <seq> <type>:<ref> class <c> place <seq> holder <civ> | dungeon x<structure> m<matter> tie <t>
+#   hook m<id> h<hook> tie <t> | counts <the fifteen counts of 14.3 in key order>
+# `expect no <prefix>`: no result line starts with the prefix. `expect order k<kind>:<type>:<id> ...`: the candidates
+# of 7.1 step 1 in the total order.
+# Score (6): S = base + min(200, 10 n_e) + min(200, 40 n_r) + min(240, 60 n_u) + span * 100 div E + min(300, B).
+# Map: E = 1000, n = 1000, so the reach of tie 3 is r = 250 cells (r2 = 62500). Region seed cells: 1 (100,100),
+# 2 (500,500), 3 (900,900). Towns: 10 (100,100) and 11 (140,100) of realm 1, 20 (500,500) of realm 2, 30 (900,900) of
+# realm 3. Two findable lesser items lie at sites 50 (region 2) and 51 (region 3).
+
+grid base   # three live realms, nothing unresolved: no candidate, so the ladder ends at K13, widened by rule 3
+end 1000
+size 1000
+region id=1 x=100 y=100 name=Northmark
+region id=2 x=500 y=500 name=Midland
+region id=3 x=900 y=900 name=Southreach
+race id=1 camp=0 name=Human plural=Humans
+race id=2 camp=2 name=Orc plural=Orcs
+god id=1 camp=0 name=Aon
+god id=2 camp=2 name=Zul
+civ id=1 race=1 home=1 capital=10 founded=0 founding_event=1 name=Aldmark
+civ id=2 race=1 home=2 capital=20 founded=0 founding_event=2 name=Bry
+civ id=3 race=2 home=3 capital=30 founded=0 founding_event=3 name=The~Crag
+town id=10 x=100 y=100 region=1 owner=1 pop=500 name=Alda
+town id=11 x=140 y=100 region=1 owner=1 pop=200 name=Alnwick
+town id=20 x=500 y=500 region=2 owner=2 pop=400 name=Brymouth
+town id=30 x=900 y=900 region=3 owner=3 pop=300 name=Cragfast
+event id=1 kind=civ_founded year=0 r.civilization=1 r.race=1
+event id=2 kind=civ_founded year=0 r.civilization=2 r.race=1
+event id=3 kind=civ_founded year=0 r.civilization=3 r.race=2
+akind id=1 class=1
+akind id=3 class=3
+mkind id=1 wake=1 might=400
+mkind id=3 wake=3 might=2400
+site id=50 kind=5 region=2 x=520 y=500 name=Oldbarrow
+site id=51 kind=5 region=3 x=880 y=900 name=Farcairn
+dungeon site=50 itype=0 inh=0
+dungeon site=51 itype=0 inh=0
+prize id=1 site=50 kind=3 worth=30
+prize id=2 site=51 kind=3 worth=20
+# K13: no realm ended, so the oldest of all: (founded 0, id 1) = realm 1, live: state 2, heart its capital 10, event its
+# founding e1, X = {e1}. S = 0 + 10 + 40 = 50. Core: heir 3:1, people 1:1. Places: heart town 10, approach town 11
+# (d2 1600), the heir's seat = the heart (folded). Keys: none bound, no great structure; floor keys: heart region 1,
+# both prizes in other regions (ur 0), so the worthier first: 21:1 (site 50), then 21:2 (site 51, region 3 new).
+# Counts 4 places / 3 regions / 2 actors / 2 keys / 1 event: the floor test fails on events alone. Widening: rules 1
+# and 2 name no short count; rule 3 adds e2 (it names race 1), then e3 (any event). i0 = (1 + 31 * 1) mod 2 = 0.
+expect no cand
+expect matter m1 kind 13 state 2 floor 4 score 50 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
+expect actor m1 1 role 3 3:1 e1
+expect actor m1 2 role 8 1:1 e1
+expect place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+expect place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+expect place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+expect place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+expect key m1 1 21:1 class 3 place 3 holder 0
+expect key m1 2 21:2 class 3 place 4 holder 0
+expect event m1 e1 role 4
+expect event m1 e2 role 2
+expect event m1 e3 role 2
+expect counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 50 skipped 0 thin 0 title_fallback 0 widened 1
+
+# ---- K1 horror_awake -------------------------------------------------------------------------------------------------
+grid k01-horror-awake from=base   # a horror that took a hold (1); sealed after waking (2); no lair (3); wild (4); dead (5)
+site id=100 kind=4 region=2 x=480 y=500 founder=2 name=Deepdelve
+site id=101 kind=4 region=3 x=880 y=900 founder=3 name=Underhall
+monster id=1 kind=3 lair=100 name=Gorm
+monster id=2 kind=3 lair=101 name=Hask
+monster id=3 kind=3 lair=0 name=Ild
+monster id=4 kind=1 lair=100 name=Jarl
+monster id=5 kind=3 lair=100 died=900 name=Kol
+event id=5 kind=deep_woken year=400 region=2 sal=60 r.monster=1 r.civilization=2 r.site=100
+event id=6 kind=hold_lost year=420 region=2 sal=70 r.monster=1 r.civilization=2 r.lair=100
+event id=7 kind=deep_woken year=500 region=3 r.monster=2 r.civilization=3
+event id=8 kind=deep_sealed year=510 region=3 r.civilization=3 r.monster=2
+event id=9 kind=deep_woken year=600 r.monster=3 r.civilization=1
+event id=10 kind=deep_woken year=610 r.monster=5 r.civilization=1
+# m1: latest of 94/95/96/99 is e6, a 96: eligible, state 3. X = {5, 6}: 20; realms {2}: 40; span 20 * 100 div 1000 = 2;
+# B = 150 * 1. S = 520 + 20 + 40 + 2 + 150 = 732. Heir: the first civilization of its latest 96 = realm 2, live.
+# m2: latest is e8, a 95: not K1; its lair 101 is open, so it is K2: X = {7, 8}: 20 + 40 + span 10 -> 1 = 481, warden 3.
+# m3: no lair. m4: wake 1 (and no raid, so no K5). m5: dead. i0 = (1 + 31 * 2) mod 3 = 0; m2: (2 + 93) mod 3 = 2.
+expect cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
+expect cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
+expect order k1:8:1 k2:8:2
+expect matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect matter m2 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
+expect event m1 e5 role 1
+expect event m1 e6 role 4
+
+# ---- K2 horror_sealed ------------------------------------------------------------------------------------------------
+grid k02-horror-sealed from=base   # sealed in an open lair with an order's watch (1); lair closed (2); woken again (3)
+site id=100 kind=4 region=2 x=480 y=500 name=Deepdelve
+site id=101 kind=4 region=3 x=880 y=900 ended=800 name=Underhall
+site id=110 kind=9 region=1 x=120 y=100 origin_event=20 name=Watchkeep
+monster id=1 kind=3 lair=100 name=Gorm
+monster id=2 kind=3 lair=101 name=Hask
+monster id=3 kind=3 lair=100 name=Ild
+faction id=1 kind=3 civ=1 founding_event=20 name=The~Wardens
+event id=5 kind=deep_woken year=300 region=2 r.monster=1 r.civilization=2
+event id=6 kind=warren_sealed year=350 region=2 settlement=20 r.civilization=1 r.monster=1 r.lair=100
+event id=7 kind=deep_sealed year=360 r.civilization=3 r.monster=2
+event id=8 kind=deep_sealed year=370 r.civilization=2 r.monster=3
+event id=9 kind=deep_woken year=380 r.monster=3 r.civilization=2
+event id=20 kind=order_founded year=400 r.order=1 r.civilization=1 r.site=110
+rel id=s1 at=7 a=1 bt=9 b=100 kind=sworn since=400 se=20
+# m1: latest e6 (a 99), lair 100 open: K2. Warden: e6's first civilization 1 (live). Heir: the owner of e6's settlement
+# 20 = realm 2 (stands, live, not the warden). B = 100 (order 1 is sworn to site 100). X = {5, 6}: 20; realms {1, 2}:
+# 80; span 50 -> 5. S = 420 + 20 + 80 + 5 + 100 = 625. m2: its lair is closed. m3: latest is e9, a 94: K1 at large
+# (no 96): X = {8, 9}: 20 + 40 + 1 = 581, heir realm 2. The K1 shares the heart of the great matter: no lesser matter.
+expect cand k2 8:1 state 2 score 625 heart site:100 e6 B 100 n 2/2/0/50 core 1=8:1,4=3:1,3=3:2
+expect cand k1 8:3 state 1 score 581 heart site:100 e9 B 0 n 2/1/0/10 core 1=8:3,3=3:2
+expect no cand k2 8:2
+expect no cand k2 8:3
+expect matter m1 kind 2 state 2 floor 0 score 625 subject 8:1 y350 e6 o5 k0 title The Sleeper of Deepdelve
+expect no matter m2
+expect actor m1 1 role 1 8:1 e6
+expect actor m1 2 role 4 3:1 e6
+expect actor m1 3 role 3 3:2 e5
+expect actor m1 4 role 4 7:1 e6
+
+# ---- K3 dark_relic ---------------------------------------------------------------------------------------------------
+grid k03-dark-relic from=base   # corrupted twice and kept by a live realm (1); once (2); twice, no open holding (3)
+artifact id=1 kind=3 civ=1 mkind=4 god=2 name=The~Black~Crown
+artifact id=2 kind=3 civ=1 name=Dull~Ring
+artifact id=3 kind=1 civ=2 name=Lost~Blade
+figure id=1 civ=2 died=700 name=Odo
+figure id=2 civ=2 name=Pell
+hold id=h1 artifact=1 seq=1 state=1 htype=3 holder=2 event=10
+hold id=h2 artifact=2 seq=1 state=1 htype=3 holder=1 event=11
+hold id=h3 artifact=3 seq=1 to=500 state=1 htype=3 holder=2 event=12
+event id=10 kind=artifact_made year=100 r.artifact=1 r.civilization=1 r.god=2
+event id=11 kind=artifact_made year=100 r.artifact=2 r.civilization=1
+event id=12 kind=artifact_made year=100 r.artifact=3 r.civilization=2
+event id=13 kind=bearer_corrupted year=600 r.artifact=1 r.figure=1 r.civilization=2 r.god=2
+event id=14 kind=artifact_corrupted year=650 r.artifact=1 r.civilization=2 r.god=2
+event id=15 kind=sacked year=660 region=2 r.attacker=2 r.defender=3 c=14
+event id=16 kind=artifact_corrupted year=700 r.artifact=2 r.civilization=1
+event id=17 kind=artifact_corrupted year=710 r.artifact=3 r.civilization=2
+event id=18 kind=artifact_corrupted year=720 r.artifact=3 r.civilization=2
+rel id=r1 at=6 a=2 bt=3 b=2 kind=ruled since=700 se=0
+# a1: c = 2 (e13, e14). Kept by realm 2 (live): at large, heart realm 2's seat = town 20. X = the events naming 10:1
+# {10, 13, 14} and those caused by e13 or e14 {15}: n_e 4: 40; realms {1, 2, 3}: 120; span 660 - 100 = 560 -> 56;
+# B = 80 * 2 + 60 = 220. S = 420 + 40 + 120 + 56 + 220 = 856. Core: bearer realm 2 and its ruler 6:2; heir a.civ 1;
+# fallen: e14 names no figure, e13 names 6:1 (dead); patron the god 2. a2: c = 1 = relic_min_corruptions - 1.
+# a3: no open holding, loc none. i0 = (1 + 62) mod 3 = 0; "The " inside the title is written "the ".
+expect cand k3 10:1 state 1 score 856 heart town:20 e14 B 220 n 4/3/0/560 core 2=3:2,2=6:2,3=3:1,7=6:1,6=2:2
+expect no cand k3 10:2
+expect no cand k3 10:3
+expect matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Shadow of the Black Crown
+expect actor m1 6 role 5 3:3 e15
+
+# ---- K4 hoard_regalia ------------------------------------------------------------------------------------------------
+grid k04-hoard-regalia from=base   # regalia in a living monster's hoard (1); arms (2); no home realm (3); dead keeper (4)
+site id=100 kind=1 region=2 x=480 y=500 monster=1 name=Wyrmscar
+artifact id=1 kind=3 civ=1 name=Crown~of~Alda
+artifact id=2 kind=1 civ=1 name=Old~Sword
+artifact id=3 kind=3 civ=0 name=Nameless~Orb
+artifact id=4 kind=3 civ=2 name=Bry~Sceptre
+monster id=1 kind=1 lair=100 name=Vharn
+monster id=2 kind=1 lair=100 died=800 name=Old~Wyrm
+hold id=h1 artifact=1 state=3 htype=8 holder=1 event=10
+hold id=h2 artifact=2 state=3 htype=8 holder=1 event=10
+hold id=h3 artifact=3 state=3 htype=8 holder=1 event=10
+hold id=h4 artifact=4 state=3 htype=8 holder=2 event=11
+event id=10 kind=artifact_hoarded year=500 region=2 r.artifact=1 r.monster=1 r.civilization=1
+event id=11 kind=artifact_hoarded year=510 r.artifact=4 r.monster=2 r.civilization=2
+# a1: X = the events naming 10:1 or 8:1 = {10}: 10; realms {1}: 40; B = 150 (a.civ live) + min(150, 400 div 40) = 160.
+# S = 400 + 10 + 40 + 160 = 610. i0 = (1 + 62) mod 3 = 0.
+expect cand k4 10:1 state 1 score 610 heart site:100 e10 B 160 n 1/1/0/0 core 1=8:1,3=3:1
+expect order k4:10:1
+expect matter m1 kind 4 state 1 floor 0 score 610 subject 10:1 y500 e10 o10 k0 title Crown of Alda in the Hoard of Wyrmscar
+
+# ---- K5 scourge ------------------------------------------------------------------------------------------------------
+grid k05-scourge from=base   # three raids (1); two raids (2); a monster lairing in a town it took (3)
+site id=100 kind=1 region=2 x=480 y=500 monster=1 name=Wyrmscar
+site id=101 kind=1 region=3 x=880 y=900 monster=2 name=Bonepit
+site id=102 kind=1 region=1 x=120 y=120 settlement=12 monster=3 name=Fellhold
+town id=12 x=120 y=120 region=1 owner=0 founder=1 ruined=600 ruin_event=20 name=Fell
+monster id=1 kind=1 lair=100 born_event=10 name=Vharn
+monster id=2 kind=1 lair=101 born_event=11 name=Skar
+monster id=3 kind=1 lair=102 born_event=12 name=Morg
+figure id=1 civ=1 died=450 name=Hero
+event id=10 kind=monster_appeared year=300 region=2 r.monster=1 r.lair=100
+event id=11 kind=monster_appeared year=300 r.monster=2
+event id=12 kind=divine_monster year=310 r.actor=2 r.monster=3 r.civilization=1
+event id=13 kind=monster_raid year=400 r.monster=1 r.civilization=2
+event id=14 kind=monster_raid year=410 r.monster=1 r.civilization=2
+event id=15 kind=monster_raid year=420 r.monster=1 r.civilization=1
+event id=16 kind=monster_raid year=430 r.monster=2 r.civilization=3
+event id=17 kind=monster_raid year=440 r.monster=2 r.civilization=3
+event id=20 kind=settlement_overrun year=600 region=1 settlement=12 r.monster=3 r.civilization=1 r.lair=102
+# m1: r = 3. X = {10, 13, 14, 15}: 40; realms {1, 2}: 80; span 120 -> 12; B = min(100, 400 div 60) = 6.
+# S = 260 + 40 + 80 + 12 + 6 = 398. m2: r = 2 = scourge_min_raids - 1. m3: o = 1 (its lair's settlement is 12): state 3;
+# no 48/89/51 names it, so the event is its born_event e12. X = {12, 20}: 20; realms {1}: 40; town 12 is a ruin whose
+# ruin_event e20 is in X: 60; span 290 -> 29; B = 100 + 6. S = 260 + 20 + 40 + 60 + 29 + 106 = 515. Heir: town 12's
+# founder realm 1; patron: the god of its divine_monster (role `actor`, T-7). i0 = (3 + 31 * 1) mod 2 = 0.
+expect cand k5 8:3 state 3 score 515 heart site:102 e12 B 106 n 2/1/1/290 core 1=8:3,3=3:1,6=2:2
+expect cand k5 8:1 state 1 score 398 heart site:100 e15 B 6 n 4/2/0/120 core 1=8:1
+expect no cand k5 8:2
+expect matter m1 kind 5 state 3 floor 0 score 515 subject 8:3 y310 e12 o12 k0 title Morg, Scourge of Aldmark
+expect no matter m2
+
+grid k05-maimed from=k05-scourge   # the two-raid monster killed a hero and was maimed: h = 1, w = 1
+event id=18 kind=monster_driven_off year=450 r.monster=2 r.civilization=3 v.maimed=1
+event id=19 kind=hero_slain year=455 r.figure=1 r.civilization=1 r.monster=2
+# m2: X = {11, 16, 17, 18, 19}: 50; realms {1, 3}: 80; span 155 -> 15; B = 100 + 100 + 6. S = 260 + 50 + 80 + 15 + 206 = 611.
+# i0 = (2 + 93) mod 2 = 1.
+expect cand k5 8:2 state 1 score 611 heart site:101 e19 B 206 n 5/2/0/155 core 1=8:2
+expect order k5:8:2 k5:8:3 k5:8:1
+expect matter m1 kind 5 state 1 floor 0 score 611 subject 8:2 y455 e19 o11 k0 title The Terror of Bonepit
+
+# ---- K6 last_refuge --------------------------------------------------------------------------------------------------
+grid k06-last-refuge from=base   # the orcs: one live realm with one town, five towns lost
+civ id=4 race=2 home=3 capital=31 founded=50 founding_event=4 ended=700 ending_event=30 name=Old~Crag
+event id=4 kind=civ_founded year=50 r.civilization=4 r.race=2
+town id=31 x=880 y=880 region=3 founder=4 owner=0 ruined=700 ruin_event=30 name=Gash
+town id=32 x=870 y=880 region=3 founder=4 owner=0 ruined=650 ruin_event=25 name=Hurk
+town id=33 x=860 y=880 region=3 founder=3 owner=0 ruined=600 ruin_event=24 name=Irg
+town id=34 x=850 y=880 region=3 founder=3 owner=2 name=Jask
+town id=35 x=840 y=880 region=3 founder=4 owner=2 name=Krod
+event id=24 kind=sacked year=600 region=3 r.attacker=2 r.defender=3
+event id=25 kind=sacked year=650 region=3 r.attacker=1 r.defender=4
+event id=26 kind=people_expelled year=655 r.settlement=34 r.civilization=2 r.race=2
+event id=30 kind=civ_conquered year=700 r.civilization=4 r.conqueror=2
+# Race 2: realms {3, 4}, live {3}. lost = towns founded by them that are ruins (31, 32, 33) or stand under another
+# (34, 35): 5 = refuge_min_lost. Realm 3 owns one standing town (30). Event: the largest ruin_event of the ruins = e30.
+# X = ruin events {24, 25, 30}, ending events {30}, expulsions of race 2 {26}: n_e 4: 40; realms {1, 2, 3, 4}: 160;
+# ruins 31, 32, 33: 180; span 100 -> 10; B = 200. S = 480 + 40 + 160 + 180 + 10 + 200 = 1070. Foe: realm 2 holds 34, 35.
+# Realm 4's fall is no K7: no remnant (rho 0). i0 = (2 + 93) mod 3 = 2.
+expect cand k6 1:2 state 3 score 1070 heart town:30 e30 B 200 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
+expect order k6:1:2
+expect matter m1 kind 6 state 3 floor 0 score 1070 subject 1:2 y700 e30 o24 k0 title The Last Days of Cragfast
+
+grid ladder-2 from=k06-last-refuge   # four towns lost (one short): no candidate; the relaxed thresholds give two
+set head=town id=35 owner=3
+# lost = {31, 32, 33, 34}: 4 < 5; realm 3 owns two standing towns (30, 35). Step 1 has no candidate. Step 2 (relaxed):
+# K6 with refuge_min_lost 2: the same X; B = 0 (two towns): S = 870; heart the larger town 30 (300 against 100).
+# K7 for realm 4 with rho >= 0: k = 2; X = the events naming 3:4 from 700 - 300 = 400 on = {25, 30}: 20; realms
+# {1, 2, 4}: 120; ruins 31, 32: 120; span 50 -> 5: S = 200 + 20 + 120 + 120 + 5 = 465.
+# The K6 passes the floor test (places in regions 3 and 2, three actors, two floor keys, four events): floor 2.
+expect no cand
+expect relaxed cand k6 1:2 state 3 score 870 heart town:30 e30 B 0 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
+expect relaxed cand k7 3:4 state 3 score 465 heart town:31 e30 B 0 n 2/3/2/50 core 7=3:4,1=3:2,8=1:2
+expect matter m1 kind 6 state 3 floor 2 score 870 subject 1:2 y700 e30 o24 k0 title The Last Days of Cragfast
+expect counts candidates 0 floor 2 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 6 lesser 0 margin 0 score 870 skipped 0 thin 0 title_fallback 0 widened 0
+
+grid score-caps from=k06-last-refuge   # 6: every generic term at its cap
+tuning events_cap=30 realms_cap=50 ruins_cap=70 bonus_cap=100 span_cap=5000
+# S = 480 + min(30, 40) + min(50, 160) + min(70, 180) + 100 * 5000 div 1000 + min(100, 200) = 480 + 30 + 50 + 70 + 500 + 100.
+expect cand k6 1:2 state 3 score 1230 heart town:30 e30 B 200 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
+
+# ---- K7 fallen_realm -------------------------------------------------------------------------------------------------
+grid k07-fallen-realm from=base   # a realm of four towns conquered (4); a brief realm (5); a realm that ended alone (6)
+civ id=4 race=1 home=2 capital=21 founded=100 founding_event=4 ended=950 ending_event=30 name=Dunmar
+civ id=5 race=1 home=1 capital=0 founded=900 founding_event=6 ended=960 ending_event=33 name=Brief
+civ id=6 race=1 home=1 capital=0 founded=0 founding_event=7 ended=800 ending_event=35 name=Lonely
+town id=21 x=520 y=520 region=2 founder=4 owner=2 name=Dun
+town id=22 x=530 y=520 region=2 founder=4 owner=2 name=Dunby
+town id=23 x=540 y=520 region=2 founder=4 owner=2 name=Dunham
+town id=24 x=550 y=520 region=2 founder=4 owner=2 name=Dunwick
+artifact id=1 kind=3 civ=4 name=Dunmar~Seal
+artifact id=2 kind=1 civ=5 name=Brief~Blade
+artifact id=3 kind=1 civ=6 name=Lonely~Axe
+hold id=h1 artifact=1 state=1 htype=3 holder=2
+hold id=h2 artifact=2 state=4 htype=5 holder=1 region=1 x=110 y=110
+hold id=h3 artifact=3 state=4 htype=5 holder=1 region=1 x=115 y=115
+faction id=1 kind=3 civ=4 name=Dun~Guard
+chron id=1 kind=1 stype=3 subject=4 from=100 state=2 settlement=21
+event id=4 kind=civ_founded year=100 r.civilization=4 r.race=1
+event id=6 kind=civ_founded year=900 r.civilization=5 r.race=1
+event id=7 kind=civ_founded year=0 r.civilization=6 r.race=1
+event id=28 kind=battle year=940 region=2 r.winner=2 r.loser=4
+event id=29 kind=war_declared year=600 r.attacker=2 r.defender=4
+event id=30 kind=civ_conquered year=950 region=2 r.civilization=4 r.conqueror=2
+event id=33 kind=civ_conquered year=960 r.civilization=5 r.conqueror=1
+event id=35 kind=civ_ended year=800 r.civilization=6
+# Realm 4: k = realm 2 (live). Remnants: (a) its seal kept by live realm 2, (c) its order, (d) its annals left: rho 3.
+# Four towns = fallen_min_towns. Heart: its capital 21 stands: town 21. X = the events naming 3:4 from 950 - 300 = 650
+# on = {28, 30} (e29 of 600 and e4 of 100 are before the window): 20; realms {2, 4}: 80; span 10 -> 1;
+# B = 80 * 3 + 60 (the capital stands under k) = 300. S = 200 + 20 + 80 + 1 + 300 = 601. Heirs: its orders (7:1).
+# Realm 5: rho 1, k = 1, but no town and 60 years. Realm 6: rho 1, 800 years, but its ending names no other realm.
+# The record: realm 4's annals (k1). i0 = (4 + 62) mod 3 = 0.
+expect cand k7 3:4 state 3 score 601 heart town:21 e30 B 300 n 2/2/0/10 core 7=3:4,1=3:2,8=1:1,3=7:1
+expect order k7:3:4
+expect matter m1 kind 7 state 3 floor 0 score 601 subject 3:4 y950 e30 o28 k1 title The Fall of Dunmar
+
+# ---- K8 long_war -----------------------------------------------------------------------------------------------------
+grid k08-long-war from=base   # a war of 200 years (w1); of 149 years (w2); a joined row (w3)
+rname region=3 from=500 name=The~Red~Marches
+event id=10 kind=war_declared year=800 region=2 r.attacker=3 r.defender=2
+event id=11 kind=battle year=820 region=3 r.winner=2 r.loser=3
+event id=12 kind=battle year=900 r.winner=3 r.loser=2
+event id=13 kind=war_declared year=851 r.attacker=1 r.defender=3
+event id=14 kind=vassal_joined_war year=800 r.vassal=1 r.overlord=2 r.enemy=3
+rel id=w1 a=2 b=3 kind=war since=800 se=10
+rel id=w2 a=1 b=3 kind=war since=851 se=13
+rel id=w3 a=1 b=2 kind=war since=700 se=14
+# w1: E - since = 200. X = e10 and the later events naming both 2 and 3 = {10, 11, 12, 14}: 40; realms {1, 2, 3}: 120;
+# span 100 -> 10; B = min(200, 200 div 5) = 40. S = 300 + 40 + 120 + 10 + 40 = 510. Heart: the region of the latest
+# event of X with a region: e14 and e12 have none, e11 has 3. Parties: the first realm of e10 (3, T-8), then 2.
+# w2: 149 years = war_min_years - 1. w3: its since_event is no war_declared. i0 = (10 + 93) mod 2 = 1; the region name
+# at E is the latest region_name row.
+expect cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
+expect order k8:20:10
+expect matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The War for the Red Marches
+
+# ---- K9 dominion -----------------------------------------------------------------------------------------------------
+grid k09-dominion from=base   # realm 1 holds two vassals
+rel id=v1 a=2 b=1 kind=vassal since=500 se=10
+rel id=v2 a=3 b=1 kind=vassal since=600 se=11
+event id=10 kind=vassal_submitted year=500 r.vassal=2 r.overlord=1
+event id=11 kind=vassal_submitted year=600 r.vassal=3 r.overlord=1
+event id=12 kind=vassal_tribute year=650 r.payer=3 r.payee=1
+# X = the events of kinds 121 to 128 naming 3:1 = {10, 11, 12}: 30; realms {1, 2, 3}: 120; span 150 -> 15;
+# B = 80 * 2. S = 240 + 30 + 120 + 15 + 160 = 565. Event: the largest since_event = e11. i0 = (1 + 31) mod 3 = 2.
+expect cand k9 3:1 state 1 score 565 heart town:10 e11 B 160 n 3/3/0/150 core 1=3:1,3=3:2,3=3:3
+expect matter m1 kind 9 state 1 floor 0 score 565 subject 3:1 y600 e11 o10 k0 title The Dominion of Alda
+
+grid k09-one-vassal from=k09-dominion   # one vassal = dominion_min_vassals - 1, no failed rebellion: no candidate
+drop head=rel id=v2
+expect no cand
+
+grid k09-rebelled from=k09-one-vassal   # one vassal that rebelled and was not freed: q = 1
+event id=13 kind=vassal_rebelled year=700 r.rebel=2 r.overlord=1
+# X = {10, 11, 12, 13}: 40; realms 3: 120; span 200 -> 20; B = 80 + 80. S = 240 + 40 + 120 + 20 + 160 = 580. Event e10.
+expect cand k9 3:1 state 1 score 580 heart town:10 e10 B 160 n 4/3/0/200 core 1=3:1,3=3:2
+
+# ---- K10 hidden_faith ------------------------------------------------------------------------------------------------
+grid k10-hidden-faith from=base   # an evil cult hidden in a standing town (1); an open faith (2); hidden in a ruin (3)
+faction id=1 kind=1 god=2 status=2 founding_event=10 name=The~Ashen~Hand
+faction id=2 kind=1 god=1 status=1 founding_event=11 name=Open~Faith
+faction id=3 kind=1 god=1 status=2 founding_event=12 name=Quiet~Circle
+town id=21 x=520 y=520 region=2 owner=0 founder=2 ruined=900 name=Dun
+rel id=h1 at=7 a=1 bt=4 b=20 kind=hidden_in since=600 se=14
+rel id=h2 at=7 a=3 bt=4 b=21 kind=hidden_in since=600 se=15
+event id=10 kind=cult_founded year=300 r.faction=1 r.god=2 r.civilization=2
+event id=11 kind=cult_founded year=300 r.faction=2 r.god=1 r.civilization=1
+event id=12 kind=cult_founded year=300 r.faction=3 r.god=1 r.civilization=2
+event id=13 kind=cult_suppressed year=590 region=2 r.faction=1 r.god=2 r.civilization=2
+event id=14 kind=cult_hidden year=600 region=2 settlement=20 r.faction=1 r.god=2 r.civilization=2 r.settlement=20
+event id=15 kind=cult_hidden year=600 r.faction=3 r.god=1 r.civilization=2 r.settlement=21
+# f1: H = {20}. X = {10, 13, 14}: 30; realms {2}: 40; span 300 -> 30; B = 100 (evil god) + 60. S = 300 + 30 + 40 + 30 +
+# 160 = 560. Threat (its god is evil); warden: the realm of its latest suppression (2). f3: its town is a ruin and it
+# has no sanctum. i0 = (1 + 62) mod 3 = 0.
+expect cand k10 7:1 state 2 score 560 heart town:20 e14 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:2
+expect order k10:7:1
+expect matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e14 o10 k0 title The Hidden Fire of Zul
+
+grid k10-sanctum from=k10-hidden-faith   # with an open sanctum from its suppression the heart is the sanctum
+site id=120 kind=7 region=2 x=530 y=530 origin_event=13 name=Ashen~Crypt
+expect cand k10 7:1 state 2 score 560 heart site:120 e14 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:2
+
+# ---- K11 blighted_land -----------------------------------------------------------------------------------------------
+grid k11-blighted-land from=base   # a blight of strength 3 with a mark (10); strength 2 (11); no mark (12)
+figure id=1 civ=3 name=Witch
+figure id=2 civ=3 died=800 name=Hag
+event id=10 kind=blight year=700 region=1 r.figure=1 r.civilization=1 v.strength=3 v.dead=100
+event id=11 kind=blight year=710 region=2 r.figure=2 r.civilization=2 v.strength=2
+event id=12 kind=blight year=720 region=2 r.figure=2 r.civilization=2 v.strength=3
+event id=13 kind=settlement_abandoned year=730 region=1 r.settlement=11 r.civilization=1 c=10
+mark id=1 region=1 x=130 y=110 event=10
+mark id=2 region=1 x=131 y=111 event=10
+mark id=3 region=2 x=510 y=510 event=11
+control id=c1 region=1 from=0 civ=1
+# b10: the smallest mark is 1. X = {10} and what it caused {13}: 20; realms {1}: 40; span 30 -> 3; B = 100 * 2.
+# S = 380 + 20 + 40 + 3 + 200 = 643. Its figure lives: state 1, threat. Heir: the realm holding region 1.
+# i0 = (10 + 31) mod 2 = 1.
+expect cand k11 20:10 state 1 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 1=6:1,3=3:1
+expect order k11:20:10
+expect matter m1 kind 11 state 1 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
+expect place m1 1 role 1 form 4 site 0 town 0 cell 1,130,110 x0 ref 0:0
+
+grid k11-dead from=k11-blighted-land   # the one who raised it is dead: unredressed, and the figure is the fallen
+set head=figure id=1 died=900
+expect cand k11 20:10 state 3 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 7=6:1,3=3:1
+
+# ---- K12 great_delve (ladder step 3) ---------------------------------------------------------------------------------
+grid k12-great-delve from=base   # a great dungeon with a living monster in it; one raid is one short of a scourge
+site id=100 kind=4 region=2 x=480 y=500 founder=2 origin_event=10 name=Deepdelve
+site id=103 kind=5 region=2 x=481 y=500 name=Annex
+struct id=7 owner=100 great=1
+ssite site=100 struct=7 role=1
+ssite site=103 struct=7 role=2
+great id=7
+dungeon site=100 itype=1 inh=1
+monster id=1 kind=1 lair=100 name=Vharn
+event id=10 kind=settlement_founded year=200 region=2 r.settlement=20 r.founder=2
+event id=11 kind=monster_appeared year=500 region=2 r.monster=1 r.lair=100
+event id=12 kind=monster_raid year=520 r.monster=1 r.civilization=2
+esite event=10 site=100
+esite event=11 site=100
+esite event=12 site=103
+# Step 1: no candidate. Step 2: K5 with scourge_min_raids 1: X = {11, 12}: 20; realms {2}: 40; span 20 -> 2; B 6:
+# S = 328; composed it has two stored events (fewer than 3): it fails the floor test. Step 3: K12: G = 7, owner site
+# 100, inhabited: state 2. X = the events with an event_site row at a covered site = {10, 11, 12}: 30; realms {2}: 40;
+# span 320 -> 32. S = 0 + 30 + 40 + 32 = 102. Core: threat the inhabitant 8:1, heir the founder realm 2. Places: heart
+# 100, approach town 20, floor keys at 51 (region 3 is new) and 50: 4 places, 2 regions, 2 actors, 2 keys, 3 events.
+expect no cand
+expect relaxed cand k5 8:1 state 1 score 328 heart site:100 e12 B 6 n 2/1/0/20 core 1=8:1
+expect matter m1 kind 12 state 2 floor 3 score 102 subject 24:7 y200 e10 o10 k0 title The Depths of Deepdelve
+expect dungeon x7 m1 tie 1
+expect actor m1 1 role 1 8:1 e12
+expect actor m1 2 role 3 3:2 e12
+expect key m1 1 21:2 class 3 place 3 holder 0
+expect key m1 2 21:1 class 3 place 4 holder 0
+expect counts candidates 0 floor 3 great_free 0 great_keyless 0 great_tied 1 hooks 0 keys_short 0 kind 12 lesser 0 margin 0 score 102 skipped 0 thin 0 title_fallback 0 widened 0
+
+grid ladder-floor-delve from=k12-great-delve   # 7.2: an empty great delve has one actor: K12 fails and step 4 is taken
+set head=dungeon id=100 itype=0 inh=0
+# K12: state 3, core the heir 3:2 alone, no other live realm in X: 1 actor. Step 4: K13 = realm 1 as in grid base,
+# widened by rule 3. The great dungeon is not tied (far from town 10, founder realm 2 is no actor): free.
+expect matter m1 kind 13 state 2 floor 4 score 50 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
+expect dungeon x7 m0 tie 0
+expect counts candidates 0 floor 4 great_free 1 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 50 skipped 0 thin 0 title_fallback 0 widened 1
+
+# ---- K13 elder_seat (ladder step 4) ----------------------------------------------------------------------------------
+grid k13-elder-seat from=base   # two ended realms: the older by (founded_year, id) is the elder seat
+civ id=4 race=2 home=3 capital=0 founded=10 founding_event=4 ended=500 ending_event=5 name=Eldest
+civ id=5 race=2 home=2 capital=0 founded=20 founding_event=6 ended=400 ending_event=7 name=Younger
+event id=4 kind=civ_founded year=10 r.civilization=4 r.race=2
+event id=5 kind=civ_ended year=500 r.civilization=4
+event id=6 kind=civ_founded year=20 r.civilization=5 r.race=2
+event id=7 kind=civ_ended year=400 r.civilization=5
+# Among the ended realms (4 of year 10, 5 of year 20; the live realms of year 0 do not count): realm 4. State 3.
+# No capital: heart its home region 3. Event: its ending e5. X = {4, 5}: 20; realms {4}: 40; span 490 -> 49. S = 109.
+# Places: heart region 3, approach town 30, the fallen's seat = the heart; floor keys 21:1 (region 2 new, worth 30),
+# 21:2. Two stored events: widened by rule 3 with e3 (it names race 2). i0 = (4 + 93) mod 2 = 1.
+expect no cand
+expect matter m1 kind 13 state 3 floor 4 score 109 subject 3:4 y500 e5 o4 k0 title The Old Seat at Southreach
+expect place m1 1 role 1 form 3 site 0 town 0 cell 3,900,900 x0 ref 0:0
+expect event m1 e3 role 2
+expect event m1 e4 role 1
+expect event m1 e5 role 4
+expect counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 109 skipped 0 thin 0 title_fallback 0 widened 1
+
+# ---- the total order and the ladder ----------------------------------------------------------------------------------
+grid order-ties from=base   # three candidates of score 358: kind decides, then the subject (a kind has one subject type)
+tuning lesser_max=0
+kind key=hidden_faith base=248
+site id=100 kind=1 region=2 x=480 y=500 monster=1 name=Wyrmscar
+site id=101 kind=1 region=3 x=880 y=900 monster=2 name=Bonepit
+monster id=1 kind=1 lair=100 born_event=10 name=Vharn
+monster id=2 kind=1 lair=101 born_event=11 name=Skar
+faction id=1 kind=1 god=1 status=2 founding_event=20 name=Quiet~Circle
+rel id=h1 at=7 a=1 bt=4 b=10 kind=hidden_in since=600 se=20
+event id=10 kind=monster_appeared year=300 r.monster=1
+event id=11 kind=monster_appeared year=300 r.monster=2
+event id=12 kind=monster_raid year=400 r.monster=2 r.civilization=3
+event id=13 kind=monster_raid year=410 r.monster=2 r.civilization=3
+event id=14 kind=monster_raid year=420 r.monster=2 r.civilization=3
+event id=15 kind=monster_raid year=400 r.monster=1 r.civilization=2
+event id=16 kind=monster_raid year=410 r.monster=1 r.civilization=2
+event id=17 kind=monster_raid year=420 r.monster=1 r.civilization=2
+event id=20 kind=cult_hidden year=600 r.faction=1 r.god=1 r.civilization=1 r.settlement=10
+# Each monster: X of 4 events: 40; one realm: 40; span 120 -> 12; B 6: S = 260 + 40 + 40 + 12 + 6 = 358.
+# The faith: X = {20}: 10; realm {1}: 40; B = 60: S = 248 + 10 + 40 + 60 = 358. All below worthy_score 450: step 1,
+# the first in the total order passes the floor test. margin = 358 - 358 = 0. i0 = (1 + 62) mod 2 = 1.
+expect order k5:8:1 k5:8:2 k10:7:1
+expect matter m1 kind 5 state 1 floor 1 score 358 subject 8:1 y420 e17 o10 k0 title The Terror of Wyrmscar
+expect counts candidates 3 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 0 score 358 skipped 0 thin 0 title_fallback 0 widened 0
+
+grid ladder-1 from=k05-scourge   # one candidate below the bar (398 < 450): step 1
+drop head=monster id=3
+# Composed: heart 100 (region 2), approach town 20, floor keys at 51 and 50; actors 8:1 and the witnesses 3:2 (two
+# raids) and 3:1 (one); four events: it passes. No next candidate: margin 0. i0 = (1 + 62) mod 2 = 1.
+expect order k5:8:1
+expect matter m1 kind 5 state 1 floor 1 score 398 subject 8:1 y420 e15 o10 k0 title The Terror of Wyrmscar
+expect actor m1 2 role 5 3:2 e14
+expect actor m1 3 role 5 3:1 e15
+
+grid ladder-4 from=base   # one realm and no ruin: K13 with three events of its own passes the floor test unwidened
+drop head=civ id=2
+drop head=civ id=3
+drop head=town id=20
+drop head=town id=30
+drop head=event id=2
+drop head=event id=3
+event id=7 kind=settlement_founded year=5 r.settlement=11 r.founder=1
+event id=8 kind=settlement_founded year=1 r.settlement=10 r.founder=1
+# X = {1, 7, 8}: 30; realms {1}: 40; span 5 -> 0. S = 70. Places: towns 10 and 11, key places 50 and 51 (3 regions).
+expect matter m1 kind 13 state 2 floor 4 score 70 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
+expect counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 70 skipped 0 thin 0 title_fallback 0 widened 0
+
+# ---- 7.2 the floor test on the ladder --------------------------------------------------------------------------------
+grid lf-base from=base   # two scourges below a bar of 2000: the leader (369) passes the floor test
+tuning worthy_score=2000 lesser_max=0
+civ id=4 race=1 home=2 capital=0 founded=100 founding_event=4 ended=900 ending_event=0 name=Gone
+event id=4 kind=civ_founded year=100 r.civilization=4 r.race=1
+site id=100 kind=1 region=2 x=480 y=500 monster=1 name=Wyrmscar
+site id=101 kind=1 region=3 x=880 y=900 monster=2 name=Bonepit
+monster id=1 kind=1 lair=100 born_event=10 name=Vharn
+monster id=2 kind=1 lair=101 born_event=11 name=Skar
+event id=10 kind=monster_appeared year=300 r.monster=1
+event id=11 kind=monster_appeared year=300 r.monster=2
+event id=12 kind=monster_raid year=400 r.monster=2 r.civilization=3
+event id=13 kind=monster_raid year=410 r.monster=2 r.civilization=3
+event id=14 kind=monster_raid year=420 r.monster=2 r.civilization=3
+event id=15 kind=monster_raid year=400 r.monster=1 r.civilization=2
+event id=16 kind=monster_raid year=410 r.monster=1 r.civilization=2
+event id=17 kind=monster_raid year=420 r.monster=1 r.civilization=2
+event id=18 kind=monster_raid year=430 r.monster=1 r.civilization=2
+# m1: X of 5 events: 50; realm {2}: 40; span 130 -> 13; B 6: S = 369. m2: 358 (as in order-ties).
+# m1 composed: heart 100, approach town 20, floor keys 21:2 (region 3 new) and 21:1: 4 places in 2 regions; actors 8:1
+# and the witness 3:2; 2 keys; 5 events: it passes. margin = 369 - 358 = 11.
+expect order k5:8:1 k5:8:2
+expect matter m1 kind 5 state 1 floor 1 score 369 subject 8:1 y430 e18 o10 k0 title The Terror of Wyrmscar
+expect counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 11 score 369 skipped 0 thin 0 title_fallback 0 widened 0
+
+grid ladder-floor-places from=lf-base   # the leader has 2 places (one short): the next candidate is taken
+set head=site id=100 region=1
+set head=prize id=1 site=100
+set head=prize id=2 site=100
+# m1: heart 100 (now of region 1), approach town 20 (region 2); both keys lie at the heart: 2 places, 2 regions.
+# m2: heart 101 and approach town 30 (region 3), one key place 100 (region 1): 3 places, 2 regions; 2 actors, 2 keys.
+expect matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
+expect key m1 1 21:1 class 3 place 3 holder 0
+expect key m1 2 21:2 class 3 place 3 holder 0
+
+grid ladder-floor-regions from=lf-base   # the leader has all its places in one region: the next candidate is taken
+set head=site id=51 region=2 x=530 y=500
+# m1: heart 100, town 20, sites 50 and 51: 4 places, all of region 2. m2: region 3 and the keys of region 2.
+expect matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
+
+grid ladder-floor-actors from=lf-base   # the leader raided only a realm that has ended: 1 actor, no witness
+set head=event id=15 r.civilization=4
+set head=event id=16 r.civilization=4
+set head=event id=17 r.civilization=4
+set head=event id=18 r.civilization=4
+expect cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
+expect matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
+
+grid ladder-floor-keys from=lf-base   # one findable in the world: the leader has 1 key; the next holds a bound one
+drop head=prize id=2
+artifact id=1 kind=1 civ=0 name=Notched~Axe
+hold id=h1 artifact=1 state=3 htype=8 holder=2
+# m1: one floor key (21:1). m2: its hoard's axe is bound (a holder of it is the actor 8:2) and lies at the heart, then
+# the floor key 21:1 at site 50: 2 keys; places heart 101, town 30, site 50: 3 in regions 3 and 2.
+expect matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
+expect key m1 1 10:1 class 1 place 1 holder 0
+expect key m1 2 21:1 class 3 place 3 holder 0
+
+grid ladder-floor-events from=lf-base   # the leader is a hidden faith with two stored events: the next is taken
+faction id=1 kind=1 god=2 status=2 founding_event=19 name=The~Ashen~Hand
+rel id=h1 at=7 a=1 bt=4 b=20 kind=hidden_in since=600 se=20
+event id=19 kind=cult_founded year=300 r.faction=1 r.god=2 r.civilization=2
+event id=20 kind=cult_hidden year=600 r.faction=1 r.god=2 r.civilization=2 r.settlement=20
+# The faith: X = {19, 20}: 20; realm {2}: 40; span 300 -> 30; B 160: S = 300 + 20 + 40 + 30 + 160 = 550: it leads,
+# with 2 events. The next, m1 (369), passes.
+expect order k10:7:1 k5:8:1 k5:8:2
+expect matter m1 kind 5 state 1 floor 1 score 369 subject 8:1 y430 e18 o10 k0 title The Terror of Wyrmscar
+
+grid ladder-floor-next from=ladder-floor-actors   # no candidate of steps 1 and 2 passes, no great dungeon: step 4
+set head=event id=12 r.civilization=4
+set head=event id=13 r.civilization=4
+set head=event id=14 r.civilization=4
+# Both scourges have one actor, under the shipped and the relaxed thresholds alike. K13: the ended realm 4, no capital:
+# heart its home region 2; no ending event: its founding e4. X = e4 and the seven raids: 80; realms {4}: 40; span
+# 330 -> 33. S = 153. Fallen 3:4 and people 1:1; heart region 2, town 20, key places 51 and 50; 8 events held: it
+# passes unwidened. i0 = (4 + 62) mod 2 = 0.
+expect matter m1 kind 13 state 3 floor 4 score 153 subject 3:4 y100 e4 o4 k0 title The First Seat of Humans
+expect counts candidates 2 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 153 skipped 0 thin 0 title_fallback 0 widened 0
+
+grid ladder-floor-widen-realms from=base   # K13 with every place in region 1: rule 1 adds the next realm's seat
+set head=site id=50 region=1 x=110 y=100
+set head=site id=51 region=1 x=120 y=100
+# Only the regions are short, so realm 2 (the next by founded_year, id) joins: its seat town 20 lies in a new region.
+# It was named by no event of X, so its actor row holds the defining event. Then rule 3 adds e2 and e3.
+expect matter m1 kind 13 state 2 floor 4 score 50 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
+expect actor m1 3 role 5 3:2 e1
+expect place m1 5 role 6 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
+expect no place m1 6
+expect counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 50 skipped 0 thin 0 title_fallback 0 widened 1
+
+grid ladder-floor-widen-regions from=ladder-4   # one realm, every place in region 1: rule 2 adds a region
+set head=site id=50 region=1 x=110 y=100
+set head=site id=51 region=1 x=120 y=100
+expect place m1 5 role 6 form 3 site 0 town 0 cell 2,500,500 x0 ref 0:0
+expect no place m1 6
+expect no actor m1 3
+expect counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 70 skipped 0 thin 0 title_fallback 0 widened 1
+
+grid ladder-floor-thin from=ladder-4   # one findable in the whole world: no rule widens keys: matter.thin 1
+drop head=prize id=2
+expect matter m1 kind 13 state 2 floor 4 score 70 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
+expect counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 1 kind 13 lesser 0 margin 0 score 70 skipped 0 thin 1 title_fallback 0 widened 1
+
+# ---- 7.3 lesser matters ----------------------------------------------------------------------------------------------
+grid lesser from=base   # the three exclusions each refuse one candidate; a fourth is taken
+site id=100 kind=4 region=2 x=480 y=500 founder=2 name=Deepdelve
+site id=104 kind=4 region=1 x=120 y=140 name=Northdelve
+site id=105 kind=1 region=3 x=880 y=880 monster=7 name=Wyrmscar
+monster id=1 kind=3 lair=100 name=Gorm
+monster id=6 kind=3 lair=104 name=Lurk
+monster id=7 kind=1 lair=105 name=Vharn
+monster id=8 kind=3 lair=100 name=Mool
+artifact id=1 kind=3 civ=2 name=Bry~Sceptre
+hold id=h1 artifact=1 state=3 htype=8 holder=7 event=21
+faction id=1 kind=1 god=2 status=2 founding_event=30 name=The~Ashen~Hand
+rel id=h1 at=7 a=1 bt=4 b=30 kind=hidden_in since=600 se=32
+event id=5 kind=deep_woken year=400 region=2 r.monster=1 r.civilization=2
+event id=6 kind=hold_lost year=420 region=2 r.monster=1 r.civilization=2 r.lair=100
+event id=20 kind=deep_woken year=450 r.monster=6 r.civilization=1
+event id=21 kind=artifact_hoarded year=500 r.artifact=1 r.monster=7 r.civilization=2
+event id=22 kind=deep_sealed year=520 r.civilization=3 r.monster=8
+event id=30 kind=cult_founded year=300 r.faction=1 r.god=2 r.civilization=3
+event id=31 kind=cult_suppressed year=590 r.faction=1 r.god=2 r.civilization=3
+event id=32 kind=cult_hidden year=600 r.faction=1 r.god=2 r.civilization=3 r.settlement=30
+# Great: K1 8:1, 732 (grid k01), core set {8:1, 3:2}, heart site 100.
+# K4 10:1: X {21}: 400 + 10 + 40 + 160 = 610: its heir 3:2 is in the great matter's core set: refused.
+# K1 8:6: X {20}: 520 + 10 + 40 = 570: the kind is taken: refused.
+# K10 7:1: 560 (as grid k10, with realm 3 and town 30): another kind, core set {7:1}, heart town 30: lesser matter 2;
+#   i0 = (1 + 31 * 3) mod 3 = 1, and the name opens the title, so it keeps its "The ".
+# The great matter is not floor-tested on the regular path (7.1): it holds 2 events, so matter.thin is 1 (invariant 9).
+# K2 8:8: X {22}: 420 + 10 + 40 = 470: its heart is site 100, the great matter's: refused.
+expect order k1:8:1 k4:10:1 k1:8:6 k10:7:1 k2:8:8
+expect matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect matter m2 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+expect no matter m3
+expect no key m2
+expect counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 122 score 732 skipped 0 thin 1 title_fallback 0 widened 0
+
+grid lesser-off from=lesser   # lesser_max 0: the great matter alone
+tuning lesser_max=0
+expect matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect no matter m2
+
+grid unredressed-off from=k01-horror-awake   # allow_unredressed 0 passes over the state-3 leader; it is the lesser matter
+tuning allow_unredressed=0
+# Eligible for rank 1: the K2 (481 >= 450, state 2). The K1 (732, state 3) is still a lesser matter. No candidate
+# follows the great matter in the total order: margin 0. The great matter holds 2 events (X = {7, 8}): thin 1.
+expect matter m1 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
+expect matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 1 margin 0 score 481 skipped 0 thin 1 title_fallback 0 widened 0
+
+# ---- 4.7, 4.8: loc(a) and the seat place -----------------------------------------------------------------------------
+grid loc from=base   # one relic per holding state (relic_min_corruptions 1), each corrupted once in an event naming realm 1
+tuning relic_min_corruptions=1 lesser_max=0
+civ id=4 race=1 home=2 capital=21 founded=100 founding_event=0 ended=900 ending_event=0 name=Dunmar
+town id=21 x=520 y=520 region=2 founder=4 owner=0 ruined=900 name=Dun
+dsite id=150 kind=15 region=2 x=520 y=520 settlement=21
+dsite id=140 kind=13 region=1 x=200 y=200
+site id=100 kind=1 region=2 x=480 y=500 monster=1 name=Wyrmscar
+site id=141 kind=6 region=3 x=800 y=800 name=Shrine
+monster id=1 kind=1 lair=100 name=Vharn
+figure id=1 civ=3 name=Bearer
+figure id=2 civ=1 died=600 name=Buried
+figure id=3 civ=4 name=Exile
+artifact id=1 kind=1 civ=1 name=A1
+artifact id=2 kind=1 civ=1 name=A2
+artifact id=3 kind=1 civ=1 name=A3
+artifact id=4 kind=1 civ=1 name=A4
+artifact id=5 kind=1 civ=1 name=A5
+artifact id=6 kind=1 civ=1 name=A6
+artifact id=7 kind=1 civ=1 name=A7
+artifact id=8 kind=1 civ=1 name=A8
+artifact id=9 kind=1 civ=1 name=A9
+hold id=h1 artifact=1 state=1 htype=3 holder=2
+hold id=h2 artifact=2 state=2 htype=6 holder=1
+hold id=h3 artifact=3 state=3 htype=8 holder=1
+hold id=h4 artifact=4 state=4 htype=9 holder=51 region=3 site=51 x=880 y=900
+hold id=h5 artifact=5 state=4 htype=5 holder=1 region=1 x=300 y=300
+hold id=h6 artifact=6 state=5 htype=6 holder=2
+hold id=h7 artifact=7 state=6 htype=9 holder=141 region=3 site=141 x=800 y=800
+hold id=h8 artifact=8 state=2 htype=6 holder=3
+hold id=h9 artifact=9 state=1 htype=3 holder=4
+prize id=3 site=51 kind=1 ref=4 worth=40
+rest figure=2 site=140
+event id=11 kind=artifact_corrupted year=500 r.artifact=1 r.civilization=1
+event id=12 kind=artifact_corrupted year=500 r.artifact=2 r.civilization=1
+event id=13 kind=artifact_corrupted year=500 r.artifact=3 r.civilization=1
+event id=14 kind=artifact_corrupted year=500 r.artifact=4 r.civilization=1
+event id=15 kind=artifact_corrupted year=500 r.artifact=5 r.civilization=1
+event id=16 kind=artifact_corrupted year=500 r.artifact=6 r.civilization=1
+event id=17 kind=artifact_corrupted year=500 r.artifact=7 r.civilization=1
+event id=18 kind=artifact_corrupted year=500 r.artifact=8 r.civilization=1
+event id=19 kind=artifact_corrupted year=500 r.artifact=9 r.civilization=1
+# Each: X of one event: 10; realm {1}: 40; B = 80, plus 60 at large. At large 420 + 10 + 40 + 140 = 610; contained 550.
+# 1 kept by live realm 2: its seat town 20; at large; bearer 3:2 (no ruler), heir 3:1.
+# 2 borne by figure 1 of live realm 3: realm 3's seat town 30; at large.   3 hoarded: the lair 100; at large.
+# 4 lost with a prize site: site 51; contained.   5 lost with none: the bare cell of its holding; contained.
+# 6 buried, no prize: the resting place of its holder (140); contained.   7 state 6 at the open site 141: at large.
+# 8 borne by a figure of an ended realm: no location, no candidate.
+# 9 kept by the ended realm 4: its seat (4.8) is the ruin site 150 of its fallen capital; the holder is not live: contained.
+expect cand k3 10:1 state 1 score 610 heart town:20 e11 B 140 n 1/1/0/0 core 2=3:2,3=3:1
+expect cand k3 10:2 state 1 score 610 heart town:30 e12 B 140 n 1/1/0/0 core 2=6:1,3=3:1
+expect cand k3 10:3 state 1 score 610 heart site:100 e13 B 140 n 1/1/0/0 core 2=8:1,3=3:1
+expect cand k3 10:4 state 2 score 550 heart site:51 e14 B 80 n 1/1/0/0 core 3=3:1
+expect cand k3 10:5 state 2 score 550 heart cell:1,300,300 e15 B 80 n 1/1/0/0 core 3=3:1
+expect cand k3 10:6 state 2 score 550 heart site:140 e16 B 80 n 1/1/0/0 core 3=3:1
+expect cand k3 10:7 state 1 score 610 heart site:141 e17 B 140 n 1/1/0/0 core 3=3:1
+expect no cand k3 10:8
+expect cand k3 10:9 state 2 score 550 heart site:150 e19 B 80 n 1/1/0/0 core 2=3:4,3=3:1
+expect order k3:10:1 k3:10:2 k3:10:3 k3:10:7 k3:10:4 k3:10:5 k3:10:6 k3:10:9
+
+# ---- 9 places --------------------------------------------------------------------------------------------------------
+grid places from=base   # every place role; folded duplicates; forms 1 to 4; a realm with no capital; an ended realm's ruin
+civ id=4 race=1 home=2 capital=21 founded=100 founding_event=4 ended=950 ending_event=30 name=Dunmar
+civ id=5 race=2 home=3 capital=0 founded=0 founding_event=6 name=Nomads
+town id=21 x=520 y=520 region=2 founder=4 owner=0 ruined=940 ruin_event=28 name=Dun
+town id=22 x=560 y=520 region=2 founder=4 owner=0 ruined=945 ruin_event=29 name=Dunby
+dsite id=150 kind=15 region=2 x=520 y=520 settlement=21
+site id=110 kind=9 region=1 x=120 y=100 origin_event=40 name=Guardhall
+site id=111 kind=9 region=1 x=130 y=100 origin_event=41 name=Watchkeep
+faction id=1 kind=3 civ=4 name=Dun~Guard
+faction id=2 kind=3 civ=1 name=The~Wardens
+rel id=s1 at=7 a=2 bt=3 b=4 kind=sworn since=300 se=41
+artifact id=1 kind=3 civ=4 name=Dunmar~Seal
+hold id=h1 artifact=1 state=4 htype=5 holder=1 region=1 x=300 y=300
+chron id=1 kind=1 stype=3 subject=4 from=100 state=2 settlement=10
+struct id=3 otype=4 owner=20 great=0
+event id=4 kind=civ_founded year=100 r.civilization=4 r.race=1
+event id=6 kind=civ_founded year=0 r.civilization=5 r.race=2
+event id=28 kind=sacked year=940 region=2 settlement=21 r.attacker=5 r.defender=4
+event id=29 kind=sacked year=945 region=2 settlement=22 r.attacker=5 r.defender=4
+event id=30 kind=civ_conquered year=950 region=2 r.civilization=4 r.conqueror=5
+event id=40 kind=order_founded year=300 r.order=1 r.civilization=4 r.site=110
+event id=41 kind=order_founded year=300 r.order=2 r.civilization=1 r.site=111
+# K7 realm 4: k = realm 5 (live). Remnants: (b) its seal lost, (c) its order, (d) its annals left: rho 3. Two towns,
+# but 850 years. X = the events naming 3:4 from 650 on = {28, 29, 30}: 30; realms {4, 5}: 80; ruins 21 and 22: 120;
+# span 10 -> 1; B = 240. S = 200 + 30 + 80 + 120 + 1 + 240 = 671.
+# Actors: fallen 3:4, threat 3:5, people 1:1, heir 7:1 (its order), warden 7:2 (sworn to the subject).
+# Places: 1 heart: the capital 21 is a ruin with ruin site 150 (form 1, its settlement 21).
+#   2 approach: the nearest standing town to (520,520) is 20 (d2 800); its hold structure is 3.
+#   3 stronghold of the threat 3:5: live, no capital: its home region 3 (form 3).
+#   seats: 3:4's seat is the heart (folded); 7:1's seat 110 (4); 7:2's seat 111 (5).
+#   scars by ruin_event descending: 22 has no ruin site: form 2 (6); 21's ruin site is the heart (folded).
+#   key places: the seal is lost with no prize site: the bare cell of its holding (7, form 4); one floor key: the heart
+#   is of region 2 and the seal of region 1, so 21:2 at site 51 (region 3, ur 0) before 21:1 (8).
+#   9 record: the annals lie in town 10.
+expect cand k7 3:4 state 3 score 671 heart site:150 e30 B 240 n 3/2/2/10 core 7=3:4,1=3:5,8=1:1,3=7:1
+expect matter m1 kind 7 state 3 floor 0 score 671 subject 3:4 y950 e30 o28 k1 title The Fall of Dunmar
+expect actor m1 5 role 4 7:2 e30
+expect place m1 1 role 1 form 1 site 150 town 21 cell 2,520,520 x0 ref 0:0
+expect place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x3 ref 0:0
+expect place m1 3 role 3 form 3 site 0 town 0 cell 3,900,900 x0 ref 3:5
+expect place m1 4 role 6 form 1 site 110 town 0 cell 1,120,100 x0 ref 7:1
+expect place m1 5 role 6 form 1 site 111 town 0 cell 1,130,100 x0 ref 7:2
+expect place m1 6 role 7 form 2 site 0 town 22 cell 2,560,520 x0 ref 4:22
+expect place m1 7 role 4 form 4 site 0 town 0 cell 1,300,300 x0 ref 0:0
+expect place m1 8 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+expect place m1 9 role 5 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+expect no place m1 10
+expect key m1 1 10:1 class 1 place 7 holder 0
+expect key m1 2 21:2 class 3 place 8 holder 0
+expect event m1 e28 role 1
+expect event m1 e29 role 2
+expect event m1 e30 role 4
+
+# ---- 10.2 keys -------------------------------------------------------------------------------------------------------
+grid keys from=k03-dark-relic   # bound keys spread over regions and holders; the subject refused; a great key
+artifact id=4 kind=3 civ=2 name=Second~Seal
+artifact id=5 kind=3 civ=3 name=Crag~Torc
+artifact id=6 kind=3 civ=1 name=Third~Seal
+artifact id=7 kind=1 civ=0 name=Stray~Blade
+hold id=h4 artifact=4 state=1 htype=3 holder=1
+hold id=h5 artifact=5 state=1 htype=3 holder=3
+hold id=h6 artifact=6 state=1 htype=3 holder=2
+hold id=h7 artifact=7 state=4 htype=9 holder=60 region=3 site=60 x=890 y=900
+site id=60 kind=5 region=3 x=890 y=900 founder=3 name=Cragvault
+dungeon site=60 itype=0 inh=0
+struct id=7 owner=60 great=1
+ssite site=60 struct=7 role=1
+great id=7
+prize id=3 site=60 kind=3 worth=50
+prize id=4 site=60 kind=1 ref=7 worth=10
+# The great matter is the Black Crown (10:1) as in k03: heart town 20 (region 2); actors 3:2, 6:2, 3:1, 6:1, 2:2 and
+# the witness 3:3. Bound: the artifacts whose home, maker, god or any holder is an actor: 2 (town 10, held by 1),
+# 4 (town 10, held by 1), 5 (town 30, held by 3), 6 (town 20, held by 2); never the subject 1; 3 has no location.
+# Round 1 (regions {2}, no holder): 2, 4 and 5 lie in new regions (ur 0), 6 in region 2 (ur 1): the smallest ref: 2.
+# Round 2 (regions {1, 2}, holders {1}): 4 (ur 1, uh 1), 5 (ur 0), 6 (ur 1, uh 0): 5.
+# Round 3 (regions {1, 2, 3}, holders {1, 3}): 4 (1, 1), 6 (1, 0): 6.
+# Places before the keys: heart 20, approach 11 (d2 289600 against 320000), the bearers' strongholds = the heart,
+# the heir 3:1's seat town 10 (3). So key 2 lies at place 3, key 5 at a new place 4 (town 30), key 6 at place 1.
+# Great structure 7 (site 60): not the heart, no bound key there, 390 cells off; region 3 is held by nobody; its
+# founder realm 3 is an actor: tie 5. Its best item: the artifact 10:7 (q 0) before the worthier lesser item 21:3.
+expect key m1 1 10:2 class 1 place 3 holder 1
+expect key m1 2 10:5 class 1 place 4 holder 3
+expect key m1 3 10:6 class 1 place 1 holder 2
+expect key m1 4 10:7 class 2 place 5 holder 0
+expect no key m1 5
+expect dungeon x7 m1 tie 5
+expect place m1 3 role 6 form 2 site 0 town 10 cell 1,100,100 x0 ref 3:1
+expect place m1 4 role 4 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
+expect place m1 5 role 4 form 1 site 60 town 0 cell 3,890,900 x7 ref 0:0
+
+grid keys-floor from=keys   # no bound key allowed and a floor of 3: the great key, then floor keys by worth
+tuning keys_bound_max=0 keys_floor=3
+# Great key 10:7 (class 2). Floor: the heart's region 2 and the key's region 3 are taken, so every findable has ur 1
+# (sites 50 and 51 and 60): by worth: 21:3 (50), then 21:1 (30) would be next: the floor of 3 is met after 21:3 and 21:1.
+expect key m1 1 10:7 class 2 place 4 holder 0
+expect key m1 2 21:3 class 3 place 4 holder 0
+expect key m1 3 21:1 class 3 place 5 holder 0
+expect no key m1 4
+
+grid keys-short from=keys-floor   # a floor of 6 with four findables in the world: keys_short 2
+tuning keys_floor=6
+expect key m1 4 21:2 class 3 place 6 holder 0
+expect no key m1 5
+expect counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 1 hooks 0 keys_short 2 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
+
+# ---- 11 great dungeons -----------------------------------------------------------------------------------------------
+grid great from=base   # each tie 1 to 5, a lesser matter's heart, a free one; a tied one with no item
+site id=100 kind=4 region=2 x=480 y=500 founder=0 name=Deepdelve
+site id=120 kind=7 region=1 x=150 y=150 origin_event=13 name=Ashen~Crypt
+site id=130 kind=5 region=1 x=120 y=100 name=Keyvault
+site id=131 kind=5 region=2 x=600 y=500 name=Nearhall
+site id=132 kind=5 region=3 x=880 y=880 name=Landhall
+site id=133 kind=5 region=1 x=100 y=300 founder=2 name=Kinhall
+site id=134 kind=5 region=1 x=100 y=500 name=Freehall
+struct id=1 owner=100 great=1
+struct id=2 owner=130 great=1
+struct id=3 owner=131 great=1
+struct id=4 owner=132 great=1
+struct id=5 owner=120 great=1
+struct id=6 owner=133 great=1
+struct id=7 owner=134 great=1
+ssite site=100 struct=1 role=1
+ssite site=130 struct=2 role=1
+ssite site=131 struct=3 role=1
+ssite site=132 struct=4 role=1
+ssite site=120 struct=5 role=1
+ssite site=133 struct=6 role=1
+ssite site=134 struct=7 role=1
+great id=1
+control id=c3 region=3 from=0 civ=2
+monster id=1 kind=3 lair=100 name=Gorm
+artifact id=2 kind=1 civ=2 name=Bry~Blade
+hold id=h2 artifact=2 state=4 htype=9 holder=130 region=1 site=130 x=120 y=100
+prize id=3 site=130 kind=1 ref=2 worth=40
+prize id=5 site=132 kind=3 worth=5
+book id=1 author=0
+copy id=1 book=1 site=133
+faction id=1 kind=1 god=2 status=2 founding_event=10 name=The~Ashen~Hand
+event id=5 kind=deep_woken year=400 region=2 r.monster=1 r.civilization=2
+event id=6 kind=hold_lost year=420 region=2 r.monster=1 r.civilization=2 r.lair=100
+event id=10 kind=cult_founded year=300 r.faction=1 r.god=2 r.civilization=3
+event id=13 kind=cult_suppressed year=590 r.faction=1 r.god=2 r.civilization=3
+# Great matter: K1 8:1 (732), heart site 100 at (480,500), actors threat 8:1 and heir 3:2.
+# Lesser matter 2: K10 7:1 by its open sanctum 120 (no hidden_in row): X {10, 13}: 300 + 20 + 40 + 29 + 100 = 489.
+# x1 covers the heart: tie 1.   x2 (site 130): the bound key 10:2 (home realm 2 is an actor) lies there: tie 2.
+# x3 (site 131 at (600,500)): d2 = 14400 <= 62500: tie 3; nothing findable in it: great_keyless 1.
+# x4 (site 132 at (880,880), far): region 3 is held by realm 2, the heir: tie 4; its lesser item 21:5 is a great key.
+# x5 (site 120 at (150,150), far, region 1 held by nobody, no founder): not tied; it is the heart of matter 2.
+# x6 (site 133 at (100,300), far): its founder realm 2 is an actor: tie 5; the copy 23:1 is its great key.
+# x7 (site 134 at (100,500), far, no bond): free.
+expect matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
+expect cand k10 7:1 state 2 score 489 heart site:120 e13 B 100 n 2/1/0/290 core 1=7:1,6=2:2,4=3:3
+expect dungeon x1 m1 tie 1
+expect dungeon x2 m1 tie 2
+expect dungeon x3 m1 tie 3
+expect dungeon x4 m1 tie 4
+expect dungeon x5 m2 tie 1
+expect dungeon x6 m1 tie 5
+expect dungeon x7 m0 tie 0
+expect key m1 1 10:2 class 1 place 3 holder 0
+expect key m1 2 21:5 class 2 place 4 holder 0
+expect key m1 3 23:1 class 2 place 5 holder 0
+expect no key m1 4
+expect place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x1 ref 0:0
+expect place m1 3 role 4 form 1 site 130 town 0 cell 1,120,100 x2 ref 0:0
+expect counts candidates 2 floor 0 great_free 1 great_keyless 1 great_tied 5 hooks 0 keys_short 0 kind 1 lesser 1 margin 243 score 732 skipped 0 thin 1 title_fallback 0 widened 0
+
+# ---- 12 hooks --------------------------------------------------------------------------------------------------------
+grid hooks from=k01-horror-awake   # each tie; a hook linked to two matters; a plain integer parameter is no bond
+set head=site id=101 settlement=30
+tparam template=1 seq=1 type=9
+tparam template=1 seq=2 type=0
+tparam template=1 seq=3 type=8
+tparam template=2 seq=1 type=3
+hook id=1 template=1 gt=4 g=10 tt=8 t=1
+hook id=2 template=1 gt=4 g=11 tt=10 t=99
+hparam hook=2 seq=3 value=2
+hook id=3 template=2 gt=3 g=2 tt=4 t=11
+hook id=4 template=2 gt=4 g=10 tt=9 t=100
+hook id=5 template=1 gt=3 g=3 tt=8 t=1
+hook id=6 template=2 gt=4 g=10 tt=4 t=11 settlement=30
+hook id=7 template=1 gt=4 g=10 tt=10 t=98
+hparam hook=7 seq=2 value=1
+# Matter 1: K1 8:1, heart site 100, actors threat 8:1 and heir 3:2. Matter 2: K2 8:2, heart site 101 (its settlement
+# now 30), actors threat 8:2 and warden 3:3.
+# h1: its target is matter 1's subject: tie 1.   h2: its parameter 3 (a monster) is matter 2's subject: tie 1.
+# h3: its giver 3:2 is matter 1's heir: tie 2.   h4: its target is the site of matter 1's heart: tie 3.
+# h5: target = matter 1's subject (tie 1); its giver 3:3 is matter 2's warden (tie 2): linked to both.
+# h6: no site, and its settlement 30 is the settlement of matter 2's heart: tie 3.
+# h7: its parameter 2 is a plain integer (type 0) that equals a subject id: no link.
+expect hook m1 h1 tie 1
+expect hook m2 h2 tie 1
+expect hook m1 h3 tie 2
+expect hook m1 h4 tie 3
+expect hook m1 h5 tie 1
+expect hook m2 h5 tie 2
+expect hook m2 h6 tie 3
+expect no hook m1 h2
+expect no hook m1 h6
+expect no hook m1 h7
+expect no hook m2 h7
+expect no hook m2 h1
+expect counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 4 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 1 title_fallback 0 widened 0
+
+# ---- 10.4 titles -----------------------------------------------------------------------------------------------------
+grid titles-all from=k03-dark-relic   # every placeholder; a name at the title's first byte keeps its "The "
+kind key=dark_relic forms={subject}:{heart}:{realm}:{realm2}:{people}:{god}|The~Curse~on~{realm}|The~Bane~of~{heart}
+# i0 = (1 + 62) mod 3 = 0. realm = the first realm among the actors (3:2 Bry), realm2 the second (3:1 Aldmark);
+# people: no race actor, so the plural of Bry's race; god: the patron 2:2.
+expect matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Black Crown:Brymouth:Bry:Aldmark:Humans:Zul
+
+grid titles-skip from=k08-long-war   # a form with an empty placeholder is skipped
+kind key=long_war forms=The~Long~War~of~{realm}~and~{realm2}|The~Wrath~of~{god}|The~War~for~{heart}
+# i0 = (10 + 93) mod 3 = 1: {god} is empty (no patron): the next form.
+expect matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The War for the Red Marches
+
+grid titles-wrap from=k08-long-war   # the form at i0 passes 96 bytes: the index wraps to form 0; "The Crag" inside reads "the Crag"
+rname region=3 from=600 name=Zééééééééééééééééééééééééééééééééééééééééééééz
+# The region name at E has 90 bytes (Z, 44 two-byte letters, z). i0 = 1: "The War for " + 90 bytes = 102 > 96.
+expect matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The Long War of the Crag and Bry
+
+grid titles-fallback from=titles-wrap   # no form fits: the compiled form, the heart's name cut at a character
+kind key=long_war forms=The~Wrath~of~{god}|The~War~for~{heart}
+# "The Matter of " is 14 bytes, so the name may keep 82: Z and 40 letters are 81 bytes, the 41st would end at 83.
+expect matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The Matter of Zéééééééééééééééééééééééééééééééééééééééé
+expect counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 1 widened 0

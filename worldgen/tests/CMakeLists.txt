@@ -797,6 +797,10 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_sky_p608d_unit_test.cpp
     derive/derive_sky_p608d_golden_test.cpp
     derive/derive_sky_p608d_property_test.cpp
+    derive/derive_matter_p609b_test.cpp
+    derive/derive_matter_p609b_unit_test.cpp
+    derive/derive_matter_p609b_golden_test.cpp
+    derive/derive_matter_p609b_property_test.cpp
     derive/derive_structures_p609_test.cpp
     derive/derive_structures_p609_unit_test.cpp
     derive/derive_structures_p609_golden_test.cpp
@@ -1141,6 +1145,10 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD sky-unit 20 "*derive_sky_p608d_unit_test.cpp"
     SHARD sky-golden 40 "*derive_sky_p608d_golden_test.cpp"
     SHARD sky-property 80 "*derive_sky_p608d_property_test.cpp"
+    SHARD matter 60 "*derive_matter_p609b_test.cpp"
+    SHARD matter-unit 20 "*derive_matter_p609b_unit_test.cpp"
+    SHARD matter-golden 40 "*derive_matter_p609b_golden_test.cpp"
+    SHARD matter-property 80 "*derive_matter_p609b_property_test.cpp"
     SHARD structures 80 "*derive_structures_p609_test.cpp"
     SHARD structures-unit 20 "*derive_structures_p609_unit_test.cpp"
     SHARD structures-golden 80 "*derive_structures_p609_golden_test.cpp"
@@ -1215,5 +1223,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-structures 1800 "structures-slow" "*derive_structures_p609_golden_test.cpp,*derive_structures_p609_property_b_test.cpp"
     SLOW slow-structures-p609d 1800 "structures-p609d-slow" "*derive_structures_p609d_golden_test.cpp"
     SLOW slow-named-monsters 1800 "named-monsters-slow" "*history_monsters_p609a_golden_test.cpp,*history_monsters_p609a_control_test.cpp"
+    SLOW slow-matter 1800 "matter-slow" "*derive_matter_p609b_golden_test.cpp,*derive_matter_p609b_property_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )
