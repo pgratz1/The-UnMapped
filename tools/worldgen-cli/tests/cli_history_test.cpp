@@ -133,7 +133,7 @@ TEST_CASE("cli P3-04 9.5: an unknown stage still exits 2") {
     CHECK(r.out.empty());
 }
 
-TEST_CASE("cli P3-04 15: world-hashes.sh lists twenty-three cases, hist-dense-1024 with --seed 11 --history-detail dense") {
+TEST_CASE("cli P3-04 15: world-hashes.sh lists twenty-four cases, hist-dense-1024 with --seed 11 --history-detail dense") {
     const std::string script = read_text(source_root() / "tools" / "ci" / "world-hashes.sh");
     CHECK(contains(script, "hist-dense-1024"));
     CHECK(contains(script, "--seed 11 --history-detail dense"));
@@ -158,7 +158,7 @@ TEST_CASE("cli P3-04 15: world-hashes.sh lists twenty-three cases, hist-dense-10
             i = sp + 1;
         }
     }
-    CHECK(cases.size() == 23U);
+    CHECK(cases.size() == 24U);   // P6-09a: p6-named-1024
     CHECK(std::find(cases.begin(), cases.end(), "hist-dense-1024") != cases.end());
 }
 

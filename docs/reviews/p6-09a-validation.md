@@ -216,3 +216,107 @@ and the three `geo-*-512` cases; the eight `empty-*` and `pattern-*` cases have 
 The five-preset build, `world-hashes.sh local` and `expect`, the pins of step 10, the default and slow suites, the
 gdext entries, `check-world` of the derivation references on the kept 0.61.0 worlds (L-A42 (c), L-A46; the kept
 world files predate e74b6d24 and need regenerating in any case), the sample world, the spec-19 re-measurements.
+
+## Merge gate at the final values (2026-12-25/26, part 1: hash case, pins, suites)
+
+Branch `p6/09a-named-monsters`, engine and data as at 26d329ec (the head moved to 10889e40 during the run: documents
+only). Generator 0.61.0, schema 36. Scripts and logs: `~/.cache/the-unmapped/out/p6-09a/val2/` (`build-and-hash.sh`,
+`suites.sh`, `r2.sh`; `world-hashes/` holds the 120 generated worlds and their texts; `r1/`, `r2/` the suite logs).
+Not in this part: slow suites, `check-world` sweeps, the sample world, the RH and G-16 re-measurement, MSVC (CI).
+
+### The hash case `p6-named-1024`: seed 6 (was 164, provisional)
+
+From the kept 200-world sweep at the final values (`calib3/final/extra.txt`, `meas.json`, `<seed>.json` key `nm`;
+last engine or data change 672e6fd1, which is that sweep's state). **No seed of 0 to 199 holds all seven witnesses**
+(four kinds, a move, a maiming, a wasting). Missing exactly one: 6, 19, 92, 162, 163, 164 (no move of a new kind; 92
+with an idle serpent), 7 and 12 (no maiming, idle serpent), 26, 47, 138 (no lake serpent). The lowest seed with six
+is **6**, and all four of its kinds act. `tools/ci/world-hashes.sh` and `docs/build-and-test.md` name seed 6.
+
+Witnesses of every case with a history, measured on the generated case worlds
+(`tools/census/p6_09a_guards.py nm --db val2/world-hashes/linux-gcc-release-<case>.db`):
+
+| Case | griffin | hag | hydra | lake serpent | moves (149) | `maimed` 51 | wastings (48 with `curse`) | floor | raids of new kinds | serpent raids |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `geo-phrase-512` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 7 | 0 |
+| `geo-seed-0-512` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 28 | 0 |
+| `geo-seed-1-1024` | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 16 | 0 |
+| `geo-seed-42-512` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `fa-faith-corruption-1024` (105) | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 14 | 0 |
+| `fa-guilds-renegade-1024` (12) | 4 | 1 | 1 | 1 | 1 | 0 | 3 | 0 | 29 | 0 |
+| `fa-orders-exile-1024` (138) | 4 | 1 | 1 | 0 | 3 | 1 | 2 | 0 | 39 | 0 |
+| `hist-dense-1024` | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
+| `hist-races-elf-orc-1024` | 1 | 1 | 1 | 0 | 0 | 1 | 1 | 0 | 10 | 0 |
+| `hist-span-2000-512` | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 6 | 0 |
+| `p5-monsters-high-1024` | 4 | 2 | 1 | 1 | 1 | 1 | 4 | 0 | 81 | 0 |
+| `p6-bridge-1024` (57) | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 9 | 0 |
+| `p6-hooks-1024` (85) | 1 | 2 | 1 | 1 | 0 | 0 | 2 | 0 | 44 | 0 |
+| `p6-marks-1024` (68) | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 6 | 0 |
+| **`p6-named-1024` (6)** | 1 | 2 | 1 | 1 | 0 | 1 | 5 | 0 | 72 | 9 |
+| `p6-sea-1024` (63) | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 0 |
+
+Seed 6 in detail (sweep line): a griffin with a hoard (8 raids), two hags both hunted down (32 raids), a hydra alive
+at the end (23 raids), a lake serpent with 9 shore raids, none off shore. Missing witness of the case: a move; moves
+are held by six other cases. Every witness of the spec's list is held by some case, floor appearances by three.
+`p5-monsters-high-1024` (non-default settings) holds all seven, with an idle serpent; **`p6-named-1024` is the only
+case in which a lake serpent raids.**
+
+### Builds and the comparison across presets
+
+`cmake --build --preset <p> -j 4`, one after another: `linux-gcc-release` (up to date), `linux-clang-release` 1478 s,
+`linux-clang-asan` 2563 s, `linux-gcc-debug` 1870 s, `linux-clang-debug` 1757 s; 0 warnings each.
+
+```
+tools/ci/world-hashes.sh local linux-gcc-release linux-clang-release linux-clang-asan linux-gcc-debug linux-clang-debug
+```
+
+**OK: all 24 cases identical across 5 presets** (6 files compared per history case), 1354 s. Then, with the pins
+below, `world-hashes.sh expect <preset>` on each of the five presets: exit 0, 24 of 24 `ok`.
+
+**A10 (a bridge on a lane or arc stops generation):** every world generated in this part generated without a refusal:
+the 120 case worlds (24 cases on five presets, exit 0, no `refus` line in the log), and every suite below passed.
+
+### Pins recorded (after the comparison passed)
+
+- `worldgen/tests/golden/p0-worlds.txt` (8), `p1-worlds.txt` (4), `p3-worlds.txt` (12, new line `p6-named-1024
+  8049afa2…`): the `same` lines of the comparison.
+- `worldgen/tests/golden/p3-01-data.txt`: `python3 -B worldgen/tests/reference/p3_data_reference.py --version 0.61.0
+  golden -` (`game/data 6e5952b8…`, `geo 38091e10…`, `geo-small 378f39c9…`); the engine gives the same three values
+  on all five presets, and the case worlds' reports carry `content_hash = 6e5952b8…`. The pin in
+  `history_alliances_data_test.cpp:342` is the same `game/data` value.
+- `db_determinism_test.cpp` `GOLDEN_CASES` (five empty worlds, content hash of no data) and
+  `stages_pipeline_test.cpp:498/:511`: observed on `linux-gcc-release`, the same on the four other presets.
+- `cli_history_test.cpp`: 24 cases. `cli_golden_test.cpp`, `cli_p1_generate_test.cpp`,
+  `data_history_golden_test.cpp:46/:53` and `cli_history_settings_test.cpp:528/:542/:554` read the files above; no
+  line of theirs was edited. No identity golden was touched. No red line was an expectation other than a pin.
+
+**For the lead: `p3_data_reference.py` still has `CURRENT = "0.60.0"`** (line 5222), so `golden` without
+`--version 0.61.0` writes the 0.60.0-encoding values (`aa2311ff…`), which the engine does not give; round 1 below went
+red on exactly that. Earlier stages moved `CURRENT` at their merge. Not changed here (a reference, the test
+writer's); its `check` also reports 15 failures (14 older than the stage by the tests notes, plus "committed golden
+file is current" under the stale constant).
+
+### Suites
+
+`ctest --preset <p> -j 3`; `linux-gcc-release` under `xvfb-run -a` (no window).
+
+| Preset | Scope | Result | Time |
+| --- | --- | --- | --- |
+| `linux-gcc-release` | full default suite with the five gdext entries | round 1: 236 of 239; round 2: the 3 red entries pass. **239 of 239** | 4428 s |
+| `linux-clang-asan` | full default suite | round 1: 231 of 234; round 2: the 3 pass. **234 of 234** | 8262 s |
+| `linux-clang-release` | `named-monsters`, `refusals`, `-golden`, two partition checks | **34 of 34** | 490 s |
+| `linux-gcc-debug` | the same | **34 of 34** | 636 s |
+| `linux-clang-debug` | the same | **34 of 34** | 523 s |
+
+Round 1 red on both full suites, the same three entries, all from the data golden recorded at the reference's stale
+default version (my command, not the engine): `worldgen-tests-alliances` (`history_alliances_data_test.cpp:342`),
+`worldgen-tests-other` (`data_history_golden_test.cpp:46`, `:53`), `worldgen-cli-tests-history-settings`
+(`cli_history_settings_test.cpp:528`, `:542`, `:554`). Round 2, after `--version 0.61.0`: rebuild of the five
+presets, the three entries and the two partition checks pass on both presets (5 of 5; 127 s and 236 s), and the four
+pin files (`db_determinism`, `stages_pipeline`, `data_history_golden`, `history_alliances_data`) pass run directly on
+the three other presets (34 of 34 cases each). The other 233 and 228 entries were not re-run after the golden's
+three lines and the one pin line changed; no other test reads them.
+
+gdext on `linux-gcc-release`: `gdext-headless-check` 116 s, `gdext-terrain-check` 975 s, `gdext-terrain-tests` 97 s,
+`gdext-prop-room-check`, `gdext-vr-script-check`: all pass.
+
+Lint: `determinism_lint.py --self-test` exit 0; without the option 356 C++ files, 18 CMake files, 0 findings.
