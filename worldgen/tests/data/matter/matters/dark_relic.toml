@@ -1,0 +1,7 @@
+# P6-09b 13.1: kind K3 (the spec's shipped values; test writer's fixture copy).
+[matter.dark_relic]
+number = 3
+label = "A dark relic"
+base = 420
+enabled = 1
+forms = ["The Shadow of {subject}", "The Curse on {realm}", "The Bane of {heart}"]

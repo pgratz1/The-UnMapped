@@ -1,0 +1,7 @@
+# P6-09b 13.1: kind K9 (the spec's shipped values; test writer's fixture copy).
+[matter.dominion]
+number = 9
+label = "A dominion"
+base = 240
+enabled = 1
+forms = ["The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}"]

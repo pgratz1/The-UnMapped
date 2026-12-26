@@ -1,0 +1,7 @@
+# P6-09b 13.1: kind K11 (the spec's shipped values; test writer's fixture copy).
+[matter.blighted_land]
+number = 11
+label = "A blighted land"
+base = 380
+enabled = 1
+forms = ["The Blight on {heart}", "The Withering of {heart}"]

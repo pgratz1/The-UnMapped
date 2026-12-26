@@ -1,0 +1,7 @@
+# P6-09b 13.1: kind K12 (the spec's shipped values; test writer's fixture copy).
+[matter.great_delve]
+number = 12
+label = "A great delve"
+base = 0
+enabled = 1
+forms = ["The Depths of {heart}"]

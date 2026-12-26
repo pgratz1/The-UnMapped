@@ -1,0 +1,7 @@
+# P6-09b 13.1: kind K2 (the spec's shipped values; test writer's fixture copy).
+[matter.horror_sealed]
+number = 2
+label = "A horror sealed"
+base = 420
+enabled = 1
+forms = ["The Sleeper of {heart}", "The Seal on {subject}", "The Shut Gate of {heart}"]

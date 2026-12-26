@@ -1,0 +1,7 @@
+# P6-09b 13.1: kind K7 (the spec's shipped values; test writer's fixture copy).
+[matter.fallen_realm]
+number = 7
+label = "A fallen realm"
+base = 200
+enabled = 1
+forms = ["The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}"]

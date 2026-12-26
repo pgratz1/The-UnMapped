@@ -1,0 +1,34 @@
+# P6-09b 13.2: the test writer's fixture overlay of derive.matter (the shipped values of the spec's table; the
+# engineer's game/data/derive/matter.toml is compared with this file by derive_matter_p609b_test.cpp).
+[derive.matter]
+enabled = 1
+allow_unredressed = 1
+worthy_score = 450
+lesser_max = 3
+lesser_min_score = 300
+events_w = 10
+events_cap = 200
+realms_w = 40
+realms_cap = 200
+ruins_w = 60
+ruins_cap = 240
+span_cap = 100
+bonus_cap = 300
+relic_min_corruptions = 2
+scourge_min_raids = 3
+refuge_max_towns = 2
+refuge_min_lost = 5
+fallen_min_towns = 4
+fallen_min_years = 800
+fallen_window_years = 300
+war_min_years = 150
+dominion_min_vassals = 2
+faith_min_towns = 1
+blight_min_strength = 3
+witness_max = 4
+seats_max = 3
+scars_max = 3
+events_max = 12
+keys_bound_max = 3
+keys_floor = 2
+great_reach_permille = 250

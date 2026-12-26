@@ -1,0 +1,7 @@
+# P6-09b 13.1: kind K13 (the spec's shipped values; test writer's fixture copy).
+[matter.elder_seat]
+number = 13
+label = "An elder seat"
+base = 0
+enabled = 1
+forms = ["The First Seat of {people}", "The Old Seat at {heart}"]
