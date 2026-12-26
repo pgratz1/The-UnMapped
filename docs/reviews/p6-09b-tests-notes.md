@@ -79,7 +79,7 @@ Invariants 2 to 8 and 10: 0 failures in 53 worlds. **Invariant 9 fails in 2 worl
 | T-15 | A chronicle with no location keeps `matter.chronicle` and adds no record place |
 | T-16 | `matter.widened` is 1 whenever the widening ran, even when no rule added a row |
 | T-17 | The widening changes actors, places and events only; keys and dungeon ties are those computed before it |
-| T-18 | GM3 and GM4 on `matter_dungeon` read `matter_dungeon: m<matter> is out of place` and `matter_dungeon: x<structure> names a missing structure`; an empty report value is `key = ` with its trailing space |
+| T-18 | GM3 and GM4 on `matter_dungeon` read `matter_dungeon: m<matter> is out of place` and `matter_dungeon: x<structure> names a missing structure` (overruled by L-B9: `m<matter>`, `m0` for a great structure without a row; the reference follows, section 8); an empty report value is `key = ` with its trailing space |
 | T-19 | `matter_catalogue` reports unknown kinds, then kinds without data in number order, then each kind's fields |
 | T-20 | Golden table hash: SHA-256 of the rows as text, columns joined by `\|`, one LF per row. Reader cases are resolved on the reader base `shipped-0-512` |
 | T-21 | The reference has no event renderer, so it derives the dossier's skeleton (headings, label line, row count of each block). The full dossier hash is `PENDING-VALIDATION` |
@@ -103,3 +103,20 @@ Invariants 2 to 8 and 10: 0 failures in 53 worlds. **Invariant 9 fails in 2 worl
 - `render --markers --matter`: only that the image moves with the option, by a bounded number of pixels; the colour `MARKER_MATTER` and the ring shapes are not pinned.
 - `world-hashes.sh` file kind `matter.txt` and the viewer (section 18): not the test writer's.
 - Tuning range messages: the spec gives no text, so the test asks only that a message names the field.
+
+## 8. Older suites after integration (2026-12-26)
+
+A full run now ends with the stage `matter`, so each older test that held a full run against an `--until <stage>` run, or against a past identity record, leaves out the eight matter tables (`table meta` was already left out, and with it the `matter.*` keys). Nothing else is loosened: every earlier table and layer is still compared.
+
+| File | Change |
+| --- | --- |
+| `derive/p6_04a_property_common.hpp`, `p6_05_property_common.hpp`, `p6_06_property_common.hpp`, `p6_06_checks.hpp` (`identity_lines`, the spellbooks golden), `p6_07b_checks.hpp` (`moved_table_line`: the matter rows follow structures and hooks, which the floor moves), `derive_ferries_p606a_golden_test.cpp` | `table matter*` joins the later stages' tables in the filter |
+| `cli_routes_test.cpp`, `cli_sites_test.cpp`, `cli_prizes_test.cpp`, `cli_marks_test.cpp`, `cli_spellbooks_test.cpp`, `cli_hooks_test.cpp`, `cli_rock_test.cpp` | the same in `detail_of` (in `cli_sites` the `keep` lambda); `cli_rock` also knows the report's `matter…` table and meta lines before `[rock]` |
+| `cli_creatures_p608a_test.cpp` | `--until hooks` equals the default run in every detail line but `file`, `schema`, `table meta` and the matter tables; a new `--until matter` world has the default run's file hash; the `--until hooks` world's last stage is `hooks` again |
+| `cli_monsters_p609a_test.cpp` | the matter lines are not counted against the 0.60.0 record |
+| `derive_structures_p609_test.cpp` | `st14_great_extra` and `st14_great_unset`: `verify_problem` is still the golden's ST14 message; the world report now stops earlier, at the matter reader's GM4 (`matter_dungeon: m0 names a missing structure`; for the unset case `m<n>`, n the row's matter). The other ST14 cases are unchanged |
+| `reference/p6_09b_matter_reference.py` | L-B9: GM4 on `matter_dungeon` returns `m<matter>` (0 without a row). `golden --check`: identical, so no line of `p6-09b-matter.txt` changed and it was not re-recorded |
+
+For the lead: the two `great` cases show that a corrupt `structure.great` is reported by the matter reader in the world report, not by ST14. The specs allow it (P6-09b 15 and 17; P6-09 18 says only that the report runs verify), and the as-built spec could say so.
+
+Run on linux-gcc-release: the 21 entries that were red for this reason or held the three unrun fixes (roads page count, spellbooks schema + 11, rock eighth from the end) and the six matter entries: 27 of 27 passed. The full default suite: 239 entries (slow excluded), 235 passed, 4 failed, all of them pins left for validation: `worldgen-tests-alliances` (`history_alliances_data_test.cpp:342`), `worldgen-tests-other` (`db_determinism_test.cpp:385`, `stages_pipeline_test.cpp:498, 511`, `data_history_golden_test.cpp:46, 53`), `worldgen-cli-tests-history-settings` (`cli_history_settings_test.cpp:528, 542, 554`), `worldgen-cli-tests-other` (`cli_p1_generate_test.cpp:92 to 175`, `cli_golden_test.cpp:132, 135`).
