@@ -617,6 +617,15 @@ inline constexpr std::string_view QUEST_HOOK_KIND = "quest_hook";
 inline constexpr std::string_view QUEST_HOOK_DIRECTORY = "quest_hooks";
 [[nodiscard]] Schema quest_hook_schema();
 [[nodiscard]] std::vector<KindCheck> quest_hook_kind_checks();
+// P6-09b 13.1: kind matter (matters/), required, open ids (the kind keys),
+// with the kind check matter_catalogue. 13.2: the fixed id `matter` of kind
+// derive (thirty-one fields, each optional with the shipped value).
+inline constexpr std::string_view MATTER_KIND = "matter";
+inline constexpr std::string_view MATTER_DIRECTORY = "matters";
+inline constexpr std::string_view DERIVE_MATTER_ID = "matter";
+[[nodiscard]] Schema matter_schema();
+[[nodiscard]] std::vector<KindCheck> matter_kind_checks();
+[[nodiscard]] Schema derive_matter_schema();
 
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);

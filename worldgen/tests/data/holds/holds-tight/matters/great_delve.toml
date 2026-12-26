@@ -1,0 +1,9 @@
+# P6-09b 13.1 (generator 0.62.0): great matter kind 12 (a floor kind: a candidate only on the ladder of 7.2; it cannot be disabled). The rule is code
+# (spec 5); data gives the viewer's label, the base of the score (6), whether the
+# kind yields candidates, and the forms of the title (10.4; the last uses only {heart}).
+[matter.great_delve]
+number = 12
+label = "A great delve"
+base = 0
+enabled = 1
+forms = ["The Depths of {heart}"]

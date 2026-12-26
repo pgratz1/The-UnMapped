@@ -19,6 +19,7 @@
 #include "worldgen/stages/sites.hpp"
 #include "worldgen/stages/spellbooks.hpp"
 #include "worldgen/stages/hooks.hpp"
+#include "worldgen/stages/matter.hpp"
 #include "worldgen/stages/rock.hpp"
 #include "worldgen/stages/plans.hpp"
 #include "worldgen/stages/moods.hpp"
@@ -282,6 +283,7 @@ std::span<const db::RelationRow> StageContext::relations() const noexcept {
 
 void StageContext::write_region_name(const db::RegionNameRow& row) {
     state_->stage.write_region_name(row);
+    state_->written_rows.region_names.push_back(row);
 }
 
 void StageContext::write_beast(const db::BeastRow& row) {
@@ -438,6 +440,7 @@ std::span<const db::DungeonTableRow> StageContext::dungeons() const noexcept {
 
 void StageContext::write_event_site(const db::EventSiteTableRow& row) {
     state_->stage.write_event_site(row);
+    state_->written_rows.event_sites.push_back(row);
 }
 
 void StageContext::write_land_mark(const db::LandMarkTableRow& row) {
@@ -477,14 +480,17 @@ void StageContext::write_quest_template_param(const db::QuestTemplateParamRow& r
 
 void StageContext::write_chronicle(const db::ChronicleRow& row) {
     state_->stage.write_chronicle(row);
+    state_->written_rows.chronicles.push_back(row);
 }
 
 void StageContext::write_quest_hook(const db::QuestHookRow& row) {
     state_->stage.write_quest_hook(row);
+    state_->written_rows.quest_hooks.push_back(row);
 }
 
 void StageContext::write_quest_hook_param(const db::QuestHookParamRow& row) {
     state_->stage.write_quest_hook_param(row);
+    state_->written_rows.quest_hook_params.push_back(row);
 }
 
 void StageContext::write_rock_district(const db::RockDistrictTableRow& row) {
@@ -563,10 +569,12 @@ void StageContext::write_structure_digger(const db::StructureDiggerRow& row) {
 
 void StageContext::write_structure(const db::StructureTableRow& row) {
     state_->stage.write_structure(row);
+    state_->written_rows.structures.push_back(row);
 }
 
 void StageContext::write_structure_site(const db::StructureSiteTableRow& row) {
     state_->stage.write_structure_site(row);
+    state_->written_rows.structure_sites.push_back(row);
 }
 
 void StageContext::write_structure_level(const db::StructureLevelTableRow& row) {
@@ -613,6 +621,70 @@ bool StageContext::stage_ran(std::string_view name) const noexcept {
 void StageContext::write_plan_part(const db::PlanPartRow& row) {
     state_->stage.write_plan_part(row);
     state_->written_rows.plan_parts.push_back(row);
+}
+
+std::span<const db::RegionNameRow> StageContext::region_names() const noexcept {
+    return state_->pipeline.rows().region_names;
+}
+
+std::span<const db::EventSiteTableRow> StageContext::event_sites() const noexcept {
+    return state_->pipeline.rows().event_sites;
+}
+
+std::span<const db::StructureTableRow> StageContext::structures() const noexcept {
+    return state_->pipeline.rows().structures;
+}
+
+std::span<const db::StructureSiteTableRow> StageContext::structure_sites() const noexcept {
+    return state_->pipeline.rows().structure_sites;
+}
+
+std::span<const db::ChronicleRow> StageContext::chronicles() const noexcept {
+    return state_->pipeline.rows().chronicles;
+}
+
+std::span<const db::QuestHookRow> StageContext::quest_hooks() const noexcept {
+    return state_->pipeline.rows().quest_hooks;
+}
+
+std::span<const db::QuestHookParamRow> StageContext::quest_hook_params() const noexcept {
+    return state_->pipeline.rows().quest_hook_params;
+}
+
+std::optional<std::string> StageContext::stage_meta(std::string_view key) const {
+    return state_->pipeline.writer().stage_meta(key);
+}
+
+void StageContext::write_matter_kind(const db::MatterKindRow& row) {
+    state_->stage.write_matter_kind(row);
+}
+
+void StageContext::write_matter(const db::MatterRow& row) {
+    state_->stage.write_matter(row);
+}
+
+void StageContext::write_matter_place(const db::MatterPlaceRow& row) {
+    state_->stage.write_matter_place(row);
+}
+
+void StageContext::write_matter_actor(const db::MatterActorRow& row) {
+    state_->stage.write_matter_actor(row);
+}
+
+void StageContext::write_matter_event(const db::MatterEventRow& row) {
+    state_->stage.write_matter_event(row);
+}
+
+void StageContext::write_matter_key(const db::MatterKeyRow& row) {
+    state_->stage.write_matter_key(row);
+}
+
+void StageContext::write_matter_dungeon(const db::MatterDungeonRow& row) {
+    state_->stage.write_matter_dungeon(row);
+}
+
+void StageContext::write_matter_hook(const db::MatterHookRow& row) {
+    state_->stage.write_matter_hook(row);
 }
 
 void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
@@ -709,6 +781,13 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(land_moods, more.land_moods);
     move_all(creature_kinds, more.creature_kinds);
     move_all(creature_places, more.creature_places);
+    move_all(region_names, more.region_names);
+    move_all(event_sites, more.event_sites);
+    move_all(structures, more.structures);
+    move_all(structure_sites, more.structure_sites);
+    move_all(chronicles, more.chronicles);
+    move_all(quest_hooks, more.quest_hooks);
+    move_all(quest_hook_params, more.quest_hook_params);
 }
 
 }  // namespace detail
@@ -718,7 +797,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 19> STAGES = {
+    static constexpr std::array<StageInfo, 20> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -737,7 +816,8 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{CREATURES_STAGE, &run_creatures},    // P6-08a
         StageInfo{STRUCTURES_STAGE, &run_structures},  // P6-09: after creatures, before sky
         StageInfo{SKY_STAGE, &run_sky},                // P6-08d: after creatures, before hooks
-        StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07; [r2] P6-08a 12a.1: last
+        StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07; [r2] P6-08a 12a.1: after sky
+        StageInfo{MATTER_STAGE, &run_matter},          // P6-09b 3: last, after hooks
     };
     return STAGES;
 }

@@ -204,6 +204,15 @@ public:
     void write_structure_room(const db::StructureRoomTableRow& row);
     void write_structure_link(const db::StructureLinkTableRow& row);
     void write_structure_item(const db::StructureItemTableRow& row);
+    // schema 37 (P6-09b 14.1): the tables of the stage matter.
+    void write_matter_kind(const db::MatterKindRow& row);
+    void write_matter(const db::MatterRow& row);
+    void write_matter_place(const db::MatterPlaceRow& row);
+    void write_matter_actor(const db::MatterActorRow& row);
+    void write_matter_event(const db::MatterEventRow& row);
+    void write_matter_key(const db::MatterKeyRow& row);
+    void write_matter_dungeon(const db::MatterDungeonRow& row);
+    void write_matter_hook(const db::MatterHookRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
     // The same for a text value (WorldWriter::set_stage_meta_text; P6-09a 10).
@@ -270,6 +279,19 @@ public:
     [[nodiscard]] std::span<const db::CreatureKindTableRow> creature_kinds() const noexcept;
     [[nodiscard]] std::span<const db::CreaturePlaceTableRow> creature_places() const noexcept;
     [[nodiscard]] bool stage_ran(std::string_view name) const noexcept;
+    // P6-09b 2: the rows of tables region_name (history), event_site (sites),
+    // structure and structure_site (structures), chronicle, quest_hook and
+    // quest_hook_param (hooks) committed in this run, as written; and the
+    // value an earlier stage of this run set for a stage meta key (nullopt
+    // when none did).
+    [[nodiscard]] std::span<const db::RegionNameRow> region_names() const noexcept;
+    [[nodiscard]] std::span<const db::EventSiteTableRow> event_sites() const noexcept;
+    [[nodiscard]] std::span<const db::StructureTableRow> structures() const noexcept;
+    [[nodiscard]] std::span<const db::StructureSiteTableRow> structure_sites() const noexcept;
+    [[nodiscard]] std::span<const db::ChronicleRow> chronicles() const noexcept;
+    [[nodiscard]] std::span<const db::QuestHookRow> quest_hooks() const noexcept;
+    [[nodiscard]] std::span<const db::QuestHookParamRow> quest_hook_params() const noexcept;
+    [[nodiscard]] std::optional<std::string> stage_meta(std::string_view key) const;
 
 private:
     friend class detail::Pipeline;
@@ -292,9 +314,10 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 19> STAGE_NAMES = {
+inline constexpr std::array<std::string_view, 20> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
     "marks",     "spellbooks", "rock",    "plans",  "moods",   "creatures", "structures", "sky", "hooks",
+    "matter",  // P6-09b 3: the twentieth and last
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

@@ -1,0 +1,45 @@
+# The great matter (spec P6-09b 13.2). Generator 0.62.0. Every field is read by
+# the derivation stage `matter` only and changes nothing but the eight matter
+# tables and their meta keys. Every field is optional; an absent field gives
+# the value written here. Values marked (start) are uncalibrated starting values.
+[derive.matter]
+# 0: the stage writes matter_kind only.
+enabled = 1
+# 1: an unredressed matter (state 3) may be the great matter.
+allow_unredressed = 1
+# 7.1: the least score of a great matter off the ladder (start).
+worthy_score = 450
+# 7.3: at most this many lesser matters, each of at least this score (start).
+lesser_max = 3
+lesser_min_score = 300
+# 6: the generic terms of the score: weight and cap per event, realm and ruin,
+# the cap of the span term and the cap of the kind's bonus.
+events_w = 10
+events_cap = 200
+realms_w = 40
+realms_cap = 200
+ruins_w = 60
+ruins_cap = 240
+span_cap = 100
+bonus_cap = 300
+# 5: the thresholds of the kinds (K3, K5, K6, K7, K8, K9, K10, K11).
+relic_min_corruptions = 2
+scourge_min_raids = 3
+refuge_max_towns = 2
+refuge_min_lost = 5
+fallen_min_towns = 4
+fallen_min_years = 800
+fallen_window_years = 300
+war_min_years = 150
+dominion_min_vassals = 2
+faith_min_towns = 1
+blight_min_strength = 3
+# 8 to 10: the caps of the composition.
+witness_max = 4
+seats_max = 3
+scars_max = 3
+events_max = 12
+keys_bound_max = 3
+keys_floor = 2
+# 11: a great dungeon within this share of the map's width of the heart is near.
+great_reach_permille = 250

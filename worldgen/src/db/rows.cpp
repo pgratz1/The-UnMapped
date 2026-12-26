@@ -1155,6 +1155,103 @@ Result<std::vector<StructureItemTableRow>> read_structure_item_rows(const WorldR
     });
 }
 
+// Schema 37 (P6-09b 14.1).
+Result<std::vector<MatterKindRow>> read_matter_kind_rows(const WorldReader& world) {
+    return read_rows<MatterKindRow>(world, MATTER_KIND_TABLE, [](Columns& c) {
+        MatterKindRow r;
+        r.id = c.integer();
+        r.key = c.text();
+        r.label = c.text();
+        r.base = c.integer();
+        r.enabled = c.integer();
+        r.floor_only = c.integer();
+        r.forms = c.text();
+        return r;
+    });
+}
+
+Result<std::vector<MatterRow>> read_matter_rows(const WorldReader& world) {
+    return read_rows<MatterRow>(world, MATTER_TABLE, [](Columns& c) {
+        MatterRow r;
+        std::int64_t* const a[7] = {&r.id, &r.kind, &r.state, &r.floor, &r.score, &r.subject_type, &r.subject};
+        for (std::int64_t* p : a) {
+            *p = c.integer();
+        }
+        r.title = c.text();
+        std::int64_t* const b[4] = {&r.year, &r.event, &r.origin_event, &r.chronicle};
+        for (std::int64_t* p : b) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<MatterPlaceRow>> read_matter_place_rows(const WorldReader& world) {
+    return read_rows<MatterPlaceRow>(world, MATTER_PLACE_TABLE, [](Columns& c) {
+        MatterPlaceRow r;
+        std::int64_t* const f[12] = {&r.matter, &r.seq, &r.role, &r.form, &r.site, &r.settlement, &r.region, &r.x, &r.y, &r.structure, &r.ref_type, &r.ref_id};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<MatterActorRow>> read_matter_actor_rows(const WorldReader& world) {
+    return read_rows<MatterActorRow>(world, MATTER_ACTOR_TABLE, [](Columns& c) {
+        MatterActorRow r;
+        std::int64_t* const f[6] = {&r.matter, &r.seq, &r.role, &r.type, &r.ref, &r.event};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<MatterEventRow>> read_matter_event_rows(const WorldReader& world) {
+    return read_rows<MatterEventRow>(world, MATTER_EVENT_TABLE, [](Columns& c) {
+        MatterEventRow r;
+        std::int64_t* const f[3] = {&r.matter, &r.event, &r.role};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<MatterKeyRow>> read_matter_key_rows(const WorldReader& world) {
+    return read_rows<MatterKeyRow>(world, MATTER_KEY_TABLE, [](Columns& c) {
+        MatterKeyRow r;
+        std::int64_t* const f[7] = {&r.matter, &r.seq, &r.type, &r.ref, &r.cls, &r.place, &r.holder_civ};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<MatterDungeonRow>> read_matter_dungeon_rows(const WorldReader& world) {
+    return read_rows<MatterDungeonRow>(world, MATTER_DUNGEON_TABLE, [](Columns& c) {
+        MatterDungeonRow r;
+        std::int64_t* const f[3] = {&r.structure, &r.matter, &r.tie};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<MatterHookRow>> read_matter_hook_rows(const WorldReader& world) {
+    return read_rows<MatterHookRow>(world, MATTER_HOOK_TABLE, [](Columns& c) {
+        MatterHookRow r;
+        std::int64_t* const f[3] = {&r.matter, &r.hook, &r.tie};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
 // Schema 26 (P6-06 8.1).
 Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world) {
     return read_rows<SpellbookTableRow>(world, SPELLBOOK_TABLE, [](Columns& c) {

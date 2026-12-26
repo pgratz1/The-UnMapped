@@ -86,8 +86,11 @@ inline constexpr std::string_view REPORT_HEADER_V19 = "# worldgen report v19";
 // First line of format v21, without its line feed (P6-09a 12): v19 with the
 // line kin_removed in [creatures] after its floor lines. No build emitted a
 // v20 (P6-09d shipped v19; the P6-09a spec counts from P6-09d r3's v20).
-// This is the format build_report emits.
 inline constexpr std::string_view REPORT_HEADER_V21 = "# worldgen report v21";
+// First line of format v22, without its line feed (P6-09b 17): v21 with the
+// block [great_matter] after [quest_hooks] in a world that ran stage matter.
+// This is the format build_report emits.
+inline constexpr std::string_view REPORT_HEADER_V22 = "# worldgen report v22";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every

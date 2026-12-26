@@ -814,6 +814,47 @@ struct StructureItemTableRow {
     friend bool operator==(const StructureItemTableRow&, const StructureItemTableRow&) = default;
 };
 
+// The rows of the tables of P6-09b 14.1 (schema 37), columns in declared
+// order (matter_key: column class is cls).
+struct MatterKindRow {
+    std::int64_t id = 0;
+    std::string key, label;
+    std::int64_t base = 0, enabled = 0, floor_only = 0;
+    std::string forms;  // the forms joined by '|'
+    friend bool operator==(const MatterKindRow&, const MatterKindRow&) = default;
+};
+struct MatterRow {
+    std::int64_t id = 0, kind = 0, state = 0, floor = 0, score = 0, subject_type = 0, subject = 0;
+    std::string title;
+    std::int64_t year = 0, event = 0, origin_event = 0, chronicle = 0;
+    friend bool operator==(const MatterRow&, const MatterRow&) = default;
+};
+struct MatterPlaceRow {
+    std::int64_t matter = 0, seq = 0, role = 0, form = 0, site = 0, settlement = 0, region = 0, x = 0, y = 0,
+                 structure = 0, ref_type = 0, ref_id = 0;
+    friend bool operator==(const MatterPlaceRow&, const MatterPlaceRow&) = default;
+};
+struct MatterActorRow {
+    std::int64_t matter = 0, seq = 0, role = 0, type = 0, ref = 0, event = 0;
+    friend bool operator==(const MatterActorRow&, const MatterActorRow&) = default;
+};
+struct MatterEventRow {
+    std::int64_t matter = 0, event = 0, role = 0;
+    friend bool operator==(const MatterEventRow&, const MatterEventRow&) = default;
+};
+struct MatterKeyRow {
+    std::int64_t matter = 0, seq = 0, type = 0, ref = 0, cls = 0, place = 0, holder_civ = 0;
+    friend bool operator==(const MatterKeyRow&, const MatterKeyRow&) = default;
+};
+struct MatterDungeonRow {
+    std::int64_t structure = 0, matter = 0, tie = 0;
+    friend bool operator==(const MatterDungeonRow&, const MatterDungeonRow&) = default;
+};
+struct MatterHookRow {
+    std::int64_t matter = 0, hook = 0, tie = 0;
+    friend bool operator==(const MatterHookRow&, const MatterHookRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -1031,6 +1072,15 @@ public:
     void write_structure_room(const StructureRoomTableRow& row);
     void write_structure_link(const StructureLinkTableRow& row);
     void write_structure_item(const StructureItemTableRow& row);
+    // Schema 37 (P6-09b 14.2): each table ascending by its key.
+    void write_matter_kind(const MatterKindRow& row);
+    void write_matter(const MatterRow& row);
+    void write_matter_place(const MatterPlaceRow& row);
+    void write_matter_actor(const MatterActorRow& row);
+    void write_matter_event(const MatterEventRow& row);
+    void write_matter_key(const MatterKeyRow& row);
+    void write_matter_dungeon(const MatterDungeonRow& row);
+    void write_matter_hook(const MatterHookRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.
@@ -1112,6 +1162,9 @@ public:
     // printable ASCII without control characters, at most 4096 bytes; it may
     // be empty.
     void set_stage_meta_text(std::string_view key, std::string_view value);
+    // P6-09b 2: the value a stage of this run set for a stage meta key
+    // (set_stage_meta_integer or set_stage_meta_text); nullopt when none did.
+    [[nodiscard]] std::optional<std::string> stage_meta(std::string_view key) const;
 
     // The seed set so far, or 0 if none (stages derive their streams from it).
     [[nodiscard]] std::uint64_t seed() const noexcept;

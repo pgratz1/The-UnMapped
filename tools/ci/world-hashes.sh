@@ -29,6 +29,9 @@
 #                 worldgen-cli render --composite territory at year 0,
 #                 floor(E/2) and the history's end year E (the default year),
 #                 ascending, a year that coincides with the one before once.
+#             <preset>-<case>.matter.txt
+#                 P6-09b 17: worldgen-cli report --db <file> --matter, the
+#                 dossier of the great matter and the lesser matters.
 #             <preset>-<case>.markers.txt
 #                 P4-04 11: lines "<year> <sha256 of the PNG>" for
 #                 worldgen-cli render --composite territory --year <year>
@@ -43,7 +46,7 @@
 #           file that does not exist is reported and its cases are skipped.
 # compare   fails if any preset's .txt, .report.txt or (for a case with
 #           history) .history.summary.txt, .history.full.txt, .territory.txt
-#           or .markers.txt
+#           , .markers.txt or .matter.txt
 #           for any case
 #           differs from the others, byte for byte, or is missing, and prints
 #           a diff -u of at most DIFF_LINES lines.
@@ -82,7 +85,7 @@ HISTORY_CASES="$GEO_CASES $HIST_CASES"
 
 # The kinds of saved text compared per case (file suffixes).
 TEXT_KINDS='txt report.txt'
-HISTORY_KINDS='history.summary.txt history.full.txt territory.txt markers.txt'
+HISTORY_KINDS='history.summary.txt history.full.txt territory.txt markers.txt matter.txt'
 
 # Longest diff -u that compare prints for one differing file; the rest is
 # counted, not printed (a full history report is tens of thousands of lines).
@@ -419,6 +422,10 @@ generate() {
                     failed=1
                 fi
             done
+            if ! capture "$base.matter.txt" "$cli" report --db "$base.db" --matter; then
+                echo "$me: FAIL $preset $c: report --matter failed" >&2
+                failed=1
+            fi
             if ! territory_hashes "$base.territory.txt" "$base.db" "$out_dir/png-$preset"; then
                 echo "$me: FAIL $preset $c: render --composite territory failed" >&2
                 failed=1

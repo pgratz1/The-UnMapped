@@ -1,0 +1,9 @@
+# P6-09b 13.1 (generator 0.62.0): great matter kind 6. The rule is code
+# (spec 5); data gives the viewer's label, the base of the score (6), whether the
+# kind yields candidates, and the forms of the title (10.4; the last uses only {heart}).
+[matter.last_refuge]
+number = 6
+label = "A last refuge"
+base = 480
+enabled = 1
+forms = ["The Last Hearth of {people}", "The Twilight of {people}", "The Last Days of {heart}"]

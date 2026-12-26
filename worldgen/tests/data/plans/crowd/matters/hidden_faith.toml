@@ -1,0 +1,9 @@
+# P6-09b 13.1 (generator 0.62.0): great matter kind 10. The rule is code
+# (spec 5); data gives the viewer's label, the base of the score (6), whether the
+# kind yields candidates, and the forms of the title (10.4; the last uses only {heart}).
+[matter.hidden_faith]
+number = 10
+label = "A hidden faith"
+base = 300
+enabled = 1
+forms = ["The Hidden Fire of {god}", "{subject} in the Dark", "The Whisper in {heart}"]

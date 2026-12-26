@@ -88,6 +88,14 @@ struct HistoryKeys {
     Pair structure_room{0, 0};
     Pair structure_link{0, 0};
     Pair structure_item{0, 0};
+    std::int64_t matter_kind = 0;  // schema 37 (P6-09b)
+    std::int64_t matter = 0;
+    Pair matter_place{0, 0};
+    Pair matter_actor{0, 0};
+    Pair matter_event{0, 0};
+    Pair matter_key{0, 0};
+    std::int64_t matter_dungeon = 0;
+    Pair matter_hook{0, 0};
 };
 
 struct WriterState {

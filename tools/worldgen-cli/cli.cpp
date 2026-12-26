@@ -58,6 +58,7 @@
 #include "worldgen/inspect/history_report.hpp"
 #include "worldgen/inspect/report.hpp"
 #include "worldgen/inspect/land_mark_index.hpp"
+#include "worldgen/inspect/matter_index.hpp"
 #include "worldgen/inspect/land_mood_index.hpp"
 #include "worldgen/inspect/creature_index.hpp"
 #include "worldgen/inspect/markers.hpp"
@@ -168,7 +169,7 @@ constexpr std::string_view GENERATE_USAGE =
     "  --data DIR          data root (default UNMAPPED_DATA_DIR, else the source tree's game/data)\n"
     "  --until STAGE       run the stages up to and including STAGE (elevation ...\n"
     "                      regions, chronology, history, routes, sites, marks, spellbooks,\n"
-    "                      hooks); 'none' runs no stage\n"
+    "                      hooks ... matter); 'none' runs no stage\n"
     "                      (default: every implemented stage)\n"
     "  --test-pattern      run only the P0 test-pattern stage, no geography\n"
     "  --threads N         threads for parallel steps, 1 to 256 (default: hardware threads);\n"
@@ -197,7 +198,7 @@ constexpr std::string_view GENERATE_USAGE =
 
 constexpr std::string_view RENDER_USAGE =
     "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME [--plans]) [--year Y] [--markers [--faded]\n"
-    "                           [--no-land-marks] [--no-moods] [--no-creatures]] [--out PATH] [--scale N] [--force] [--verbose]\n"
+    "                           [--no-land-marks] [--no-moods] [--no-creatures] [--matter]] [--out PATH] [--scale N] [--force] [--verbose]\n"
     "       worldgen-cli render --db PATH --plan ID [--scale S] [--no-legend] [--no-veil] [--out PATH] [--force] [--verbose]\n"
     "       worldgen-cli render --db PATH --sky TIDE [--out PATH] [--force] [--verbose]\n"
     "       worldgen-cli render --db PATH (--site-plan ID | --hold-plan ID) [--level N] [--scale S] [--out PATH] [--force]\n"
@@ -220,6 +221,8 @@ constexpr std::string_view RENDER_USAGE =
     "  --no-land-marks     with --markers: leave out the land marks (drawn by default)\n"
     "  --no-moods          with --markers: leave out the land moods and fae foci (drawn by default)\n"
     "  --no-creatures      with --markers: leave out the creatures of place (drawn by default)\n"
+    "  --matter            with --markers: rings around the places of the great matter, two cells wide of\n"
+    "                      its heart and one of the others (needs the great matter record)\n"
     "  --plans             with --composite map: every settlement plan's footprint outline\n"
     "  --plan ID           the plan of settlement ID, S pixels per metre (1 to 8, default 2);\n"
     "                      default output <db file stem>.plan-<ID>.png\n"
@@ -245,13 +248,14 @@ constexpr std::string_view RENDER_USAGE =
     "Prints the absolute path of the written image.\n";
 
 constexpr std::string_view REPORT_USAGE =
-    "usage: worldgen-cli report --db PATH [--history [--level summary|full] | --creatures] [--out PATH] [--force]\n"
+    "usage: worldgen-cli report --db PATH [--history [--level summary|full] | --creatures | --matter] [--out PATH] [--force]\n"
     "                    [--verbose]\n"
     "\n"
     "  --db PATH           world file\n"
     "  --history           print the history report (format '# worldgen history v18') instead of the world report\n"
     "  --level LEVEL       with --history: summary (default) or full\n"
     "  --creatures         print one line per creature place with its why text (format '# worldgen creatures v1')\n"
+    "  --matter            print the dossier of the great matter and the lesser matters\n"
     "  --out PATH          write the report to this file instead of stdout\n"
     "  --force             replace an existing output file\n"
     "  --verbose           print progress and timings to stderr\n";
@@ -795,6 +799,7 @@ const CommandSpec RENDER{
         {"no-land-marks", false},
         {"no-moods", false},
         {"no-creatures", false},
+        {"matter", false},
         {"plan", true},
         {"plans", false},
         {"no-legend", false},
@@ -1255,6 +1260,11 @@ Exit run_render(const Options& options) {
     if (faded && !markers) {
         usage_error("--faded applies to --markers only");
     }
+    // P6-09b 17: --matter.
+    const bool matter_rings = options.flag("matter");
+    if (matter_rings && !markers) {
+        usage_error("--matter applies to --markers only");
+    }
     // P6-05 14.2: --no-land-marks.
     const bool no_land_marks = options.flag("no-land-marks");
     if (no_land_marks && !markers) {
@@ -1518,6 +1528,14 @@ Exit run_render(const Options& options) {
         inspect::draw_creature_glyphs(rgb, grid.width, grid.height, scale, *mood_index, *creature_index, year,
                                       marker_options);
         inspect::draw_markers(rgb, grid.width, grid.height, scale, year_markers, civ_colours);
+        // P6-09b 17: the rings of the great matter above every glyph.
+        if (matter_rings) {
+            db::Result<inspect::MatterIndex> matters = inspect::load_matter_index(world);
+            if (!matters.ok()) {
+                fail_with(matters.error());
+            }
+            inspect::draw_matter_rings(rgb, grid.width, grid.height, scale, matters.value());
+        }
     }
 
     std::vector<std::uint8_t> png;
@@ -1542,6 +1560,7 @@ const CommandSpec REPORT{
         {"history", false},
         {"level", true},
         {"creatures", false},
+        {"matter", false},
         {"out", true},
         {"force", false},
     },
@@ -1574,14 +1593,25 @@ Exit run_report(const Options& options) {
     if (creatures && history) {
         usage_error("--creatures cannot be combined with --history");
     }
+    const bool matter = options.flag("matter");  // P6-09b 17
+    if (matter && history) {
+        usage_error("--matter cannot be combined with --history");
+    }
+    if (matter && creatures) {
+        usage_error("--matter cannot be combined with --creatures");
+    }
     const std::string& db_path = required(options, "report", "db");
     const std::string* out = options.value("out");
     const bool force = options.flag("force");  // meaningful with --out only
 
     const db::WorldReader world = open_world(db_path, progress);
-    progress.note(history ? "building the history report" : (creatures ? "listing the creatures" : "building the report"));
+    progress.note(history     ? "building the history report"
+                  : creatures ? "listing the creatures"
+                  : matter    ? "building the great matter dossier"
+                              : "building the report");
     db::Result<std::string> report = history     ? inspect::build_history_report(world, *history)
                                      : creatures ? inspect::creatures_listing(world)
+                                     : matter    ? inspect::matter_dossier(world)
                                                  : inspect::build_report(world);
     if (!report.ok()) {
         fail_with(report.error());

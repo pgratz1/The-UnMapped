@@ -37,6 +37,7 @@ add_library(worldgen STATIC
     src/data/kinds_orders.cpp
     src/data/kinds_roads.cpp
     src/data/kinds_hooks.cpp
+    src/data/kinds_matter.cpp
     src/data/kinds_rock.cpp
     src/data/kinds_sky.cpp
     src/data/kinds_structures.cpp
@@ -171,6 +172,13 @@ add_library(worldgen STATIC
     src/inspect/spellbooks_report.cpp
     src/inspect/hook_index.cpp
     src/inspect/hooks_report.cpp
+    src/derive/matter.cpp
+    src/derive/matter_kinds.cpp
+    src/derive/matter_compose.cpp
+    src/derive/matter_title.cpp
+    src/derive/matter_checks.cpp
+    src/inspect/matter_index.cpp
+    src/inspect/matter_report.cpp
     src/derive/rock.cpp
     src/derive/rock_checks.cpp
     src/derive/rock_draw.cpp

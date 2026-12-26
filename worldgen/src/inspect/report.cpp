@@ -1,6 +1,7 @@
 // The text report, format v2 (spec P0-04 section 7 and amendment 16c,
 // P1-00 section 10.3).
 
+#include "worldgen/inspect/matter_index.hpp"
 #include "worldgen/inspect/report.hpp"
 #include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
@@ -64,7 +65,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V21;
+        out += REPORT_HEADER_V22;
         out += '\n';
 
         out += "[meta]\n";
@@ -381,6 +382,14 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
                 return hooks.error();
             }
             out += hooks.value();
+        }
+        // P6-09b 17: [great_matter] after [quest_hooks]; the tables are checked (GM0) either way.
+        {
+            db::Result<std::string> matter = great_matter_section(world);
+            if (!matter.ok()) {
+                return matter.error();
+            }
+            out += matter.value();
         }
         // P6-07a 13: [rock] last.
         if (std::find(stages.begin(), stages.end(), "rock") != stages.end()) {

@@ -1793,6 +1793,111 @@ void StageWriter::write_structure_item(const StructureItemTableRow& row) {
     state_->history_keys.structure_item = key;
 }
 
+// Schema 37 (P6-09b 14.2).
+void StageWriter::write_matter_kind(const MatterKindRow& row) {
+    require_open(state_, "write_matter_kind");
+    require_next_id("write_matter_kind", "matter_kind", row.id, state_->history_keys.matter_kind);
+    const std::int64_t ints[3] = {row.base, row.enabled, row.floor_only};
+    insert_row(state_->db.get(),
+               "INSERT INTO matter_kind (id, key, label, base, enabled, floor_only, forms) VALUES (?1, ?2, ?3, ?4, "
+               "?5, ?6, ?7)",
+               4, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(3, row.label);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(7, row.forms);
+                   return rc;
+               },
+               "matter_kind row " + format_i64(row.id));
+    state_->history_keys.matter_kind = row.id;
+}
+
+void StageWriter::write_matter(const MatterRow& row) {
+    require_open(state_, "write_matter");
+    require_next_id("write_matter", "matter", row.id, state_->history_keys.matter);
+    const std::int64_t ints[7] = {row.id, row.kind, row.state, row.floor, row.score, row.subject_type, row.subject};
+    insert_row(state_->db.get(),
+               "INSERT INTO matter (id, kind, state, floor, score, subject_type, subject, title, year, event, "
+               "origin_event, chronicle) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+               1, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_text(8, row.title);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(9, row.year);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(10, row.event);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(11, row.origin_event);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(12, row.chronicle);
+                   return rc;
+               },
+               "matter row " + format_i64(row.id));
+    state_->history_keys.matter = row.id;
+}
+
+void StageWriter::write_matter_place(const MatterPlaceRow& row) {
+    require_open(state_, "write_matter_place");
+    const std::pair<std::int64_t, std::int64_t> key{row.matter, row.seq};
+    require_next_pair("write_matter_place", key, state_->history_keys.matter_place);
+    const std::int64_t ints[12] = {row.matter, row.seq, row.role,   row.form,      row.site,     row.settlement,
+                                   row.region, row.x,   row.y,      row.structure, row.ref_type, row.ref_id};
+    insert_row(state_->db.get(),
+               "INSERT INTO matter_place (matter, seq, role, form, site, settlement, region, x, y, structure, "
+               "ref_type, ref_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+               1, ints, NO_TEXT, "matter_place row " + key_text(key));
+    state_->history_keys.matter_place = key;
+}
+
+void StageWriter::write_matter_actor(const MatterActorRow& row) {
+    require_open(state_, "write_matter_actor");
+    const std::pair<std::int64_t, std::int64_t> key{row.matter, row.seq};
+    require_next_pair("write_matter_actor", key, state_->history_keys.matter_actor);
+    const std::int64_t ints[6] = {row.matter, row.seq, row.role, row.type, row.ref, row.event};
+    insert_row(state_->db.get(),
+               "INSERT INTO matter_actor (matter, seq, role, type, ref, event) VALUES (?1, ?2, ?3, ?4, ?5, ?6)", 1,
+               ints, NO_TEXT, "matter_actor row " + key_text(key));
+    state_->history_keys.matter_actor = key;
+}
+
+void StageWriter::write_matter_event(const MatterEventRow& row) {
+    require_open(state_, "write_matter_event");
+    const std::pair<std::int64_t, std::int64_t> key{row.matter, row.event};
+    require_next_pair("write_matter_event", key, state_->history_keys.matter_event);
+    const std::int64_t ints[3] = {row.matter, row.event, row.role};
+    insert_row(state_->db.get(), "INSERT INTO matter_event (matter, event, role) VALUES (?1, ?2, ?3)", 1, ints,
+               NO_TEXT, "matter_event row " + key_text(key));
+    state_->history_keys.matter_event = key;
+}
+
+void StageWriter::write_matter_key(const MatterKeyRow& row) {
+    require_open(state_, "write_matter_key");
+    const std::pair<std::int64_t, std::int64_t> key{row.matter, row.seq};
+    require_next_pair("write_matter_key", key, state_->history_keys.matter_key);
+    const std::int64_t ints[7] = {row.matter, row.seq, row.type, row.ref, row.cls, row.place, row.holder_civ};
+    insert_row(state_->db.get(),
+               "INSERT INTO matter_key (matter, seq, type, ref, class, place, holder_civ) VALUES (?1, ?2, ?3, ?4, "
+               "?5, ?6, ?7)",
+               1, ints, NO_TEXT, "matter_key row " + key_text(key));
+    state_->history_keys.matter_key = key;
+}
+
+void StageWriter::write_matter_dungeon(const MatterDungeonRow& row) {
+    require_open(state_, "write_matter_dungeon");
+    require_next_id("write_matter_dungeon", "matter_dungeon", row.structure, state_->history_keys.matter_dungeon);
+    const std::int64_t ints[3] = {row.structure, row.matter, row.tie};
+    insert_row(state_->db.get(), "INSERT INTO matter_dungeon (structure, matter, tie) VALUES (?1, ?2, ?3)", 1, ints,
+               NO_TEXT, "matter_dungeon row " + format_i64(row.structure));
+    state_->history_keys.matter_dungeon = row.structure;
+}
+
+void StageWriter::write_matter_hook(const MatterHookRow& row) {
+    require_open(state_, "write_matter_hook");
+    const std::pair<std::int64_t, std::int64_t> key{row.matter, row.hook};
+    require_next_pair("write_matter_hook", key, state_->history_keys.matter_hook);
+    const std::int64_t ints[3] = {row.matter, row.hook, row.tie};
+    insert_row(state_->db.get(), "INSERT INTO matter_hook (matter, hook, tie) VALUES (?1, ?2, ?3)", 1, ints, NO_TEXT,
+               "matter_hook row " + key_text(key));
+    state_->history_keys.matter_hook = key;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};
@@ -1922,6 +2027,12 @@ void WorldWriter::set_stage_meta_text(std::string_view key, std::string_view val
         fatal_text("WorldWriter::set_stage_meta_text: the value of '" + k + "' is not plain text");
     }
     s.stage_meta[k] = std::string(value);
+}
+
+std::optional<std::string> WorldWriter::stage_meta(std::string_view key) const {
+    const WriterState& s = detail::live_state(state_.get(), "stage_meta");
+    const auto it = s.stage_meta.find(std::string(key));
+    return it == s.stage_meta.end() ? std::nullopt : std::optional<std::string>(it->second);
 }
 
 std::uint64_t WorldWriter::seed() const noexcept {

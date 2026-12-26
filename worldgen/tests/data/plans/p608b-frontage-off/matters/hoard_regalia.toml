@@ -1,0 +1,9 @@
+# P6-09b 13.1 (generator 0.62.0): great matter kind 4. The rule is code
+# (spec 5); data gives the viewer's label, the base of the score (6), whether the
+# kind yields candidates, and the forms of the title (10.4; the last uses only {heart}).
+[matter.hoard_regalia]
+number = 4
+label = "Regalia in a hoard"
+base = 400
+enabled = 1
+forms = ["{subject} in the Hoard of {heart}", "The Lost Crown of {realm}", "The Hoard of {heart}"]

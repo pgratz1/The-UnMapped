@@ -307,5 +307,14 @@ private:
 [[nodiscard]] Result<std::vector<StructureRoomTableRow>> read_structure_room_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<StructureLinkTableRow>> read_structure_link_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<StructureItemTableRow>> read_structure_item_rows(const WorldReader& world);
+// Schema 37 (P6-09b 14.1): the matter tables, in their key order.
+[[nodiscard]] Result<std::vector<MatterKindRow>> read_matter_kind_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterRow>> read_matter_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterPlaceRow>> read_matter_place_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterActorRow>> read_matter_actor_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterEventRow>> read_matter_event_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterKeyRow>> read_matter_key_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterDungeonRow>> read_matter_dungeon_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterHookRow>> read_matter_hook_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

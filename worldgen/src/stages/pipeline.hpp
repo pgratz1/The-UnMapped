@@ -106,6 +106,14 @@ public:
         // [r2] 12a.1: the creature kinds and places hooks (now last) reads.
         std::vector<db::CreatureKindTableRow> creature_kinds;
         std::vector<db::CreaturePlaceTableRow> creature_places;
+        // P6-09b 2: the further rows the derivation stage matter (last) reads.
+        std::vector<db::RegionNameRow> region_names;
+        std::vector<db::EventSiteTableRow> event_sites;
+        std::vector<db::StructureTableRow> structures;
+        std::vector<db::StructureSiteTableRow> structure_sites;
+        std::vector<db::ChronicleRow> chronicles;
+        std::vector<db::QuestHookRow> quest_hooks;
+        std::vector<db::QuestHookParamRow> quest_hook_params;
         std::vector<std::string> stages_run;
 
         // Appends every row of `more` (a stage's rows, in writing order).
