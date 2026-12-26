@@ -1,7 +1,7 @@
 // Spec FA-04a (docs/specs/fa-04a-orders-in-battle.md r1) 14.2 items 1 to 13: the golden file fa-04a-orders.txt (the
 // formula vectors of 1.2 to 1.4, 2, 3.1 to 3.7 and 7.1 recomputed by fa_04a_checks.hpp's port: run now), the data of
 // 7.1 and the seam of 5 (items 1, 11), the catalogue of 7.2 and the templates of 7.3 (item 9), the reader checks O7,
-// O8, O9, O11 and O14 on corrupt copies of an orders-forced world in both readers (item 12), report v21 on fixture H30
+// O8, O9, O11 and O14 on corrupt copies of an orders-forced world in both readers (item 12), report v22 on fixture H30
 // (item 13), the pantheon's ordering fix on its witness world (item 10) and the term, decisive, cites and 137 rules on
 // the rows of generated worlds (items 2 to 6; the arithmetic is in the vectors, the per-battle lists are the replay's:
 // `fa_04_orders_reference.py check-world DB --tuning NAME --replay` on the kept worlds). Every case that needs 0.41.0
@@ -495,7 +495,7 @@ TEST_CASE("FA-04a 11 O14: a battle citing an order that did not fight beside its
     }
 }
 
-// --- 14.2 item 13: report v21 on H30 --------------------------------------------------------------------------------
+// --- 14.2 item 13: report v22 on H30 --------------------------------------------------------------------------------
 
 TEST_CASE("FA-04a 8, 14.2 item 13: H30's v21 report holds the reference's lines at both levels") {
     FA04A_REQUIRE_INTEGRATED();

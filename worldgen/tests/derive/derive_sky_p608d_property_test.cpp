@@ -189,7 +189,8 @@ TEST_CASE("P6-08d 19 invariant 5, 20 SY2 (slow): seeds 0 and 1 at 1024 keep ever
             for (const char* p : {"file ", "schema ", "table meta ", "table sky_day ", "table sky_tide ", "table sky_constellation ",
                                   "table sky_star ", "table sky_line ", "table structure_kit ", "table structure_style ",
                                   "table structure_digger ", "table structure ", "table structure_site ", "table structure_level ",
-                                  "table structure_room ", "table structure_link ", "table structure_item "})
+                                  "table structure_room ", "table structure_link ", "table structure_item ",
+                                  "table matter ", "table matter_actor ", "table matter_dungeon ", "table matter_event ", "table matter_hook ", "table matter_key ", "table matter_kind ", "table matter_place "})
                 drop = drop || l.rfind(p, 0) == 0;
             if (!drop) got.push_back(name + " " + l);
         }

@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607A_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0")))))));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.61.0") || worldgen::GENERATOR_VERSION == std::string_view("0.62.0"))))))));
 #else
     return false;
 #endif
@@ -99,14 +99,14 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until spellbooks skips rock; repo
         const auto sa = a.value().stages(), sbs = b.value().stages();
         CHECK(std::find(sa.begin(), sa.end(), "rock") == sa.end());
         REQUIRE_FALSE(sbs.empty());
-        CHECK(sbs.back() == "hooks");   // P6-08a 3 [r2]: hooks is the last stage
+        CHECK(sbs.back() == "matter");   // P6-08a 3 [r2]: hooks is the last stage
         CHECK(std::find(sbs.begin(), sbs.end(), "rock") != sbs.end());
         CHECK_FALSE(a.value().read_layer("rock_district").ok());
         CHECK(b.value().read_layer("rock_district").ok());
     }
     const std::string rh = report_of(sb, hooks), rf = report_of(sb, full);
-    CHECK(starts_with(rh, "# worldgen report v21\n"));
-    CHECK(starts_with(rf, "# worldgen report v21\n"));
+    CHECK(starts_with(rh, "# worldgen report v22\n"));
+    CHECK(starts_with(rf, "# worldgen report v22\n"));
     CHECK(rh.find("[rock]") == std::string::npos);
     const std::size_t at = rf.find("\n[rock]\n");
     REQUIRE(at != std::string::npos);

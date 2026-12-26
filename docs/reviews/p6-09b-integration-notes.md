@@ -94,11 +94,22 @@ The scourge share stays above GM3's 30% (L-B5, calibration's task).
 
 ## 7. Older suites
 
-See section 8 and the list below (filled at the end of the integration).
+Version constants and counts of the older tests moved to 0.62.0, schema 37, report v22: generator and schema in test headers (`GENERATOR_SPEC`, `SCHEMA_SPEC`, `SCHEMA`, report headers), version gates widened to accept 0.62.0, `reads 37` refusals (the "above this build" probes are now 38), 84 tables (85 and 87-line forms), 20 stages (`matter` last), 20 data kinds (`matter` at index 10, directory `matters`), 108 empty-world pages (442368 bytes), the table-name lists and the p0 reference header (`p0_04_reference.hpp`: the eight DDL strings from `p6_09b_matter_reference.py`, which equal the spec's), the eight matter tables added to every "tables newer than this identity" exclusion list, and the render and report usage lines (`--matter`).
+
+Goldens (L-M1; each gate: no line differs other than version, schema, header, `table meta` and new `table matter*` lines, plus the report hashes of `p3-07-report.txt` that embed the version):
+- Constant lines only, by substitution, reference constants changed in step: p6-02-roads (also `EMPTY_WORLD_PAGES` 98 to 108), p6-04a-prizes, p6-06a-ferries, p6-07-hooks, p6-07a-rock, p6-07b-floor, p6-08a-creatures, p6-08c-plans, p6-08d-sky, p6-09-structures, p6-09d-holds. The references of ferries, creatures, sky, plans, structures and rock were run with `golden --check` and agree; roads, prizes, hooks and floor cannot be checked (the references already differed or failed on 0.61.0 data before this change, as at 0.61.0).
+- Re-recorded from the Python reference stamped 0.62.0 (`p3_report_reference.py` gained `STAMP_062` and `use_version("0.62.0")`: version, schema, the eight DDL lines from the spec, inputs stamped by `stamp-inputs` from the 0.61.0 report inputs): `p3-07-report.txt` (35 `table meta` lines, 280 new `table matter*` lines, 47 full and 48 summary hashes, header), `p4-04-markers.txt` and `p4-01-timeline.txt` (meta and matter lines), `p4-05-browser.txt` (meta and matter lines; the five `details` lines the reference moved with the new inputs were put back, because the C++ output equals the old values).
+- `history_report_v3_test.cpp` hashes of h12-v3 from the reference at 0.62.0 (the 0.61.0 values reproduce first).
+
+Left red on purpose (rule 3): the world-file pins (`db_determinism_test.cpp:385`, `stages_pipeline_test.cpp:498, 511`, `cli_p1_generate_test.cpp`, `cli_golden_test.cpp:132`), the content-hash pins (`history_alliances_data_test.cpp:342`, `data_history_golden_test.cpp:46, 53`, `cli_history_settings_test.cpp:554`, and with it `:528` and `:542`, whose expected rows carry the pinned content hash).
 
 ## 8. The full default suite
 
-See the end of this file.
+linux-gcc-release, 239 entries: 213 passed, 26 failed (before the fixes listed last).
+Pins left red (7 entries): alliances, history-settings, and the `other` entries of both executables (world-file and content-hash pins above).
+Red because a full run now ends with `matter` and a test compares it with an `--until <earlier stage>` run, or lists stages or tables (test logic, not constants; not changed): `p6_05_property_common.hpp:112`, `p6_04a_property_common.hpp:40`, `p6_06_property_common.hpp:35`, `derive_ferries_p606a_golden_test.cpp:335`, `derive_spellbooks_p606_golden_test.cpp:39,42` (identity lines list without the matter tables), `cli_routes_test.cpp:107`, `cli_sites_test.cpp:119`, `cli_prizes_test.cpp:79`, `cli_marks_test.cpp:96`, `cli_spellbooks_test.cpp:87`, `cli_hooks_test.cpp:94`, `cli_rock_test.cpp:133,136`, `cli_creatures_p608a_test.cpp:115,118` (the `--until hooks` run is no longer the full run), `cli_monsters_p609a_test.cpp:166` (106 lines against the golden's 98: the matter lines).
+Red and not understood as constants: `derive_floor_p607b_property_test.cpp:27` (matter_dungeon and matter_hook rows differ between the floor-off and floor-on runs, as they should: the matter tables are derived from structures and hooks; the comparison must leave them out), `derive_structures_p609_test.cpp:490` (a planted corruption of a structure now also trips `matter_dungeon: m0 names a missing structure`; the expected report text needs the matter reader's message).
+Fixed after the run, not re-run: `history_roads_p602_test.cpp:211` (EMPTY_WORLD_PAGES in p6-02-roads.txt, 108), `derive_spellbooks_p606_test.cpp:130` (schema + 11), `derive_rock_p607a_test.cpp:209` (rock is eighth from the end).
 
 ## 9. For the lead
 

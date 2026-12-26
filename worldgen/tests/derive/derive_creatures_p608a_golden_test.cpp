@@ -43,7 +43,7 @@ void p608a_check_golden_case(const std::string& name, const std::string& path) {
     REQUIRE(tables.size() == 4U);
     REQUIRE_FALSE(report.empty());
     CHECK(table_lines(path) == tables);
-    // P6-09a 10 (world report v21): [creatures] closes with kin_removed, a line the P6-08a reference does not
+    // P6-09a 10 (world report v22): [creatures] closes with kin_removed, a line the P6-08a reference does not
     // write; the cases run on the control root, which has no kin, so it reads 0 (14)
     std::vector<std::string> block = p608aapi::report_block(path);
     REQUIRE_FALSE(block.empty());

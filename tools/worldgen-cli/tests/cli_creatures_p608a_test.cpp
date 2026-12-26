@@ -32,7 +32,7 @@ namespace pa = p608a_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P608A_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0")))));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.61.0") || worldgen::GENERATOR_VERSION == std::string_view("0.62.0"))))));
 #else
     return false;
 #endif
@@ -115,10 +115,10 @@ TEST_CASE("cli P6-08a 3 [r2], 13.4, 17: --until plans, moods, creatures and hook
     CHECK(run_ok(sb, {"hash", "--db", u8(deflt)}) == run_ok(sb, {"hash", "--db", u8(full)}));
     const pa::World wc = pa::load_world(u8(creatures)), wf = pa::load_world(u8(full));
     CHECK(wc.stages.back() == "creatures");
-    CHECK(wf.stages.back() == "hooks");
+    CHECK(wf.stages.back() == "matter");
     const std::string rp = run_ok(sb, {"report", "--db", u8(plans)}), rm = run_ok(sb, {"report", "--db", u8(moods)}),
                       rf = run_ok(sb, {"report", "--db", u8(full)});
-    for (const std::string* r : {&rp, &rm, &rf}) CHECK(starts_with(*r, "# worldgen report v21"));
+    for (const std::string* r : {&rp, &rm, &rf}) CHECK(starts_with(*r, "# worldgen report v22"));
     CHECK_FALSE(contains(rp, "\n[moods]\n"));
     CHECK(contains(rm, "\n[moods]\n"));
     CHECK_FALSE(contains(rm, "\n[creatures]\n"));

@@ -370,6 +370,23 @@ inline constexpr std::string_view DDL_STRUCTURE_LINK =
 inline constexpr std::string_view DDL_STRUCTURE_ITEM =
     "CREATE TABLE structure_item (structure INTEGER NOT NULL, seq INTEGER NOT NULL, room INTEGER NOT NULL, kind "
     "INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (structure, seq)) STRICT, WITHOUT ROWID";
+// P6-09b (schema 37): the eight matter tables, the DDL of p6_09b_matter_reference.py.
+inline constexpr std::string_view DDL_MATTER_KIND =
+    "CREATE TABLE matter_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, label TEXT NOT NULL, base INTEGER NOT NULL, enabled INTEGER NOT NULL, floor_only INTEGER NOT NULL, forms TEXT NOT NULL) STRICT";
+inline constexpr std::string_view DDL_MATTER =
+    "CREATE TABLE matter (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, state INTEGER NOT NULL, floor INTEGER NOT NULL, score INTEGER NOT NULL, subject_type INTEGER NOT NULL, subject INTEGER NOT NULL, title TEXT NOT NULL, year INTEGER NOT NULL, event INTEGER NOT NULL, origin_event INTEGER NOT NULL, chronicle INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_MATTER_PLACE =
+    "CREATE TABLE matter_place (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, form INTEGER NOT NULL, site INTEGER NOT NULL, settlement INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, structure INTEGER NOT NULL, ref_type INTEGER NOT NULL, ref_id INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_ACTOR =
+    "CREATE TABLE matter_actor (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, event INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_EVENT =
+    "CREATE TABLE matter_event (matter INTEGER NOT NULL, event INTEGER NOT NULL, role INTEGER NOT NULL, PRIMARY KEY (matter, event)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_KEY =
+    "CREATE TABLE matter_key (matter INTEGER NOT NULL, seq INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_DUNGEON =
+    "CREATE TABLE matter_dungeon (structure INTEGER PRIMARY KEY, matter INTEGER NOT NULL, tie INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_MATTER_HOOK =
+    "CREATE TABLE matter_hook (matter INTEGER NOT NULL, hook INTEGER NOT NULL, tie INTEGER NOT NULL, PRIMARY KEY (matter, hook)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -483,7 +500,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.61.0"},
+        {"generator_version", "0.62.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -494,7 +511,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "36"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "37"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -641,6 +658,7 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     index("sqlite_autoindex_event_kind_1", "event_kind");
     index("sqlite_autoindex_guild_kind_1", "guild_kind");   // FA-03 12.1
     index("sqlite_autoindex_layer_1", "layer");
+    index("sqlite_autoindex_matter_kind_1", "matter_kind");   // P6-09b (key UNIQUE)
     index("sqlite_autoindex_monster_kind_1", "monster_kind");   // P5-02 11.1
     index("sqlite_autoindex_plan_kit_1", "plan_kit");   // P6-08 16 (plan_kit.key UNIQUE)
     index("sqlite_autoindex_quest_template_1", "quest_template");   // P6-07 9.1
@@ -680,6 +698,14 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("land_mark", DDL_LAND_MARK);   // P6-05 9.1
     table("land_mood", DDL_LAND_MOOD);   // P6-08a 13.1
     table("layer", DDL_LAYER);
+    table("matter", DDL_MATTER);   // P6-09b
+    table("matter_actor", DDL_MATTER_ACTOR);   // P6-09b
+    table("matter_dungeon", DDL_MATTER_DUNGEON);   // P6-09b
+    table("matter_event", DDL_MATTER_EVENT);   // P6-09b
+    table("matter_hook", DDL_MATTER_HOOK);   // P6-09b
+    table("matter_key", DDL_MATTER_KEY);   // P6-09b
+    table("matter_kind", DDL_MATTER_KIND);   // P6-09b
+    table("matter_place", DDL_MATTER_PLACE);   // P6-09b
     table("meta", DDL_META);
     table("monster", DDL_MONSTER);
     table("monster_kind", DDL_MONSTER_KIND);
@@ -764,6 +790,14 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"land_mark", empty_table_hash(9)},   // P6-05 9.1
         {"land_mood", empty_table_hash(15)},   // P6-08a 13.1
         {"layer", layer},
+        {"matter", empty_table_hash(12)},   // P6-09b
+        {"matter_actor", empty_table_hash(6)},   // P6-09b
+        {"matter_dungeon", empty_table_hash(3)},   // P6-09b
+        {"matter_event", empty_table_hash(3)},   // P6-09b
+        {"matter_hook", empty_table_hash(3)},   // P6-09b
+        {"matter_key", empty_table_hash(7)},   // P6-09b
+        {"matter_kind", empty_table_hash(7)},   // P6-09b
+        {"matter_place", empty_table_hash(12)},   // P6-09b
         {"meta", meta},
         {"monster", empty_monster_table_hash()},
         {"monster_kind", empty_monster_kind_table_hash()},
@@ -839,11 +873,11 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v21\n"
+    "# worldgen report v22\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.61.0\n"
+    "generator_version = 0.62.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -854,7 +888,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 36\n"
+    "schema_version = 37\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -885,6 +919,14 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "land_mark = 0\n"
     "land_mood = 0\n"
     "layer = 0\n"
+    "matter = 0\n"
+    "matter_actor = 0\n"
+    "matter_dungeon = 0\n"
+    "matter_event = 0\n"
+    "matter_hook = 0\n"
+    "matter_key = 0\n"
+    "matter_kind = 0\n"
+    "matter_place = 0\n"
     "meta = 17\n"
     "monster = 0\n"
     "monster_kind = 0\n"

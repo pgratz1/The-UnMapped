@@ -27,7 +27,7 @@ using namespace p608a_f;
 
 inline bool new_line(const std::string& l) {
     return l.rfind("table land_mood ", 0) == 0 || l.rfind("table creature_kind ", 0) == 0 || l.rfind("table creature_rule ", 0) == 0 ||
-           l.rfind("table creature_place ", 0) == 0;
+           l.rfind("table creature_place ", 0) == 0 || l.rfind("table matter", 0) == 0;   // P6-09b: the eight matter tables
 }
 // [r2] 13.4, 28 point 9: the four hooks tables move with T26; the identity compares their rows of templates 1 to 25.
 inline bool hook_line(const std::string& l) {
@@ -97,7 +97,7 @@ inline void check_world(const std::string& path, const worldgen::data::ContentSe
     CHECK(w.has_stage("creatures"));
     CHECK(w.has_stage("hooks"));
     // [r2] 3: hooks runs last
-    CHECK((!w.stages.empty() && w.stages.back() == "hooks"));
+    CHECK((!w.stages.empty() && w.stages.back() == "matter"));
     CHECK(mood_value_problem(w) == "");
     CHECK(corrupt_floor_problem(w) == "");
     for (const std::string& b : invariants(w)) FAIL_CHECK(b);
@@ -205,7 +205,7 @@ inline void check_until(std::uint64_t seed, std::int64_t size, const worldgen::d
         std::vector<std::string> out;
         for (const std::string& l : identity_lines(path)) {
             // P6-08d: the sky stage runs after creatures, so an --until run before it leaves the sky tables empty
-            if (l.rfind("table chronicle ", 0) != 0 && l.rfind("table sky_", 0) != 0 && l.rfind("table structure", 0) != 0) out.push_back(l);
+            if (l.rfind("table chronicle ", 0) != 0 && l.rfind("table sky_", 0) != 0 && l.rfind("table structure", 0) != 0 && l.rfind("table matter", 0) != 0) out.push_back(l);
         }
         return out;
     };

@@ -34,10 +34,10 @@ using I64 = std::int64_t;
 inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- the spec's values --------------------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.61.0";   // P6-09a (P6-09d: 0.60.0)   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
-inline constexpr I64 SCHEMA = 36;   // P6-09a 10 (L-A2)   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)
-inline constexpr const char* REPORT_HEADER = "# worldgen report v21";
-inline constexpr const char* SCHEMA_REFUSAL = "world schema version 27, this build reads 36";
+inline constexpr const char* VERSION = "0.62.0";   // P6-09b (P6-09a: 0.61.0)   // P6-09a (P6-09d: 0.60.0)   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
+inline constexpr I64 SCHEMA = 37;   // P6-09a 10 (L-A2)   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)
+inline constexpr const char* REPORT_HEADER = "# worldgen report v22";
+inline constexpr const char* SCHEMA_REFUSAL = "world schema version 27, this build reads 37";
 inline constexpr I64 STREAMS = 165;           // 17: no draw, no stream
 inline constexpr I64 EMPTY_WORLD_PAGES = 69;  // 9.1
 inline constexpr I64 DDL_STATEMENTS = 54;     // 9.1
@@ -862,7 +862,7 @@ inline bool new_table_line(const std::string& l) {
     for (const char* t : {"table quest_template ", "table quest_template_param ", "table chronicle ", "table quest_hook ", "table quest_hook_param "}) {
         if (l.rfind(t, 0) == 0) return true;
     }
-    return false;
+    return l.rfind("table matter", 0) == 0;   // P6-09b (0.62.0): the eight matter tables are newer than every identity
 }
 // P6-07b 11.1 and 14.4: the lines the floor of findables may move on the thin roads-sea world (the stage's own golden
 // holds them): the dungeon and dungeon_prize tables and the [derived_sites] block hash. The identity golden is not re-recorded.

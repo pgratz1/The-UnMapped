@@ -37,9 +37,9 @@ using I64 = std::int64_t;
 using p604_f::d;
 
 // --- constants (L-P1, 12.2) -----------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.61.0";   // P6-09a (P6-09d: 0.60.0)   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
-inline constexpr I64 SCHEMA = 36;   // P6-09a 10 (L-A2)   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)
-inline constexpr const char* REPORT_HEADER = "# worldgen report v21";
+inline constexpr const char* VERSION = "0.62.0";   // P6-09b (P6-09a: 0.61.0)   // P6-09a (P6-09d: 0.60.0)   // P6-09d (P6-09: 0.59.0)   // P6-09 (P6-08d: 0.58.0)   // P6-08d (P6-08a: 0.57.0)   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
+inline constexpr I64 SCHEMA = 37;   // P6-09a 10 (L-A2)   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)
+inline constexpr const char* REPORT_HEADER = "# worldgen report v22";
 inline constexpr const char* STREAM_PRIZE = "derive.sites.prize";
 inline constexpr I64 STREAM_PRIZE_NUMBER = 165;
 inline constexpr I64 SITE_DEN = 16;
@@ -575,7 +575,7 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
         if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table land_mood ", 0) == 0 || l.rfind("table creature_kind ", 0) == 0 || l.rfind("table creature_rule ", 0) == 0 || (l.rfind("table creature_place ", 0) == 0 || (l.rfind("table sky_", 0) == 0 || l.rfind("table structure", 0) == 0)) || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0) continue;
         bool moved = false;
         for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "spellbook", "quest_template", "quest_template_param", "chronicle", "quest_hook", "quest_hook_param"}) moved = moved || l.rfind("table " + std::string(t) + " ", 0) == 0;
-        if (!moved) out.push_back(name + " " + l);
+        if (!moved && l.rfind("table matter", 0) != 0) out.push_back(name + " " + l);   // P6-09b: the matter tables are newer than this identity
     }
     const WorldRows w = read_world(path);
     const I64 L = L_of(w);

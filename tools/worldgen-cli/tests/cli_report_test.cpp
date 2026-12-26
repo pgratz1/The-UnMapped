@@ -59,12 +59,12 @@ TEST_CASE("cli 12.4: escaping in meta values (test-only world)") {
         return world;
     };
     auto report_with_line = [](const std::string& line) {
-        std::string s = "# worldgen report v21\n[meta]\n";
+        std::string s = "# worldgen report v22\n[meta]\n";
         for (const auto& [k, v] : cli_meta_rows(0)) {
             s += v.empty() ? k + " =\n" : k + " = " + v + "\n";
         }
         s += line;
-        s += "[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\nchronicle = 0\ncivilization = 0\nclimate = 0\ncreature_kind = 0\ncreature_place = 0\ncreature_rule = 0\nculture = 0\nderived_site = 0\ndungeon = 0\ndungeon_prize = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nland_mood = 0\nlayer = 0\nmeta = 18\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\nstructure = 0\nstructure_digger = 0\nstructure_item = 0\nstructure_kit = 0\nstructure_level = 0\nstructure_link = 0\nstructure_room = 0\nstructure_site = 0\nstructure_style = 0\n[layers]\n(none)\n";
+        s += "[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\nchronicle = 0\ncivilization = 0\nclimate = 0\ncreature_kind = 0\ncreature_place = 0\ncreature_rule = 0\nculture = 0\nderived_site = 0\ndungeon = 0\ndungeon_prize = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nland_mood = 0\nlayer = 0\nmatter = 0\nmatter_actor = 0\nmatter_dungeon = 0\nmatter_event = 0\nmatter_hook = 0\nmatter_key = 0\nmatter_kind = 0\nmatter_place = 0\nmeta = 18\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nrock_district = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\nsite_plan = 0\nsky_constellation = 0\nsky_day = 0\nsky_line = 0\nsky_star = 0\nsky_tide = 0\nspellbook = 0\nstructure = 0\nstructure_digger = 0\nstructure_item = 0\nstructure_kit = 0\nstructure_level = 0\nstructure_link = 0\nstructure_room = 0\nstructure_site = 0\nstructure_style = 0\n[layers]\n(none)\n";
         return s;
     };
     SUBCASE("backslash and tab") {
@@ -94,15 +94,15 @@ TEST_CASE("cli 12.4: test-pattern world") {
     const ProcessResult r = sb.cli({"report", "--db", u8(world)});
     REQUIRE(r.exit_code == EXIT_OK);
     const std::vector<std::string> lines = lines_of(r.out);
-    REQUIRE(lines.size() == 100);  // P6-09 17.1: nine structure tables;  // P6-08d 11: five sky tables;  // P6-08a 13.1: four tables;  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; FA-03 12.1: guild_kind; 17 meta rows and 37 tables since schema 15 (P5-08 9)
+    REQUIRE(lines.size() == 108);  // P6-09 17.1: nine structure tables;  // P6-08d 11: five sky tables;  // P6-08a 13.1: four tables;  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; FA-03 12.1: guild_kind; 17 meta rows and 37 tables since schema 15 (P5-08 9)
     CHECK(r.out.back() == '\n');
-    CHECK(lines[0] == "# worldgen report v21");
+    CHECK(lines[0] == "# worldgen report v22");
     CHECK(lines[1] == "[meta]");
     CHECK(lines[18] == "stages = test_pattern");
     CHECK(lines[19] == "[tables]");
     std::vector<std::string> tables;
     for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "creature_kind", "creature_place", "creature_rule", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause", "event_kind",
-                          "event_kind_role", "event_kind_value", "event_participant", "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "land_mood", "layer",
+                          "event_kind_role", "event_kind_value", "event_participant", "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "land_mood", "layer", "matter", "matter_actor", "matter_dungeon", "matter_event", "matter_hook", "matter_key", "matter_kind", "matter_place",
                           "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race", "race_biome", "race_relation", "region", "region_biome", "region_border",
                           "region_control", "region_name", "relation", "road", "rock_district", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "sky_constellation", "sky_day", "sky_line", "sky_star", "sky_tide", "spellbook", "structure", "structure_digger", "structure_item", "structure_kit", "structure_level", "structure_link", "structure_room", "structure_site", "structure_style"}) {
         const std::string n(t);
@@ -111,13 +111,13 @@ TEST_CASE("cli 12.4: test-pattern world") {
     for (std::size_t k = 0; k < tables.size(); ++k) {
         CHECK(lines[20 + k] == tables[k]);
     }
-    CHECK(lines[96] == "[layers]");   // P6-09: 76 tables
-    CHECK(starts_with(lines[97], "test.ramp u8 256x256 codec=1 bytes="));
-    CHECK(lines[97].substr(lines[97].size() - 14) == " min=0 max=255");
-    CHECK(lines[97] == layer_line("test.ramp", "u8", p004::ramp_cells()));
-    CHECK(lines[98] == layer_line("test.hash", "u8", p004::hash_cells(0)));
-    CHECK(lines[99] == layer_line("test.noise", "i16", p004::noise_cells(0)));
-    MESSAGE("seed-0 pattern report layer lines:\n", lines[97], "\n", lines[98], "\n", lines[99]);
+    CHECK(lines[104] == "[layers]");   // P6-09: 76 tables
+    CHECK(starts_with(lines[105], "test.ramp u8 256x256 codec=1 bytes="));
+    CHECK(lines[105].substr(lines[105].size() - 14) == " min=0 max=255");
+    CHECK(lines[105] == layer_line("test.ramp", "u8", p004::ramp_cells()));
+    CHECK(lines[106] == layer_line("test.hash", "u8", p004::hash_cells(0)));
+    CHECK(lines[107] == layer_line("test.noise", "i16", p004::noise_cells(0)));
+    MESSAGE("seed-0 pattern report layer lines:\n", lines[105], "\n", lines[106], "\n", lines[107]);
 }
 
 TEST_CASE("cli 12.4: --out writes the same bytes as stdout") {

@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P609A_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.61.0");
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.61.0") || worldgen::GENERATOR_VERSION == std::string_view("0.62.0"));
 #else
     return false;
 #endif
@@ -134,7 +134,7 @@ TEST_CASE("cli P6-09a 12, 14: report is format v21, counts 13 monster kinds and 
     Sandbox sb;
     const fs::path w = make(sb, "shipped", game_data(), 0);
     const std::string text = run_ok(sb, {"report", "--db", u8(w)});
-    CHECK(text.rfind("# worldgen report v21\n", 0) == 0);
+    CHECK(text.rfind("# worldgen report v22\n", 0) == 0);
     CHECK(value_of(text, "monster_kinds") == "13");
     const std::string removed = value_of(text, "kin_removed");
     REQUIRE(removed != "<none>");

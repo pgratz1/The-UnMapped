@@ -144,7 +144,7 @@ TEST_CASE("cli P3-07 14.2 item 10: usage errors and the help text") {
     const ProcessResult h = sb.cli({"report", "--help"});
     CHECK(h.exit_code == EXIT_OK);
     // P6-08a r2 14.3: `--creatures` joins the usage line, which now wraps before --verbose
-    CHECK(contains(h.out, "usage: worldgen-cli report --db PATH [--history [--level summary|full] | --creatures] [--out PATH] "
+    CHECK(contains(h.out, "usage: worldgen-cli report --db PATH [--history [--level summary|full] | --creatures | --matter] [--out PATH] "
                           "[--force]\n                    [--verbose]\n"));
     CHECK(contains(h.out, "\n  --history           print the history report (format '# worldgen history v18') "
                           "instead of the world report\n"));
@@ -193,7 +193,7 @@ TEST_CASE("cli P3-07 14.2 item 12: a schema 6 file is refused by the reader") {
     const ProcessResult r = sb.cli({"report", "--db", u8(db), "--history"});
     CHECK(r.exit_code == EXIT_INPUT);
     CHECK(r.out.empty());
-    CHECK(r.err == "worldgen-cli: error: world schema version 6, this build reads 36\n");
+    CHECK(r.err == "worldgen-cli: error: world schema version 6, this build reads 37\n");
 }
 
 TEST_CASE("cli P5-12 10 step 1: a schema 7 file (0.21.0) is refused by the reader") {
@@ -205,7 +205,7 @@ TEST_CASE("cli P5-12 10 step 1: a schema 7 file (0.21.0) is refused by the reade
     const ProcessResult r = sb.cli({"report", "--db", u8(db), "--history"});
     CHECK(r.exit_code == EXIT_INPUT);
     CHECK(r.out.empty());
-    CHECK(r.err == "worldgen-cli: error: world schema version 7, this build reads 36\n");
+    CHECK(r.err == "worldgen-cli: error: world schema version 7, this build reads 37\n");
 }
 
 }  // TEST_SUITE

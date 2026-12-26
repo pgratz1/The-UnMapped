@@ -458,7 +458,7 @@ TEST_CASE("fixed-id kinds: the production registry holds worldgen with the imple
     const wd::KindRegistry builtin = wd::builtin_kinds();
     // P3-08 (0.17.0): name_filter and placename between history and race. P5-02 4.1, 4.2 (0.23.0): the
     // required open kinds beast (first, before biome) and monster (between history and name_filter).
-    REQUIRE(builtin.kinds().size() == 19U);   // P6-09 13, 14: structure_kit, structure_style;   // P6-08d 9: asterism;   // P6-08 14: plan_kit;   // P6-03 11: derive;   // FA-03 10.2: guild
+    REQUIRE(builtin.kinds().size() == 20U);   // P6-09 13, 14: structure_kit, structure_style;   // P6-08d 9: asterism;   // P6-08 14: plan_kit;   // P6-03 11: derive;   // FA-03 10.2: guild
     CHECK(builtin.kinds()[0].name == "artifact");   // P5-11 4.1 (0.31.0)
     CHECK(builtin.kinds()[1].name == "asterism");   // P6-08d 9 (0.58.0)
     CHECK(builtin.kinds()[2].name == "beast");
@@ -470,15 +470,16 @@ TEST_CASE("fixed-id kinds: the production registry holds worldgen with the imple
     CHECK(builtin.kinds()[8].name == "guild");   // FA-03 10.2 (0.37.0)
     CHECK(builtin.kinds()[9].name == "history");
     CHECK(builtin.kinds()[9].has_fixed_ids());
-    CHECK(builtin.kinds()[10].name == "monster");
-    CHECK(builtin.kinds()[11].name == "name_filter");
-    CHECK(builtin.kinds()[12].name == "placename");
-    CHECK(builtin.kinds()[13].name == "plan_kit");   // P6-08 14
-    CHECK(builtin.kinds()[14].name == "quest_hook");   // P6-07 8
-    CHECK(builtin.kinds()[15].name == "race");
-    CHECK(builtin.kinds()[16].name == "structure_kit");   // P6-09 13 (0.59.0)
-    CHECK(builtin.kinds()[17].name == "structure_style");   // P6-09 14
-    const wd::Kind& k = builtin.kinds()[18];
+    CHECK(builtin.kinds()[10].name == "matter");   // P6-09b (0.62.0): every later index grows by 1
+    CHECK(builtin.kinds()[11].name == "monster");
+    CHECK(builtin.kinds()[12].name == "name_filter");
+    CHECK(builtin.kinds()[13].name == "placename");
+    CHECK(builtin.kinds()[14].name == "plan_kit");   // P6-08 14
+    CHECK(builtin.kinds()[15].name == "quest_hook");   // P6-07 8
+    CHECK(builtin.kinds()[16].name == "race");
+    CHECK(builtin.kinds()[17].name == "structure_kit");   // P6-09 13 (0.59.0)
+    CHECK(builtin.kinds()[18].name == "structure_style");   // P6-09 14
+    const wd::Kind& k = builtin.kinds()[19];
     CHECK(k.name == "worldgen");
     CHECK(k.directory == "worldgen");
     CHECK(k.required);
