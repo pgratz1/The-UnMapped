@@ -88,9 +88,27 @@ std::string HistoryState::matter_rank_text(int rank) {
     return rank == 1 ? std::string("great matter") : "lesser matter " + std::to_string(rank);
 }
 
+// Lead ruling L-B19: an unnamed ruin reads "the ruin of <settlement>" and a
+// grave "the grave of <figure>" where history names its owner; every other
+// site as the Hooks tab names it.
+std::string HistoryState::matter_site_name(std::int64_t site) const {
+    const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
+    const std::string* name = loaded() ? history_->view.name(worldgen::history::EntityType::site, site) : nullptr;
+    if (row != nullptr && (name == nullptr || name->empty())) {
+        if (row->kind == 15 && row->settlement != 0) {
+            return "the ruin of " + hook_entity_name(4, row->settlement);
+        }
+        const std::int64_t f = row->kind == 14 ? buried_figure(site) : 0;
+        if (f != 0) {
+            return "the grave of " + figure_display_name(*history_, f);
+        }
+    }
+    return hook_entity_name(9, site);
+}
+
 std::string HistoryState::matter_place_name(const worldgen::inspect::MatterPlace& place) const {
     if (place.site != 0) {
-        return hook_entity_name(9, place.site);
+        return matter_site_name(place.site);
     }
     if (place.settlement != 0) {
         return hook_entity_name(4, place.settlement);

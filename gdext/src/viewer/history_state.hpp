@@ -633,6 +633,9 @@ public:
     // The name of a matter's place: its site's (hook_entity_name 9), else its
     // settlement's, else its region's at E.
     [[nodiscard]] std::string matter_place_name(const worldgen::inspect::MatterPlace& place) const;
+    // A site in the great-matter block (L-B19): "the ruin of <settlement>",
+    // "the grave of <figure>", else hook_entity_name(9, site).
+    [[nodiscard]] std::string matter_site_name(std::int64_t site) const;
     // The name of a key's thing (types 10, 12, 21, 23).
     [[nodiscard]] std::string matter_key_name(const worldgen::inspect::MatterKey& key) const;
     // The owner of a great structure as (hook type code 9 or 4, id); (0, 0)

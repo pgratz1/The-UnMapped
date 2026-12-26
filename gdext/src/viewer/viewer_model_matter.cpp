@@ -185,7 +185,7 @@ godot::Array ViewerModel::get_matter_lines() const {
             std::string name = "structure " + std::to_string(d.structure);
             std::string target;
             if (d.owner_type == 9) {
-                name = history_.hook_entity_name(9, d.owner_id);
+                name = history_.matter_site_name(d.owner_id);
                 target = site_cell_target(d.owner_id);
             } else if (d.owner_type == 4) {
                 name = history_.hook_entity_name(4, d.owner_id);

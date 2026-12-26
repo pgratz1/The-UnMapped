@@ -93,7 +93,7 @@ inline const std::vector<Kind>& kinds() {
         {5, "scourge", 0, 180, "A scourge", {"{subject}, Scourge of {realm}", "The Terror of {heart}"}},
         {6, "last_refuge", 0, 480, "A last refuge", {"The Last Hearth of {people}", "The Twilight of {people}", "The Last Days of {heart}"}},
         {7, "fallen_realm", 0, 200, "A fallen realm", {"The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}"}},
-        {8, "long_war", 0, 550, "A war without end", {"The Long War of {realm} and {realm2}", "The War for {heart}"}},
+        {8, "long_war", 0, 550, "An open war", {"The Long War of {realm} and {realm2}", "The War for {heart}"}},
         {9, "dominion", 0, 240, "A dominion", {"The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}"}},
         {10, "hidden_faith", 0, 520, "A hidden faith", {"The Hidden Fire of {god}", "{subject} in the Dark", "The Whisper in {heart}"}},
         {11, "blighted_land", 0, 380, "A blighted land", {"The Blight on {heart}", "The Withering of {heart}"}},

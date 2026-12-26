@@ -127,9 +127,20 @@ Names names_of(const MatterFacts& mf, const Composed& m) {
     return n;
 }
 
+// L-B18: the first form of K8 ("The Long War of ...") is used only when the
+// war is at least war_min_years (the shipped threshold, not the relaxed one)
+// old at E; a younger war, which only the ladder can pick, skips it.
+bool form_barred(const MatterFacts& mf, const MatterTuning& t, const Cand& c, std::size_t form) {
+    if (c.kind != MATTER_KIND_LONG_WAR || form != 0) {
+        return false;
+    }
+    const db::EventRow* w = mf.f.event(c.subject);
+    return w == nullptr || mf.end_year() - w->year < t.war_min_years;
+}
+
 }  // namespace
 
-void set_title(const MatterFacts& mf, Composed& m) {
+void set_title(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
     const Names n = names_of(mf, m);
     const std::vector<std::string>& forms = mf.kind_data(m.cand.kind).forms;
     m.title_fallback = false;
@@ -139,6 +150,9 @@ void set_title(const MatterFacts& mf, Composed& m) {
         for (std::int64_t k = 0; k < count; ++k) {
             std::string text;
             const std::size_t i = static_cast<std::size_t>((first + k) % count);
+            if (form_barred(mf, t, m.cand, i)) {
+                continue;
+            }
             if (fill(forms[i], n, text) && text.size() <= MATTER_TITLE_MAX) {
                 m.title = std::move(text);
                 return;

@@ -1,7 +1,7 @@
 # P6-09b 13.1: kind K8 (the spec's shipped values; test writer's fixture copy).
 [matter.long_war]
 number = 8
-label = "A war without end"
+label = "An open war"
 base = 550
 enabled = 1
 forms = ["The Long War of {realm} and {realm2}", "The War for {heart}"]

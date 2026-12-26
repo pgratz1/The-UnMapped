@@ -118,3 +118,18 @@ Fixed after the run, not re-run: `history_roads_p602_test.cpp:211` (EMPTY_WORLD_
 - **R3. Witness worlds.** After L-B3 seed 81 is a scourge, so `blighted_land` has no witness among `WITNESS_SEEDS`; the slow case still asks for at least nine witnesses and has ten lines. A new witness is the census's choice (the test writer's or validation's), not made here.
 - **R4. D7** above.
 - **R5. The control root and this stage.** The P6-09b tests now read game/data as it is (D4). The older suites' `shipped()` stays the control root.
+
+## Wording after the world critic: lead rulings L-B18 and L-B19 (2026-12-26)
+
+**L-B18 (stored bytes move).** K8's label is `An open war` in `game/data/matters/long_war.toml` and its 53 copies under `worldgen/tests/data/`. `set_title` (`matter_title.cpp`) takes the tuning and skips form 0 of `long_war` when E minus the year of the subject (the `war_declared` event) is below the shipped `war_min_years` (not the relaxed threshold); the rest of 10.4 is unchanged (i0, wrap, fallback). The reference has the same rule in `compose_title`. The age is read from the event's year, which is the relation's `since`. The spec's table of 13.1 and section 10.4 still show the old label and no age condition: for the spec writer.
+
+- Golden `p6-09b-matter.txt`, re-recorded from the reference, 11 lines moved: the `kind 8` line and the `data braces` line (the label), and the `matter_kind` table hash of the nine `world shipped-*` cases. No title line moved (witness seed 3's title is unchanged).
+- Test expects: the label in `p6_09b_checks.hpp`. `grids.txt` needed no change (its K8 war is 200 years old); the reference's `grids` gives 55 grids, 249 expects, 0 failures.
+- Ten worlds generated afresh at 1024 (seeds 3, 73, 74, 110, 123, 176, 192, 0, 42, 19): `check-world --cli` 0 differences each. Titles: 3 `The War for the Bare Sward`; 73 `The Long War of the Droz Horde and the Gank-Drat Horde`; 74 `The Long War of the Gneenk Mob and the Kix Mob`; 110 `The Long War of the Aakh'krol Horde and the Realm of Aennitha`; 123 `The War for Sprayholt` (floor 2; the only title that moved); 176 `The Long War of Clan Kruush and the Court of Rithal`; 192 `The War for the Forsaken Moor`. All seven read `An open war; at large`.
+
+**L-B19 (print only).** In the dossier `Namer::entity` (`matter_report.cpp`) prints an unnamed derived ruin (kind 15) as `the ruin of <settlement> (siN)` and a grave (kind 14) as `the grave of <figure> (siN)`: the first figure by id resting there, else the figure of the grave's origin event. It applies wherever the dossier names a site (places, key places, great dungeons, hook ends); the scar tail `; of <settlement> (sN)` is kept. In the viewer `HistoryState::matter_site_name` does the same for the block's places, key places and great dungeons (`the ruin of <settlement>`, `the grave of <figure display name>`); the hovers carry no place name and did not change; checks GM-V1 use the same function. Tombs, barrows and dens are as before (outside the ruling).
+
+- Seed 42's heart line: `heart: the ruin of Glalivedell (si345) at (715, 894)`.
+- Over the 200 worlds (190 stored files, the ten fresh ones): hearts printed as a bare `ruin` or `grave`: 0 (20 read `the ruin of`, 2 `the grave of`; 7 hearts are a bare `den`). All place lines: bare `ruin` 0, `grave` 0; `den` 71, `tomb` 7, `barrow` 1.
+
+**Checks.** `linux-gcc-release`: build, `ctest -R matter` 6 of 6, lint 0 findings. Extension tree: `ctest -R ^gdext-` 5 of 5, T143 unchanged. Pins (`*-worlds.txt`, the content hash pins, `p6-09b-identity.txt`) are not touched: the data file change moves the content hash, validation records them.

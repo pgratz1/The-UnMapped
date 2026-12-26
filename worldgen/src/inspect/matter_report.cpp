@@ -124,6 +124,43 @@ constexpr std::array<std::string_view, 10> PREFIX = {"ra", "g", "c", "s", "rg", 
 struct Namer {
     const Loaded& l;
 
+    // Lead ruling L-B19 (print only): the name an unnamed ruin or grave is
+    // known by: a derived ruin's (kind 15) settlement; a grave's (kind 14)
+    // figure, the first by id resting there (P6-04 7.1), else the figure of
+    // its origin event. Empty when history names none.
+    [[nodiscard]] std::string owner_name(const SiteRow& s) const {
+        const history::HistoryView& v = l.history.view;
+        std::int64_t figure = 0;
+        if (s.kind == 15) {
+            const std::string* name = s.settlement != 0 ? v.name(history::EntityType::settlement, s.settlement) : nullptr;
+            return name != nullptr ? *name : std::string();
+        }
+        if (s.kind != 14) {
+            return {};
+        }
+        for (const db::FigureRow& f : l.history.tables.figures) {  // ascending id
+            if (l.sites.resting_place(f.id) == s.id) {
+                figure = f.id;
+                break;
+            }
+        }
+        if (figure == 0) {
+            const history::HistoryView::Event* e = v.event(s.origin_event);
+            const history::KindDef* k = e != nullptr ? v.catalogue().find_id(e->row.kind) : nullptr;
+            const history::RoleDef* r = k != nullptr ? k->find_role("figure") : nullptr;
+            if (r != nullptr) {
+                for (const auto& p : e->participants) {
+                    if (p.role == r->seq) {
+                        figure = p.entity_id;
+                        break;
+                    }
+                }
+            }
+        }
+        const std::string* name = figure != 0 ? v.name(history::EntityType::figure, figure) : nullptr;
+        return name != nullptr ? *name : std::string();
+    }
+
     [[nodiscard]] std::string entity(std::int64_t type, std::int64_t id) const {
         if (type >= 1 && type <= 10) {
             const std::string tag = std::string(PREFIX[static_cast<std::size_t>(type - 1)]) + num(id);
@@ -138,6 +175,11 @@ struct Namer {
             }
             if (type == 9) {
                 const SiteRow* s = l.sites.row(id);
+                const std::string of = s != nullptr ? owner_name(*s) : std::string();
+                if (!of.empty()) {  // L-B19: "the ruin of <settlement>", "the grave of <figure>"
+                    return "the " + std::string(site_kind_word(s->kind)) + " of " + escape_history_text(of) + " (" + tag +
+                           ")";
+                }
                 if (s != nullptr && !site_kind_word(s->kind).empty()) {
                     return std::string(site_kind_word(s->kind)) + " (" + tag + ")";
                 }

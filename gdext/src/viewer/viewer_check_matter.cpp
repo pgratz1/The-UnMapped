@@ -422,7 +422,7 @@ void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const
                 }
                 const std::string tie(wi::matter_tie_word(d.tie));
                 free_dungeons += d.matter == 0 ? 1 : 0;
-                want += (first ? "" : ", ") + hs.hook_entity_name(o.type, o.id) +
+                want += (first ? "" : ", ") + (o.type == 9 ? hs.matter_site_name(o.id) : hs.hook_entity_name(o.type, o.id)) +
                         (d.matter == 0 ? std::string(" (free)")
                          : d.matter == 1 ? " (" + tie + ")"
                                          : " (lesser " + std::to_string(d.matter) + ": " + tie + ")");

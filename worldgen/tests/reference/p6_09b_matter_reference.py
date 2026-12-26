@@ -72,7 +72,7 @@ KINDS = (
     (6, "last_refuge", 0, 480, "A last refuge",
      ("The Last Hearth of {people}", "The Twilight of {people}", "The Last Days of {heart}")),
     (7, "fallen_realm", 0, 200, "A fallen realm", ("The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}")),
-    (8, "long_war", 0, 550, "A war without end", ("The Long War of {realm} and {realm2}", "The War for {heart}")),
+    (8, "long_war", 0, 550, "An open war", ("The Long War of {realm} and {realm2}", "The War for {heart}")),
     (9, "dominion", 0, 240, "A dominion", ("The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}")),
     (10, "hidden_faith", 0, 520, "A hidden faith", ("The Hidden Fire of {god}", "{subject} in the Dark", "The Whisper in {heart}")),
     (11, "blighted_land", 0, 380, "A blighted land", ("The Blight on {heart}", "The Withering of {heart}")),
@@ -1399,12 +1399,17 @@ def title_names(w, M):
                 god=w.gods[god["ref"]]["name"] if god and god["type"] == T_GOD and god["ref"] in w.gods else "")
 
 
-def compose_title(w, data, M):
+def compose_title(w, tun, data, M):
+    """10.4, with lead ruling L-B18: the first form of K8 is used only when the war is at least `war_min_years` (the
+    shipped threshold) old at E; a younger war takes the next form."""
     names = title_names(w, M)
+    young = M.c["kind"] == 8 and w.E - w.events[M.c["sid"]]["year"] < tun["war_min_years"]
     forms = data[M.c["kind"]]["forms"]
     F = len(forms)
     i0 = (M.c["sid"] + 31 * M.c["heart"]["region"]) % F
     for k in range(F):
+        if young and (i0 + k) % F == 0:
+            continue
         text, used = fill(forms[(i0 + k) % F], names)
         if all(names.get(u, "") for u in used) and len(text.encode()) <= TITLE_MAX:
             M.title = text
@@ -1594,7 +1599,7 @@ def derive(w, tun, data):
         res.matters.append(compose(w, tun, data, q, len(taken)))
     for M in res.matters:
         M.hooks = [(h["id"], t) for h in w.hooks for t in [hook_tie(w, M, h)] if t]
-        compose_title(w, data, M)
+        compose_title(w, tun, data, M)
     for x in great_structures(w):
         if x in great.ties:
             res.dungeons.append((x, 1, great.ties[x]))

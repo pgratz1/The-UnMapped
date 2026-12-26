@@ -195,7 +195,7 @@ struct Richness {
 // 12: the links of a matter, (hook, tie) ascending hook.
 [[nodiscard]] std::vector<std::pair<Id, int>> hook_links(const MatterFacts& mf, const Composed& m);
 // 10.4: sets m.title and m.title_fallback.
-void set_title(const MatterFacts& mf, Composed& m);
+void set_title(const MatterFacts& mf, const MatterTuning& t, Composed& m);
 
 // 7: the whole derivation.
 struct MatterRun {

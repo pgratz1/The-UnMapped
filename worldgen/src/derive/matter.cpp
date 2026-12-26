@@ -516,7 +516,7 @@ MatterRun run_matters(const MatterFacts& mf, const MatterTuning& t) {
 
     std::vector<Composed> lesser;
     if (great) {
-        set_title(mf, *great);
+        set_title(mf, t, *great);
         // 7.3: the lesser matters, from the candidates of 7.1 step 1.
         std::vector<int> kinds = {great->cand.kind};
         std::vector<std::vector<Ref>> cores = {core_set(great->cand)};
@@ -535,7 +535,7 @@ MatterRun run_matters(const MatterFacts& mf, const MatterTuning& t) {
                 continue;
             }
             Composed m = compose(mf, t, q, false);
-            set_title(mf, m);
+            set_title(mf, t, m);
             kinds.push_back(q.kind);
             cores.push_back(core);
             hearts.push_back(q.heart);
