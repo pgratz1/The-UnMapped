@@ -8,7 +8,7 @@ enabled = 1
 # 1: an unredressed matter (state 3) may be the great matter.
 allow_unredressed = 1
 # 7.1: the least score of a great matter off the ladder (start).
-worthy_score = 450
+worthy_score = 300
 # 7.3: at most this many lesser matters, each of at least this score (start).
 lesser_max = 3
 lesser_min_score = 300
@@ -30,7 +30,7 @@ refuge_min_lost = 5
 fallen_min_towns = 4
 fallen_min_years = 800
 fallen_window_years = 300
-war_min_years = 150
+war_min_years = 15
 dominion_min_vassals = 2
 faith_min_towns = 1
 blight_min_strength = 3

@@ -4,6 +4,6 @@
 [matter.scourge]
 number = 5
 label = "A scourge"
-base = 260
+base = 180
 enabled = 1
 forms = ["{subject}, Scourge of {realm}", "The Terror of {heart}"]

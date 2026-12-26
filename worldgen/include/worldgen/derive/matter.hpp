@@ -140,7 +140,7 @@ struct MatterKindData {
 struct MatterTuning {
     std::int64_t enabled = 1;
     std::int64_t allow_unredressed = 1;
-    std::int64_t worthy_score = 450;
+    std::int64_t worthy_score = 300;
     std::int64_t lesser_max = 3;
     std::int64_t lesser_min_score = 300;
     std::int64_t events_w = 10;
@@ -158,7 +158,7 @@ struct MatterTuning {
     std::int64_t fallen_min_towns = 4;
     std::int64_t fallen_min_years = 800;
     std::int64_t fallen_window_years = 300;
-    std::int64_t war_min_years = 150;
+    std::int64_t war_min_years = 15;
     std::int64_t dominion_min_vassals = 2;
     std::int64_t faith_min_towns = 1;
     std::int64_t blight_min_strength = 3;

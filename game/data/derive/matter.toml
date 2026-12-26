@@ -1,15 +1,15 @@
 # The great matter (spec P6-09b 13.2). Generator 0.62.0. Every field is read by
 # the derivation stage `matter` only and changes nothing but the eight matter
 # tables and their meta keys. Every field is optional; an absent field gives
-# the value written here. Values marked (start) are uncalibrated starting values.
+# the value written here. Calibrated over seeds 0 to 199 at 1024 (docs/reviews/p6-09b-calibration.md).
 [derive.matter]
 # 0: the stage writes matter_kind only.
 enabled = 1
 # 1: an unredressed matter (state 3) may be the great matter.
 allow_unredressed = 1
-# 7.1: the least score of a great matter off the ladder (start).
-worthy_score = 450
-# 7.3: at most this many lesser matters, each of at least this score (start).
+# 7.1: the least score of a great matter off the ladder.
+worthy_score = 300
+# 7.3: at most this many lesser matters, each of at least this score.
 lesser_max = 3
 lesser_min_score = 300
 # 6: the generic terms of the score: weight and cap per event, realm and ruin,
@@ -30,7 +30,7 @@ refuge_min_lost = 5
 fallen_min_towns = 4
 fallen_min_years = 800
 fallen_window_years = 300
-war_min_years = 150
+war_min_years = 15
 dominion_min_vassals = 2
 faith_min_towns = 1
 blight_min_strength = 3

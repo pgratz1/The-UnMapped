@@ -23,6 +23,9 @@
 #   tuning <field>=<n> | kind key=<kind key> base=<n> enabled=<n> forms=<form>|<form> | end <E> | size <n>
 #   grid NAME from=BASE copies BASE's records, tuning and kind data; `drop head=H id=I` and `set head=H id=I k=v` edit.
 # Grid tuning and kind data: the shipped values of 13.1 and 13.2 unless a grid sets one.
+# Calibration (docs/reviews/p6-09b-calibration.md) moved five shipped values; grid `base` sets the five to the starting
+# values the hand arithmetic below was worked with (worthy_score 450, war_min_years 150, bases 260, 300, 300), and
+# every grid inherits them.
 # Result lines (the golden's format):
 #   cand k<kind> <type>:<subject> state <s> score <S> heart <site:|town:|region:|cell:> e<defining event> B <bonus
 #     before the cap> n <n_e>/<n_r>/<n_u>/<span> core <role>=<type>:<id>,...     (7.1 step 1, in the total order)
@@ -40,6 +43,10 @@
 # realm 3. Two findable lesser items lie at sites 50 (region 2) and 51 (region 3).
 
 grid base   # three live realms, nothing unresolved: no candidate, so the ladder ends at K13, widened by rule 3
+tuning worthy_score=450 war_min_years=150
+kind key=scourge base=260
+kind key=long_war base=300
+kind key=hidden_faith base=300
 end 1000
 size 1000
 region id=1 x=100 y=100 name=Northmark
