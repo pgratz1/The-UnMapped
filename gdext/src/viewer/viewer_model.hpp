@@ -394,6 +394,38 @@ public:
     // hooks name the faction (HookIndex::of_entity(7, id)), "hooks:" and one
     // line per hook ("  " and the Hooks tab's form).
     [[nodiscard]] godot::Array get_faction_tail(int64_t faction) const;
+    // --- The great matter (spec P6-09b 18) ------------------------------------
+    // The Hooks tab's first block, Array of Dictionaries {text, links (as
+    // get_civilization_block), matter: rank, part} in display order; empty
+    // in a world without the stage:
+    //   part "title" (bold: true)  "The great matter: <title>"
+    //   part "state"               "<label>; <state word>"
+    //   part "actors"              "actors: <name> (<actor word>), ..." (entity links; "none")
+    //   part "places"              "places: <place> (<place word>), ..." (cell links)
+    //   part "keys"                "keys: <thing> at <place>[ (held by <realm>)], ..."
+    //   part "dungeons"            "great dungeons: <site> (<tie word>), ..."; a free one
+    //                              "<site> (free)", one a lesser matter took "<site> (lesser <rank>: heart)"
+    //   part "lesser"              "Lesser: <title> (<label>)", the whole line a link
+    //                              "matter<rank>" that expands or folds its block (expanded: bool);
+    //                              expanded, its "state" ("  <state word>"), "actors" and "places"
+    //                              lines follow, indented by two spaces.
+    // A world whose stage chose no matter gives one line of part "none".
+    [[nodiscard]] godot::Array get_matter_lines() const;
+    // A lesser matter's block shown or folded (follow_link("matter<rank>")
+    // does it); emits matter_lines_changed.
+    bool toggle_matter(int64_t rank);
+    // The lines an actor's or subject's entry ends with (hook type codes 1,
+    // 2, 3, 6, 7, 8, 10): "great matter: <actor word> in <title>" or "lesser
+    // matter <rank>: <actor word> in <title>" per matter in rank order; the
+    // word is "subject" for a subject that is no actor.
+    [[nodiscard]] godot::Array get_matter_tail(int64_t type, int64_t id) const;
+    // The map's rings (17): Array of {x, y, radius} for the places of matter
+    // 1, the heart last with radius 2, the others radius 1; empty unless the
+    // marker option "great_matter" is on, the markers are shown and Y = E.
+    [[nodiscard]] godot::Array get_matter_rings() const;
+    // " [great matter]" and " [lesser <rank>]" for the matters linked to a
+    // hook (matter_hook), in rank order; empty when none.
+    [[nodiscard]] std::string hook_matter_tags(int64_t hook) const;
     // Whether follow_link would follow a target of this form (c, s, rg, e, f).
     [[nodiscard]] bool can_follow_link(const godot::String& target) const;
     bool browser_back();
@@ -594,6 +626,8 @@ private:
     std::shared_ptr<const std::vector<PlanShape>> plan_shapes_;
     bool plans_shown_ = true;
     bool veil_shown_ = true;  // P6-08c 11
+    bool matter_shown_ = false;  // P6-09b 18: the Great matter box, off by default
+    std::vector<int64_t> matter_expanded_;  // the lesser matters whose block is shown, ascending
     BrowserState browser_;
     BrowserTimings browser_timings_;
     PlaybackState playback_;

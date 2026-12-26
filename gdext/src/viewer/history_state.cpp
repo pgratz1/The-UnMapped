@@ -249,6 +249,10 @@ void HistoryState::reset() {
     hooks_.reset();
     hooks_error_code_.clear();
     hooks_error_message_.clear();
+    matters_.reset();
+    matters_error_code_.clear();
+    matters_error_message_.clear();
+    great_dungeons_.clear();
     mine_horrors_.clear();
     warren_horrors_.clear();
 }
@@ -521,6 +525,7 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         hooks_error_code_ = "corrupt_layer";
         hooks_error_message_ = e.what();
     }
+    load_matters(reader);  // P6-09b 18: after the hooks
 }
 
 std::string HistoryState::sealed_text(const std::vector<std::pair<std::int64_t, std::int64_t>>& horrors,
@@ -1748,7 +1753,7 @@ std::string HistoryState::burial_ground_text(std::int64_t site) const {
         text += "; and " + std::to_string(notable - 4) + " more";
     }
     // P6-07 14: the hooks and chronicles of every tomb of the ground.
-    return text + hooks_sites_text(tombs) + chronicles_sites_text(tombs);
+    return text + hooks_sites_text(tombs) + chronicles_sites_text(tombs) + matter_sites_text(tombs);  // P6-09b 18
 }
 
 std::string HistoryState::dungeon_text(std::int64_t site) const {

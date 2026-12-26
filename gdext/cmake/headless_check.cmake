@@ -737,6 +737,15 @@ hook_args(_hooks_53 sealed_horror hidden_cult_town cult_exiles lair_near_town cl
 # friendly places (CR5, glyph 37) and a creature_sought hook (T26; Q5 with
 # --expect-hook creature_sought); seeds 272 and 39 a creature place on
 # corrupted ground (CR6, --expect-dark-place; seeds 90 and 161 have none).
+# P6-09b 18 (0.62.0, schema 37): GM-V0 to GM-V2 run on every history world;
+# each passes --expect-matter for the kind of its great matter and
+# --expect-lesser-matter for each kind among its lesser matters (GM-V3; the
+# spec's --expect-lesser was S9's flag already). Great matters held: last_refuge
+# (415, 401, the ferry world), dark_relic (90), fallen_realm (388), scourge
+# (53, 322, 213), horror_awake (283). No check world's great matter is a
+# dominion, long_war, hidden_faith, horror_sealed or hoard_regalia, none stands
+# on the floor (great_delve, elder_seat), and none has a blighted_land (lesser
+# only, L-B14), long_war, dominion, horror_awake or hoard_regalia lesser matter.
 # P6-09a: a world whose run fails does not stop the others, so one run of the
 # check names every failing world; the script fails after the last of them.
 set_property(GLOBAL PROPERTY UNMAPPED_FAILED_WORLDS "")
@@ -776,28 +785,40 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-den --expect-lesser --expect-rock --expect-plans --expect-lots
     --expect-veil --expect-below-lots --expect-great --expect-governed --expect-dwarf-forms --expect-link
     --expect-moods --expect-fae-wood --expect-creatures --expect-crossing --expect-gentle
-    --expect-monster-kind hydra ${_hooks_415})
+    --expect-monster-kind hydra ${_hooks_415}
+    --expect-matter last_refuge --expect-lesser-matter fallen_realm --expect-lesser-matter scourge
+    --expect-lesser-matter dark_relic)
 viewer_check("library, depths and pantheon world" "${_library_world}" "${_library_dir}" -1 -1 --expect-history library
     --expect-library ${_library_site} --expect-depths --expect-pantheon --expect-dungeon
     --expect-hidden-cult --expect-order-chapter
-    --expect-moods --expect-creatures --expect-monster-kind hydra ${_hooks_90})
+    --expect-moods --expect-creatures --expect-monster-kind hydra ${_hooks_90}
+    --expect-matter dark_relic --expect-lesser-matter hidden_faith --expect-lesser-matter scourge
+    --expect-lesser-matter horror_sealed)
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-dungeon
     --expect-land-marks --expect-site-group --expect-moods --expect-creatures --expect-successor
-    --expect-monster-kind hydra ${_hooks_388})
+    --expect-monster-kind hydra ${_hooks_388}
+    --expect-matter fallen_realm --expect-lesser-matter scourge)
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-region-mark --expect-refuge-mark
-    --expect-carried --expect-lesser --expect-moods --expect-creatures --expect-monster-kind griffin ${_hooks_401})
+    --expect-carried --expect-lesser --expect-moods --expect-creatures --expect-monster-kind griffin ${_hooks_401}
+    --expect-matter last_refuge --expect-lesser-matter fallen_realm --expect-lesser-matter scourge)
 viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library
-    --expect-blight-mark --expect-plundered --expect-moods --expect-blight-core ${_hooks_53})
-viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry)
+    --expect-blight-mark --expect-plundered --expect-moods --expect-blight-core ${_hooks_53}
+    --expect-matter scourge --expect-lesser-matter horror_sealed)
+viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry
+    --expect-matter last_refuge --expect-lesser-matter hidden_faith --expect-lesser-matter fallen_realm
+    --expect-lesser-matter scourge)
 viewer_check("ruin-books world" "${_ruin_books_world}" "${_ruin_books_dir}" -1 -1 --expect-history library
-    --expect-ruin-books ${_hooks_283})
+    --expect-ruin-books ${_hooks_283}
+    --expect-matter horror_awake --expect-lesser-matter last_refuge --expect-lesser-matter scourge)
 viewer_check("lake-serpent world" "${_serpent_world}" "${_serpent_dir}" -1 -1 --expect-history library
-    --expect-monster-kind lake_serpent)
+    --expect-monster-kind lake_serpent
+    --expect-matter scourge --expect-lesser-matter hidden_faith)
 viewer_check("moved-monster world" "${_moved_world}" "${_moved_dir}" -1 -1 --expect-history library
-    --expect-monster-moved --expect-wasting --expect-monster-kind griffin --expect-monster-kind hag)
+    --expect-monster-moved --expect-wasting --expect-monster-kind griffin --expect-monster-kind hag
+    --expect-matter scourge)
 
 get_property(_failed_worlds GLOBAL PROPERTY UNMAPPED_FAILED_WORLDS)
 if(_failed_worlds)

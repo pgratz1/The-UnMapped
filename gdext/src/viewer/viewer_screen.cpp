@@ -303,6 +303,7 @@ void ViewerScreen::_ready() {
     mark_creatures_ = require<godot::CheckBox>("MarkCreatures");
     mark_plans_ = require<godot::CheckBox>("MarkPlans");  // P6-08 22
     mark_veil_ = require<godot::CheckBox>("MarkVeil");    // P6-08c 11
+    mark_matter_ = require<godot::CheckBox>("MarkMatter");  // P6-09b 18
     marker_legend_ = require<godot::ItemList>("MarkerLegend");
     right_pane_ = require<godot::TabContainer>("RightPane");
     browser_back_ = require<godot::Button>("BrowserBack");
@@ -340,7 +341,7 @@ void ViewerScreen::_ready() {
              play_speed_ != nullptr && play_skip_quiet_ != nullptr && ticker_ != nullptr && ticker_lines_ != nullptr &&
              markers_toggle_ != nullptr && mark_faded_ != nullptr && mark_events_ != nullptr &&
              mark_passes_ != nullptr && mark_sites_ != nullptr && mark_shrines_ != nullptr &&
-             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_dens_ != nullptr && mark_land_marks_ != nullptr && mark_moods_ != nullptr && mark_creatures_ != nullptr && mark_plans_ != nullptr && mark_veil_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
+             mark_matter_ != nullptr && mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_dens_ != nullptr && mark_land_marks_ != nullptr && mark_moods_ != nullptr && mark_creatures_ != nullptr && mark_plans_ != nullptr && mark_veil_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
              meta_tree_ != nullptr && map_view_ != nullptr && status_label_ != nullptr && cell_label_ != nullptr &&
              legend_title_ != nullptr && legend_list_ != nullptr && year_slider_ != nullptr &&
              year_marks_ != nullptr && year_field_ != nullptr && year_label_ != nullptr && year_counts_ != nullptr;
@@ -412,6 +413,9 @@ void ViewerScreen::_ready() {
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("plans")));
         mark_veil_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("veil")));
+        mark_matter_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("great_matter")));
+        model_->connect("matter_lines_changed", callable_mp(this, &ViewerScreen::update_hook_list));  // P6-09b 18
         update_marker_controls();
         year_slider_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_slider_changed));
         year_field_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_field_changed));
@@ -600,6 +604,12 @@ void ViewerScreen::_ready() {
             check_expect_dark_place_ = true;
         } else if (arg == "--expect-monster-kind" && i + 1 < args.size()) {  // P6-09a 15: N0, repeatable
             check_expect_monster_kinds_.push_back(args[++i]);
+        } else if (arg == "--expect-matter" && i + 1 < args.size()) {  // P6-09b 18: GM-V3, repeatable
+            check_expect_matters_.push_back(args[++i]);
+        } else if (arg == "--expect-lesser-matter" && i + 1 < args.size()) {  // GM-V3, repeatable
+            check_expect_lesser_matters_.push_back(args[++i]);
+        } else if (arg == "--great-matter") {  // the Great matter box on (for screenshots)
+            start_great_matter_ = true;
         } else if (arg == "--expect-monster-moved") {  // N1
             check_expect_monster_moved_ = true;
         } else if (arg == "--expect-wasting") {  // N2
@@ -834,6 +844,8 @@ void ViewerScreen::run_check_deferred() {
     options.expect_dark_place = check_expect_dark_place_;
     options.expect_monster_kinds = check_expect_monster_kinds_;
     options.expect_monster_moved = check_expect_monster_moved_;
+    options.expect_matters = check_expect_matters_;  // P6-09b 18
+    options.expect_lesser_matters = check_expect_lesser_matters_;
     options.expect_wasting = check_expect_wasting_;
     options.expect_blight_mark = check_expect_blight_mark_;
     options.expect_region_mark = check_expect_region_mark_;
@@ -958,6 +970,10 @@ void ViewerScreen::push_plans() {
     map_view_->set_plan_veil_shown(model_->get_marker_option("veil"));  // P6-08c 11
 }
 
+void ViewerScreen::push_matter_rings() {
+    map_view_->set_matter_rings(model_->get_matter_rings());
+}
+
 void ViewerScreen::push_routes() {
     // P6-03 18: the routes drawn into the map's cells, under the glyphs.
     const HistoryState& h = model_->history_state();
@@ -972,18 +988,21 @@ void ViewerScreen::on_markers_changed() {
     update_marker_controls();
     show_hover_text();
     year_steps_.markers = now_nsec() - start;
+    push_matter_rings();  // P6-09b 18: the rings go with the markers
 }
 
 void ViewerScreen::on_markers_toggled(bool on) {
     model_->set_markers_enabled(on);
     update_marker_controls();
     push_plans();
+    push_matter_rings();  // P6-09b 18
 }
 
 void ViewerScreen::on_marker_option_toggled(bool on, const godot::String& name) {
     model_->set_marker_option(name, on);
     update_marker_controls();
     push_plans();
+    push_matter_rings();  // P6-09b 18
 }
 
 void ViewerScreen::update_marker_controls() {
@@ -994,7 +1013,7 @@ void ViewerScreen::update_marker_controls() {
     const bool enabled = available && model_->get_markers_enabled();
     markers_toggle_->set_pressed_no_signal(enabled);
     markers_toggle_->set_disabled(!available);
-    const std::array<std::pair<godot::CheckBox*, const char*>, 22> boxes{
+    const std::array<std::pair<godot::CheckBox*, const char*>, 23> boxes{
         {{mark_faded_, "faded"},
          {mark_events_, "events"},
          {mark_passes_, "passes"},
@@ -1016,11 +1035,13 @@ void ViewerScreen::update_marker_controls() {
          {mark_moods_, "moods"},  // P6-08a 19
          {mark_creatures_, "creatures"},
          {mark_plans_, "plans"},  // P6-08 22
-         {mark_veil_, "veil"}}};  // P6-08c 11
+         {mark_veil_, "veil"},  // P6-08c 11
+         {mark_matter_, "great_matter"}}};  // P6-09b 18
     const bool sites = enabled && model_->get_marker_option("sites");
     for (const auto& [box, name] : boxes) {
         // Without markers the boxes show the defaults (8.2: faded off).
-        box->set_pressed_no_signal(available ? model_->get_marker_option(name) : godot::String(name) != "faded");
+        box->set_pressed_no_signal(available ? model_->get_marker_option(name)
+                                             : godot::String(name) != "faded" && godot::String(name) != "great_matter");
         // P5-08 11.2: shrines and temples are kinds of site, so their boxes
         // follow Sites.
         // FA-03 13.4: guild houses too; FA-04 14.4: and order seats.
@@ -1214,6 +1235,7 @@ void ViewerScreen::on_view_selected(int64_t index) {
     push_land_marks();  // P6-05 16: likewise
     push_routes();  // P6-03 18: before the image, so its tiles are uploaded once
     push_plans();  // P6-08 22
+    push_matter_rings();  // P6-09b 18
     map_view_->set_smooth_map(model_->smooth_map(index));  // P6-05b: uploaded with the image
     map_view_->set_river_strokes(model_->river_strokes_of(index));
     map_view_->set_image(model_->get_view_image(index));
@@ -1371,6 +1393,7 @@ void ViewerScreen::on_year_changed(int64_t /*year*/) {
     if (hover_x_ >= 0 && hover_y_ >= 0) {
         on_cell_hovered(hover_x_, hover_y_);  // its text depends on the year
     }
+    push_matter_rings();  // P6-09b 18: the rings are the present's (Y = E)
     update_artifact_states();  // P5-11 11.2: the Artifacts tab's State column
     update_god_list();  // FA-02 13.4: the Gods tab's sections follow the year
     update_faction_list();  // FA-03 13.4: the Factions tab follows the year
@@ -1445,6 +1468,14 @@ void ViewerScreen::_unhandled_key_input(const godot::Ref<godot::InputEvent>& eve
     if (key->get_keycode() == godot::KEY_H && !key->is_shift_pressed() && !key->is_echo()) {
         if (model_->get_browser_available()) {
             open_hooks_tab();
+            get_viewport()->set_input_as_handled();
+        }
+        return;
+    }
+    // P6-09b 18: G toggles the Great matter box (the rings of its places).
+    if (key->get_keycode() == godot::KEY_G && !key->is_shift_pressed() && !key->is_echo()) {
+        if (model_->get_markers_available() && model_->get_markers_enabled()) {
+            on_marker_option_toggled(!model_->get_marker_option("great_matter"), "great_matter");
             get_viewport()->set_input_as_handled();
         }
         return;

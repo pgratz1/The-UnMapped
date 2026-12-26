@@ -84,6 +84,11 @@
 #                                 P6-09a N0 to N2 (a monster row of the kind; a monster_moved
 #                                 event; a monster_driven_off with maimed 1; a monster_raid
 #                                 with curse above 0)
+#   matter_<key> lesser_<key> matter_floor great_tied great_free great_heart
+#                                 P6-09b GM-V0 to GM-V3 (the kind of matter 1, of the thirteen
+#                                 keys of matter_kind; the kinds of the lesser matters; matter 1
+#                                 with floor above 0; a matter_dungeon row of matter 1, of
+#                                 matter 0, of matter 1 with tie 1)
 #   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
 #                                 shipped data no world has one, so scan with the data root
 #                                 worldgen/tests/data/ferry)
@@ -208,6 +213,24 @@ for kind, key, w in (("monster_driven_off", "maimed", "maimed"), ("monster_raid"
            "JOIN event_kind_value kv ON kv.kind = e.kind AND kv.key = ? "
            "JOIN event_value v ON v.event = e.id AND v.seq = kv.seq WHERE v.value > 0", kind, key):
         words.append(w)
+# P6-09b 18: the great matter's kind, the lesser matters' kinds, the floor and
+# the great dungeons' ties (GM-V0 to GM-V3).
+try:
+    for (key,) in db.execute("SELECT k.key FROM matter m JOIN matter_kind k ON k.id = m.kind WHERE m.id = 1"):
+        words.append("matter_" + key)
+    for (key,) in db.execute("SELECT DISTINCT k.key FROM matter m JOIN matter_kind k ON k.id = m.kind "
+                              "WHERE m.id > 1 ORDER BY k.id"):
+        words.append("lesser_" + key)
+    if has("SELECT count(*) FROM matter WHERE id = 1 AND floor > 0"):
+        words.append("matter_floor")
+    if has("SELECT count(*) FROM matter_dungeon WHERE matter = 1"):
+        words.append("great_tied")
+    if has("SELECT count(*) FROM matter_dungeon WHERE matter = 0"):
+        words.append("great_free")
+    if has("SELECT count(*) FROM matter_dungeon WHERE matter = 1 AND tie = 1"):
+        words.append("great_heart")
+except sqlite3.OperationalError:
+    pass  # a world before schema 37
 print(largest, near, *words)
 PY
 )

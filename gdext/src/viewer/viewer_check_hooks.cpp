@@ -232,12 +232,15 @@ void check_hooks(ViewerScreen& screen, const ViewerCheckOptions& options, const 
                 const godot::Dictionary line = next();
                 const std::string text = to_utf8(line.get("text", godot::String()));
                 const godot::Array links = line.get("links", godot::Array());
+                // P6-09b 18: the line ends with its matter tags (GM-V0 checks them).
                 const std::string year = " (" + std::to_string(r->year) + ")";
+                const std::string tags = hs.loaded() ? model->hook_matter_tags(r->id) : std::string();
+                const std::string untagged = ends_with(text, tags) ? text.substr(0, text.size() - tags.size()) : text;
                 const std::string giver = giver_name(r->giver_type, r->giver_id);
                 const bool form = int64_t(line.get("hook", 0)) == r->id && !giver.empty() &&
                                   text.rfind(giver + " -> ", 0) == 0 &&
                                   ((r->target_type == 9 && r->target_id == r->site) || text.find(" at ") != std::string::npos) &&
-                                  (r->floor ? ends_with(text, year + " [floor]") : ends_with(text, year));
+                                  (r->floor ? ends_with(untagged, year + " [floor]") : ends_with(untagged, year));
                 if (wrong.empty() && !form) {
                     wrong = "hook " + std::to_string(r->id) + ": '" + text + "' (giver '" + giver + "')";
                 }

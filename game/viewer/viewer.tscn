@@ -237,6 +237,13 @@ button_pressed = true
 tooltip_text = "Faerie veil: two rings round each veiled faerie town, at the distance from which anyone sees it and the farther one from which a welcome guest does; drawn with the plans"
 text = "Veil"
 
+[node name="MarkMatter" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Great matter (G): a ring round the heart of the world's great matter and a smaller one round each of its other places, at the end of history"
+text = "Great matter"
+
 [node name="MarkArtifacts" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2

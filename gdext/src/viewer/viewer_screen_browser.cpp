@@ -666,6 +666,7 @@ void ViewerScreen::show_browser_detail() {
             add_linked_text(block[i]);
             browser_detail_->newline();
         }
+        add_matter_tail(sel["entity_type"], sel["entity_id"]);  // P6-09b 18: before the roll and the hooks
         if (int64_t(sel["entity_type"]) == 7) {
             // P6-07 14: an order's roll and the faction's hooks.
             const godot::Array tail = model_->get_faction_tail(sel["entity_id"]);
@@ -684,6 +685,7 @@ void ViewerScreen::show_browser_detail() {
             add_linked_text(block[i]);
             browser_detail_->newline();
         }
+        add_matter_tail(10, sel["entity_id"]);  // P6-09b 18: a subject artifact
         browser_detail_->add_text(godot::String::num_int64(event_ids_.size()) + " events in the list above.");
         return;
     }
@@ -694,6 +696,7 @@ void ViewerScreen::show_browser_detail() {
             add_linked_text(block[i]);
             browser_detail_->newline();
         }
+        add_matter_tail(8, sel["entity_id"]);  // P6-09b 18
         browser_detail_->add_text(godot::String::num_int64(event_ids_.size()) + " events in the list above.");
         return;
     }
@@ -704,6 +707,7 @@ void ViewerScreen::show_browser_detail() {
             add_linked_text(block[i]);
             browser_detail_->newline();
         }
+        add_matter_tail(6, sel["entity_id"]);  // P6-09b 18
         return;
     }
     if (civ != 0) {
@@ -712,6 +716,7 @@ void ViewerScreen::show_browser_detail() {
             add_linked_text(block[i]);
             browser_detail_->newline();
         }
+        add_matter_tail(3, civ);  // P6-09b 18: before the annals
         const godot::Array tail = model_->get_civilization_tail(civ);  // P6-07 14: the annals
         for (int64_t i = 0; i < tail.size(); ++i) {
             add_linked_text(tail[i]);
@@ -1037,6 +1042,51 @@ void ViewerScreen::update_hook_list() {
     // first; built with push_meta, add_text and pop, never by parsing BBCode.
     const int64_t start = now_nsec();
     hook_list_->clear();
+    // A line's text with its links (push_meta for a target the model follows).
+    const auto add_line = [this](const godot::Dictionary& line) {
+        const godot::String text = line.get("text", godot::String());
+        const godot::Array links = line.get("links", godot::Array());
+        int64_t at = 0;
+        for (int64_t k = 0; k < links.size(); ++k) {
+            const godot::Dictionary link = links[k];
+            const int64_t from = link["start"];
+            const int64_t length = link["length"];
+            if (from < at) {
+                continue;
+            }
+            hook_list_->add_text(text.substr(at, from - at));
+            const godot::String target = link["target"];
+            if (model_->can_follow_link(target)) {
+                hook_list_->push_meta(target, godot::RichTextLabel::META_UNDERLINE_ALWAYS, target);
+                hook_list_->add_text(text.substr(from, length));
+                hook_list_->pop();
+            } else {
+                hook_list_->add_text(text.substr(from, length));
+            }
+            at = from + length;
+        }
+        hook_list_->add_text(text.substr(at));
+    };
+    // P6-09b 18: the great matter's block first, then a line per lesser
+    // matter (a link that shows or folds its block).
+    const godot::Array matter = model_->get_matter_lines();
+    for (int64_t i = 0; i < matter.size(); ++i) {
+        const godot::Dictionary line = matter[i];
+        const bool bold = line.get("bold", false);
+        if (bold) {
+            hook_list_->push_bold();
+        }
+        hook_list_->push_indent(godot::String(line.get("part", godot::String())) == "title" ? 0 : 1);
+        add_line(line);
+        hook_list_->pop();
+        if (bold) {
+            hook_list_->pop();
+        }
+        hook_list_->newline();
+    }
+    if (!matter.is_empty()) {
+        hook_list_->newline();
+    }
     const godot::Array lines = model_->get_hook_lines();
     if (lines.is_empty()) {
         hook_list_->add_text(model_->get_browser_available() ? "No quest hooks in this world." : "");
@@ -1060,32 +1110,19 @@ void ViewerScreen::update_hook_list() {
             continue;
         }
         hook_list_->push_indent(1);
-        const godot::String text = line.get("text", godot::String());
-        const godot::Array links = line.get("links", godot::Array());
-        int64_t at = 0;
-        for (int64_t k = 0; k < links.size(); ++k) {
-            const godot::Dictionary link = links[k];
-            const int64_t from = link["start"];
-            const int64_t length = link["length"];
-            if (from < at) {
-                continue;
-            }
-            hook_list_->add_text(text.substr(at, from - at));
-            const godot::String target = link["target"];
-            if (model_->can_follow_link(target)) {
-                hook_list_->push_meta(target, godot::RichTextLabel::META_UNDERLINE_ALWAYS, target);
-                hook_list_->add_text(text.substr(from, length));
-                hook_list_->pop();
-            } else {
-                hook_list_->add_text(text.substr(from, length));
-            }
-            at = from + length;
-        }
-        hook_list_->add_text(text.substr(at));
+        add_line(line);
         hook_list_->pop();
         hook_list_->newline();
     }
     last_hook_list_nsec_ = now_nsec() - start;
+}
+
+void ViewerScreen::add_matter_tail(int64_t type, int64_t id) {
+    const godot::Array tail = model_->get_matter_tail(type, id);
+    for (int64_t i = 0; i < tail.size(); ++i) {
+        add_linked_text(tail[i]);
+        browser_detail_->newline();
+    }
 }
 
 void ViewerScreen::on_hook_meta_clicked(const godot::Variant& meta) {
@@ -1233,6 +1270,9 @@ void ViewerScreen::apply_browser_options() {
     if (!start_search_.is_empty()) {
         browser_search_->set_text(start_search_);
         on_search_changed(start_search_);
+    }
+    if (start_great_matter_) {  // P6-09b 18: --great-matter
+        on_marker_option_toggled(true, "great_matter");
     }
     if (start_tab_ == "hooks") {  // P6-07 14
         open_hooks_tab();

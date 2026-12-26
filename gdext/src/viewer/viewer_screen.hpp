@@ -195,6 +195,7 @@ public:
     [[nodiscard]] godot::CheckBox* mark_creatures() const noexcept { return mark_creatures_; }
     [[nodiscard]] godot::CheckBox* mark_plans() const noexcept { return mark_plans_; }  // P6-08 22
     [[nodiscard]] godot::CheckBox* mark_veil() const noexcept { return mark_veil_; }    // P6-08c 11
+    [[nodiscard]] godot::CheckBox* mark_matter() const noexcept { return mark_matter_; }  // P6-09b 18
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -291,6 +292,11 @@ private:
     // P6-07 14: %HookList, the Hooks tab (entity tab 5), filled when a world
     // opens: the hooks grouped by template, links followed through the model.
     void update_hook_list();
+    // P6-09b 18: the map's rings of the great matter's places (the Great
+    // matter box, key G; at E only).
+    void push_matter_rings();
+    // The matter lines an actor's entry ends with (ViewerModel::get_matter_tail).
+    void add_matter_tail(int64_t type, int64_t id);
     void on_hook_meta_clicked(const godot::Variant& meta);
     // Key H: the right pane shown, the Browser tab, the Hooks tab.
     void open_hooks_tab();
@@ -402,6 +408,7 @@ private:
     godot::CheckBox* mark_creatures_ = nullptr;
     godot::CheckBox* mark_plans_ = nullptr;         // P6-08 22
     godot::CheckBox* mark_veil_ = nullptr;          // P6-08c 11
+    godot::CheckBox* mark_matter_ = nullptr;        // P6-09b 18: the Great matter box (key G), off by default
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -547,6 +554,9 @@ private:
     bool check_expect_crossing_ = false;
     bool check_expect_gentle_ = false;
     std::vector<godot::String> check_expect_monster_kinds_;  // P6-09a 15: N0
+    std::vector<godot::String> check_expect_matters_;         // P6-09b 18: --expect-matter <key>, GM-V3
+    std::vector<godot::String> check_expect_lesser_matters_;  // --expect-lesser-matter <key>
+    bool start_great_matter_ = false;                         // --great-matter: the box on at the start
     bool check_expect_monster_moved_ = false;                // N1
     bool check_expect_wasting_ = false;                      // N2
     bool check_expect_dark_place_ = false;

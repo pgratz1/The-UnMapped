@@ -1235,6 +1235,9 @@ bool ViewerModel::follow_link(const godot::String& target) {
     if (prefix == "e") {
         return select_event(id);
     }
+    if (prefix == "matter") {  // P6-09b 18: a lesser matter's block shown or folded
+        return toggle_matter(id);
+    }
     if (prefix == "cell") {  // P6-04 17: centre the map on a cell (the screen does)
         const worldgen::inspect::SiteIndex* sites = history_.site_index();
         const worldgen::inspect::LandMarkIndex* marks = history_.land_mark_index();
@@ -1253,8 +1256,14 @@ bool ViewerModel::follow_link(const godot::String& target) {
 bool ViewerModel::can_follow_link(const godot::String& target) const {
     std::string prefix;
     std::int64_t id = 0;
-    return get_browser_available() && parse_browser_target(to_utf8(target), prefix, id) &&
-           (prefix == "c" || prefix == "s" || prefix == "rg" || prefix == "e" || prefix == "f" || prefix == "g" ||
+    if (!get_browser_available() || !parse_browser_target(to_utf8(target), prefix, id)) {
+        return false;
+    }
+    if (prefix == "matter") {  // P6-09b 18: a lesser matter of the world
+        const worldgen::inspect::MatterIndex* matters = history_.matter_index();
+        return matters != nullptr && id >= 2 && static_cast<std::size_t>(id) <= matters->rows().size();
+    }
+    return (prefix == "c" || prefix == "s" || prefix == "rg" || prefix == "e" || prefix == "f" || prefix == "g" ||
             prefix == "fa" || prefix == "si" || prefix == "ar" || prefix == "m" || prefix == "cell");
 }
 
@@ -1440,6 +1449,10 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("get_hook_line", "hook"), &ViewerModel::get_hook_line);
     ClassDB::bind_method(D_METHOD("get_civilization_tail", "civilization"), &ViewerModel::get_civilization_tail);
     ClassDB::bind_method(D_METHOD("get_faction_tail", "faction"), &ViewerModel::get_faction_tail);
+    ClassDB::bind_method(D_METHOD("get_matter_lines"), &ViewerModel::get_matter_lines);  // P6-09b 18
+    ClassDB::bind_method(D_METHOD("toggle_matter", "rank"), &ViewerModel::toggle_matter);
+    ClassDB::bind_method(D_METHOD("get_matter_tail", "type", "id"), &ViewerModel::get_matter_tail);
+    ClassDB::bind_method(D_METHOD("get_matter_rings"), &ViewerModel::get_matter_rings);
     ClassDB::bind_method(D_METHOD("get_event_ids"), &ViewerModel::get_event_ids);
     ClassDB::bind_method(D_METHOD("get_event_rows"), &ViewerModel::get_event_rows);
     ClassDB::bind_method(D_METHOD("get_event_detail", "event"), &ViewerModel::get_event_detail);

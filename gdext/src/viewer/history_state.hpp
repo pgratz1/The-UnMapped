@@ -30,6 +30,7 @@
 #include "worldgen/inspect/creature_index.hpp"
 #include "worldgen/inspect/geography.hpp"
 #include "worldgen/inspect/hook_index.hpp"
+#include "worldgen/inspect/matter_index.hpp"
 #include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/land_mood_index.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
@@ -604,12 +605,59 @@ public:
     // The same for the chronicles in a settlement with no site (at_settlement).
     [[nodiscard]] std::string chronicles_settlement_text(std::int64_t settlement) const;
     // Both, as a site's or a settlement's hover ends.
+    // (P6-09b 18: then the matters' part, matter_site_text.)
     [[nodiscard]] std::string quest_site_text(std::int64_t site) const {
-        return hooks_sites_text({site}) + chronicles_sites_text({site});
+        return hooks_sites_text({site}) + chronicles_sites_text({site}) + matter_sites_text({site});
     }
     [[nodiscard]] std::string quest_settlement_text(std::int64_t settlement) const {
-        return hooks_settlement_text(settlement) + chronicles_settlement_text(settlement);
+        return hooks_settlement_text(settlement) + chronicles_settlement_text(settlement) +
+               matter_settlement_text(settlement);
     }
+
+    // --- The great matter (spec P6-09b 18) -----------------------------------
+    // The matters through worldgen's one reader (MatterIndex::load), read
+    // after the hooks; null when the world lacks the stage's tables or the
+    // read failed (the error then says why; everything else stays loaded).
+    [[nodiscard]] const worldgen::inspect::MatterIndex* matter_index() const noexcept {
+        return matters_ ? &*matters_ : nullptr;
+    }
+    [[nodiscard]] const std::string& matters_error_code() const noexcept { return matters_error_code_; }
+    [[nodiscard]] const std::string& matters_error_message() const noexcept { return matters_error_message_; }
+    // Whether the hovers and the map name the matters: the index is read and
+    // the shown year is E (a matter is the present).
+    [[nodiscard]] bool matter_hovers_shown() const noexcept;
+    // The label of a kind (matter_kind.label); "kind <n>" when the world lacks it.
+    [[nodiscard]] std::string matter_kind_label(int kind) const;
+    // "great matter" for rank 1, "lesser matter <rank>" after.
+    [[nodiscard]] static std::string matter_rank_text(int rank);
+    // The name of a matter's place: its site's (hook_entity_name 9), else its
+    // settlement's, else its region's at E.
+    [[nodiscard]] std::string matter_place_name(const worldgen::inspect::MatterPlace& place) const;
+    // The name of a key's thing (types 10, 12, 21, 23).
+    [[nodiscard]] std::string matter_key_name(const worldgen::inspect::MatterKey& key) const;
+    // The owner of a great structure as (hook type code 9 or 4, id); (0, 0)
+    // when the structure tables were not read.
+    struct GreatDungeon {
+        std::int64_t structure = 0;
+        int matter = 0, tie = 0;
+        int owner_type = 0;
+        std::int64_t owner_id = 0;
+    };
+    [[nodiscard]] const std::vector<GreatDungeon>& great_dungeons() const noexcept { return great_dungeons_; }
+    // "; great matter: <place word>" (rank 1) or "; lesser matter <rank>:
+    // <place word>" for each matter with a place at one of the sites, in rank
+    // order, then "; great dungeon: <tie word>" for each great structure
+    // owned by one of them; empty when none or not shown.
+    [[nodiscard]] std::string matter_sites_text(const std::vector<std::int64_t>& sites) const;
+    // The same for a settlement: the places with no site in it, the sites
+    // its glyph stands for (its derived ruin, a lair on its ruin, its ended
+    // sites such as a hold's sealed delvings) and a great hold of its own.
+    [[nodiscard]] std::string matter_settlement_text(std::int64_t settlement) const;
+    // The same for a cell's own hover: the places that no glyph stands for
+    // or whose glyph may be hidden (a region's or a bare cell's place, forms
+    // 3 and 4; a lair; an ended site of history; a ruin, whose glyph the
+    // Faded box hides) at the cell.
+    [[nodiscard]] std::string matter_cell_text(std::int64_t x, std::int64_t y) const;
 
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
@@ -711,6 +759,16 @@ private:
     std::optional<worldgen::inspect::HookIndex> hooks_;
     std::string hooks_error_code_;
     std::string hooks_error_message_;
+    // P6-09b 18: the matters and the owners of the great structures.
+    std::optional<worldgen::inspect::MatterIndex> matters_;
+    std::string matters_error_code_;
+    std::string matters_error_message_;
+    std::vector<GreatDungeon> great_dungeons_;
+    void load_matters(const worldgen::db::WorldReader& reader);
+    // The parts of the matter hover texts for the places at_site / at_settlement give.
+    void add_matter_parts(std::vector<std::pair<int, int>>& parts, const std::vector<std::pair<int, int>>& rows) const;
+    [[nodiscard]] std::string matter_parts_text(const std::vector<std::pair<int, int>>& parts,
+                                                const std::vector<int>& ties) const;
     // The battle (winner, loser) of an event by its roles; (0, 0) when none.
     [[nodiscard]] std::pair<std::int64_t, std::int64_t> battle_sides(std::int64_t event) const;
 

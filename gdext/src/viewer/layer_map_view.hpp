@@ -263,6 +263,21 @@ public:
     [[nodiscard]] std::vector<MarkRingDrawItem> mark_ring_draw_items() const;
     [[nodiscard]] const std::vector<MarkRing>& mark_rings() const noexcept { return mark_rings_; }
     [[nodiscard]] std::size_t mark_overlay_cells() const noexcept { return mark_cells_.size(); }
+    // P6-09b 18: the rings of the great matter's places (the Great matter
+    // box; spec 17's `render --markers --matter`): Array of {x, y, radius},
+    // each the square ring of cells at that distance round the cell, in
+    // MARKER_MATTER, drawn above every glyph in the order given.
+    void set_matter_rings(const godot::Array& rings);
+    struct MatterRingDrawItem {
+        int64_t x = 0, y = 0, radius = 0;
+        godot::Rect2 rect;    // the middle of the band, pixels
+        float width = 0.0F;   // the band's width, pixels
+    };
+    // What _draw draws for them at this zoom: a band one cell wide (at least
+    // 2 px) whose middle runs through the centres of the ring's cells; a ring
+    // too small to see is drawn at least MATTER_RING_MIN_PX from its cell.
+    [[nodiscard]] std::vector<MatterRingDrawItem> matter_ring_draw_items() const;
+    static constexpr float MATTER_RING_MIN_PX = 3.0F;  // per cell of radius
     // P6-08a 18: the land-mood overlay (HistoryState::mood_cells and
     // mood_codes), applied as mood_pixel before the land marks, in the tiles
     // and in the smooth view's colour strip.
@@ -418,6 +433,10 @@ private:
     std::vector<uint32_t> mark_cells_;  // P6-05 16
     std::vector<uint8_t> mark_tints_;
     std::vector<MarkRing> mark_rings_;     // P6-06a 15.1
+    struct MatterRing {
+        int64_t x = 0, y = 0, radius = 0;
+    };
+    std::vector<MatterRing> matter_rings_;  // P6-09b 18
     std::vector<uint32_t> mark_slot_at_;   // by map cell: the ring slot of its shown mark, UINT32_MAX none
     uint32_t mark_side_ = 0;
     std::vector<uint8_t> composed_;  // the image with the overlay, before the tile diff

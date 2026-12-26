@@ -50,6 +50,7 @@
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
 #include "viewer/viewer_check_creatures.hpp"
+#include "viewer/viewer_check_matter.hpp"
 #include "viewer/viewer_check_monsters.hpp"
 #include "viewer/viewer_check_rock.hpp"
 #include "viewer/viewer_check_plans.hpp"
@@ -8031,7 +8032,8 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     // P6-07 14: a hover's hooks and chronicles (Q2, Q3) come last; the end
     // compared here is the hover's before them.
     const auto ends_with = [](const std::string& full, const std::string& tail) {
-        const std::size_t cut = std::min(full.find("; hooks: "), full.find("; chronicles: "));
+        const std::size_t cut = std::min({full.find("; hooks: "), full.find("; chronicles: "), full.find("; great matter: "),
+                                          full.find("; lesser matter "), full.find("; great dungeon: ")});
         const std::string text = cut == std::string::npos ? full : full.substr(0, cut);
         return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
     };
@@ -8214,7 +8216,8 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                 want += "; and " + std::to_string(notable - 4) + " more";
             }
             // P6-07 14 (Q2 checks it): the hooks and chronicles of the ground's tombs.
-            want += model->history_state().hooks_sites_text(ground) + model->history_state().chronicles_sites_text(ground);
+            want += model->history_state().hooks_sites_text(ground) + model->history_state().chronicles_sites_text(ground) +
+                    model->history_state().matter_sites_text(ground);  // P6-09b 18 (GM-V1, GM-V2 check it)
             const std::string hover = hover_of(entry_of(first->id));
             if (hover != want) {
                 wrong = "hover '" + hover + "', expected '" + want + "'";
@@ -8509,7 +8512,8 @@ void check_prizes(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
     // P6-07 14: a hover's hooks and chronicles (Q2, Q3) come last; the end
     // compared here is the hover's before them.
     const auto ends_with = [](const std::string& full, const std::string& tail) {
-        const std::size_t cut = std::min(full.find("; hooks: "), full.find("; chronicles: "));
+        const std::size_t cut = std::min({full.find("; hooks: "), full.find("; chronicles: "), full.find("; great matter: "),
+                                          full.find("; lesser matter "), full.find("; great dungeon: ")});
         const std::string text = cut == std::string::npos ? full : full.substr(0, cut);
         return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
     };
@@ -9875,6 +9879,12 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         model->has_history() && model->get_browser_available()) {
         // P6-09a 15: N0 to N2.
         check_monsters(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+    }
+    if ((!options.expect_matters.empty() || !options.expect_lesser_matters.empty() ||
+         model->history_state().matter_index() != nullptr || options.expect_history == "loaded") &&
+        model->has_history() && model->get_browser_available()) {
+        // P6-09b 18: GM-V0 to GM-V3.
+        check_matter(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
     if (model->has_history()) {
         // P6-06a follow-up: W0 to W2, the screen fits the window (last: it

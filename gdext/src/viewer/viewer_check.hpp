@@ -210,6 +210,11 @@ struct ViewerCheckOptions {
     std::vector<godot::String> expect_monster_kinds;
     bool expect_monster_moved = false;
     bool expect_wasting = false;
+    // P6-09b 18: --expect-matter <kind key> (GM-V3: the kind of matter 1) and
+    // --expect-lesser-matter <kind key> (the kind of some lesser matter),
+    // both repeatable. (The spec's --expect-lesser was taken by S9.)
+    std::vector<godot::String> expect_matters;
+    std::vector<godot::String> expect_lesser_matters;
     bool expect_land_marks = false;
     bool expect_blight_mark = false;
     bool expect_region_mark = false;

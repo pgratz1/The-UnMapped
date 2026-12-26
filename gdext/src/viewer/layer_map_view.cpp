@@ -23,6 +23,7 @@
 #include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 
+#include "worldgen/inspect/matter_index.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/render.hpp"
 
@@ -778,6 +779,44 @@ godot::Ref<godot::Image> LayerMapView::get_shown_image() const {
     return godot::Image::create_from_data(image_size_.x, image_size_.y, false, godot::Image::FORMAT_RGB8, data);
 }
 
+void LayerMapView::set_matter_rings(const godot::Array& rings) {
+    std::vector<MatterRing> next;
+    next.reserve(static_cast<std::size_t>(rings.size()));
+    for (int64_t i = 0; i < rings.size(); ++i) {
+        const godot::Dictionary r = rings[i];
+        next.push_back(MatterRing{r.get("x", int64_t{-1}), r.get("y", int64_t{-1}), r.get("radius", int64_t{1})});
+    }
+    const bool same = next.size() == matter_rings_.size() &&
+                      std::equal(next.begin(), next.end(), matter_rings_.begin(), [](const MatterRing& a, const MatterRing& b) {
+                          return a.x == b.x && a.y == b.y && a.radius == b.radius;
+                      });
+    if (!same) {
+        matter_rings_ = std::move(next);
+        queue_redraw();
+    }
+}
+
+std::vector<LayerMapView::MatterRingDrawItem> LayerMapView::matter_ring_draw_items() const {
+    std::vector<MatterRingDrawItem> out;
+    const auto z = static_cast<float>(zoom_);
+    for (const MatterRing& r : matter_rings_) {
+        if (r.x < 0 || r.y < 0 || r.x >= image_size_.x || r.y >= image_size_.y || r.radius < 1) {
+            continue;
+        }
+        const godot::Vector2 c = offset_ + godot::Vector2((static_cast<float>(r.x) + 0.5F) * z,
+                                                         (static_cast<float>(r.y) + 0.5F) * z);
+        const float half = std::max(static_cast<float>(r.radius) * z, static_cast<float>(r.radius) * MATTER_RING_MIN_PX);
+        MatterRingDrawItem item;
+        item.x = r.x;
+        item.y = r.y;
+        item.radius = r.radius;
+        item.rect = godot::Rect2(c - godot::Vector2(half, half), godot::Vector2(2.0F * half, 2.0F * half));
+        item.width = std::max(z, 2.0F);
+        out.push_back(item);
+    }
+    return out;
+}
+
 void LayerMapView::set_plan_veil_shown(bool shown) {
     if (shown != plan_veil_shown_) {
         plan_veil_shown_ = shown;
@@ -1089,6 +1128,13 @@ void LayerMapView::_draw() {
         }
         last_marker_draw_usec_ = static_cast<int64_t>(godot::Time::get_singleton()->get_ticks_usec()) - start;
         ++marker_draws_;
+    }
+    // P6-09b 18: the great matter's rings, above every glyph.
+    for (const MatterRingDrawItem& item : matter_ring_draw_items()) {
+        draw_rect(item.rect, godot::Color(static_cast<float>(worldgen::inspect::MARKER_MATTER.r) / 255.0F,
+                                          static_cast<float>(worldgen::inspect::MARKER_MATTER.g) / 255.0F,
+                                          static_cast<float>(worldgen::inspect::MARKER_MATTER.b) / 255.0F),
+                  false, item.width);
     }
     // 6.2 item 3: frames; item 4: the event place.
     for (const int64_t index : gold_frames_) {

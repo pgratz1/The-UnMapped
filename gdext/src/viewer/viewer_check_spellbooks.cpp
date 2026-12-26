@@ -36,7 +36,8 @@ std::string to_utf8(const godot::String& text) {
 // P6-07 14: a hover's hooks and chronicles (Q2, Q3) come last; the end
 // compared here is the hover's before them.
 bool ends_with(const std::string& full, const std::string& tail) {
-    const std::size_t cut = std::min(full.find("; hooks: "), full.find("; chronicles: "));
+    const std::size_t cut = std::min({full.find("; hooks: "), full.find("; chronicles: "), full.find("; great matter: "),
+                                      full.find("; lesser matter "), full.find("; great dungeon: ")});
     const std::string text = cut == std::string::npos ? full : full.substr(0, cut);
     return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
 }

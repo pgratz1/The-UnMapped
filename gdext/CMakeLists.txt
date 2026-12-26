@@ -125,6 +125,7 @@ add_library(unmapped_gdext SHARED
     src/world_layer.cpp
     src/viewer/history_state.cpp
     src/viewer/history_state_hooks.cpp
+    src/viewer/history_state_matter.cpp
     src/viewer/route_strokes.cpp
     src/viewer/smooth_map.cpp
     src/viewer/browser_state.cpp
@@ -133,6 +134,7 @@ add_library(unmapped_gdext SHARED
     src/viewer/viewer_model_browser.cpp
     src/viewer/viewer_model_playback.cpp
     src/viewer/viewer_model_hooks.cpp
+    src/viewer/viewer_model_matter.cpp
     src/viewer/year_marks.cpp
     src/viewer/layer_map_view.cpp
     src/viewer/viewer_screen.cpp
@@ -145,6 +147,7 @@ add_library(unmapped_gdext SHARED
     src/viewer/viewer_check_hooks.cpp
     src/viewer/viewer_check_creatures.cpp
     src/viewer/viewer_check_monsters.cpp
+    src/viewer/viewer_check_matter.cpp
     src/viewer/viewer_check_rock.cpp
     src/viewer/viewer_check_plans.cpp
     src/viewer/plan_shapes.cpp

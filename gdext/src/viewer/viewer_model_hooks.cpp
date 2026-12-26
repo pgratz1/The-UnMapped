@@ -87,7 +87,8 @@ std::vector<std::pair<std::string, std::string>> ViewerModel::hook_pieces(const 
         pieces.emplace_back(" at ", "");
         pieces.emplace_back(history_.hook_place_name(h), cell);
     }
-    pieces.emplace_back(" (" + std::to_string(h.year) + ")" + (h.floor ? " [floor]" : ""), "");
+    // P6-09b 18: the matters the hook is linked to.
+    pieces.emplace_back(" (" + std::to_string(h.year) + ")" + (h.floor ? " [floor]" : "") + hook_matter_tags(h.id), "");
     return pieces;
 }
 

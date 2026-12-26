@@ -78,6 +78,7 @@ ViewerModel::ViewerModel() {
 }
 
 void ViewerModel::reset_views() {
+    matter_expanded_.clear();  // P6-09b 18
     composites_.clear();
     layers_.clear();
     images_.clear();
@@ -544,6 +545,8 @@ godot::String ViewerModel::describe_cell_with_routes(int64_t x, int64_t y, bool 
     }
     // P6-09a 15: a lair at the cell, held at the year shown or left by its monster.
     text += history_.lair_text(x, y);
+    // P6-09b 18: a matter's place that no glyph stands for (a lair, a region's or a bare cell's place).
+    text += history_.matter_cell_text(x, y);
     // P6-03 18: the road, trail, sea route or old road drawn at the cell.
     const std::string route = history_.route_text(x, y, whole);
     if (!route.empty()) {
@@ -1151,6 +1154,9 @@ bool ViewerModel::get_marker_option(const godot::String& name) const {
     if (name == "veil") {  // P6-08c 11: the veil rings of the plans
         return veil_shown_;
     }
+    if (name == "great_matter") {  // P6-09b 18: the rings of the great matter's places
+        return matter_shown_;
+    }
     worldgen::inspect::MarkerOptions options = history_.marker_options();
     bool* value = nullptr;
     return option_ref(options, name, value) && *value;
@@ -1166,6 +1172,10 @@ bool ViewerModel::set_marker_option(const godot::String& name, bool on) {
     }
     if (name == "veil") {  // P6-08c 11
         veil_shown_ = on;
+        return true;
+    }
+    if (name == "great_matter") {  // P6-09b 18
+        matter_shown_ = on;
         return true;
     }
     worldgen::inspect::MarkerOptions options = history_.marker_options();
@@ -2059,6 +2069,7 @@ void ViewerModel::_bind_methods() {
     ADD_SIGNAL(MethodInfo("year_changed", PropertyInfo(Variant::INT, "year")));
     ADD_SIGNAL(MethodInfo("view_image_changed", PropertyInfo(Variant::INT, "index")));
     ADD_SIGNAL(MethodInfo("markers_changed"));
+    ADD_SIGNAL(MethodInfo("matter_lines_changed"));  // P6-09b 18: a lesser matter's block shown or folded
     ADD_SIGNAL(MethodInfo("land_marks_changed"));  // P6-05 16: history_state().mark_cells() changed
     ADD_SIGNAL(MethodInfo("routes_changed"));  // P6-03 18: history_state().route_cells() changed
     bind_browser_methods();
