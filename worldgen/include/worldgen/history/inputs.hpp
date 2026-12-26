@@ -46,6 +46,7 @@ struct HistoryInputs {
     db::LayerGrid ore_layer;                         // layer `ore` (r6)
     db::LayerGrid walk_area_layer;                   // layer `walk_area` (r6)
     std::vector<db::PassRow> passes;                 // table `pass`, id order (P6-02 6.4: the 143's col and capped)
+    db::LayerGrid biome_layer;                       // layer `biome` (P6-09a 2: the lair ground of 6.3)
 
     friend bool operator==(const HistoryInputs&, const HistoryInputs&) = default;
 };

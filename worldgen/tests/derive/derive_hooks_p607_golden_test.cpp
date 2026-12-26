@@ -101,7 +101,7 @@ void identity_case(const std::string& name, const std::string& path) {
     CAPTURE(name);
     auto want = with_prefix(p607_f::identity_golden(), name + " ");
     std::erase_if(want, [](const std::string& l) { return p607_f::moved_by_p607b(l) || l.find(" table layer ") != std::string::npos; });   // P6-07a: table layer holds the new layer   // P6-07b 11.1: the golden is not re-recorded
-    same_lines(p607_f::identity_lines(name, path, p607_f::identity_blocks(name)), want, "identity " + name);
+    same_lines(p609a_identity::narrowed(p607_f::identity_lines(name, path, p607_f::identity_blocks(name))), p609a_identity::narrowed(want), "identity " + name);   // P6-09a 20.2 step 9
 }
 
 }  // namespace

@@ -542,6 +542,8 @@ godot::String ViewerModel::describe_cell_with_routes(int64_t x, int64_t y, bool 
             text += history_.holding_text(region);  // P4-03 6.1; empty without history
         }
     }
+    // P6-09a 15: a lair at the cell, held at the year shown or left by its monster.
+    text += history_.lair_text(x, y);
     // P6-03 18: the road, trail, sea route or old road drawn at the cell.
     const std::string route = history_.route_text(x, y, whole);
     if (!route.empty()) {

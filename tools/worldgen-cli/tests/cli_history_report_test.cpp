@@ -48,7 +48,8 @@ std::string golden(const std::string& name, const std::string& level) {
 std::string sha(std::string_view s) { return worldgen::sha256_hex(Bytes(s.begin(), s.end())); }
 
 fs::path generate(const Sandbox& sb, const std::string& name, std::vector<std::string> args) {
-    std::vector<std::string> full = {"--data", u8(source_root() / "game" / "data"), "--out", u8(sb.file(name + ".db"))};
+    // P6-09a (lead ruling L-A42): the control root, whose worlds are the golden's (p3-07-report.txt)
+    std::vector<std::string> full = {"--data", u8(clitest::control_data()), "--out", u8(sb.file(name + ".db"))};
     full.insert(full.end(), args.begin(), args.end());
     return sb.generate(full);
 }
@@ -69,7 +70,7 @@ TEST_CASE("cli P3-07 14.2 items 9 and 13: report --history on a default world, -
     INFO("stderr: ", s.err);
     REQUIRE(s.exit_code == EXIT_OK);
     CHECK(s.err.empty());
-    CHECK(starts_with(s.out, "# worldgen history v23\nlevel = summary\n[settings]\n"));
+    CHECK(starts_with(s.out, "# worldgen history v24\nlevel = summary\n[settings]\n"));
     CHECK(sha(s.out) == golden("geo-seed-42-512", "summary"));
     CHECK(s.out.find('\r') == std::string::npos);
     const ProcessResult s2 = sb.cli({"report", "--db", u8(db), "--history", "--level", "summary"});
@@ -77,7 +78,7 @@ TEST_CASE("cli P3-07 14.2 items 9 and 13: report --history on a default world, -
     CHECK(s2.out == s.out);
     const ProcessResult f = sb.cli({"report", "--level", "full", "--history", "--db", u8(db)});
     REQUIRE(f.exit_code == EXIT_OK);
-    CHECK(starts_with(f.out, "# worldgen history v23\nlevel = full\n"));
+    CHECK(starts_with(f.out, "# worldgen history v24\nlevel = full\n"));
     CHECK(sha(f.out) == golden("geo-seed-42-512", "full"));
     CHECK(f.out.find('\r') == std::string::npos);
     // --out: the same bytes, nothing on stdout
@@ -102,7 +103,7 @@ TEST_CASE("cli P3-07 14.2 items 9 and 13: report --history on a default world, -
     // the world report is unchanged by the new options' existence
     const ProcessResult w = sb.cli({"report", "--db", u8(db)});
     CHECK(w.exit_code == EXIT_OK);
-    CHECK_FALSE(starts_with(w.out, "# worldgen history v23"));
+    CHECK_FALSE(starts_with(w.out, "# worldgen history v24"));
     // environment independence (P0-04 12.2)
     RunOptions env;
     env.env = {{"TZ", std::string("Pacific/Kiritimati")}, {"LANG", std::string("de_DE.UTF-8")},
@@ -192,7 +193,7 @@ TEST_CASE("cli P3-07 14.2 item 12: a schema 6 file is refused by the reader") {
     const ProcessResult r = sb.cli({"report", "--db", u8(db), "--history"});
     CHECK(r.exit_code == EXIT_INPUT);
     CHECK(r.out.empty());
-    CHECK(r.err == "worldgen-cli: error: world schema version 6, this build reads 35\n");
+    CHECK(r.err == "worldgen-cli: error: world schema version 6, this build reads 36\n");
 }
 
 TEST_CASE("cli P5-12 10 step 1: a schema 7 file (0.21.0) is refused by the reader") {
@@ -204,7 +205,7 @@ TEST_CASE("cli P5-12 10 step 1: a schema 7 file (0.21.0) is refused by the reade
     const ProcessResult r = sb.cli({"report", "--db", u8(db), "--history"});
     CHECK(r.exit_code == EXIT_INPUT);
     CHECK(r.out.empty());
-    CHECK(r.err == "worldgen-cli: error: world schema version 7, this build reads 35\n");
+    CHECK(r.err == "worldgen-cli: error: world schema version 7, this build reads 36\n");
 }
 
 }  // TEST_SUITE

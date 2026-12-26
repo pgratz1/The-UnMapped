@@ -103,6 +103,10 @@ struct EventCatalogue {
 // reader takes a missing row of such a value as 0, so a world without roads
 // keeps the value rows of 0.43.0.
 [[nodiscard]] bool value_omitted_when_zero(std::string_view kind, std::string_view value) noexcept;
+// P6-09a 8.1: the three values of this stage (floor on 44, curse on 48,
+// maimed on 51), which the history report's value list also leaves out when
+// 0, so that a world without the new kinds reads as before.
+[[nodiscard]] bool value_untold_when_zero(std::string_view kind, std::string_view value) noexcept;
 [[nodiscard]] bool catalogue_holds_role(const EventCatalogue& c, std::string_view kind, std::string_view role) noexcept;
 // L-C3: the catalogue of 0.42.0 or later (kind 22 `battle` holds `ordered`).
 [[nodiscard]] bool catalogue_from_042(const EventCatalogue& c) noexcept;

@@ -59,7 +59,7 @@ TEST_CASE("P6-08a 13.4 [r2]: roads-sea seed 8 at 512 keeps every 0.56.0 line but
     const std::string path = p608aapi::generated(8, 512, p608aapi::shipped_sea(), "sea");
     const std::vector<std::string> want = p608aprop::identity_golden("roads-sea-8-512");
     REQUIRE(want.size() > 40U);
-    CHECK(p608aprop::identity_case("roads-sea-8-512", path) == want);
+    CHECK(p609a_identity::narrowed(p608aprop::identity_case("roads-sea-8-512", path)) == p609a_identity::narrowed(want));   // P6-09a 20.2 step 9
 }
 
 #if defined(UNMAPPED_P608A_R4)
@@ -85,7 +85,7 @@ TEST_CASE("P6-08a 13.4 (slow) [r2]: shipped seeds 0 to 2 at 1024 keep every 0.56
         const std::string name = "shipped-" + std::to_string(seed) + "-1024";
         CAPTURE(name);
         const std::string path = p608aapi::generated(seed, 1024, p608aapi::shipped(), "shipped");
-        CHECK(p608aprop::identity_case(name, path) == p608aprop::identity_golden(name));
+        CHECK(p609a_identity::narrowed(p608aprop::identity_case(name, path)) == p609a_identity::narrowed(p608aprop::identity_golden(name)));
         if (p608aapi::live()) p608aprop::check_world(path, p608aapi::shipped());
     }
 }

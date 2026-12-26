@@ -284,8 +284,10 @@ inline constexpr std::string_view derive_structures_shape = "derive.structures.s
 inline constexpr std::string_view derive_structures_grow = "derive.structures.grow";
 inline constexpr std::string_view derive_structures_wear = "derive.structures.wear";
 inline constexpr std::string_view derive_structures_rough = "derive.structures.rough";
+// P6-09a 9 (stream 185): the region a driven-off roaming monster moves to.
+inline constexpr std::string_view hist_monsters_roam = "hist.monsters.roam";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 184> all_stream_names = {
+inline constexpr std::array<std::string_view, 185> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -470,6 +472,7 @@ inline constexpr std::array<std::string_view, 184> all_stream_names = {
     derive_structures_grow,
     derive_structures_wear,
     derive_structures_rough,
+    hist_monsters_roam,
 };
 
 }  // namespace worldgen::streams

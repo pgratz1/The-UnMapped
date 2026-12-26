@@ -162,7 +162,8 @@ TEST_CASE("P6-08a 11: the shipped tunings, MoodsTuning{} and CreaturesTuning{} a
     CHECK(p608aapi::default_moods() == golden_values("moods"));
     CHECK(p608aapi::default_creatures() == golden_values("creatures"));
     CHECK(read_ints(source_path("game/data/derive/moods.toml")) == golden_values("moods"));
-    CHECK(read_ints(source_path("game/data/derive/creatures.toml")) == golden_values("creatures"));
+    // P6-09a 4.3: the shipped file also holds `kin` (pairs, read by the P6-09a suite); the control root's copy is the file without it
+    CHECK(read_ints((chrono_test::control_dir() / "derive" / "creatures.toml").string()) == golden_values("creatures"));
 }
 
 TEST_CASE("P6-08a 10, 11.1 [r2]: the shipped root loads clean, the shipped roster has the golden's 29 keys in key order") {

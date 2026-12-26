@@ -384,6 +384,9 @@ struct HistoryResult {
     // history stage, empty from run_engine.
     std::vector<db::BeastRow> beasts;
     std::vector<db::MonsterKindRow> monster_kinds;
+    // P6-09a 12 (lead ruling L-A13): the ids of the monster kinds whose data
+    // set a field of P6-09a, ascending; written as meta monsters.new_kinds.
+    std::vector<std::int64_t> monster_new_kinds;
     std::vector<db::BeastPopulationRow> beast_populations;
     std::vector<db::MonsterRow> monsters;
     std::vector<db::SiteRow> sites;

@@ -27,6 +27,7 @@
 
 #include "db_test_support.hpp"
 #include "history_report_fixture.hpp"
+#include "p6_09a_control_content.hpp"
 #include "worldgen/core/hash.hpp"
 #include "worldgen/core/sha256.hpp"
 #include "worldgen/data/content.hpp"
@@ -224,14 +225,8 @@ inline std::string t1_copy(const std::string& label) {
 
 // --- Generated worlds ----------------------------------------------------------------------------
 
-inline const wd::ContentSet& shipped() {
-    static const wd::ContentSet c = [] {
-        auto r = wd::load_content(wd::builtin_kinds(), fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data");
-        REQUIRE_MESSAGE(r.ok(), "game/data does not load");
-        return std::move(*r.value);
-    }();
-    return c;
-}
+// P6-09a (L-A42): the control root, on which the goldens of the stages before P6-09a hold (I-2).
+inline const wd::ContentSet& shipped() { return control_root::content(); }
 
 // A world of the shipped data: the seed (or a phrase), map size, span, races (empty: the default six),
 // detail and stage limit; written once per process and key.

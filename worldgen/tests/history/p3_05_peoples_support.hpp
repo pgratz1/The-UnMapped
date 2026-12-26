@@ -585,6 +585,11 @@ inline eng::HistoryInputs inputs_of(const Geo& g, std::uint64_t seed, const Sett
     }
     in.region_layer = grid_of(db::ElementType::u16, g.n, g.region);
     in.water_layer = grid_of(db::ElementType::u8, g.n, g.water);
+    // P6-09a 2: the monsters read the layer `biome`. A synthetic geography has none; a layer of zeros says "no cell
+    // of any biome" (no biome has id 0), which is the reference's reading of a geography without the layer (T-6, D-11).
+    if (in.biome_layer.cell_count() == 0U) {
+        in.biome_layer = worldgen::db::make_layer_grid(worldgen::db::ElementType::u8, in.water_layer.width, in.water_layer.height);
+    }
     ppl::set_peoples_inputs(in, biome_rows(), grid_of(db::ElementType::u8, g.n, g.hab),
                             grid_of(db::ElementType::u8, g.n, g.river), grid_of(db::ElementType::u8, g.n, g.flow));
     ppl::set_r6_inputs(in, grid_of(db::ElementType::i16, g.n, g.elevation), grid_of(db::ElementType::u8, g.n, g.ore),

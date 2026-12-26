@@ -13,11 +13,11 @@
 # gate: id, landing, gate), `B <n> <sha256>` (the built borders (a, b, event) at E), `table history <sha256>` (every
 # replayed history table), `stat <key> <value>` (14.1 item 6, readings T-R3, T-R4); `case <name> PENDING` when its
 # input is missing. A case is written only when the replay of its file gives 0 differences.
-constant version 0.60.0
-constant schema 35
-constant header # worldgen history v23
+constant version 0.61.0
+constant schema 36
+constant header # worldgen history v24
 constant stream_count 165
-constant kind_count 148
+constant kind_count 149
 constant site_harbour 10
 constant glyph_harbour 27
 constant group_roads 12

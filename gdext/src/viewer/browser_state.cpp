@@ -154,7 +154,7 @@ bool BrowserState::event_filter(std::int64_t year, worldgen::inspect::EventFilte
             } else if (selection.entity_type == BROWSER_FIGURE) {
                 out.figure = selection.entity_id;
             } else if (selection.entity_type != BROWSER_GOD && selection.entity_type != BROWSER_CULT &&
-                       selection.entity_type != BROWSER_ARTIFACT) {
+                       selection.entity_type != BROWSER_ARTIFACT && selection.entity_type != BROWSER_MONSTER) {
                 return false;
             }
             break;
@@ -192,7 +192,7 @@ bool BrowserState::refresh_list(const worldgen::history::LoadedHistory& history,
         index_->select(history, f, scratch_);
         if (filter.scope == BrowserScope::entity &&
             (selection.entity_type == BROWSER_GOD || selection.entity_type == BROWSER_CULT ||
-             selection.entity_type == BROWSER_ARTIFACT)) {
+             selection.entity_type == BROWSER_ARTIFACT || selection.entity_type == BROWSER_MONSTER)) {
             // P5-08: worldgen's EventFilter has no god or faction field (nor,
             // P5-11, an artifact field); keep the events that name the
             // selected god, cult or artifact as a participant.

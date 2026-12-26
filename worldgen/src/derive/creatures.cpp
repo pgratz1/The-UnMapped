@@ -218,7 +218,79 @@ CreaturesMeta creatures_meta_from(const MetaTextFn& meta) {
         }
         *into[i] = *v;
     }
+    // P6-09a 10: the kin text and the count; absent keys read as empty and 0.
+    if (const std::optional<std::string> kin = meta(std::string(CREATURES_META_KIN))) {
+        r.kin = *kin;
+    }
+    if (const std::optional<std::string> text = meta(std::string(CREATURES_META_KIN_REMOVED))) {
+        const std::optional<std::int64_t> v = parse_meta_integer(text);
+        if (!v || *v < 0) {
+            r.bad_key = std::string(CREATURES_META_KIN_REMOVED);
+            return r;
+        }
+        r.kin_removed = *v;
+    }
     return r;
+}
+
+std::string creatures_kin_text(const data::ContentSet& content) {
+    const data::Definition* d = content.find(data::DERIVE_KIND, data::DERIVE_CREATURES_ID);
+    if (d == nullptr) {
+        fail("tuning: the content has no definition derive.creatures");
+    }
+    std::string out;
+    for (const data::Value& v : d->record.get_array("kin")) {  // data order
+        if (!out.empty()) {
+            out += ',';
+        }
+        out += v.as_record().get_string("creature") + ":" + v.as_record().get_string("monster");
+    }
+    return out;
+}
+
+std::optional<std::vector<CreatureKin>> creature_kin_from(std::string_view text,
+                                                          std::span<const db::CreatureKindTableRow> kinds,
+                                                          std::span<const db::MonsterKindRow> monster_kinds,
+                                                          std::string& problem) {
+    std::vector<CreatureKin> out;
+    std::size_t at = 0;
+    while (at < text.size()) {
+        const std::size_t end = std::min(text.find(',', at), text.size());
+        const std::string_view entry = text.substr(at, end - at);
+        const std::size_t colon = entry.find(':');
+        if (colon == std::string_view::npos) {
+            problem = "kin entry '" + std::string(entry) + "' is not <creature>:<monster>";
+            return std::nullopt;
+        }
+        const std::string_view c = entry.substr(0, colon);
+        const std::string_view m = entry.substr(colon + 1);
+        CreatureKin pair;
+        for (const db::CreatureKindTableRow& k : kinds) {
+            if (k.key == c) {
+                pair.creature = k.id;
+            }
+        }
+        for (const db::MonsterKindRow& k : monster_kinds) {
+            if (k.key == m) {
+                pair.monster = k.id;
+            }
+        }
+        if (pair.creature == 0) {
+            problem = "kin names '" + std::string(c) + "', which is not a creature kind";
+            return std::nullopt;
+        }
+        if (pair.monster == 0) {
+            problem = "kin names '" + std::string(m) + "', which is not a monster kind";
+            return std::nullopt;
+        }
+        out.push_back(pair);
+        at = end + 1;
+    }
+    if (!text.empty() && text.back() == ',') {
+        problem = "kin ends with an empty entry";
+        return std::nullopt;
+    }
+    return out;
 }
 
 // --- 9, 10: data ------------------------------------------------------------------------------

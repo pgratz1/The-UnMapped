@@ -84,7 +84,9 @@ Census census_of(const HoldWorld& h, const Map& t) {
             const auto hub = hub_of.find(r[R_LEVEL]);
             const bool head = (*x)[L_KIND] != 7;   // a head of a sunk group: not hung by a plan tunnel from a room of its group
             if (head && hub != hub_of.end()) ++c.sunk_heads_on_hubbed;
-            if ((*x)[L_KIND] == 3 && hub != hub_of.end() && (*x)[L_A] == hub->second) ++c.joined_heads;
+            // (r4, 8.2) with hold_join_chain 1 a join's `a` is the hub or any room connected before it
+            const bool chain = t.count("hold_join_chain") != 0U && t.at("hold_join_chain") == 1 && t.at("hold_cellars") == 1;
+            if ((*x)[L_KIND] == 3 && hub != hub_of.end() && (chain || (*x)[L_A] == hub->second)) ++c.joined_heads;
         }
         c.single_room_deepest += deepest < -1 && per[deepest] == 1 ? 1 : 0;
         c.strongrooms += m.strongroom;

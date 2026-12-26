@@ -187,6 +187,7 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     monsters.finish(inputs.params.span);  // P5-02 6.2.2: the rows of year E - 1
     result.beasts = monsters.beast_rows();
     result.monster_kinds = monsters.monster_kind_rows();
+    result.monster_new_kinds = monsters.new_kind_ids();  // P6-09a 12
     result.beast_populations = monsters.beast_population_rows();
     result.monsters = monsters.monster_rows();
     result.sites = monsters.site_rows();
@@ -222,6 +223,14 @@ void write_history_result(StageContext& context, const HistoryResult& r) {
     // schema 9 (P5-02 11.1)
     for (const db::BeastRow& row : r.beasts) context.write_beast(row);
     for (const db::MonsterKindRow& row : r.monster_kinds) context.write_monster_kind(row);
+    {
+        // P6-09a 12 (L-A13): which kinds the stat monsters_new_kinds counts.
+        std::string ids;
+        for (const std::int64_t id : r.monster_new_kinds) {
+            ids += (ids.empty() ? "" : ",") + db::format_i64(id);
+        }
+        context.set_meta_text(history::META_MONSTERS_NEW_KINDS, ids);
+    }
     for (const db::BeastPopulationRow& row : r.beast_populations) context.write_beast_population(row);
     for (const db::MonsterRow& row : r.monsters) context.write_monster(row);
     for (const db::SiteRow& row : r.sites) context.write_site(row);

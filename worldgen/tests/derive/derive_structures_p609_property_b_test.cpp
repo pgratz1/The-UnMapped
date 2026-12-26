@@ -14,6 +14,7 @@
 #include <doctest/doctest.h>
 
 #include "p6_09_property_common.hpp"
+#include "../p6_09a_identity.hpp"
 #include "worldgen/inspect/hashes.hpp"
 #include "worldgen/inspect/history_report.hpp"
 
@@ -127,7 +128,7 @@ TEST_CASE("P6-09 25 invariant 2, 26 SS2 (slow): seeds 0 and 1 at 1024 keep every
             if (l.rfind(name + " ", 0) == 0) want.push_back(l);
         }
         REQUIRE(want.size() > 40U);
-        CHECK(got == want);   // before integration the world is 0.58.0 itself, which recorded the golden
+        CHECK(p609a_identity::narrowed(got) == p609a_identity::narrowed(want));   // P6-09a 20.2 step 9: without the catalogue lines and the report hashes
     }
 }
 

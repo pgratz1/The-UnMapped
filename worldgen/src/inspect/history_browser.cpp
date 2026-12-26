@@ -39,7 +39,7 @@ struct GroupRow {
 };
 
 // 4.4, by key; P5-02's kinds 44 to 55 in group monsters (section 9).
-constexpr std::array<GroupRow, 148> GROUPS = {{
+constexpr std::array<GroupRow, 149> GROUPS = {{
     {"awakening", EventGroup::realms},
     {"civ_founded", EventGroup::realms},
     {"civ_seceded", EventGroup::realms},
@@ -91,6 +91,7 @@ constexpr std::array<GroupRow, 148> GROUPS = {{
     {"settlement_overrun", EventGroup::monsters},
     {"monster_slain", EventGroup::monsters},
     {"monster_driven_off", EventGroup::monsters},
+    {"monster_moved", EventGroup::monsters},  // P6-09a 8.1
     {"monster_died", EventGroup::monsters},
     {"beasts_bold", EventGroup::monsters},
     {"outpost_built", EventGroup::monsters},
@@ -550,6 +551,19 @@ std::vector<history::LinkedText> BrowserIndex::artifact_block(const LoadedHistor
     }
     std::vector<history::LinkedText> out;
     for (const BlockLine& line : inspect::artifact_block(history.view, history.tables, artifact)) {
+        out.push_back(block_line_display(history.view, line));
+    }
+    return out;
+}
+
+std::vector<history::LinkedText> BrowserIndex::monster_block(const LoadedHistory& history,
+                                                             std::int64_t monster) const {
+    check_history(history);
+    if (monster < 1 || static_cast<std::uint64_t>(monster) > history.tables.monsters.size()) {
+        browser_fatal("no monster " + num(monster));
+    }
+    std::vector<history::LinkedText> out;
+    for (const BlockLine& line : inspect::monster_block(history.view, history.tables, monster)) {
         out.push_back(block_line_display(history.view, line));
     }
     return out;

@@ -80,6 +80,10 @@
 #   creature_gentle creature_floor
 #                                 CR0 to CR3 (creature_place rows of role 1 to 5, of a kind with
 #                                 temper wary or friendly, of floor 1)
+#   kind_griffin kind_hag kind_hydra kind_lake_serpent moved maimed wasting
+#                                 P6-09a N0 to N2 (a monster row of the kind; a monster_moved
+#                                 event; a monster_driven_off with maimed 1; a monster_raid
+#                                 with curse above 0)
 #   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
 #                                 shipped data no world has one, so scan with the data root
 #                                 worldgen/tests/data/ferry)
@@ -193,6 +197,17 @@ if has("SELECT count(*) FROM creature_place p JOIN creature_kind k ON k.id = p.k
     words.append("creature_gentle")
 if has("SELECT count(*) FROM creature_place WHERE floor = 1"):
     words.append("creature_floor")
+# P6-09a 15: the new kinds, a move, a maiming and a wasting (N0 to N2).
+for k in ("griffin", "hag", "hydra", "lake_serpent"):
+    if has("SELECT count(*) FROM monster m JOIN monster_kind k ON k.id = m.kind WHERE k.key = ?", k):
+        words.append("kind_" + k)
+if has("SELECT count(*) FROM event e JOIN event_kind k ON k.id = e.kind WHERE k.key = 'monster_moved'"):
+    words.append("moved")
+for kind, key, w in (("monster_driven_off", "maimed", "maimed"), ("monster_raid", "curse", "wasting")):
+    if has("SELECT count(*) FROM event e JOIN event_kind k ON k.id = e.kind AND k.key = ? "
+           "JOIN event_kind_value kv ON kv.kind = e.kind AND kv.key = ? "
+           "JOIN event_value v ON v.event = e.id AND v.seq = kv.seq WHERE v.value > 0", kind, key):
+        words.append(w)
 print(largest, near, *words)
 PY
 )

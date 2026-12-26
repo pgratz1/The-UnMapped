@@ -109,6 +109,39 @@ inline Pt quarter_size(I64 ref_long, I64 ref_deep, I64 u0, I64 u1) {
 // 8.1: N, the point of the stored rectangle [u0, u1] x [v0, v1] nearest to Z; the cover of the join from N to Z.
 inline Pt join_point(Pt Z, const Rect& rc) { return {std::min(std::max(Z.first, rc[0]), rc[2]), std::min(std::max(Z.second, rc[1]), rc[3])}; }
 inline Cover join_cover(Pt N, Pt Z) { return gallery_cover(N, Z, JOIN_WIDTH); }
+// 8.2 (r4): block(q), the four cells that touch the lattice point q; the lattice points of an axis-parallel polyline from
+// its first point to its last; a join's stored points are two or three with no diagonal leg (invariant 17).
+inline std::array<Pt, 4> chain_block(Pt q) { return {{{q.first - 1, q.second - 1}, {q.first, q.second - 1}, {q.first - 1, q.second}, {q.first, q.second}}}; }
+inline std::vector<Pt> polyline_walk(const std::vector<Pt>& pts) {
+    std::vector<Pt> walk;
+    if (pts.empty()) return walk;
+    walk.push_back(pts[0]);
+    for (std::size_t i = 1; i < pts.size(); ++i) {
+        Pt at = walk.back();
+        for (int guard = 0; guard < 100000 && at != pts[i]; ++guard) {
+            at.first += (pts[i].first > at.first ? 1 : 0) - (pts[i].first < at.first ? 1 : 0);
+            at.second += (pts[i].second > at.second ? 1 : 0) - (pts[i].second < at.second ? 1 : 0);
+            walk.push_back(at);
+        }
+    }
+    return walk;
+}
+inline bool chain_straight(const std::vector<Pt>& pts) {
+    if (pts.size() != 2U && pts.size() != 3U) return false;
+    for (std::size_t i = 1; i < pts.size(); ++i) {
+        if (pts[i - 1].first != pts[i].first && pts[i - 1].second != pts[i].second) return false;
+    }
+    return true;
+}
+// (r4) with hold_join_chain 1 and cellars on, the joins are those of 8.2: the r3 checks of a join do not apply.
+inline bool chain_on(const Map& t) {
+    const auto c = t.find("hold_join_chain");
+    return t.at("hold_cellars") == 1 && c != t.end() && c->second == 1;
+}
+inline I64 den_deep_min(const Map& t) {
+    const auto c = t.find("hold_den_deep_min");
+    return c == t.end() ? I64{1} : c->second;
+}
 // The middle of a plot's four corners (P6-09 6: rounded half up on each axis).
 inline Pt plot_centroid(const std::vector<Pt>& pts) {
     I64 sx = 0, sy = 0;
@@ -318,6 +351,7 @@ inline bool is_leg_off_leg(const HoldRows& H, const IRow& r) {   // an added leg
 // hold_rooms (its fourth count every added leg, its fifth the added rooms of roles 6, 2 and 8), hold_levels, hold_fit,
 // hold_rooms_p50, hold_wear = damaged plan / collapsed added / collapsed plan / blocked ways, then hold_shape = hubbed
 // quarter levels / of them with a turn / cellar levels, hold_joins = hold_joined / sunk plan rooms hung from room 1,
+// (r4: and the joined heads whose join's a is not a hub),
 // hold_breaks = holds of decay 2 or more / of them with a collapsed room or a blocked way / hold_wear_floor, and
 // hold_items = holds with an item / copies and chronicles / hold_strongrooms.
 inline std::vector<std::string> hold_report_lines_r3(const HoldWorld& h) {
@@ -330,7 +364,7 @@ inline std::vector<std::string> hold_report_lines_r3(const HoldWorld& h) {
         const auto it = lkind.find({sid, lv});
         return it == lkind.end() ? I64{0} : it->second;
     };
-    I64 plan_c = 0, added_c = 0, blocked = 0, hubbed = 0, turned = 0, from1 = 0, fallen = 0, broken = 0, legs = 0, others = 0, with_item = 0, copies = 0;
+    I64 plan_c = 0, added_c = 0, blocked = 0, hubbed = 0, turned = 0, from1 = 0, fallen = 0, broken = 0, legs = 0, others = 0, with_item = 0, copies = 0, nothub = 0;
     for (const auto& [sid, H] : hold_rows(w)) {
         const I64 ways = H.blocked_ways();
         blocked += ways;
@@ -343,6 +377,11 @@ inline std::vector<std::string> hold_report_lines_r3(const HoldWorld& h) {
             if ((*r)[R_PART] == 0 && (*r)[R_SEQ] != 1 && (k == 7 || k == 8)) added.push_back(r);
             const IRow* x = H.tree((*r)[R_SEQ]);
             from1 += (*r)[R_PART] > 0 && (*r)[R_LEVEL] < -1 && x != nullptr && (*x)[L_A] == 1 ? 1 : 0;
+            if ((*r)[R_PART] > 0 && x != nullptr && (*x)[L_KIND] == 3) {   // 15 (r4): a joined head whose join's a is not a hub
+                const auto a = H.by.find((*x)[L_A]);
+                const bool hub = a != H.by.end() && (*a->second)[R_ROLE] == 5 && (*a->second)[R_PART] == 0 && kind_at(sid, (*a->second)[R_LEVEL]) == 8;
+                nothub += hub ? 0 : 1;
+            }
         }
         std::set<I64> hub_levels;
         for (const IRow* r : added) {
@@ -371,7 +410,7 @@ inline std::vector<std::string> hold_report_lines_r3(const HoldWorld& h) {
     out[4] += "/" + joined({plan_c, blocked});
     static_cast<void>(added_c);   // r2's second count of hold_wear is this count (kept by hold_report_lines)
     out.push_back("hold_shape = " + joined({hubbed, turned, w.meta_int("structures.hold_cellar_levels")}));
-    out.push_back("hold_joins = " + joined({w.meta_int("structures.hold_joined"), from1}));
+    out.push_back("hold_joins = " + joined({w.meta_int("structures.hold_joined"), from1, nothub}));   // 15 (r4): three counts
     out.push_back("hold_breaks = " + joined({fallen, broken, w.meta_int("structures.hold_wear_floor")}));
     out.push_back("hold_items = " + joined({with_item, copies, w.meta_int("structures.hold_strongrooms")}));
     return out;
@@ -466,6 +505,8 @@ inline std::vector<std::string> hold_invariants_r3(const HoldWorld& h, const Map
     const World& w = h.w;
     const bool cellars = t.at("hold_cellars") == 1, forms = t.at("hold_forms") == 1, hitems = t.at("hold_items") == 1, wear2 = t.at("hold_wear") == 2;
     const I64 S = t.at("hold_sink_levels") > 0 ? t.at("hold_sink_levels") : t.at("quarter_levels_max");
+    const bool chain = chain_on(t);            // (r4) 8.2: the joins are scanned by hold_invariants_r4 (p6_09d_r4_checks.hpp)
+    const I64 den_min = den_deep_min(t);       // (r4) 7.4: a den's least depth
     const auto lkind = level_kinds_of(w);
     const auto kind_at = [&lkind](I64 sid, I64 lv) {
         const auto it = lkind.find({sid, lv});
@@ -513,6 +554,7 @@ inline std::vector<std::string> hold_invariants_r3(const HoldWorld& h, const Map
                     continue;
                 }
                 ++joined_seen;
+                if (chain) continue;   // 8.2 (r4): invariants 10 as amended, 17 and 18 are hold_invariants_r4's
                 const IRow& Hb = *hub->second;
                 std::vector<Pt> pts;
                 if (link != nullptr) {
@@ -542,7 +584,13 @@ inline std::vector<std::string> hold_invariants_r3(const HoldWorld& h, const Map
                 const auto b = H.by.find(l[L_B]);
                 if (l[L_KIND] != 3 || l[L_LEVEL] != lv || b == H.by.end() || (*b->second)[R_PART] <= 0) continue;
                 const auto dec = decode_points(w.points.at(H.lk_at[i]));
-                if (dec.has_value() && dec->size() == 2U) {
+                if (chain) {   // 8.2 (r4): the union of block(q) over the join's lattice points
+                    if (dec.has_value() && chain_straight(*dec)) {
+                        for (const Pt& q : polyline_walk(*dec)) {
+                            for (const Pt& c : chain_block(q)) jc.insert(c);
+                        }
+                    }
+                } else if (dec.has_value() && dec->size() == 2U) {
                     const Cover c = join_cover((*dec)[0], (*dec)[1]);
                     jc.insert(c.begin(), c.end());
                 }
@@ -558,9 +606,15 @@ inline std::vector<std::string> hold_invariants_r3(const HoldWorld& h, const Map
                 const I64 role = (*r)[R_ROLE], lots = (*r)[R_LOTS];
                 if (role == 16 && std::min(wd, ht) != 1) P.push_back("d12: " + x + " leg " + d((*r)[R_SEQ]) + " is not one step wide");
                 if (role == 16 && forms && std::max(wd, ht) > t.at("hold_leg_max")) P.push_back("d12: " + x + " leg " + d((*r)[R_SEQ]) + " is " + d(wd) + " by " + d(ht) + " steps");
-                const I64 A = (t.at("hold_row_long_max") * 12) / 10, D = (t.at("hold_row_deep_max") * 12) / 10;
+                // 17 (r4), invariant 12 as amended: the den bound may win over hold_row_deep_max
+                const I64 A = (t.at("hold_row_long_max") * 12) / 10, D = std::max((t.at("hold_row_deep_max") * 12) / 10, den_min);
                 if (forms && role == 6 && !((wd <= A && ht <= D) || (ht <= A && wd <= D)))
                     P.push_back("d12: " + x + " quarter room " + d((*r)[R_SEQ]) + " is " + d(wd) + " by " + d(ht) + " steps");
+                // 19 (r4): in a rough hold (shape 2 or 4) no den is under hold_den_deep_min steps on a side (a den is
+                // at least two steps long, so the test is of the lesser side against min(2, the bound); T-27)
+                const bool rough = s[S_SHAPE] == 2 || s[S_SHAPE] == 4;
+                if (forms && role == 6 && rough && std::min(wd, ht) < std::min<I64>(2, den_min))
+                    P.push_back("d19: " + x + " den " + d((*r)[R_SEQ]) + " is " + d(wd) + " by " + d(ht) + " steps, under " + d(den_min));
                 if ((role == 6) != (lots >= 1) || ((role == 2 || role == 8) && lots != 0))
                     P.push_back("d12: " + x + " room " + d((*r)[R_SEQ]) + " of role " + d(role) + " holds " + d(lots) + " dwellings");
             }

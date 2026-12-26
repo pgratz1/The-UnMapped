@@ -151,7 +151,7 @@ TEST_SUITE("history") {
 
 TEST_CASE("P5-03 8.1, 11.3: kinds 56 to 62 appended after 55, their uses, roles and values") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 148U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
+    REQUIRE(c.kinds.size() == 149U)  /* P6-09a 8.1: kind 149 monster_moved */  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
     struct K {
         std::int64_t id;
         const char* key;
@@ -197,7 +197,9 @@ TEST_CASE("P5-03 8.2, 11.3: the shipped entries of kinds 56 to 62 pass template_
         CHECK_FALSE(eng::template_problem(*k, k->templ).has_value());
     }
     // 9.5, 13: the templates of kinds 48 and 53
-    CHECK(cat.find("monster_raid")->templ == "{monster} {monster:raid} {@settlement}; {dead?no one died|one died|# died}.");
+    CHECK(cat.find("monster_raid")->templ == "{monster} {monster:raid} {@settlement}"
+          "{curse?|, and a wasting lay on the land for a year|, and a wasting lay on the land for # years}"
+          "; {dead?no one died|one died|# died}.");   // P6-09a 8.2: the curse clause, before the dead since the critic round (L-A62)
     CHECK(cat.find("beasts_bold")->templ ==
           "In {@region} the {@beast} {@beast:bold} {settlement}; {dead?no one|one|#} died.");
 }

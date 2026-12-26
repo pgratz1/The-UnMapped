@@ -500,7 +500,7 @@ def use_056():
         return
     use_055()
     V056 = True
-    VERSION, SCHEMA, REPORT_HEADER, STREAM_COUNT = "0.60.0", 35, "# worldgen report v19", 184   # P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1) (P6-08d: 0.58.0, 34, v17, 180); P6-08d (L-M1) (P6-08a: 0.57.0, 33, v16, 176); P6-08a (L-M1) (P6-08c: 0.56.0, 32, v15, 172)
+    VERSION, SCHEMA, REPORT_HEADER, STREAM_COUNT = "0.61.0", 36, "# worldgen report v21", 185   # P6-09a (L-M1 as L-A1): 0.61.0, schema 36, v21; P6-09d (L-M1): 0.60.0, v19 (P6-09: 0.59.0, v18); P6-09 (L-M1) (P6-08d: 0.58.0, 34, v17, 180); P6-08d (L-M1) (P6-08a: 0.57.0, 33, v16, 176); P6-08a (L-M1) (P6-08c: 0.56.0, 32, v15, 172)
     STREAMS = STREAMS + STREAMS_056
     GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08c-plans.txt")
     IDENTITY = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08c-identity.txt")
@@ -2903,6 +2903,12 @@ def plan_for(ctx, p):
                         end = q
                         break
                 if end is not None:
+                    # P6-09a (lead ruling L-A36; P6-08 9.3, 9.4: a lane is dry by construction): "dry" is tested on
+                    # the stored piece's own samples. The closing piece (Pi, end) is shorter than the step tested
+                    # above and its samples round onto other metres; with a river sample among them the lane ends
+                    # at its last point Pi and has not joined (a warren keeps it blind, any other kit drops it).
+                    if any(riv_s(samples([Pi, end])[0])):
+                        end, joined = None, False
                     break
                 pts.append(seg_end)
                 Pi, d = seg_end, kk
@@ -2962,7 +2968,9 @@ def plan_for(ctx, p):
                         for q in pts:
                             if not ded or ded[-1] != q:
                                 ded.append(q)
-                        if len(set(ded)) >= 2:
+                        # P6-09a (lead ruling L-A36; P6-08c 10.3: arcs are dry): an arc piece with a river sample
+                        # among the samples of the stored piece itself is not laid
+                        if len(set(ded)) >= 2 and not any(riv_s(samples(ded)[0])):
                             arcs.append([5, 7, p.F, aw, 0, ded])
                             mark(samples(ded)[0], aw)
                     i = j + 1
@@ -4025,8 +4033,8 @@ def invariant_failures(res):
                             pid, seq, kind, use, q[0], q[1]))
                         break
             below_sq = V056 and kind == 7 and use == 10 and not all(inside1(Wr, C, q) for q in pts)   # 10.2 (c)
-            if ((kind == 5 and use in (1, 2, 3, 5)) or (kind == 6 and use != 8) or (kind == 7 and use == 10)) and \
-                    not below_sq:
+            if ((kind == 5 and use in (1, 2, 3, 5)) or (kind == 6 and use not in (4, 8)) or (kind == 7 and use == 10)) and \
+                    not below_sq:   # L-A75: the bridge of a quay lead (use 4) lies outside the ring with its lead
                 for q in pts:
                     if not inside1(Wr, C, q) and not near_boundary(Wr, q):
                         f.append("4: p%d part %d kind %d use %d point %d,%d is not built" % (

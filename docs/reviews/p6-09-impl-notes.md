@@ -541,3 +541,39 @@ Implementation of spec r3 (H7 to H10) by the generator engineer, 2026-12-24. The
 **Not built / open.** Nothing of the spec is left out. Not verified by me: the reader cases `d_st5_hall_collapsed`, `d_st7_join_from_room`, `d_st8_annals_missing` (the checks are written; no corrupted world was run).
 
 **Sanity sweep** (default 1024, seeds 0 to 19, shipped r3 values; every `report` passes the reader, ST14 included): `hold_unroomed` 0 and `hold_bare` 0 in 20 of 20 worlds; `hold_joined` equals `hold_sunk` in every world; cellar levels 2 to 14 a world (135), all with 3 or more rooms; no used level below −1 with fewer than 3 rooms (0 of 1,354). RH12: 97.4% of population levels reach 700 per mille of the hall level's span (rough 97.3%), 0.2% above 1,500. RH13: median added quarter room of rough holds 104 m² against 187 m² for plan rows (56%, bound 60%: a near miss on this sample, knob `hold_row_long_max`; not tuned). RH14: a turn on 100% of rough population levels and 23.4% of hewn ones. RH16: 210 fallen holds, all with a damaged or collapsed room and all with a break (62 of 62 one-level holds); the floor acted in 10 (4.8%); collapsed plan rooms 28.1%. RH17: every world has a hold with an item of kind 3, 4 or 5; strongrooms 0 to 13 a world. The census script is `~/.cache/the-unmapped/out/p6-09d/r3-impl/census.py` (it takes population levels as quarter levels with an added role-6 room).
+
+## P6-09d r4
+
+The r4 change of spec `p6-09d-richer-holds.md` (8.2 chained joins, the den bound of 7.4, `hold_row_deep_max` 7). Engine only; no golden, pin or test was touched.
+
+### What changed
+
+- `worldgen/include/worldgen/derive/structures.hpp`: `hold_join_chain` (0 to 1, shipped 1, absent 0) and `hold_den_deep_min` (1 to 4, shipped 2, absent 1) after `hold_items`; `hold_row_deep_max` ships 7 (absent 6); 65 fields, so 84 meta keys. The loader, the meta echo and ST0 follow the field list.
+- `worldgen/src/derive/structures_hold_rich.cpp`: the plan rooms are made first and their links after (the link order key is unchanged, so with `hold_join_chain` 0 rooms and links come out in the r3 order). With `hold_join_chain` 1 and `hold_cellars` 1 the sunk groups of a hubbed level are held back and made by `chain_level(k)` in join order, levels downward. The great hall's tie, the named hall and the first seat hall are read in the r3 order of the halls. The den bound is `max(rough ? hold_den_deep_min : 1, ...)`.
+- `worldgen/src/derive/structure_checks.cpp`: ST7 as amended (a join may have three points and a plan room as `a`; smaller seq; not a row of `b`; no diagonal leg; the joins of one hall agree). With `hold_join_chain` 0 the r3 test. ST14 recomputes through the same maker.
+- `worldgen/src/inspect/structures_report.cpp`: the third count of `hold_joins`.
+- `game/data/derive/structures.toml` and its fourteen identical copies in the test data roots. The fixture roots under `structures/` and `holds/` are unchanged: without the two lines they take the absent values, and their `hold_row_deep_max` stays as written.
+
+### Readings where the spec was open
+
+1. **The third count of `hold_joins`** is the spec's text (15: joined heads whose join's `a` is not a hub), not "the forced joins" of L-46's summary. A forced join cannot be told from the tables, so the report cannot count it.
+2. **A gallery with no point** has one end, the plan centre C (the r3 fallback for Z), as a head and as a target.
+3. **The join cover** is stored as the section-2 gallery covers (width 2) of the stored legs, which the spec states equal to the union of the blocks. The cover therefore includes the block of the first point, one or more cells of which lie in `a`'s cover; added rooms are tested against it as at r3.
+4. **The tree parent** of a joined head is its `a` room (`Room::parent`), so its tree depth on the level grows along a chain. Depth of plan rooms feeds no rule of a hold (the strongroom's "deepest leg" reads legs only).
+5. **A hall as `a` in the "no such i" case** is the hall's room; a gallery or the hub likewise.
+6. **The level index `idx` of a plan room** (4000 + the count of plan rooms laid on its level) follows the new order. It is not stored and feeds no draw (plan rooms have no outline and take no loop).
+7. **The den bound acts by family**: "a rough hold" is `rough_family(FAMILY_HOLD)`, the same test that makes the quarter levels rough. It applies to quarter rooms of population levels only (`sized`), not to chambers or the strongroom.
+8. **Candidates are rebuilt and sorted in every round**; a blocked candidate is tried again in the next round, since a blocking group may have been joined meanwhile. Trials stop at the first clear candidate in key order.
+9. **ST7's "two joins with the same `b`"** is tested against every earlier kind-3 link with that `b`.
+10. **Drawing** was not changed: a passage was already drawn as the polyline of its stored points at its stored width.
+
+### Evidence (`linux-gcc-release`)
+
+- Build 0 warnings (all targets), lint 0 findings.
+- r3 identity: the r3 data root (git 46ae7b5f) with the r4 binary, seeds 0, 2 and 25 at 1024, against the r3 calibration worlds: every `hash --detail` line equal but `file` and `table meta`; `report` passes; `hold_joins` third count 0.
+- Shipped r4 tuning, seeds 0 to 19 at 1024 (and 42, 25): every `report` passes the reader. 860 joins (819 dwarven, 41 goblin; equal to `hold_joined`); none passes a room by the walk of its stored points (measured by `r4-impl/scripts/measure.py`, an independent scan with its own covers), no diagonal leg, every `a` before its `b`; `a` is the hub for 40.5% of dwarven and 87.8% of goblin joins, a dwelling row for 4; 620 joins have three points; the most joins from one hub is 5. Forced joins that pass nothing cannot be seen from the tables. Goblin dens: median area 112 m2 against rows of 168 m2 (66.7%); none under 4 m on a side; 28.5% exactly 4 m on the short side. `hold_unroomed` 0 and `hold_bare` 0 in every world; no used level with fewer than 3 rooms (2,598 levels).
+- Pictures: `~/.cache/the-unmapped/out/p6-09d/r4-impl/plans/` (seed 18 settlement 23, whole and level -2; seed 42 settlement 55; seed 25 settlement 7).
+
+### Left for integration
+
+The content hash of `game/data` moved (and of every test root with the shipped file), so `p3-01-data.txt`, the pin in `history_alliances_data_test.cpp`, the three `*-worlds.txt` files, the world-file pins of `worldgen-cli-tests-other`, and every P6-09 and P6-09d golden and test that pins the field count (63), the meta key count (82), the two-count `hold_joins` line or r3 rows of worlds made with the shipped tuning are expected to fail until re-recorded. No test was run here.

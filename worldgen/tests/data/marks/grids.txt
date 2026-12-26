@@ -215,6 +215,32 @@ expect 3 6 1 10 10 4 2188 3 40
 # 185,175,130 ring 178,163,95 (L 159: kept); kind 4 fill 160,120,110 ring 140,80,65; kind 7 fill 110,155,130; kind 8 fill
 # 110,93,118, old 150,141,155; old kind 1 fill 193,158,158 ring 189,136,136 (L 151: kept).
 
+# --- P6-09a (lead ruling L-A37): a hoard lost in one event on one cell, seed 104's shape -----------------------------------
+# e1 leaves three artifacts lost at (5,5): a good one, one of no god and an evil one. M15 marks only the evil a3, and
+# the reader names the one stored row a3 (not a1, the first lost holding of the cell). e2 leaves a good and two evil
+# ones at (9,9): two marks on one cell, the first row a5 and the second a6.
+grid relic-hoard N=16 E=1000 tuning=shipped
+region 1 rect=0,0,15,15 seed=2,2
+god 1 camp=0
+god 2 camp=2
+artifact 1 god=1
+artifact 2 god=0
+artifact 3 god=2
+artifact 4 god=1
+artifact 5 god=2
+artifact 6 god=2
+holding a=1 seq=1 from=500 to=- state=4 x=5 y=5 event=1
+holding a=2 seq=1 from=500 to=- state=4 x=5 y=5 event=1
+holding a=3 seq=1 from=500 to=- state=4 x=5 y=5 event=1
+holding a=4 seq=1 from=700 to=- state=4 x=9 y=9 event=2
+holding a=5 seq=1 from=700 to=- state=4 x=9 y=9 event=2
+holding a=6 seq=1 from=700 to=- state=4 x=9 y=9 event=2
+event 1 year=500 kind=113 region=1 p=artifact:10:1 p=artifact:10:2 p=artifact:10:3
+event 2 year=700 kind=113 region=1 p=artifact:10:4 p=artifact:10:5 p=artifact:10:6
+expect 1 8 1 5 5 4 500 1 0
+expect 2 8 1 9 9 4 700 2 0
+expect 3 8 1 9 9 4 700 2 0
+
 # (a) radius 2: the ring is the eight outer cells, the five others are fill
 canvas a-radius2 W=21 H=21 year=1000 base=200,200,200
 mark 1 kind=1 x=10 y=10 radius=2 year=1000

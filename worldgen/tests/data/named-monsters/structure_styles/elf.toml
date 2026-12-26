@@ -1,0 +1,9 @@
+# Structure style of the elf (spec P6-09 14). Generator 0.59.0.
+# Read by the derivation stage `structures` only.
+[structure_style.elf]
+scale = 1000
+built = 1
+descent = 1
+storeys_add = 1
+storey_dm = 35
+hall_m = 10

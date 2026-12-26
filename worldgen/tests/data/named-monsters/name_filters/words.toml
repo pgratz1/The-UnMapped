@@ -1,0 +1,67 @@
+# Name filter: English words that make a name read as a joke (spec
+# docs/specs/p3-02-names.md, section 11, revision r8). A drawn root that is, or
+# has a part (split at ' and -) that is, one of these words is redrawn. Paul's
+# decision of 2026-11-20: only words that are crude, comic or modern-sounding
+# are rejected ("Dork", "Bag Hole", "The House of Movie"), and function words
+# and inflected forms, whose names read as an error ("The Kingdom of Went").
+# Ordinary English words that fit the setting stay as name roots ("The Kingdom
+# of Gold", "Thorn Deep", "Moss Hollow"). The list is drawn from the words of
+# the system English word lists that the six shipped cultures reach as a root
+# part with probability 1/100,000 or more per attempt, plus a few comic words
+# added by hand; the reasons for each word are in section 11.11. Words a
+# culture cannot reach do no harm.
+# Lower-case a-z only, 2 to 16 letters; keep the list sorted, no duplicates.
+
+[name_filter.words]
+anywhere = [
+  "dead", "flop", "gramma", "hack", "whop",
+]
+at_start = [
+  "gord",
+]
+whole = [
+  "aces", "alas", "alien", "all", "also", "altho", "amen", "amend", "amir",
+  "anon", "ashed", "ask", "aver", "baa", "baby", "back", "bag", "bald",
+  "ball", "bank", "bap", "batch", "bath", "bead", "bean", "beard", "beefy",
+  "been", "beep", "beet", "bent", "bib", "big", "bill", "bin", "bird", "bit",
+  "bloke",
+  "bob", "boo", "bop", "born", "bosh", "boss", "bot", "botch", "both", "box",
+  "boy", "brad", "brain", "bran", "bras", "bred", "bro", "brunt", "bug",
+  "bunk", "bunt", "burp", "but", "butch", "buzz", "came", "card", "care",
+  "case", "cent", "cola", "coma", "come", "cont", "curd", "darn", "deal",
+  "dean", "dear", "deck", "dint", "dog", "dork", "doz", "drag", "drain",
+  "drank", "drink", "drug", "drunk", "duck", "dud", "dude", "dug", "dweeb",
+  "either", "else", "emend", "emir", "emos", "even", "ever", "face", "fan",
+  "fatso", "fie", "fill", "fine", "fishy", "five", "flan", "flap", "flash",
+  "flashy", "flip", "floss", "fly", "flyby", "foci", "foo", "fop",
+  "fora", "fore", "gab", "gag", "gain", "gear", "geek", "geez", "gent", "gig",
+  "gob", "gonk", "goof", "got", "grab", "grad", "gram", "greet",
+  "grid", "grog", "grok", "ground", "gunk", "gut", "hair", "hand",
+  "hard", "head", "heal", "hear", "heard", "heck", "held", "hick", "hint",
+  "hock", "hold", "hour", "ices", "icier", "info", "khan", "kind", "kink",
+  "lama", "lame", "lard", "lase", "lay", "lice", "lie", "lien", "lii", "limo",
+  "line", "lip", "lira", "lire", "loci", "loco", "lop", "lose", "lousy",
+  "love", "main", "male", "mall", "mama", "map", "mark", "mash", "mass",
+  "math", "may", "mean", "meant", "meld", "meme", "memo", "mild", "mile",
+  "mime", "min", "mind", "mini", "miss", "mold", "moll", "mom", "mono", "moo", "mop",
+  "more", "mousy", "mouth", "move", "movie", "muck", "mug", "mum", "mush",
+  "nab", "nag", "name", "nark", "nerd", "nib", "nice", "niece", "nine", "nit",
+  "none", "nose", "not", "noun", "nova", "novae", "nut", "ogle", "ogles",
+  "old", "once", "ones", "oral", "other", "ova", "oval", "over", "pan", "pap",
+  "papa", "pasha", "pay", "pie", "pill", "pita", "poi", "poll", "polo", "pop",
+  "posh", "poss", "pypy", "rant", "rare", "rave", "read", "real", "ream",
+  "rear", "rent", "rick", "rife", "rile", "role", "safe", "sale", "same",
+  "sane", "sari", "sass", "save", "say", "see", "seen", "semi", "sent",
+  "shall", "sham", "shill", "shin", "shoo", "shop", "showy", "shush", "shy",
+  "shyly", "silo", "sine", "sip", "skeet", "skit", "skunk", "slit", "slob",
+  "slot", "slunk", "snark", "snit", "snitch", "snob", "snub", "snug", "sock",
+  "sofa", "sold", "soli", "solo", "some", "son", "sore", "soup", "soupy",
+  "south", "soy", "stack", "steal", "stent", "stick", "stint", "stir",
+  "stock", "stuck", "stud", "stun", "stunt", "team", "teas", "tee",
+  "teen", "than", "theme", "there", "these", "thieve", "thine",
+  "third", "those", "thud", "thug", "tibia", "tick", "tie", "tipi", "told",
+  "ton", "too", "top", "toss", "tour", "toy", "twee", "two", "typo",
+  "ugh", "van", "vase", "via", "visa", "viva", "von", "wack", "want", "way", "wean", "wear", "wee",
+  "weepy", "weld", "went", "whisk", "who", "whoa", "why", "will", "win",
+  "with", "won", "wont", "woo", "word", "you", "zit",
+]

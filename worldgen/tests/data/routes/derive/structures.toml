@@ -1,8 +1,9 @@
-# Site plans (spec P6-09 15; the hold_* fields: P6-09d 10, eight of r2 and
-# thirteen of r3). Generator 0.60.0. Lengths in metres, cells or steps as
+# Site plans (spec P6-09 15; the hold_* fields: P6-09d 10, eight of r2,
+# thirteen of r3 and two of r4). Generator 0.60.0. Lengths in metres, cells or steps as
 # named, chances per mille. Read by the derivation stage `structures` only. A
 # hold_* line left out gives the earlier rule (hold_rich, hold_floor and
-# hold_wear 0; hold_forms, hold_cellars, hold_sink_levels and hold_items 0).
+# hold_wear 0; hold_forms, hold_cellars, hold_sink_levels, hold_items and hold_join_chain 0;
+# hold_den_deep_min 1; hold_row_deep_max 6).
 [derive.structures]
 entry_search = 64
 road_reach_cells = 3
@@ -62,8 +63,10 @@ hold_hub_shift_max = 10
 hold_rough_loops = 3
 hold_rough_loop_permille = 600
 hold_row_long_max = 16
-hold_row_deep_max = 6
+hold_row_deep_max = 7
 hold_cellars = 1
 hold_cellar_rooms = 3
 hold_sink_levels = 5
 hold_items = 1
+hold_join_chain = 1
+hold_den_deep_min = 2

@@ -390,6 +390,9 @@ TEST_CASE("P3-01 8.1 test 1: game/data and the two fixture roots hold the listin
     Files fixture_files = history_data::shipped_files();
     for (auto& [path, text] : fixture_files) {
         if (path.rfind("races/", 0) == 0) text = without_road_fields(text);
+        // P6-09a (L-A6): the fixture roots hold none of the three tuning fields of 4.3 (the four kind files stay in
+        // this listing: the shipped derive/creatures.toml names them in `kin`, and no kind compared below reads them)
+        if (path == "history/monsters.toml") text = without_p609a_tuning(text);
     }
     const Load want_fixture = load(fixture_files);
     REQUIRE(want_fixture.ok());
@@ -416,8 +419,23 @@ TEST_CASE("P3-01 8.1 test 1: game/data and the two fixture roots hold the listin
         // P5-02 4.1, 4.2 (0.23.0): beasts/ and monsters/ too.
         for (const char* d : {"races", "cultures", "history", "name_filters", "placenames", "beasts", "monsters", "gods", "artifacts",
                               "guilds"}) {   // FA-03 10.2: guilds/ too
-            const wd::MemoryDirectory shipped = directory_from_disk(source_root() / "game" / "data", d);
+            wd::MemoryDirectory shipped = directory_from_disk(source_root() / "game" / "data", d);
             const wd::MemoryDirectory copy = directory_from_disk(source_root() / base, d);
+            if (fixture) {   // P6-09a (L-A6): nine monster kinds, and history/monsters.toml without the fields of 4.3
+                if (std::string_view(d) == "monsters") {
+                    shipped.entries.erase(std::remove_if(shipped.entries.begin(), shipped.entries.end(),
+                                                         [](const wd::MemoryEntry& e) { return is_p609a_kind_file(e.name); }),
+                                          shipped.entries.end());
+                }
+                if (std::string_view(d) == "history") {
+                    for (wd::MemoryEntry& e : shipped.entries) {
+                        if (e.name == "monsters.toml") {
+                            const std::string t = without_p609a_tuning(std::string(e.bytes.begin(), e.bytes.end()));
+                            e.bytes.assign(t.begin(), t.end());
+                        }
+                    }
+                }
+            }
             REQUIRE(copy.entries.size() == shipped.entries.size());
             for (std::size_t i = 0; i < copy.entries.size(); ++i) {
                 CAPTURE(copy.entries[i].name);

@@ -351,6 +351,8 @@ KIND_ID = {k["key"]: k["id"] for k in COMPILED}
 
 
 def catalogue_kinds():
+    if len(pe.COMPILED) == 149:   # P6-09a 8.1 (0.61.0, served by p6_09a_serve.use_061): kind 149
+        return pe.COMPILED_061
     if len(pe.COMPILED) == 148:   # P6-02 11.1 (0.44.0, served by p6_02_serve.use_044): kinds 142 to 148
         return pe.COMPILED_044
     if len(pe.COMPILED) == 141:   # FA-04 12.1 (0.39.0, served by fa_04_serve.use_039): kinds 136 to 141
@@ -2065,6 +2067,9 @@ def rows_of_023(w, cat, phases):
     res = rows_of_022(w, cat, phases)
     if pe.RENDER_R23:
         res["beast"], res["monster_kind"] = pe.beast_rows(w.dat), pe.monster_kind_rows(w.dat)
+        _m5 = sys.modules.get("p5_02_monsters_reference")
+        if _m5 is not None and getattr(_m5, "V061", False):   # P6-09a, L-A13: the new kinds' ids, from the data
+            res["_new_kinds"] = _m5.new_kind_ids(list(w.dat.monsters))
     return pe.with_ending(res)
 
 

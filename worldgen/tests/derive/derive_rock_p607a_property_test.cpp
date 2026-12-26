@@ -17,6 +17,7 @@
 
 #include "../db_test_support.hpp"
 #include "p6_07a_api.hpp"
+#include "../p6_09a_identity.hpp"
 #include "worldgen/inspect/hashes.hpp"
 
 namespace {
@@ -101,6 +102,16 @@ TEST_CASE("P6-07a 18.4 rock-forced: the floor fires for five characters and ever
 
 TEST_SUITE("rock-slow" * doctest::skip()) {
 
+// P6-09a 20.2 step 9 ("identity goldens that do not exclude later tables"): the four hooks tables moved by design after
+// 0.52.0 (P6-07b 0.53.0: the hook polish; P6-08a 0.57.0: template 26 and its rows), so they are not this stage's identity.
+// Their rows are held by p6-07b-floor.txt, p6-08a-identity.txt (hooks 1 to 25) and the hooks suites.
+static bool later_hooks_line(const std::string& l) {
+    for (const char* p : {"table quest_hook ", "table quest_hook_param ", "table quest_template ", "table quest_template_param "}) {
+        if (l.rfind(p, 0) == 0) return true;
+    }
+    return false;
+}
+
 TEST_CASE("P6-07a 16 invariant 4, 17 RC2 (slow): seeds 0 and 1 at 1024 keep every 0.52.0 layer and table but meta") {
     for (std::uint64_t seed = 0; seed < 2; ++seed) {
         const std::string name = "shipped-" + std::to_string(seed) + "-1024";
@@ -120,14 +131,14 @@ TEST_CASE("P6-07a 16 invariant 4, 17 RC2 (slow): seeds 0 and 1 at 1024 keep ever
             for (const char* p : {"file ", "schema ", "table meta ", "table layer ", "table rock_district ", "layer rock_district ", "table plan_kit ",
                                   "table site_plan ", "table plan_part ", "table land_mood ", "table creature_kind ", "table creature_rule ", "table creature_place ", "table sky_", "table structure"})
                 drop = drop || l.rfind(p, 0) == 0;
-            if (!drop) got.push_back(name + " " + l);
+            if (!drop && !later_hooks_line(l)) got.push_back(name + " " + l);
         }
         std::vector<std::string> want;
         for (const std::string& l : identity_with(name + " ")) {
-            if (l.rfind(name + " history ", 0) != 0) want.push_back(l);
+            if (l.rfind(name + " history ", 0) != 0 && !later_hooks_line(l.substr(name.size() + 1))) want.push_back(l);
         }
         REQUIRE(want.size() > 40U);
-        CHECK(got == want);   // before integration the world is 0.52.0 itself, which recorded the golden
+        CHECK(p609a_identity::narrowed(got) == p609a_identity::narrowed(want));   // P6-09a 20.2 step 9: without the catalogue lines
     }
 }
 

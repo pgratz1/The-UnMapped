@@ -2196,7 +2196,7 @@ def main(argv):
         elif RULES == "p5-03a":
             prr.use_version("0.25.0")
     else:
-        prr.use_version("0.60.0")   # P6-09d (L-M1): 0.60.0, schema 35   # P6-09 (L-M1): 0.59.0, schema 35   # P6-08d (L-M1): 0.58.0, schema 34   # P6-08a (L-M1): 0.57.0, schema 33   # P6-08c (L-M1): 0.56.0, schema 32   # P6-08b (L-M1): 0.55.0, schema 31   # P6-08 (L-M1): 0.54.0, schema 30   # P6-07a (L-M1): 0.53.0, schema 29   # P6-07b (L-M1): 0.52.0, schema 28   # P6-07 (L-M1): 0.51.0, schema 28 (P6-06a: 0.50.0, schema 27)   # P6-06a (L-M1): 0.50.0, schema 27 (P6-06: 0.49.0); P6-06 (L-M1): 0.49.0, schema 26 (P6-04a: 0.48.0); P6-04a (L-M1): 0.48.0, schema 25 (P6-05: 0.47.0); P6-05 (L-M1): the 0.44.0 rules, meta and fixtures stamped 0.47.0, schema 24 (P6-04: 0.46.0, P6-03: 0.45.0)
+        prr.use_version("0.61.0")   # P6-09a (L-M1 as L-A1): 0.61.0, schema 36, report v24 (h33-v24)   # P6-09d (L-M1): 0.60.0, schema 35   # P6-09 (L-M1): 0.59.0, schema 35   # P6-08d (L-M1): 0.58.0, schema 34   # P6-08a (L-M1): 0.57.0, schema 33   # P6-08c (L-M1): 0.56.0, schema 32   # P6-08b (L-M1): 0.55.0, schema 31   # P6-08 (L-M1): 0.54.0, schema 30   # P6-07a (L-M1): 0.53.0, schema 29   # P6-07b (L-M1): 0.52.0, schema 28   # P6-07 (L-M1): 0.51.0, schema 28 (P6-06a: 0.50.0, schema 27)   # P6-06a (L-M1): 0.50.0, schema 27 (P6-06: 0.49.0); P6-06 (L-M1): 0.49.0, schema 26 (P6-04a: 0.48.0); P6-04a (L-M1): 0.48.0, schema 25 (P6-05: 0.47.0); P6-05 (L-M1): the 0.44.0 rules, meta and fixtures stamped 0.47.0, schema 24 (P6-04: 0.46.0, P6-03: 0.45.0)
     cmd, rest = argv[0], argv[1:]
     if cmd == "distances":
         return cmd_distances(rest)

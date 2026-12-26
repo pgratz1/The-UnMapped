@@ -29,6 +29,7 @@
 #include <vector>
 
 #include "p0_04_reference.hpp"
+#include "p6_09a_control_root.hpp"
 #include "process.hpp"
 #include "worldgen/core/sha256.hpp"
 #include "worldgen/data/content.hpp"
@@ -319,5 +320,27 @@ private:
     fs::path io_;
     fs::path files_;
 };
+
+// P6-09a (spec 16 I-2; lead ruling L-A42 (a)): the control root on disk, for `--data`. It is game/data without the
+// four monster kinds of P6-09a, without `kin` and with floor_after_permille 0 (the one assembly:
+// control_root::files of worldgen/tests/p6_09a_control_root.hpp), on which the engine writes the 0.60.0 world; the
+// CLI tests of the stages before P6-09a whose goldens name a shipped world generate from it. One scratch copy per
+// process under the CLI test root, removed at exit.
+inline const fs::path& control_data() {
+    struct Holder {
+        fs::path path;
+        Holder() : path(from_u8(UNMAPPED_CLI_TEST_TMP_ROOT) / from_u8("control-root-" + std::to_string(current_process_id()))) {
+            std::error_code ec;
+            fs::remove_all(path, ec);
+            control_root::write(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data", path);
+        }
+        ~Holder() {
+            std::error_code ec;
+            fs::remove_all(path, ec);
+        }
+    };
+    static const Holder h;
+    return h.path;
+}
 
 }  // namespace clitest

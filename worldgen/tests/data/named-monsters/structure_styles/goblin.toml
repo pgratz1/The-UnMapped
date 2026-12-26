@@ -1,0 +1,9 @@
+# Structure style of the goblin (spec P6-09 14). Generator 0.59.0.
+# Read by the derivation stage `structures` only.
+[structure_style.goblin]
+scale = 800
+built = 4
+descent = 2
+storeys_add = -1
+storey_dm = 25
+hall_m = 10

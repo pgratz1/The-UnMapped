@@ -100,6 +100,13 @@ inline constexpr std::string_view CREATURES_META_SHORT_PLACES = "creatures.floor
 inline constexpr std::string_view CREATURES_META_SHORT_KINDS = "creatures.floor_short_kinds";
 inline constexpr std::string_view CREATURES_META_SHORT_GENTLE = "creatures.floor_short_gentle";
 inline constexpr std::string_view CREATURES_META_FRIENDLY_SHORT = "creatures.friendly_short";  // [r2]
+// P6-09a 10, 14: the kin list as text (`<creature key>:<monster key>` joined
+// by `,` in data order; empty without the field) and the anchor instances
+// at which a kind gave way. A world file without the keys reads as an empty
+// list and 0.
+inline constexpr std::string_view CREATURES_META_KIN = "creatures.kin";
+inline constexpr std::string_view CREATURES_META_KIN_REMOVED = "creatures.kin_removed";
+[[nodiscard]] std::string creatures_kin_text(const data::ContentSet& content);
 
 [[nodiscard]] CreaturesTuning creatures_tuning_from(const data::ContentSet& content);
 // [r2] 11.3: the data check creatures_friendly.
@@ -113,6 +120,8 @@ struct CreatureFloor {
 struct CreaturesMeta {
     CreaturesTuning tuning;
     CreatureFloor floor;
+    std::string kin;                // P6-09a: creatures.kin
+    std::int64_t kin_removed = 0;   // P6-09a: creatures.kin_removed
     std::optional<std::string> bad_key;
 };
 [[nodiscard]] CreaturesMeta creatures_meta_from(const MetaTextFn& meta);
@@ -194,10 +203,23 @@ struct CreaturesInput {
 struct CreaturesOutput {
     std::vector<db::CreaturePlaceTableRow> places;  // ids 1, 2, ... (7.2)
     CreatureFloor floor;
+    std::int64_t kin_removed = 0;  // P6-09a 14
 };
+// P6-09a 14: one pair of the kin list, as kind ids of creature_kind and
+// monster_kind.
+struct CreatureKin {
+    std::int64_t creature = 0, monster = 0;
+};
+// The pairs of a creatures.kin text, in its order; nullopt with `problem`
+// set to the first unknown or malformed entry (no prefix).
+[[nodiscard]] std::optional<std::vector<CreatureKin>> creature_kin_from(
+    std::string_view text, std::span<const db::CreatureKindTableRow> kinds,
+    std::span<const db::MonsterKindRow> monster_kinds, std::string& problem);
 // 5 and 6: every creature place. FatalError "creatures: ..." for an input
-// that names a row that does not exist.
-[[nodiscard]] CreaturesOutput derive_creatures(const CreaturesInput& input, const CreaturesTuning& t);
+// that names a row that does not exist. kin: the creatures.kin text (P6-09a
+// 14: a kind gives way in the region of its living named kin's lair).
+[[nodiscard]] CreaturesOutput derive_creatures(const CreaturesInput& input, const CreaturesTuning& t,
+                                               std::string_view kin = {});
 
 // [r2] 5, 17: the eligible mine and lair dungeons (sites, ascending), the
 // heart instances of 6.3a and the clear cells (2), for the report.

@@ -206,6 +206,8 @@ public:
     void write_structure_item(const db::StructureItemTableRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
+    // The same for a text value (WorldWriter::set_stage_meta_text; P6-09a 10).
+    void set_meta_text(std::string_view key, std::string_view value);
 
     // P6-03 3: the rows of tables event, event_participant, event_value,
     // settlement, relation and site written by earlier stages of this run

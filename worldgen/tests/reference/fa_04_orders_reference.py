@@ -3758,7 +3758,7 @@ def golden_text_042(inputs=None, root=None):
     for k in sorted(tpl):
         out.append("template %d %s" % (k, hashlib.sha256(tpl[k].encode()).hexdigest()))
     out += ["constant OCCASION_LATE_YEARS %d" % OCCASION_LATE_YEARS, "constant SUMMARY_FAITH_PINNED %d" %
-            SUMMARY_FAITH_PINNED, "constant SUMMARY_ORDER_PINNED 12", "constant header # worldgen history " + ("v23" if _prr_v23() else "v22")]
+            SUMMARY_FAITH_PINNED, "constant SUMMARY_ORDER_PINNED 12", "constant header # worldgen history " + ("v24" if _prr_v23() else "v22")]   # P6-09a (L-M1 as L-A1): v24 (P6-02: v23)
     out += cases
     return "\n".join(out) + "\n"
 

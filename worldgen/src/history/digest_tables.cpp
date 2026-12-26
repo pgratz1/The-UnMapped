@@ -15,6 +15,7 @@
 
 #include "worldgen/db/schema.hpp"
 #include "worldgen/history/digest.hpp"
+#include "worldgen/history/monsters.hpp"  // META_MONSTERS_NEW_KINDS (P6-09a 12)
 #include "worldgen/inspect/chronology.hpp"
 #include "worldgen/inspect/history.hpp"
 #include "worldgen/inspect/history_report.hpp"
@@ -885,6 +886,21 @@ HistoryTables read_and_check(const db::WorldReader& world) {
     HistoryTables t;
     t.stages = world.meta(db::META_STAGES).value_or(std::string());
     t.end_year = meta_integer(world, db::META_HISTORY_END_YEAR);
+    // P6-09a 12 (L-A13): the kinds of monsters_new_kinds; a text that is not
+    // a list of canonical integers reads as none.
+    if (const std::optional<std::string> text = world.meta(META_MONSTERS_NEW_KINDS)) {
+        std::size_t at = 0;
+        while (at < text->size()) {
+            const std::size_t end = std::min(text->find(',', at), text->size());
+            const std::optional<std::uint64_t> v = db::parse_canonical_u64(std::string_view(*text).substr(at, end - at));
+            if (!v || *v > 1000000U) {
+                t.monster_new_kinds.clear();
+                break;
+            }
+            t.monster_new_kinds.push_back(static_cast<std::int64_t>(*v));
+            at = end + 1;
+        }
+    }
 
     // 5.2 item 1: history present.
     db::Result<inspect::HistoryTables> raw = inspect::read_history_tables(world);

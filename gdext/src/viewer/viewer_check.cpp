@@ -50,6 +50,7 @@
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
 #include "viewer/viewer_check_creatures.hpp"
+#include "viewer/viewer_check_monsters.hpp"
 #include "viewer/viewer_check_rock.hpp"
 #include "viewer/viewer_check_plans.hpp"
 #include "viewer/viewer_check_hooks.hpp"
@@ -2457,9 +2458,12 @@ void check_pantheon_markers(Checker& check, ViewerScreen& screen, const ViewerCh
             if (row->settlement != 0 && row->kind != 7 && standing_at(h, row->settlement, y)) {
                 const int64_t s = marker_entry(model, "standing", row->settlement);
                 const std::string text = s >= 0 ? to_utf8(model->describe_marker(s)) : std::string("(no entry)");
-                if (text.find("; " + want) == std::string::npos) {
+                // P6-09a: the settlement's hover names the site without the
+                // site's own books and hooks (a temple with lore copies).
+                const std::string named = expected_faith_text(h, *row, y) + model->history_state().dungeon_text(row->id);
+                if (text.find("; " + named) == std::string::npos) {
                     wrong = "in " + std::to_string(y) + " settlement s" + std::to_string(row->settlement) + " hover '" +
-                            text + "' lacks '; " + want + "'";
+                            text + "' lacks '; " + named + "'";
                     break;
                 }
             }
@@ -4609,6 +4613,17 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             }
             return out;
         };
+        // P6-02 14.4 (added at P6-09a: the re-picked world's first town has a
+        // road): the land roads in force at the year that end at the settlement.
+        const auto road_suffix = [&lib, &model](int64_t id) {
+            std::int64_t n = 0;
+            if (lib.history) {
+                for (const worldgen::history::RoadLink& l : lib.history->timeline.roads_at(model->get_year())) {
+                    n += l.from == id || l.to == id ? 1 : 0;
+                }
+            }
+            return n > 0 ? ", roads: " + std::to_string(n) : std::string();
+        };
         const auto expected_text = [&](int64_t id) -> std::string {
             const auto it = by_id.find(id);
             const auto* m = model_settlement(*model.ptr(), id);
@@ -4634,7 +4649,8 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             return r.name + ", " + r.kind + (is_capital ? " (capital)" : "") + " of " + civ_name(r.owner) + ", " +
                    r.status + ", population " + std::to_string(r.population) + " recorded in " +
                    std::to_string(m->since) + ", founded in " + std::to_string(r.founded) + hidden_suffix(id) +
-                   guild_suffix(id) + order_suffix(id) + faith_suffix(id) +
+                   guild_suffix(id) + order_suffix(id) + road_suffix(id) + faith_suffix(id) +
+                   model->history_state().plundered_books_text(id) +  // P6-06 12 (C3 checks it)
                    model->history_state().quest_settlement_text(id);  // P6-07 14 (Q3 checks it)
         };
         const std::array<std::pair<const char*, int64_t>, 3> cases{
@@ -4893,12 +4909,27 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
         int64_t expected = 0;
         worldgen::inspect::YearMarkers previous =
             lib.index->markers_at(*lib.history, 0, worldgen::inspect::MarkerOptions{});
+        // P6-09a: the derived sites, groups, foci and creature places are
+        // markers too (a den that appears in a year with no other change).
+        const HistoryState& m9 = model->history_state();
+        auto derived_before = m9.derived_sites();
+        auto groups_before = m9.site_groups();
+        auto foci_before = m9.focus_markers();
+        auto creatures_before = m9.creature_markers();
         for (int64_t y = 1; y <= end; ++y) {
             g_markers_changed = 0;
             model->set_year(y);
             const worldgen::inspect::YearMarkers now =
                 lib.index->markers_at(*lib.history, y, worldgen::inspect::MarkerOptions{});
-            const bool differs = !same_marker_lists(now, previous);
+            const bool derived_differs = m9.derived_sites() != derived_before || m9.site_groups() != groups_before ||
+                                         m9.focus_markers() != foci_before || m9.creature_markers() != creatures_before;
+            if (derived_differs) {
+                derived_before = m9.derived_sites();
+                groups_before = m9.site_groups();
+                foci_before = m9.focus_markers();
+                creatures_before = m9.creature_markers();
+            }
+            const bool differs = !same_marker_lists(now, previous) || derived_differs;
             emitted += g_markers_changed;
             expected += differs ? 1 : 0;
             if ((g_markers_changed == 1) != differs && problem.empty()) {
@@ -6811,12 +6842,32 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
 
     // R3: a trail that ends.
     {
+        // The first ended trail; P6-09a: the first with a dot away from the
+        // roads and other trails in its first year, when one has (the hover
+        // is read there).
         const worldgen::inspect::RoadRow* trail = nullptr;
+        const worldgen::inspect::RoadRow* clear_trail = nullptr;
         for (const auto& r : ri->rows()) {
-            trail = trail == nullptr && r.kind == 3 && r.ended_year && *r.ended_year > r.built_year && r.cells.size() >= 3
-                        ? &r
-                        : trail;
+            if (!(r.kind == 3 && r.ended_year && *r.ended_year > r.built_year && r.cells.size() >= 3)) {
+                continue;
+            }
+            trail = trail == nullptr ? &r : trail;
+            if (clear_trail == nullptr) {
+                model->set_year(r.built_year);
+                const Shot s0 = shot();
+                for (std::size_t p = 0; p < r.cells.size() && clear_trail == nullptr; p += 2) {
+                    const int32_t c = r.cells[p];
+                    if (px(s0.shown, static_cast<std::size_t>(c)) == TRAIL && rows_at(r.built_year, c, {1, 2}, true).empty() &&
+                        rows_at(r.built_year, c, {3}, false).size() == 1) {
+                        clear_trail = &r;
+                    }
+                }
+            }
+            if (clear_trail != nullptr) {
+                break;
+            }
         }
+        trail = clear_trail != nullptr ? clear_trail : trail;
         if (trail == nullptr) {
             check.expect(!options.expect_trail, godot::String("R3 a trail that ends: none") +
                                                     (options.expect_trail ? " (--expect-trail)" : ""));
@@ -8308,7 +8359,13 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                 continue;
             }
             seen += " " + std::string(worldgen::inspect::dungeon_origin_word(origin)) + " si" + std::to_string(pick->site);
-            const bool shown = ends_with(hover, dungeon_want(*pick)) ||
+            // P6-09a: a site's books and hooks ("; books: ...", "; hooks: ...")
+            // follow its dungeon line (a sanctum with copies).
+            const std::size_t found = hover.find(dungeon_want(*pick) + "; ");
+            const bool followed = found != std::string::npos &&
+                                  (hover.compare(found + dungeon_want(*pick).size(), 9, "; books: ") == 0 ||
+                                   hover.compare(found + dungeon_want(*pick).size(), 9, "; hooks: ") == 0);
+            const bool shown = ends_with(hover, dungeon_want(*pick)) || followed ||
                                (own->row(pick->site)->kind == 13 && hover.find(dungeon_want(*pick)) != std::string::npos);
             if (!shown && wrong.empty()) {
                 wrong = "si" + std::to_string(pick->site) + " '" + hover + "' does not end with '" + dungeon_want(*pick) + "'";
@@ -9812,6 +9869,12 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         model->has_history()) {
         // P6-08a 19: MD0 to MD2, CR0 to CR4.
         check_creatures(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+    }
+    if ((!options.expect_monster_kinds.empty() || options.expect_monster_moved || options.expect_wasting ||
+         options.expect_history == "loaded" || options.expect_history == "library") &&
+        model->has_history() && model->get_browser_available()) {
+        // P6-09a 15: N0 to N2.
+        check_monsters(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
     if (model->has_history()) {
         // P6-06a follow-up: W0 to W2, the screen fits the window (last: it

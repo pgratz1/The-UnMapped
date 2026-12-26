@@ -1,0 +1,9 @@
+# Structure style of the orc (spec P6-09 14). Generator 0.59.0.
+# Read by the derivation stage `structures` only.
+[structure_style.orc]
+scale = 1100
+built = 1
+descent = 3
+storeys_add = 0
+storey_dm = 35
+hall_m = 12

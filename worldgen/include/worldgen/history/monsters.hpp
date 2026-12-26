@@ -70,7 +70,9 @@ struct BeastDef {
     friend bool operator==(const BeastDef&, const BeastDef&) = default;
 };
 
-// A monster definition (P5-02 4.2); id = 1, 2, ... in canonical id order.
+// A monster definition (P5-02 4.2); id = 1, 2, ... over the definitions
+// sorted by (id_rank, canonical id order) (P6-09a 6.1; every rank 0 is the
+// canonical order).
 struct MonsterKindDef {
     std::int64_t id = 0;
     std::string key;
@@ -99,6 +101,22 @@ struct MonsterKindDef {
     std::int64_t hoard_permille = 0;
     std::vector<std::string> raid_phrases;  // P5-03 9.5
     std::string slayer_epithet;             // P5-06 4.3
+    // P6-09a 4.1 (generator 0.61.0): eleven optional fields; the defaults
+    // are the absent values, which give the rules of 0.60.0.
+    std::int64_t id_rank = 0;                // 6.1
+    std::int64_t habitat_min = 0;            // 6.2
+    std::int64_t shore_weight = 0;           // 6.2
+    std::int64_t lair_ground = 0;            // 6.3: 0 any, 1 high, 2 biome, 3 lake_shore
+    std::vector<std::string> lair_biomes;    // 6.3: biome keys
+    bool prey_shore = false;                 // 6.4: prey = shore
+    bool hero_only = false;                  // 6.5
+    std::int64_t roams = 0;                  // 6.6
+    std::int64_t curse_permille = 0;         // 6.7
+    std::int64_t curse_years = 0;            // 6.7
+    std::int64_t floor_rank = 0;             // 6.8
+    // P6-09a critic round (L-A53, L-A54); absent gives the earlier rule.
+    bool near_people = false;                // a region is a candidate only within range_hops of a living settlement
+    bool own_water = false;                  // the shore prey lies on a lake the lair cell touches
 
     friend bool operator==(const MonsterKindDef&, const MonsterKindDef&) = default;
 };
@@ -148,6 +166,10 @@ struct MonstersTuning {
     std::int64_t deep_aid_memory = 30;
     // P5-08 12.2 (generator 0.30.0): the deep's stir in quiet steps; 0 off.
     std::int64_t deep_stir_permille = 0;
+    // P6-09a 4.3 (generator 0.61.0): the defaults are the absent values.
+    std::int64_t prey_shore_cells = 4;
+    std::int64_t curse_max_permille = 150;
+    std::int64_t floor_after_permille = 0;
 
     friend bool operator==(const MonstersTuning&, const MonstersTuning&) = default;
 };
@@ -157,6 +179,12 @@ struct MonstersTuning {
 [[nodiscard]] MonstersTuning monsters_tuning_from(const data::ContentSet& content);
 [[nodiscard]] std::vector<BeastDef> beast_defs_from(const data::ContentSet& content);
 [[nodiscard]] std::vector<MonsterKindDef> monster_kind_defs_from(const data::ContentSet& content);
+// P6-09a 6.1: sorts hand-made kinds by (id_rank, their order) and numbers
+// them 1, 2, ... (a stable sort; what monster_kind_defs_from does).
+void number_monster_kinds(std::vector<MonsterKindDef>& kinds);
+// P6-09a 12 (L-A13): meta key of the history stage, the ids of the kinds the
+// stat monsters_new_kinds counts, joined by `,` (empty: none).
+inline constexpr std::string_view META_MONSTERS_NEW_KINDS = "monsters.new_kinds";
 
 // chance_ppb of P5-02 3: (u >> 32) < min(2^32, floor(max(0, p) 2^32 / 10^9)).
 [[nodiscard]] bool chance_ppb(std::uint64_t u, std::int64_t p);
@@ -313,6 +341,9 @@ public:
     // The rows of the five tables of P5-02 11.2, in their write order.
     [[nodiscard]] std::vector<db::BeastRow> beast_rows() const;
     [[nodiscard]] std::vector<db::MonsterKindRow> monster_kind_rows() const;
+    // P6-09a 12 (L-A13): the ids of the kinds that set a field of P6-09a to
+    // a value other than its absent value, ascending.
+    [[nodiscard]] std::vector<std::int64_t> new_kind_ids() const;
     [[nodiscard]] std::vector<db::BeastPopulationRow> beast_population_rows() const;  // (region, beast, year)
     [[nodiscard]] std::vector<db::MonsterRow> monster_rows() const;
     [[nodiscard]] std::vector<db::SiteRow> site_rows() const;
@@ -405,7 +436,7 @@ private:
     void read_log(const StepContext& context);
     bool rise(StepContext& context);
     bool wild_appearance(StepContext& context);
-    void create(StepContext& context, std::size_t kind, std::int64_t region, bool risen);
+    void create(StepContext& context, std::size_t kind, std::int64_t region, bool risen, bool floor = false);
     // 6.4.
     void monsters_year(StepContext& context);
     void die_of_age(StepContext& context, std::int64_t monster);
@@ -472,6 +503,33 @@ private:
     [[nodiscard]] std::optional<Cell> wild_cell(const StepContext& context, std::int64_t region, bool height,
                                                 std::span<const HeightCell> avoid = {}, std::int64_t radius = 0) const;
     void end_site(std::int64_t site, std::int64_t year, std::int64_t event, std::int64_t ending);
+    // P6-09a 6.2 to 6.8 (monsters_myth.cpp).
+    struct Wasting {
+        std::int64_t region = 0, monster = 0, until = 0, permille = 0, event = 0;
+    };
+    void prepare_shore(const StepContext& context);
+    [[nodiscard]] bool shore_cell(std::size_t cell) const;
+    [[nodiscard]] bool habitat_allows(std::size_t kind, std::int64_t region) const;
+    void prepare_ground(const StepContext& context);
+    [[nodiscard]] std::vector<std::uint32_t> taken_cells(const StepContext& context, std::int64_t region) const;
+    [[nodiscard]] Cell lair_cell(const StepContext& context, std::size_t kind, std::int64_t region) const;
+    [[nodiscard]] bool near_lake(std::int64_t settlement, std::int64_t x, std::int64_t y) const;
+    // Critic round (L-A53, L-A54): the peopled regions of this step, the
+    // near_people test, the lake bodies and the own_water test.
+    void mark_peopled(const StepContext& context);
+    [[nodiscard]] bool people_allow(std::size_t kind, std::int64_t region) const;
+    void label_lakes();
+    [[nodiscard]] bool on_own_water(std::int64_t monster, std::int64_t x, std::int64_t y) const;
+    struct RoamTargets {
+        std::vector<std::int64_t> regions, weights;
+    };
+    [[nodiscard]] RoamTargets roam_targets(std::int64_t monster) const;
+    void roam(StepContext& context, std::int64_t monster, std::int64_t driven_event);
+    [[nodiscard]] bool wasting_lies(std::int64_t region, std::int64_t monster, std::int64_t year) const;
+    void lay_wasting(std::int64_t region, std::int64_t monster, std::int64_t until, std::int64_t permille,
+                     std::int64_t event);
+    void apply_wastings(std::int64_t year);
+    bool floor_appearance(StepContext& context);
     // 9.
     [[nodiscard]] std::string lair_name(const StepContext& context, std::int64_t site, std::size_t kind,
                                         const std::string& root);
@@ -551,6 +609,19 @@ private:
     std::int64_t heroes_slain_year_ = -1;
     std::uint64_t name_key_ = 0;                   // P5-03 12.2: hist.names.monster
     std::vector<std::string> epithets_;            // P5-03 12.1: of the wild monsters' names, creation order
+    // P6-09a 5: the water layer, shore(r) per region, the biome layer (kept
+    // only when a kind has lair_ground `biome`) with each such kind's biome
+    // codes, near_lake per settlement (-1 not yet computed), the wastings in
+    // the order laid, and the key of hist.monsters.roam.
+    std::vector<std::uint8_t> water_;
+    std::vector<std::uint32_t> lake_body_;  // per cell: 0, or the 1-based id of its lake body (own_water kinds only)
+    std::vector<std::uint8_t> peopled_;     // per region: 1 with a living settlement (near_people kinds only)
+    std::vector<std::int64_t> shore_;
+    std::vector<std::uint8_t> biome_;
+    std::vector<std::vector<std::uint8_t>> lair_biome_;
+    mutable std::vector<std::int8_t> near_lake_;
+    std::vector<Wasting> wastings_;
+    std::uint64_t roam_key_ = 0;
 };
 
 }  // namespace worldgen::history

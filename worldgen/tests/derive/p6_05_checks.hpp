@@ -567,7 +567,9 @@ inline I64 event_kind(const World& w, I64 eid) {
     const auto it = w.events.find(eid);
     return it == w.events.end() ? 0 : it->second.kind;
 }
-inline I64 row_key(const World& w, const Row& m) {   // R-9
+// R-9. P6-09a (lead ruling L-A37): a relic mark (M15) is named with M15's own conditions (4.2: evil, lost, open, inside
+// the map), and the nth stored row of one event, kind and cell names the nth such artifact in key order.
+inline I64 row_key(const World& w, const Row& m, std::size_t nth = 0) {
     const I64 kind = m[1], x = m[3], y = m[4], eid = m[7], ek = event_kind(w, eid);
     if (kind == 5) {
         for (const auto& [s, v] : w.settlements) {
@@ -582,11 +584,16 @@ inline I64 row_key(const World& w, const Row& m) {   // R-9
         return 0;
     }
     if (kind == 8 && ek != 43 && ek != 92 && ek != 96) {
-        I64 best = 0;
+        std::set<I64> evil;
         for (const Holding& h : w.holdings) {
-            if (!h.to && h.state == 4 && h.event == eid && h.x == x && h.y == y && (best == 0 || h.artifact < best)) best = h.artifact;
+            if (!h.to && h.state == 4 && h.event == eid && h.x == x && h.y == y && is_evil(w, h.artifact) && x >= 0 && x < w.N && y >= 0 &&
+                y < w.N)
+                evil.insert(h.artifact);
         }
-        return best;
+        if (nth >= evil.size()) return 0;
+        auto it = evil.begin();
+        std::advance(it, static_cast<std::ptrdiff_t>(nth));
+        return *it;
     }
     return 0;
 }
@@ -661,8 +668,9 @@ inline std::string land_mark_tables_problem(const World& w, const std::vector<Ro
     using K = std::tuple<I64, I64, I64>;
     std::vector<K> skeys;
     std::map<K, I64> count, wcount;
+    std::map<std::tuple<I64, I64, I64, I64>, std::size_t> nth_of;   // (event, kind, x, y) -> rows seen
     for (const Row& m : rows) {
-        skeys.emplace_back(m[7], m[1], row_key(w, m));
+        skeys.emplace_back(m[7], m[1], row_key(w, m, nth_of[{m[7], m[1], m[3], m[4]}]++));
         ++count[skeys.back()];
     }
     for (const Intent& m : want) ++wcount[m.sort_key()];

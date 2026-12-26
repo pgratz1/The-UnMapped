@@ -2094,7 +2094,7 @@ public:
     }
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V23));  // P6-02 14.1 item 1
+        line(std::string(HISTORY_REPORT_HEADER_V24));  // P6-09a 12
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -2501,6 +2501,9 @@ private:
             add(escape_history_text(role.role) + "=" + std::string(word(PREFIX, p.entity_type, 1)) + num(p.entity_id));
         }
         for (std::size_t i = 0; i < e.values.size(); ++i) {
+            if (e.values[i] == 0 && history::value_untold_when_zero(k.key, k.values[i])) {
+                continue;  // P6-09a 8.1: floor, curse and maimed are listed only where they apply
+            }
             add(escape_history_text(k.values[i]) + "=" + num(e.values[i]));
         }
         std::string s = event_span(e.row) + " e" + num(e.row.id) + " " + escape_history_text(k.key) + "/" +
@@ -2625,7 +2628,19 @@ private:
         std::vector<std::int64_t> raids(t_.monsters.size(), 0);
         std::vector<std::int64_t> killed(t_.monsters.size(), 0);
         const history::KindDef* raid = v_.catalogue().find("monster_raid");
+        // P6-09a 12: the times each monster was maimed.
+        std::vector<std::int64_t> maimed(t_.monsters.size(), 0);
+        const history::KindDef* driven = v_.catalogue().find("monster_driven_off");
+        const std::int64_t maimed_seq = driven != nullptr ? driven->value_seq("maimed") : 0;
         for (const HistoryView::Event& e : v_.events()) {
+            if (driven != nullptr && e.row.kind == driven->id && maimed_seq >= 1 &&
+                static_cast<std::size_t>(maimed_seq) <= e.values.size() &&
+                e.values[static_cast<std::size_t>(maimed_seq - 1)] == 1) {
+                const Id who = role_of(e, "monster");
+                if (who >= 1 && static_cast<std::size_t>(who) <= maimed.size()) {
+                    ++maimed[static_cast<std::size_t>(who - 1)];
+                }
+            }
             if (raid == nullptr || e.row.kind != raid->id) {
                 continue;
             }
@@ -2728,8 +2743,21 @@ private:
             const std::string kind_name = m->kind >= 1 && static_cast<std::size_t>(m->kind) <= t_.monster_kinds.size()
                                               ? escape_history_text(t_.monster_kinds[static_cast<std::size_t>(m->kind - 1)].name)
                                               : std::string("?");
+            // P6-09a 12: the lairs it has had (its sites of kind 1) and the
+            // times it was maimed (kind 51 with the value maimed).
+            // The count is printed only for a monster that moved by a
+            // monster_moved (a lair of ending 10), so that a world without
+            // roaming kinds reads as at v23 (identity gate I-2): a lair
+            // changed by an overrun alone adds nothing to the line.
+            std::int64_t lairs_had = 0;
+            bool roamed = false;
+            for (const db::SiteRow& s : t_.sites) {
+                lairs_had += (s.kind == 1 && s.monster == m->id) ? 1 : 0;
+                roamed = roamed || (s.kind == 1 && s.monster == m->id && s.ending == 10);
+            }
             std::string l = "  m" + num(m->id) + " " + escape_history_text(m->name) + ": " + kind_name + ", " + state +
-                            ", lair " + ref(9, lair.id) + " in " + region(lair.region) + ", since " + num(m->born) +
+                            ", lair " + ref(9, lair.id) + (roamed ? "; lairs " + num(lairs_had) : std::string()) +
+                            " in " + region(lair.region) + ", since " + num(m->born) +
                             " e" + num(m->born_event) + ", raids " + num(raids[i]) + ", killed " + num(killed[i]) +
                             ", hoard " + num(m->hoard);
             if (m->died) {
@@ -2743,6 +2771,9 @@ private:
                     l += (first_hoard ? ", hoard ar" : ", ar") + num(a.id);
                     first_hoard = false;
                 }
+            }
+            if (maimed[i] > 0) {
+                l += "; maimed " + num(maimed[i]);  // P6-09a 12
             }
             line(std::move(l));
         }
@@ -2771,8 +2802,9 @@ private:
         if (level_ != HistoryLevel::full) {
             return;
         }
-        static constexpr std::array<std::string_view, 9> ENDING = {"slain", "died",      "moved",      "lost", "fell",
-                                                                   "quiet", "abandoned", "suppressed", "taken"};
+        // P6-09a 12: ending 10, its monster moved on.
+        static constexpr std::array<std::string_view, 10> ENDING = {"slain", "died",      "moved",      "lost",  "fell",
+                                                                    "quiet", "abandoned", "suppressed", "taken", "moved on"};
         // P5-07 10 item 3: per mine its final depth and its sealing event.
         std::vector<std::int64_t> depth(t_.sites.size(), 0);
         std::vector<const HistoryView::Event*> sealing(t_.sites.size(), nullptr);
@@ -4345,6 +4377,10 @@ private:
             for (const auto& [key, value] : d_.road_stats) {
                 line(escape_history_text(key) + " = " + escape_history_text(value));
             }
+            // P6-09a 12: appended at the end.
+            for (const auto& [key, value] : d_.myth_stats) {
+                line(escape_history_text(key) + " = " + escape_history_text(value));
+            }
         }
     }
 
@@ -4490,6 +4526,91 @@ std::vector<BlockLine> artifact_block(const HistoryView& view, const history::Hi
         held.push_back(std::move(g));
     }
     return {artifact_line(view, tables, *a), std::move(held)};
+}
+
+// P6-09a 15: the monster of a lair its monster moved from, or nullptr.
+namespace {
+const db::MonsterRow* former_lair_monster(const history::HistoryTables& tables, const db::SiteRow& s) {
+    if (s.kind != 1 || s.ending != 10 || !s.ended_year.has_value() || s.monster < 1 ||
+        static_cast<std::uint64_t>(s.monster) > tables.monsters.size()) {
+        return nullptr;
+    }
+    const db::MonsterRow& m = tables.monsters[static_cast<std::size_t>(s.monster - 1)];
+    return m.id == s.monster ? &m : nullptr;
+}
+const db::SiteRow* site_row_of(const history::HistoryTables& tables, std::int64_t site) {
+    const auto it = std::lower_bound(tables.sites.begin(), tables.sites.end(), site,
+                                     [](const db::SiteRow& r, std::int64_t x) { return r.id < x; });
+    return it != tables.sites.end() && it->id == site ? &*it : nullptr;
+}
+}  // namespace
+
+std::string former_lair_text(const history::HistoryTables& tables, std::int64_t site) {
+    const db::SiteRow* s = site_row_of(tables, site);
+    const db::MonsterRow* m = s != nullptr ? former_lair_monster(tables, *s) : nullptr;
+    if (m == nullptr) {
+        return {};
+    }
+    return s->name + " (former lair of " + m->name + "), left in " + num(*s->ended_year);
+}
+
+std::vector<BlockLine> monster_block(const HistoryView& view, const history::HistoryTables& tables,
+                                     std::int64_t monster) {
+    if (monster < 1 || static_cast<std::uint64_t>(monster) > tables.monsters.size() ||
+        tables.monsters[static_cast<std::size_t>(monster - 1)].id != monster) {
+        throw FatalError("monster_block: no monster " + num(monster));
+    }
+    const db::MonsterRow& m = tables.monsters[static_cast<std::size_t>(monster - 1)];
+    const db::MonsterKindRow* kind = nullptr;
+    for (const db::MonsterKindRow& k : tables.monster_kinds) {
+        if (k.id == m.kind) {
+            kind = &k;
+        }
+    }
+    // The times it was maimed: its monster_driven_off events with maimed 1.
+    std::int64_t maimed = 0;
+    if (const history::KindDef* driven = view.catalogue().find("monster_driven_off")) {
+        for (const HistoryView::Event& e : view.events()) {
+            if (e.row.kind == driven->id && event_role(view, e, "monster") == monster &&
+                event_value(view, e, "maimed", 0) == 1) {
+                ++maimed;
+            }
+        }
+    }
+    std::string_view state = "died";
+    switch (m.status) {
+        case 1: state = "awake"; break;
+        case 2: state = "asleep"; break;
+        case 3: state = "slain"; break;
+        default: break;
+    }
+    std::vector<BlockLine> out;
+    BlockLine head{lit("m" + num(m.id) + " "), txt(m.name), lit(": "), txt(kind != nullptr ? kind->name : std::string("?")),
+                   lit(", "), txt(kind != nullptr ? kind->noun : std::string("a monster")),
+                   lit("; " + std::string(state) + ", " + num(m.born) + "-" + (m.died ? num(*m.died) : std::string("E")))};
+    if (maimed > 0) {
+        head.push_back(lit("; maimed " + num(maimed)));
+    }
+    out.push_back(std::move(head));
+    std::int64_t lairs = 0;
+    for (const db::SiteRow& s : tables.sites) {
+        lairs += (s.kind == 1 && s.monster == monster) ? 1 : 0;
+    }
+    out.push_back(BlockLine{lit("lairs: " + num(lairs))});
+    for (const db::SiteRow& s : tables.sites) {  // ascending id: the order it took them
+        if (s.kind != 1 || s.monster != monster) {
+            continue;
+        }
+        BlockLine l{lit("  " + num(s.origin_year) + "-" + (s.ended_year ? num(*s.ended_year) : std::string("E")) + ": "),
+                    Segment{SegmentKind::entity, s.name, 9, s.id}};
+        if (former_lair_monster(tables, s) != nullptr) {
+            l.push_back(lit(" (former lair of "));
+            l.push_back(txt(m.name));
+            l.push_back(lit("), left in " + num(*s.ended_year)));
+        }
+        out.push_back(std::move(l));
+    }
+    return out;
 }
 
 std::string block_line_report_text(const HistoryView& view, const BlockLine& line) {

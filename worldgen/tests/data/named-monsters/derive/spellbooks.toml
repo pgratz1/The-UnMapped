@@ -1,0 +1,11 @@
+# Spellbooks (spec P6-06 7). Generator 0.49.0. Each switch turns one place of
+# a copy on (1) or off (0); place 1, the tower or library where a book was
+# written, has no switch. Every field is read by the derivation stage
+# `spellbooks` only and changes nothing but the table spellbook and its meta keys.
+[derive.spellbooks]
+tomb_copy = 1
+guild_copy = 1
+lore_temple_copy = 1
+sanctum_copy = 1
+plunder = 1
+remnant = 1

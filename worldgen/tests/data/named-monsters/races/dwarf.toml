@@ -1,0 +1,46 @@
+[race.dwarf]
+order = 3
+name = "Dwarf"
+plural = "Dwarves"
+adjective = "Dwarven"
+camp = "neutral"
+awakening_share = "0.55"
+lifespan_years = 300
+generation_years = 70
+growth_permille = 5
+density_permille = 700
+site_weights = { fertility = 10, forage = 10, timber = 10, ore = 60, fresh_water = 10 }
+cell_weights = { ore = 400, height = 600, inland = 0, port = 0, habitability = 500 }
+biomes = [
+  { biome = "alpine", weight = 300 },
+  { biome = "highland_moor", weight = 300 },
+  { biome = "heath", weight = 200 },
+  { biome = "temperate_forest", weight = -100 },
+  { biome = "wet_woodland", weight = -300 },
+  { biome = "marsh", weight = -400 },
+  { biome = "fen", weight = -400 },
+]
+upland = 800
+coast = -200
+expansion = 250
+aggression = 300
+prowess_permille = 1400
+muster_permille = 1000
+conceal_min = 1001
+home_defense_permille = 0
+odds_min_permille = 700
+awakening_quarrel = 0
+hidden_years = 300
+awakening_population = 0
+settlement_kinds = ["hamlet", "village", "town", "city", "fortress"]
+culture = "dwarven"
+stances = [{ race = "goblin", value = -100 }]
+origin_allies = []
+ally_join_permille = 800
+mining_permille = 1000
+# P5-07 r2 4.5: the pace of deep warren delving (a race delves mines or warrens, not both).
+delving_permille = 0
+temper_weights = { steady = 450, warlike = 150, peaceable = 100, grasping = 200, just = 100 }
+general_permille = 500
+hero_permille = 120
+magic_permille = 300

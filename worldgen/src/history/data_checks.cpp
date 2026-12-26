@@ -143,6 +143,50 @@ void check_monster_cultures(const data::ContentSet& content, std::vector<data::L
     }
 }
 
+// P6-09a 4.1 check 2: every lair_biomes entry names a biome definition (the
+// first failure of the definition).
+void check_monster_lair_biomes(const data::ContentSet& content, std::vector<data::LoadError>& out) {
+    const data::KindContent* defs = content.find_kind(data::MONSTER_KIND);
+    if (defs == nullptr) {
+        return;
+    }
+    for (const data::Definition& d : defs->definitions) {
+        const std::vector<data::Value>& list = d.record.get_array("lair_biomes");
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            const std::string& b = list[i].as_string();
+            if (content.find(data::BIOME_KIND, b) == nullptr) {
+                out.push_back(monster_error(data::MONSTER_DIRECTORY, "monster_lair_biomes", data::MONSTER_KIND, d.id,
+                                            "lair_biomes[" + db::format_u64(i) + "] '" + b + "' is not a biome"));
+                break;
+            }
+        }
+    }
+}
+
+// P6-09a 4.3: creatures_kin, the first failing entry.
+void check_creatures_kin(const data::ContentSet& content, std::vector<data::LoadError>& out) {
+    const data::Definition* d = content.find(data::DERIVE_KIND, data::DERIVE_CREATURES_ID);
+    if (d == nullptr) {
+        return;
+    }
+    const std::vector<data::Value>& list = d->record.get_array("kin");
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        const std::string& c = list[i].as_record().get_string("creature");
+        const std::string& m = list[i].as_record().get_string("monster");
+        std::string problem;
+        if (content.find(derive::CREATURE_KIND, c) == nullptr) {
+            problem = "kin[" + db::format_u64(i) + "]: '" + c + "' is not a creature";
+        } else if (content.find(data::MONSTER_KIND, m) == nullptr) {
+            problem = "kin[" + db::format_u64(i) + "]: '" + m + "' is not a monster";
+        }
+        if (!problem.empty()) {
+            out.push_back(monster_error(data::DERIVE_DIRECTORY, "creatures_kin", data::DERIVE_KIND,
+                                        std::string(data::DERIVE_CREATURES_ID), problem));
+            return;
+        }
+    }
+}
+
 // P5-03 4.1: race_stances, the first failing entry of each race.
 void check_race_stances(const data::ContentSet& content, const data::Definition& race,
                         std::vector<data::LoadError>& out) {
@@ -286,12 +330,14 @@ std::vector<data::LoadError> check_history_data(const data::ContentSet& content)
     check_habitat_biomes(content, data::BEAST_DIRECTORY, data::BEAST_KIND, "beast_habitat_biomes", "habitat", out);
     check_habitat_biomes(content, data::MONSTER_DIRECTORY, data::MONSTER_KIND, "monster_biomes", "biomes", out);
     check_monster_cultures(content, out);
+    check_monster_lair_biomes(content, out);  // P6-09a 4.1
     check_gods(content, out);  // P5-08 4.1
     // P6-08a 10.4: the biome keys of the creature rules.
     for (const derive::CreatureBiomeProblem& p : derive::creature_biome_problems(content)) {
         out.push_back(monster_error(derive::CREATURE_DIRECTORY, "creature_values", derive::CREATURE_KIND, p.id,
                                     p.message));
     }
+    check_creatures_kin(content, out);  // P6-09a 4.3
     // P6-08 14: plan_kits_races, every race definition has a plan kit.
     for (std::string& message : derive::plan_kits_races_problems(content)) {
         data::LoadError e;

@@ -32,7 +32,7 @@ using namespace clitest;
 bool integrated() {
 #if defined(UNMAPPED_P604_API)
     return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0"))))))));   // P6-04a: rows up to L unchanged
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0")))))))));   // P6-04a: rows up to L unchanged
 #else
     return false;
 #endif
@@ -46,7 +46,10 @@ bool integrated() {
     } while (false)
 
 fs::path make(const Sandbox& sb, const std::string& name, const std::string& until) {
-    std::vector<std::string> args = {"--out", u8(sb.file(name + ".db")), "--data", u8(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"),
+    // P6-09a L-A42 (round 3): the control root, as every suite of a stage before P6-09a. The seed 0 world of the
+    // shipped root moved with the critic round's rules, and with it the share of derived glyphs left uncovered
+    // that the --markers case counts; on the control root the world is the 0.60.0 one the case was written for.
+    std::vector<std::string> args = {"--out", u8(sb.file(name + ".db")), "--data", u8(clitest::control_data()),
                                      "--seed", "0", "--map-size", "512"};
     if (!until.empty()) {
         args.push_back("--until");
@@ -116,8 +119,8 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
         CHECK(keep(a.out) == keep(b.out));
     }
     const std::string rr = report_of(sb, routes), rf = report_of(sb, full);
-    CHECK(starts_with(rr, "# worldgen report v19\n"));
-    CHECK(starts_with(rf, "# worldgen report v19\n"));
+    CHECK(starts_with(rr, "# worldgen report v21\n"));
+    CHECK(starts_with(rf, "# worldgen report v21\n"));
     CHECK(rr.find("[derived_sites]") == std::string::npos);
     const std::size_t at = rf.find("\n[derived_sites]\n");
     REQUIRE(at != std::string::npos);

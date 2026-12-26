@@ -102,6 +102,7 @@ HistoryInputs history_inputs_from(const stages::StageContext& context) {
     in.ore_layer = context.layer("ore");
     in.walk_area_layer = context.layer("walk_area");
     in.passes = copy_rows(context.passes());
+    in.biome_layer = context.layer("biome");  // P6-09a 2
     return in;
 }
 
@@ -143,6 +144,7 @@ HistoryInputs history_inputs_from_world(const db::WorldReader& world, const data
     in.ore_layer = take(world.read_layer("ore"), "layer 'ore'").grid;
     in.walk_area_layer = take(world.read_layer("walk_area"), "layer 'walk_area'").grid;
     in.passes = read_passes(world);
+    in.biome_layer = take(world.read_layer("biome"), "layer 'biome'").grid;  // P6-09a 2
     return in;
 }
 

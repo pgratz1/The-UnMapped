@@ -1216,7 +1216,7 @@ TEST_CASE("report v3: the whole report of the slope world") {
     std::vector<FixtureLayer> layers;
     layers.push_back({"elevation", g, Codec::delta_varint});
     REQUIRE(worldgen::stages::testing::write_fixture_world(out, 11, layers).ok());
-    std::string expected = "# worldgen report v19\n[meta]\n";
+    std::string expected = "# worldgen report v21\n[meta]\n";
     for (const auto& [k, v] : p004::meta_rows(11, {}, "test_fixture")) {
         expected += v.empty() ? k + " =\n" : k + " = " + v + "\n";
     }

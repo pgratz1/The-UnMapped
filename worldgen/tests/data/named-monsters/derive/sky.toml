@@ -1,0 +1,40 @@
+# The sky table (spec P6-08d 8). Generator 0.58.0. Angles in sky units
+# (1/25200 of a turn, 1/70 degree), rotation in degrees, scale per mille,
+# magnitudes in tenths. Read by the derivation stage `sky` only.
+[derive.sky]
+latitude_su = 3640
+tilt_su = 1494
+day_amp_min = 240
+warm_lag_days = 12
+moon_period = 30
+moon_new = 0
+spread = 1
+dec_min_su = 140
+dec_max_su = 420
+bands = 3
+band_step_su = 1960
+rot_max = 25
+scale_min = 850
+scale_max = 1000
+unit_su = 105
+jitter_su = 8
+heart_mag_min = 5
+heart_mag_max = 15
+star_mag_min = 16
+star_mag_max = 40
+loose_mag_min = 35
+loose_mag_max = 55
+loose_good_min = 1
+loose_good_max = 2
+loose_neutral_min = 2
+loose_neutral_max = 3
+loose_evil_min = 3
+loose_evil_max = 5
+loose_r_units = 8
+star_gap_su = 14
+gap_min_su = 105
+field_stars = 0
+field_mag_min = 40
+field_mag_max = 60
+field_gap_su = 35
+field_dec_min_su = -2660

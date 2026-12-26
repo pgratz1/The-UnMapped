@@ -71,7 +71,7 @@ set -u
 # are given in run_generate below.
 P0_CASES='empty-phrase empty-seed-0 empty-seed-0-512 empty-seed-1 empty-seed-42 empty-seed-max pattern-seed-0 pattern-seed-42'
 GEO_CASES='geo-phrase-512 geo-seed-0-512 geo-seed-1-1024 geo-seed-42-512'
-HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024 p6-bridge-1024 p6-hooks-1024 p6-marks-1024 p6-sea-1024'
+HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024 p6-bridge-1024 p6-hooks-1024 p6-marks-1024 p6-named-1024 p6-sea-1024'
 CASES="$P0_CASES $GEO_CASES $HIST_CASES"
 
 # The cases whose world has a history (P3-07 18.6: every case except empty-*
@@ -160,6 +160,15 @@ run_generate() {
         # hold the sources M8, M11, M12 and M13. Seed 68, the only seed of 0
         # to 199 with both M12 and M13 at 1024.
         p6-marks-1024)           "$cli" generate --out "$2" --data "$data_dir" --seed 68 --map-size 1024 ;;
+        # P6-09a 21 (the twenty-fourth case): a default world whose history
+        # holds all four new named kinds acting (a griffin with a hoard, two
+        # hags that are both hunted down, a hydra alive at the end, a lake
+        # serpent with nine shore raids), a maiming (a `maimed` 51) and five
+        # wastings (a 48 with `curse`). Seed 6. No seed of 0 to 199 holds a
+        # move (149) of a new kind as well: 6, 19, 92, 162, 163 and 164 lack
+        # only the move, 7 and 12 only the maiming; 6 is the lowest. The move
+        # is held by fa-guilds-renegade-1024 (seed 12, a griffin).
+        p6-named-1024)           "$cli" generate --out "$2" --data "$data_dir" --seed 6 --map-size 1024 ;;
         # P6-02 20 (the twentieth case): a default world whose history holds a
         # landfall (146), an improved pass (143), a road with a cut (142 with
         # cuts above 0), a sea route (147), a road abandoned (148), a battle

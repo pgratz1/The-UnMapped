@@ -130,6 +130,8 @@ struct RegionInfo {
 struct HistoryTables {
     std::int64_t end_year = 0;  // E = meta.history_end_year
     std::string stages;         // meta.stages
+    // P6-09a 12 (L-A13): meta monsters.new_kinds, the kind ids ascending.
+    std::vector<std::int64_t> monster_new_kinds;
     // The twelve [settings] lines of 6.3: (report key, meta value).
     std::vector<std::pair<std::string, std::string>> settings;
     std::vector<RegionInfo> regions;
@@ -328,6 +330,8 @@ struct HistoryDigest {
     // P6-02 14.1 item 6: the road statistics, printed after FA-05's (full
     // only); some are texts.
     std::vector<std::pair<std::string, std::string>> road_stats;
+    // P6-09a 12: the five statistics appended at the end (full only).
+    std::vector<std::pair<std::string, std::string>> myth_stats;
     // P6-02 11.2: |P_R| (road_summary_pinned).
     std::int64_t road_summary_pinned = 0;
 };

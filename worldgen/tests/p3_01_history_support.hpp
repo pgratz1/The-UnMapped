@@ -119,6 +119,37 @@ inline std::string dump(const Load& l) {
 
 inline bool contains(std::string_view s, std::string_view part) { return s.find(part) != std::string_view::npos; }
 
+// P6-09a (lead ruling L-A6): the fixture roots keep nine monster kinds and hold none of the stage's new fields. These
+// two helpers narrow the "identical copies" tests of the older stages: the four kind files of P6-09a 3, and
+// history/monsters.toml without the three tuning fields of 4.3 (and their two comment lines).
+inline const std::vector<std::string>& p609a_kind_files() {
+    static const std::vector<std::string> v = {"griffin.toml", "hag.toml", "hydra.toml", "lake_serpent.toml"};
+    return v;
+}
+inline bool is_p609a_kind_file(std::string_view name) {
+    for (const std::string& f : p609a_kind_files()) {
+        if (name == f) return true;
+    }
+    return false;
+}
+inline std::string without_p609a_tuning(const std::string& text) {
+    std::istringstream in(text);
+    std::string out;
+    std::size_t dropped = 0;
+    for (std::string l; std::getline(in, l);) {
+        const bool field = l.rfind("prey_shore_cells = ", 0) == 0 || l.rfind("curse_max_permille = ", 0) == 0 ||
+                           l.rfind("floor_after_permille = ", 0) == 0;
+        const bool comment = l.rfind("# P6-09a 4.3 ", 0) == 0 || l.rfind("# share of the span after which the floor acts", 0) == 0;
+        if (field || comment) {
+            dropped += field ? 1U : 0U;
+            continue;
+        }
+        out += l + "\n";
+    }
+    REQUIRE_MESSAGE(dropped == 3U, "history/monsters.toml does not hold the three fields of P6-09a 4.3");
+    return out;
+}
+
 // The content of the spec listings (REQUIREs that it loads).
 inline const wd::ContentSet& shipped_content() {
     static const wd::ContentSet c = [] {

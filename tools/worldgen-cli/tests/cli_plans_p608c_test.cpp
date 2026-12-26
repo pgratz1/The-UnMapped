@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "../../../worldgen/tests/derive/p6_08c_checks.hpp"
+#include "../../../worldgen/tests/p6_09a_identity.hpp"
 #include "cli_test_support.hpp"
 #include "png_decode.hpp"
 #include "worldgen/core/sha256.hpp"
@@ -36,7 +37,7 @@ namespace pc = p608c_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P608C_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || worldgen::GENERATOR_VERSION == std::string_view("0.60.0")))));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.57.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.58.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.59.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || worldgen::GENERATOR_VERSION == std::string_view("0.61.0"))))));
 #else
     return false;
 #endif
@@ -49,8 +50,9 @@ bool integrated() {
         }                                                                                            \
     } while (false)
 
-fs::path make(const Sandbox& sb, const std::string& name, std::uint64_t seed = 0, int size = 512) {
-    return sb.generate({"--out", u8(sb.file(name + ".db")), "--data", u8(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"), "--seed",
+// `control`: the control root of P6-09a (L-A42 (a)), on which the engine writes the 0.60.0 world; the identity case uses it.
+fs::path make(const Sandbox& sb, const std::string& name, std::uint64_t seed = 0, int size = 512, bool control = false) {
+    return sb.generate({"--out", u8(sb.file(name + ".db")), "--data", u8(control ? clitest::control_data() : fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"), "--seed",
                         std::to_string(seed), "--map-size", std::to_string(size)});
 }
 std::string run_ok(const Sandbox& sb, const std::vector<std::string>& args) {
@@ -90,7 +92,7 @@ TEST_CASE("cli P6-08c 19: report v15's thirteen [C] lines and r4's ten [plans] l
     Sandbox sb;
     const fs::path db = make(sb, "world");
     const std::string rep = run_ok(sb, {"report", "--db", u8(db)});
-    CHECK(starts_with(rep, "# worldgen report v19\n"));
+    CHECK(starts_with(rep, "# worldgen report v21\n"));
     const auto kv = plans_block(rep);
     const pc::World w = pc::load_world(u8(db));
     std::int64_t terraces = 0, trunks = 0, towers = 0, arcs = 0, galleries = 0, below = 0, veiled = 0;
@@ -242,7 +244,7 @@ TEST_CASE("cli P6-08c 25.6 (slow): shipped seeds 0 and 1 at 1024 keep every 0.55
     std::vector<std::string> got;
     for (const std::uint64_t seed : {std::uint64_t{0}, std::uint64_t{1}}) {
         const std::string name = "shipped-" + std::to_string(seed) + "-1024";
-        const fs::path db = make(sb, name, seed, 1024);
+        const fs::path db = make(sb, name, seed, 1024, true);   // P6-09a L-A42: the control root
         for (const std::string& line : lines_of(run_ok(sb, {"hash", "--db", u8(db), "--detail"}))) {
             if (hooks_move && hooks_line(line)) continue;
             if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table plan_kit ") ||
@@ -268,7 +270,7 @@ TEST_CASE("cli P6-08c 25.6 (slow): shipped seeds 0 and 1 at 1024 keep every 0.55
             got.push_back(name + " history " + level + " " + worldgen::sha256_hex(std::string_view(txt)));
         }
     }
-    CHECK(got == want);
+    CHECK(p609a_identity::narrowed(got) == p609a_identity::narrowed(want));   // P6-09a 20.2 step 9: without the catalogue lines and the report hashes
 }
 
 }  // TEST_SUITE

@@ -1,0 +1,19 @@
+# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
+[guild.company]
+order = 1
+title = "Company of arms"
+noun = "company"
+side = "bright"
+work = "Fighting for hire, guarding, hunting monsters"
+hidden = 0
+founders = ["general", "hero"]
+founder_ages = "general"
+min_kind = 3
+open_permille = 200
+late_permille = 650
+forms = ["The Company of the {emblem}", "The {emblem} Company", "The Free Company of the {emblem}", "The Sworn Swords of the {emblem}"]
+emblems = ["Grey Shield", "Iron Banner", "Red Lance", "Silver Spur", "Broken Spear", "White Hart", "Black Boar", "Golden Helm", "Oaken Shield", "Blue Pennon", "Steel Gauntlet", "Hunting Horn", "Red Lion", "Crossed Swords", "Green Mantle", "Bronze Bell", "Swift Arrow", "Stone Tower", "Morning Star", "Wolf's Head"]
+house_forms = ["The Hall of the {emblem}", "The {emblem} Hall", "The {emblem} Barracks", "The Mustering Yard of the {emblem}"]
+occasions = ["war_end", "fallen_city", "monsters", "trade"]

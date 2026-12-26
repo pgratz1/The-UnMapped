@@ -53,8 +53,13 @@ std::string subject_text(const Identity& id) {
 }
 
 // The key of a stored row (5): the settlement, site or artifact it names,
-// found by its event (and its cell, among several); 0 otherwise.
-Identity identify(const db::LandMarkTableRow& r, const MarksInput& in) {
+// found by its event (and its cell, among several); 0 otherwise. `nth` counts
+// the earlier stored rows with this row's (event, kind, x, y).
+// P6-09a (L-A28, P6-05 audit A2): a relic mark names an artifact that M15
+// marks (evil, lost, open, inside the map), and the nth row on one cell names
+// the nth such artifact: one event may leave a whole hoard lost on one cell.
+Identity identify(const db::LandMarkTableRow& r, const MarksInput& in, const marks_detail::MarkFacts& facts,
+                  std::size_t nth) {
     const marks_detail::MarkKinds& k = marks_detail::mark_kinds();
     Identity id{r.event, r.kind, 0, 0};
     const db::EventRow* e = by_id(in.events, r.event);
@@ -88,19 +93,28 @@ Identity identify(const db::LandMarkTableRow& r, const MarksInput& in) {
         }
     }
     if (r.kind == MARK_CORRUPTED) {
-        std::int64_t first = 0;
-        for (const db::ArtifactHoldingRow& h : in.artifact_holdings) {
-            if (h.to_year || h.state != 4 || h.event != r.event) {
+        std::int64_t first = 0, here = 0;
+        std::size_t seen = 0;
+        for (const db::ArtifactHoldingRow& h : in.artifact_holdings) {  // ascending (artifact, seq), as M15
+            if (h.to_year || h.state != 4 || h.event != r.event || !facts.inside(h.x, h.y)) {
                 continue;
             }
-            if (h.x == r.x && h.y == r.y) {
-                first = h.artifact;
-                break;
+            const db::ArtifactRow* a = by_id(in.artifacts, h.artifact);
+            if (a == nullptr || !facts.evil(*a)) {
+                continue;
             }
             first = first == 0 ? h.artifact : first;
+            if (h.x == r.x && h.y == r.y) {
+                here = h.artifact;
+                if (seen == nth) {
+                    break;
+                }
+                ++seen;
+            }
         }
-        if (first != 0) {
-            id.key = first;
+        const std::int64_t key = here != 0 ? here : first;
+        if (key != 0) {
+            id.key = key;
             id.subject = 4;
         }
     }
@@ -186,8 +200,14 @@ std::optional<std::string> problem(std::span<const db::LandMarkTableRow> rows, c
     for (const MarkIntent& m : expected) {
         want.push_back(Identity{m.row.event, m.row.kind, m.key, subject_of_source(m.source)});
     }
-    for (const db::LandMarkTableRow& r : rows) {
-        have.push_back(identify(r, in));
+    const marks_detail::MarkFacts facts(in);
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        // rows are in (event, kind, key) order, so the rows of one event and kind are adjacent
+        std::size_t nth = 0;
+        for (std::size_t j = i; j > 0 && rows[j - 1].event == rows[i].event && rows[j - 1].kind == rows[i].kind; --j) {
+            nth += rows[j - 1].x == rows[i].x && rows[j - 1].y == rows[i].y ? 1U : 0U;
+        }
+        have.push_back(identify(rows[i], in, facts, nth));
     }
     std::vector<Identity> want_sorted = want, have_sorted = have;
     std::stable_sort(want_sorted.begin(), want_sorted.end());

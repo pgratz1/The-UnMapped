@@ -17,6 +17,7 @@
 
 #include "../db_test_support.hpp"
 #include "p6_08d_api.hpp"
+#include "../p6_09a_identity.hpp"
 #include "worldgen/inspect/hashes.hpp"
 #include "worldgen/inspect/history_report.hpp"
 
@@ -201,7 +202,7 @@ TEST_CASE("P6-08d 19 invariant 5, 20 SY2 (slow): seeds 0 and 1 at 1024 keep ever
             if (l.rfind(name + " ", 0) == 0) want.push_back(l);
         }
         REQUIRE(want.size() > 40U);
-        CHECK(got == want);   // before integration the world is 0.57.0 itself, which recorded the golden
+        CHECK(p609a_identity::narrowed(got) == p609a_identity::narrowed(want));   // P6-09a 20.2 step 9: without the catalogue lines and the report hashes
     }
 }
 

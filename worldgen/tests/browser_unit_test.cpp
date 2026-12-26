@@ -216,6 +216,8 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
         // FA-04 12.1: 136 to 141 in factions
         {EventGroup::factions,
          {"order_founded", "order_fought", "order_seat_lost", "order_bereft", "order_master", "order_chapter"}},
+        // P6-09a 11: 149 in monsters
+        {EventGroup::monsters, {"monster_moved"}},
     };
     std::size_t n = 0;
     for (const auto& [g, keys] : table) {
@@ -225,14 +227,14 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
             ++n;
         }
     }
-    CHECK(n == 148U);   // P5-04 8.1; P5-06 11.3: fourteen more; P5-07 8.1: seven more; P5-08 11.1: eleven more
+    CHECK(n == 149U)  /* P6-09a 8.1: kind 149 monster_moved */;   // P5-04 8.1; P5-06 11.3: fourteen more; P5-07 8.1: seven more; P5-08 11.1: eleven more
     // every compiled kind has a row: none falls to other (10.2 item 2), P5-02's kinds 44 to 55 in monsters
     const auto& kinds = worldgen::history::compiled_event_catalogue().kinds;
-    REQUIRE(kinds.size() == 148U);
+    REQUIRE(kinds.size() == 149U)  /* P6-09a 8.1: kind 149 monster_moved */;
     for (const auto& k : kinds) {
         CAPTURE(k.key);
         CHECK(brapi::event_group(k.key) != EventGroup::other);
-        CHECK((brapi::event_group(k.key) == EventGroup::monsters) == ((k.id >= 44 && k.id <= 56) || k.key == "monster_slain_by_hero" || (k.id >= 94 && k.id <= 96) || k.id == 99));   // P5-06 11.3; P5-07 11.1
+        CHECK((brapi::event_group(k.key) == EventGroup::monsters) == ((k.id >= 44 && k.id <= 56) || k.key == "monster_slain_by_hero" || (k.id >= 94 && k.id <= 96) || k.id == 99 || k.id == 149)); /* P6-09a 11: monster_moved */   // P5-06 11.3; P5-07 11.1
     }
     for (const std::string_view k : {std::string_view(""), std::string_view("warx"), std::string_view("Battle"),
                                      std::string_view("battle "), std::string_view("unknown_key"),

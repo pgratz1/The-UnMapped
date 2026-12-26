@@ -1,0 +1,14 @@
+# Quest hooks and placed chronicles (spec P6-07 8.2). Generator 0.51.0. Every
+# field is read by the derivation stage `hooks` only and changes nothing but the
+# tables chronicle and quest_hook (with their parameters) and their meta keys.
+[derive.hooks]
+annals = 1
+annals_min_years = 100
+rolls = 1
+roll_min_battles = 1
+plunder = 1
+near_cells = 128
+claim_years = 500
+floor = 1
+floor_hooks = 10
+floor_templates = 4

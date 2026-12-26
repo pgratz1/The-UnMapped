@@ -1,0 +1,73 @@
+# P5-11 4.3 (generator 0.31.0): the artifacts. What occasions a making (4.4),
+# the forge's factor, the rest between makings, the world's cap, deep metal,
+# the caps of the effects and the chances of the moves (6.7).
+[history.artifacts]
+occasions = [
+    { kind = "war_declared", role = "defender", chance_permille = 180, bearer = "general", classes = { arms = 500, armour = 300, regalia = 0, relic = 0, staff = 150 } },
+    { kind = "war_declared", role = "attacker", chance_permille = 100, bearer = "general", classes = { arms = 600, armour = 300, regalia = 0, relic = 0, staff = 150 } },
+    { kind = "sacked", role = "defender", chance_permille = 160, bearer = "realm", classes = { arms = 600, armour = 200, regalia = 0, relic = 0, staff = 300 } },
+    { kind = "civ_conquered", role = "conqueror", chance_permille = 320, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 1000, relic = 0, staff = 1000 } },
+    { kind = "succession_disputed", role = "civilization", chance_permille = 60, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 1000, relic = 0, staff = 1000 } },
+    { kind = "hero_rose", role = "civilization", chance_permille = 240, bearer = "figure", classes = { arms = 600, armour = 300, regalia = 0, relic = 0, staff = 1000 } },
+    { kind = "settlement_overrun", role = "civilization", chance_permille = 240, bearer = "realm", classes = { arms = 700, armour = 0, regalia = 0, relic = 0, staff = 300 } },
+    { kind = "deep_woken", role = "civilization", chance_permille = 640, bearer = "realm", classes = { arms = 600, armour = 0, regalia = 0, relic = 0, staff = 500 } },
+    { kind = "divine_champion", role = "civilization", chance_permille = 800, bearer = "figure", classes = { arms = 600, armour = 400, regalia = 0, relic = 0, staff = 1000 } },
+    { kind = "cult_founded", role = "civilization", chance_permille = 130, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 1000 } },
+    { kind = "tower_founded", role = "civilization", chance_permille = 120, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 0, relic = 0, staff = 1000 } },
+    { kind = "book_written", role = "civilization", chance_permille = 40, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 0, relic = 0, staff = 1000 } },
+    { kind = "divine_bless", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 550, armour = 400, regalia = 50, relic = 0, staff = 0 }, god_camp = "evil" },
+    { kind = "cult_adopted", role = "civilization", chance_permille = 1000, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 0 }, god_camp = "evil" },
+    { kind = "divine_curse", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 600, armour = 350, regalia = 50, relic = 0, staff = 0 }, god_camp = "evil" },
+    { kind = "divine_mark", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 550, armour = 400, regalia = 50, relic = 0, staff = 0 }, god_camp = "evil" },
+    { kind = "faith_changed", role = "civilization", chance_permille = 500, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 0 }, god_camp = "evil" },
+]
+forge_chance_permille = 2000
+realm_rest_years = 30
+world_max = 40
+deep_metal_depth = 3
+deep_metal_permille = 30
+force_max_permille = 150
+hunt_max_permille = 200
+claim_max_permille = 1000
+burial_permille = 150
+battle_take_permille = 850
+sack_take_permille = 1000
+capture_take_permille = 1000
+raid_take_permille = 800
+hoard_hunt_permille = 50
+# P5-11 r2 4.3 (6.11): an evil god's artifact kept by a realm may turn its ruler.
+corrupt_years = 55
+corrupt_permille = 80
+corrupt_camp_permille = { good = 1000, neutral = 1000, evil = 600 }
+corrupt_warlike_permille = 500
+# P5-11 r3 4.3 (6.12): an evil god's arms borne by a general or hero may turn the bearer.
+corrupt_bearer_years = 10
+corrupt_bearer_permille = 450
+corrupt_sack_permille = 1000
+# P5-11a 9 (generator 0.32.0): a tempted ruler, general or hero may see the
+# corruption and cast the artifact out (5.2); a warlike-corrupted ruler's side
+# sacks more often (4, C3).
+cast_out_permille = { ruler = 150, general = 170, hero = 400 }
+cast_temper_permille = { steady = 50, warlike = -150, peaceable = 100, grasping = -150, just = 250 }
+cast_reign_permille = 150
+cast_reign_long_permille = 500
+cast_skill_permille = 200
+cast_skill_min = 800
+cast_slayer_permille = 200
+cast_max_permille = 600
+corrupt_ruler_sack_permille = 1000
+# P5-11a L-11: the Butcher gives no quarter: a battle won under a corrupted
+# general raises the defeated side's dead by this share (0: off).
+corrupt_battle_permille = 250
+# P5-11b 7 (generator 0.33.0): at every ruler corruption the realm commits one
+# dark deed, a keyed weighted choice among the acts its situation allows, by
+# the temper the corruption gives (tyranny, always possible, must be at least
+# 1 when any weight is set; all 0 turns the deeds off for that temper).
+deed_weight_warlike = { war = 400, claim = 300, betray = 10, expel = 150, suppress = 100, exile = 1000, tyranny = 30 }
+deed_weight_grasping = { war = 0, claim = 100, betray = 20, expel = 250, suppress = 600, exile = 1000, tyranny = 30 }
+# The betrayed ally's grudge after a deed's betrayal.
+deed_betray_grudge = 150
+# P5-11b 5.3: the sight test's chance rises by this for each earlier
+# corruption by the same relic, up to the maximum.
+cast_repeat_permille = 100
+cast_repeat_max_permille = 300

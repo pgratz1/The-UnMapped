@@ -45,7 +45,7 @@ inline constexpr std::int64_t SUMMARY_ALLIANCES_MAX_SPEC = 10;   // 10.2
 inline constexpr std::uint32_t ALL_GROUPS_SPEC = 0x1FFF;           // 11.2
 inline constexpr std::uint8_t GROUP_ALLIANCES = 7;                // 11.2
 inline constexpr std::uint8_t MINE_GLYPH = 19;                    // 11.3: 16 + site kind 3
-inline constexpr std::int64_t SCHEMA_SPEC = 35;   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)  // P6-08c 32 (31 at 0.55.0)  // P6-06a 2.7;  // P6-06 8.1;  // P6-04a 12.1;  // P6-05 9.1;  // P6-04 12.1;  // P6-03 13.1                   // 9.2 (13 at 0.29.0; 18 at 0.37.0; 19 at 0.39.0)
+inline constexpr std::int64_t SCHEMA_SPEC = 36; /* P6-09a (L-A2): schema 36 */   // P6-09 17 (P6-08d: 34)   // P6-08d 11 (P6-08a: 33)  // P6-08c 32 (31 at 0.55.0)  // P6-06a 2.7;  // P6-06 8.1;  // P6-04a 12.1;  // P6-05 9.1;  // P6-04 12.1;  // P6-03 13.1                   // 9.2 (13 at 0.29.0; 18 at 0.37.0; 19 at 0.39.0)
 
 inline ins::EventGroup alliances_group() { return static_cast<ins::EventGroup>(GROUP_ALLIANCES); }
 

@@ -319,6 +319,12 @@ public:
     // artifact_block's lines ([artifacts] line and held: line), as
     // get_civilization_block; empty for an id the world lacks.
     [[nodiscard]] godot::Array get_artifact_block(int64_t artifact) const;
+    // P6-09a 15: worldgen's monster_block (the monster's line, "lairs: <n>"
+    // and one line per lair with its years, a lair it moved from reading
+    // "(former lair of <monster>), left in <year>"), as
+    // get_civilization_block; each lair's name is a link that centres the map
+    // on its cell. Empty for an id the world lacks.
+    [[nodiscard]] godot::Array get_monster_block(int64_t monster) const;
     [[nodiscard]] godot::PackedInt64Array get_event_ids() const;
     [[nodiscard]] godot::PackedStringArray get_event_rows() const;
     // Dictionary of 5.2; empty for an unknown id.
@@ -346,6 +352,9 @@ public:
     // P5-11 11.2 item 3: an artifact (entity type 10), as select_god: the
     // list of scope Selected holds the events with it as a participant.
     bool select_artifact(int64_t artifact);
+    // P6-09a 15: a monster (entity type 8), as select_artifact; reached by an
+    // m link (an event's participant, a sentence's name).
+    bool select_monster(int64_t monster);
     // event = e and Y its year; pushes the path.
     bool select_event(int64_t event);
     // type 4 (settlement) or 5 (region); scope place, event cleared; pushes

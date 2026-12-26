@@ -1,0 +1,33 @@
+# Structure kit of the barrow (spec P6-09 13). Generator 0.59.0. Sizes in steps.
+# Read by the derivation stage `structures` only.
+[structure_kit.barrow]
+family = 4
+top = 0
+up_min = 0
+up_max = 0
+core = 0
+cellar = 0
+yard = 0
+count_min = 1
+count_max = 1
+span_min = 2
+span_max = 4
+sub_min = 0
+sub_max = 1
+gap_min = 0
+gap_max = 0
+room_min = 2
+room_max = 3
+main_min = 3
+main_max = 5
+vault = 2
+branch = 0
+extent = 10
+loops_max = 0
+loop_permille = 0
+shape = 5
+descent = 3
+inhabitant_last = 1
+hidden = 0
+sealed_door = 1
+burrows = 1

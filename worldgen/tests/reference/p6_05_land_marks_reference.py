@@ -605,8 +605,11 @@ def source_of_row(w, m):
     return 0
 
 
-def row_key(w, m):
-    """R-9: the key of a stored row (5), found from its event and its cell."""
+def row_key(w, m, nth=0):
+    """R-9: the key of a stored row (5), found from its event and its cell. P6-09a (lead ruling L-A37): a relic mark
+    (M15) is named with M15's own conditions (4.2: evil, lost, open, inside the map), and the nth stored row of one
+    event, kind and cell names the nth such artifact in key order: several artifacts may be lost in one event on one
+    cell, and not every one of them is evil."""
     kind, x, y, eid = m[1], m[3], m[4], m[7]
     e = w.events.get(eid)
     ek = e.kind if e is not None else 0
@@ -617,9 +620,21 @@ def row_key(w, m):
         c = [s for s, v in sorted(w.sites.items()) if v["kind"] == 7 and v["origin_event"] == eid and (v["x"], v["y"]) == (x, y)]
         return c[0] if c else 0
     if kind == 8 and ek not in (43, 92, 96):
-        c = sorted({h["artifact"] for h in w.holdings if h["to"] is None and h["state"] == 4 and h["event"] == eid and (h["x"], h["y"]) == (x, y)})
-        return c[0] if c else 0
+        c = sorted({h["artifact"] for h in w.holdings if h["to"] is None and h["state"] == 4 and h["event"] == eid and
+                    (h["x"], h["y"]) == (x, y) and is_evil(w, h["artifact"]) and 0 <= x < w.N and 0 <= y < w.N})
+        return c[nth] if nth < len(c) else 0
     return 0
+
+
+def row_keys(w, rows):
+    """The keys of the stored rows in order (row_key with nth = the row's place among the rows of its event, kind
+    and cell)."""
+    seen, out = {}, []
+    for m in rows:
+        k = (m[7], m[1], m[3], m[4])
+        out.append(row_key(w, m, seen.get(k, 0)))
+        seen[k] = seen.get(k, 0) + 1
+    return out
 
 
 def subject(kind, event, key, ek):
@@ -702,7 +717,7 @@ def land_mark_tables_problem(w, rows, t):
     except Fatal as f:
         return str(f)
     wkeys = [m.sort_key() for m in want]
-    skeys = [(m[7], m[1], row_key(w, m)) for m in rows]
+    skeys = [(m[7], m[1], k) for m, k in zip(rows, row_keys(w, rows))]
     count = {}
     for k in skeys:
         count[k] = count.get(k, 0) + 1

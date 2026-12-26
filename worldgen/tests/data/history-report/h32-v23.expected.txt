@@ -2,7 +2,7 @@
 # `contains <level> <text>`: a line of that level contains the text; `pinned <id>`: an event the
 # summary shows (P_R). Written by worldgen/tests/reference/p6_02_h32_fixture.py from
 # p3_report_reference.py at 0.44.0 and p6_02_report.py on the fixture (never C++ output).
-full # worldgen history v23
+full # worldgen history v24
 full [roads]
 full roads: 5 (trade 2, opening 1, realm 1, pass 1); open at E 3; abandoned 2; passes improved 2; cuts 1; bridges 1
 full sea: harbours 3 (open at E 2); voyages 2; landfalls 1; sea routes 1 (open at E 0)
@@ -21,7 +21,7 @@ full   roads: 1 built (1 open); harbours si107 Gridreeg Haven
 full   si107 Gridreeg Haven: harbour of c9 The Shuugh Horde in Synthetic c (rg2) at 128 6, since 9999 e2065, of The Shuugh Horde (c9), at Gridreeg (s12); ended 9999 e2080 lost
 full   si108 Reamcarstead Harbour: harbour of c5 The Kingdom of Edod in Synthetic bg (rg16) at 60 165, since 9999 e2066, of The Kingdom of Edod (c5), at Reamcarstead (s21); open
 full   si109 The Quays of Zig-Sleet Pit: harbour of c3 The Slatch Horde in The Forsaken Downs (rg15) at 134 131, since 9999 e2067, of The Slatch Horde (c3), at Zig-Sleet Pit (s3); open
-summary # worldgen history v23
+summary # worldgen history v24
 summary [roads]
 summary roads: 5 (trade 2, opening 1, realm 1, pass 1); open at E 3; abandoned 2; passes improved 2; cuts 1; bridges 1
 summary sea: harbours 3 (open at E 2); voyages 2; landfalls 1; sea routes 1 (open at E 0)

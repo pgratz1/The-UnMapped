@@ -25,6 +25,7 @@
 
 #include "history_report_checks.hpp"
 #include "history_report_fixture.hpp"
+#include "p6_09a_control_content.hpp"
 #include "worldgen/core/hash.hpp"
 #include "worldgen/data/content.hpp"
 #include "worldgen/data/schema.hpp"
@@ -51,14 +52,8 @@ struct WorldCase {
 
 const std::vector<std::string> SIX = {"elf", "goblin", "dwarf", "faerie", "human", "orc"};
 
-const wd::ContentSet& shipped() {
-    static const wd::ContentSet c = [] {
-        auto r = wd::load_content(wd::builtin_kinds(), std::filesystem::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data");
-        REQUIRE_MESSAGE(r.ok(), "game/data does not load");
-        return std::move(*r.value);
-    }();
-    return c;
-}
+// P6-09a (L-A42): the control root, on which the goldens of the stages before P6-09a hold (I-2).
+const wd::ContentSet& shipped() { return control_root::content(); }
 
 const dbtest::TempDir& world_dir() {
     static const dbtest::TempDir d("history-report-worlds");

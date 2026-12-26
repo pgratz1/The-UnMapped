@@ -335,12 +335,12 @@ struct GoldenCase {
 };
 
 constexpr std::array<GoldenCase, 5> GOLDEN_CASES = {{
-    // P6-09d: re-recorded at 0.60.0, schema 35 unchanged (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 23 world-hash cases. Before: P6-09: re-recorded at 0.59.0, schema 35 (bytes moved by meta and the nine structure tables), observed from the built library after GCC and Clang agreed on the 23 world-hash cases. Before: P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
-    {"empty-phrase", 0, "The Unmapped", "c929a9bf1e18306d6bd354717c0c1cfcfa612dfb140c05b0b8d19b2dee62b541"},
-    {"empty-seed-0", 0, nullptr, "f7b67b5869684327c832f19cac1d6810bcd5c1e9f406a1234bf3c985ccd44b73"},
-    {"empty-seed-1", 1, nullptr, "5b307a3f7f99ad7cbd1623ebbddeeb6151ac0850a5c982f45dd528551ec78e0c"},
-    {"empty-seed-42", 42, nullptr, "e767a43b8bf49e0c9db64bd91abbc3fbf2019d1f1eb7607b19651a3c88f9a76d"},
-    {"empty-seed-max", 18446744073709551615ULL, nullptr, "b21b9268e9871968109bda4439f867a18018b2c807201a02663510b589fc3b5f"},
+    // P6-09a: re-recorded at 0.61.0, schema 36 (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 24 world-hash cases. Before: P6-09d: re-recorded at 0.60.0, schema 35 unchanged (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 23 world-hash cases. Before: P6-09: re-recorded at 0.59.0, schema 35 (bytes moved by meta and the nine structure tables), observed from the built library after GCC and Clang agreed on the 23 world-hash cases. Before: P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
+    {"empty-phrase", 0, "The Unmapped", "254fcf4dc63abd7c9ef599ebe3af441e5d5928d0523bb6b6e88ddb8e86095c2c"},
+    {"empty-seed-0", 0, nullptr, "1943d8d73ff41d620c406e5d69806683b9af41742890ca8ba51b140b1369b9e4"},
+    {"empty-seed-1", 1, nullptr, "2560d780babc9193eb9d1efd749969ede03339ef67578c298defe495c0175fff"},
+    {"empty-seed-42", 42, nullptr, "a1b6d104c040c5ada6366148a9d1140d18a0947ef3f07e204e4807d9ab372034"},
+    {"empty-seed-max", 18446744073709551615ULL, nullptr, "b20149325719e65f54bcc9704fb92f7b618ef34e4690096d83eb452d615c2c2a"},
 }};
 
 constexpr bool golden_pending() {

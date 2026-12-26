@@ -182,6 +182,7 @@ target_sources(worldgen-cli-tests PRIVATE cli_creatures_p608a_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_sky_p608d_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_structures_p609_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_structures_p609d_test.cpp)
+target_sources(worldgen-cli-tests PRIVATE cli_monsters_p609a_test.cpp)
 # cli_plans_p608c_test.cpp edits a world copy by SQL (P6-08c 17)
 target_link_libraries(worldgen-cli-tests PRIVATE unmapped::sqlite3)
 target_compile_definitions(worldgen-cli-tests PRIVATE
@@ -216,6 +217,7 @@ unmapped_add_doctest_shards(worldgen-cli-tests
     SHARD sky 20 "*cli_sky_p608d_test.cpp"
     SHARD structures 20 "*cli_structures_p609_test.cpp"
     SHARD structures-p609d 20 "*cli_structures_p609d_test.cpp"
+    SHARD named-monsters 20 "*cli_monsters_p609a_test.cpp"
     REST other 10
     # The *-slow suites (label slow), as for worldgen-tests; costs measured
     # 2026-11-21 at 0.18.0.

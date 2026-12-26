@@ -45,7 +45,7 @@ using p609_f::Pt;
 using p609_f::Rect;
 
 // P6-09d: the stage at 0.60.0 (the P6-09 golden is re-recorded there; see p6_09_checks.hpp).
-inline constexpr const char* GENERATOR_SPEC = "0.60.0";
+inline constexpr const char* GENERATOR_SPEC = "0.61.0";   // P6-09a (P6-09d: 0.60.0)
 
 #if defined(UNMAPPED_P609_API)
 inline constexpr bool INTEGRATED = true;

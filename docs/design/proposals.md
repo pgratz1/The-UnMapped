@@ -3225,11 +3225,11 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 
 ### P6-09d richer holds (lead, 2026-12-24)
 
-- Built (generator 0.60.0, schema 35 unchanged; spec `docs/specs/p6-09d-richer-holds.md` r2): an underground hold stores its dwellings as quarter rooms along its galleries; halls and galleries never overlap (one that would cross another goes a level down); the largest hall is the great hall; each added quarter level has a hub hall with galleries and quarter rooms, joined hub to hub; a fallen hold shows wear. Design section 7 still describes interiors as generated at runtime; the stored room graph of P6-09 stands, and this stage only enriches the hold family.
+- Built (generator 0.60.0, schema 35 unchanged; spec `docs/specs/p6-09d-richer-holds.md` r5, as built): an underground hold stores its dwellings as quarter rooms along its galleries; halls and galleries never overlap (one that would cross another goes a level down); the largest hall is the great hall; each added quarter level has a hub hall with galleries and quarter rooms, joined hub to hub; a fallen hold shows wear. Design section 7 still describes interiors as generated at runtime; the stored room graph of P6-09 stands, and this stage only enriches the hold family.
 - Decided by Paul, 2026-12-23. Q-P6-09d-1: added quarter levels hold dwellings ("no reason that going deeper should add no dwellings"); the recorded population is history's figure and the runtime decides how many homes are lived in. Q-P6-09d-2: the largest hall is the great hall. Q-P6-09d-3: three levels for now, "we'll see how it looks in flat/VR and see if we like it at that size".
 - Lead rulings L-30 to L-37 (`docs/reviews/p6-09-integration-notes.md`, section "P6-09d"): no schema bump, since no table, column or code changes; `StructuresTuning{}` holds the shipped hold values (L-35).
-- For the design, from the world critic: goblin warrens are 147 of 167 holds in the sample, and their added levels are small and alike; a hold's deeper levels need a character of their own by people (a follow-up stage, P6-09e, is proposed); Paul's wish for multi-level dwarven holds and a 3D map for the player (Q-P6-09-13) stands for later.
-- Two calibration targets are missed and not restated (levels with at least three rooms, worlds with every lot row roomed); both come from thin levels that hold only a displaced hall or gallery, which the follow-up should fix.
+- For the design, from the world critic: goblin warrens are 147 of 167 holds in the sample; Paul's wish for multi-level dwarven holds and a 3D map for the player (Q-P6-09-13) stands for later.
+- Rounds 3 and 4 (Paul's Q-P6-09d-4, 2026-12-24: "just fix it now in this track"; spec r5, lead rulings L-38 to L-50): an added level takes its form from the hold's people (rough warrens with turning galleries and dens at least 4 m deep, hewn dwarven levels); cellar levels lie below the quarter levels; every hall or gallery moved down is joined to its level's hub, or to a part already joined, by a short right-angled passage that passes through no room; a fallen hold wears over the whole hold; holds keep items (annals at a capital, a strongroom for a prize). Every calibration target is met on 200 worlds. No follow-up stage is needed; the remaining points go to P6-10.
 
 ## P6-09d: cellars below the third level, and tenants for empty fallen holds (Paul, 2026-12-24)
 
@@ -3249,6 +3249,19 @@ Paul agreed with the recommendation on each of Q-P6-09a-2 to 7 (spec `docs/specs
 - **Serpent:** great lakes only; a sea serpent waits for shipping and sea battles.
 - **Named and unnamed:** the creatures of place keep their unnamed kin, which give way in the region where a living named one of their kind lairs.
 - For the design doc: section 5's monster roster gains the four kinds; section 6's note that history is reopened once at the end of P6 becomes generator 0.61.0, schema 36 (new code values, no table change).
+
+## P6-09a new named monsters as built (lead, 2026-12-26)
+
+Generator 0.61.0, schema 36, spec `docs/specs/p6-09a-named-monsters.md` r2 (as built), lead rulings L-A1 to L-A74.
+
+- **Schema 36 with no table change.** The stage adds code values to stored columns (four monster kinds, event kind 149 `monster_moved`, site ending 10), so the schema version rises under hard rule 7 though no DDL changes.
+- **Design section 5: thirteen kinds of named monster.** The roster gains the hydra, the griffin, the hag and the lake serpent. As built: a hag wakes only where people are in reach, and her raids lay a wasting on a region; a lake serpent raids only settlements on its own lake, within 16 cells of its shore, and a serpent on a lake with nobody near stays a legend (about two serpents in five never raid); a griffin driven off moves its eyrie and hoard, and its old lair is remembered as a former lair; a hydra maimed by a levy lives on, and only a hero or a champion slays it.
+- **Never none.** A world in which none of the four woke by four fifths of its history gets one (13 of 200 worlds; always a hydra, late in history: P6-10 looks at the variety).
+- **Measured on 200 default worlds:** griffin in 76.5%, hag 52%, hydra 58%, lake serpent 32%. One world (seed 129) holds three kinds of named monster, where the stage's floor is four (fifteen such worlds before the stage); P6-10 measures again after the great matter and outlaw camps.
+- **Fewer holds lost to the deep** (88 to 70 over 200 worlds): accepted by Paul on 2026-12-26 (Q-P6-09a-8): nothing is changed, and P6-10 measures again.
+- **Readings the lead kept** (detail in the rulings): several targets restated after measurement (a griffin move in 20 to 60% of griffin worlds; at least 40% of serpents raid; the bound on holds lost in one world reported only, seed 154 loses eleven); older test suites run their shipped-world cases on a control data root without the four kinds, while the stage's own goldens and validation cover real 0.61.0 worlds (L-A42).
+- **A fault older than the stage, fixed here:** the town-plan writer could lay a lane or arc that bridged a river (about one world in a hundred failed its own report check); no world's bytes changed.
+- For the design doc: section 5's roster and the four behaviours above; no change is asked of design principles.
 
 ## P6-09b the great matter: Paul's decisions (2026-12-24)
 

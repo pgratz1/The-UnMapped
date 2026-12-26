@@ -1,0 +1,36 @@
+# Creatures of place (spec P6-08a 11.3). Generator 0.57.0. The first
+# proposals of the spec; fills are per mille. Every field is read by the
+# derivation stage `creatures` only and changes nothing but the tables
+# creature_kind, creature_rule and creature_place and their meta keys.
+[derive.creatures]
+patch_cells = 32
+town_clear_cells = 16
+kind_gap_cells = 24
+fill_battlefield = 150
+fill_barrow = 300
+fill_tomb = 600
+fill_fortress = 500
+fill_mine = 900
+fill_lair = 850
+fill_den = 1000
+fill_temple = 600
+fill_shrine = 300
+fill_sanctum = 600
+fill_tower = 700
+fill_crossing = 300
+fill_wild = 60
+successor_permille = 600
+prize_fit_permille = 3000
+new_kind_permille = 2000
+river_class_min = 3
+lake_cells_min = 64
+bridge_river_class = 4
+floor_places = 12
+floor_kinds = 6
+floor_gentle = 1
+# [r2] hearts (spec 6.3a) and the friendly floor and cap (6.5a; Paul's P-1).
+fill_heart_corrupted = 700
+fill_heart_enchanted = 650
+fill_heart_hallowed = 700
+friendly_min = 1
+friendly_max = 2
