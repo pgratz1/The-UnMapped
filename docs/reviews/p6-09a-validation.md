@@ -320,3 +320,147 @@ gdext on `linux-gcc-release`: `gdext-headless-check` 116 s, `gdext-terrain-check
 `gdext-prop-room-check`, `gdext-vr-script-check`: all pass.
 
 Lint: `determinism_lint.py --self-test` exit 0; without the option 356 C++ files, 18 CMake files, 0 findings.
+
+## Slow suites, references on real worlds, re-measurements (2026-12-25/26, part 2)
+
+Branch `p6/09a-named-monsters`, engine and data as at 6322acdf (the head moved to 0be9b938 during the run: the changelog
+only). Generator 0.61.0, schema 36, `linux-gcc-release`. Scripts and logs: `~/.cache/the-unmapped/out/p6-09a/val3/`
+(`main.sh` is the one run; `cw1.sh` the per-world reference commands; `sweep.sh`, `plain.sh`, `p60.sh`; `slow.log`,
+`cw/`, `rh/`, `g512/` and the other samples, `cost.txt`, `cost2.txt`, `cost-until.txt`, `plain.out`, `p60/`).
+
+### Slow suites (L-A9): 50 of 56, six red entries
+
+`ctest --test-dir <linux-gcc-release tree> -L slow -j 3`: 7978 s. `worldgen-tests-slow-named-monsters` passes (361 s).
+The three entries that were red before the stage (`-slow-floor`, `-slow-rock`, CLI `-slow-other`) are **still red**,
+and three more are red. All six are identity cases of earlier stages on shipped seeds 0 and 1 at 1024 (the floor case
+also seed 5); the slow cases were not in the test rounds' triage (tests notes 12.6, 13.5). No expectation was changed.
+
+| Entry | File:line | What differs | Cause |
+| --- | --- | --- | --- |
+| `worldgen-tests-slow-sky` (new) | `derive_sky_p608d_property_test.cpp:204` | 5 of 83 lines: `history full`, `history summary`, tables `event_kind`, `event_kind_role`, `event_kind_value` | the 0.57.0 identity is not narrowed for the catalogue rows and the report format of 0.61.0 (20.2); every world table agrees |
+| `worldgen-tests-slow-structures` (new) | `derive_structures_p609_property_b_test.cpp:130` | the same 5 of 88 | the same, 0.58.0 identity |
+| `worldgen-tests-slow-structures-p609d` (new) | `derive_structures_p609d_golden_test.cpp:434` | the same 5 of 93 | the same, 0.59.0 identity |
+| `worldgen-tests-slow-rock` (old) | `derive_rock_p607a_property_test.cpp:130` | 7 of 71: the three catalogue tables and `quest_hook`, `quest_hook_param`, `quest_template`, `quest_template_param` | the old fault (tables changed since 0.52.0) and the catalogue rows |
+| `worldgen-tests-slow-floor` (old) | `derive_floor_p607b_golden_test.cpp:38` | one line per world, `table quest_template` | the old fault (template 26 of P6-08a) |
+| `worldgen-cli-tests-slow-other` (old) | `cli_creatures_p608a_test.cpp:222`, `cli_plans_p608c_test.cpp:271` | 112 and 72 lines: history tables and both reports | both cases generate from `game/data` (lines 48 and 53), so they compare a real 0.61.0 history with a 0.56.0 and 0.55.0 identity; they need the control root (L-A42 (a)). The P6-08 and P6-08b cases of the same entry pass |
+
+None of the six shows an engine fault: where the case runs on the control root every history and derived table
+equals the old world, and only catalogue tables and report text move. Step 20.2's "ends the three slow entries" is
+not met; this is test work (narrow the five identity comparisons, move the two CLI cases to the control root).
+
+### References on real 0.61.0 worlds (L-A42 (c), L-A46)
+
+The 53 kept worlds of `calib3/final` (1024, shipped root; `prey_shore_cells` 16 by `monsters.toml` at the head, and
+the replay gate of tests notes 13.2 ran on the same files). `worldgen-cli report` passes on all 53. Each reference is
+run in the mode of the current rules; a reference of a superseded stage is listed with what supersedes it.
+
+| Reference | Command (after `check-world`) | Worlds | Differences |
+| --- | --- | --- | --- |
+| roads (history) `p6_02_roads` | `DB --tuning shipped` | 53 | 0 |
+| routes `p6_03_routes` | `DB --tuning shipped` | 53 | 0 |
+| ferries `p6_06a_ferries` (road, land_mark) | `--db DB --tuning shipped` | 53 | 0 |
+| sites `p6_04_sites` | `DB --tuning shipped` | 53 | 53 differ, as expected: it is the 0.46.0 rule, and P6-04a and P6-07b rewrote `dungeon` goals, `event_site`, den sites. Not a check of 0.61.0 |
+| prizes `p6_04a_prizes` | `DB --tuning shipped` | 53 | 31 worlds: only the line "unexpected meta keys `prizes.floor_*`" (P6-07b's keys). 22 worlds: also `dungeon_prize` and `dungeon` rows; these are exactly the 22 worlds where the floor added an item (`added` 1 to 4), which the floor reference recomputes |
+| floor `p6_07b_floor` | `--057 … DB --tuning shipped --cli` | 53 | 0 (covers the prize tables with the floor) |
+| marks `p6_05_land_marks` | `DB --tuning shipped` | 53 | 0 (with `--cli` one line: the reference pins report header v6) |
+| spellbooks `p6_06_spellbooks` | `DB --tuning shipped` | 53 | 0 (with `--cli` the header pin, v8) |
+| hooks `p6_07_hooks` | `--057 DB --tuning shipped --cli` | 53 | 0 |
+| rock `p6_07a_rock` | `DB --tuning shipped --cli` | 53 | 0 |
+| plans `p6_08_plans` | `--056 … DB --tuning shipped --cli` | 53 | rows, meta and `[plans]` lines equal on 53; **invariant 4 fails in 2 worlds** (defect V3-1) |
+| moods and creatures `p6_08a_creatures` | `--061 DB --tuning shipped` | 53 | 0 |
+| sky `p6_08d_sky` | `DB --tuning shipped --cli` | 53 | 0 |
+| structures `p6_09_structures` (r4) | `DB --tuning shipped --cli` | 53 | 0 |
+
+So the P6-04 sites rows have no reference of their own on a current world except through prizes and floor together:
+in the 31 worlds without a floor item the prizes reference agrees on every row; in the other 22 the floor reference
+does. Without the flags `--057`, `--056`, `--061` the hooks, floor, plans and creatures references run older rules
+and report differences that are not faults.
+
+**Defect V3-1: a lane leaves the built ring (plans invariant 4), 2 of 53 worlds.**
+
+- Generator 0.61.0, shipped data, 1024, seeds 129 and 45.
+- Reproduce: `worldgen-cli generate --seed 129 --out w.db` then
+  `python3 -B worldgen/tests/reference/p6_08_plans_reference.py --056 check-world w.db --tuning shipped`.
+- Expected (P6-08 section 24 invariant 4, as the reference reads it): every point of a part of kind 6 other than use 8
+  lies inside the built ring or near its boundary; 0 failures.
+- Actual: `FAIL 4: p33 part 19 kind 6 use 4 point 14,-14 is not built` (seed 129; plan 33, kit 2, unwalled, part
+  points blob `021c1b0807`) and `FAIL 4: p100 part 11 kind 6 use 4 point 25,-25 is not built` (seed 45; plan 100).
+  Engine and reference store the same row; `report` (the engine's reader) accepts both worlds.
+- Narrowed to: new with this stage as far as measured. The same reference gives 0 failures on the same 53 seeds
+  generated with the 0.60.0 binary and data (`val3/p60/`), and gave 0 on the 40 worlds of P6-08c. The one change of
+  this stage to the plans writer is the dry rule for lanes and arcs (L-A36: the stored polyline is now the tested
+  one). Not traced further: whether the two lanes are ones the dry rule moved. Both sides agree on the row, so either
+  the rule and invariant 4 conflict (a spec point) or both writers lack the built-ring test after the dry rule.
+
+**The seed 104 hoard shape (L-A37).** `goldens4/hoard.py` over all 200 default worlds at the final values (seeds 0 to
+199 at 1024; the 147 not kept were generated again for this and deleted): **none** holds it. The witness stays owed;
+the hand grid `relic-hoard` holds the rule.
+
+### Re-measured at the final values
+
+**RH rows (19.3)**, P6-09d's per-hold record and aggregate (`calib/rh-scripts`, this worktree's reference) on all 200
+default worlds: no invariant problem in any world (RH1); stored rooms equal the reference rows in 200 of 200; RH7
+floor met in 200 of 200 (poorest: seed 41, hold 20); RH12 floor 200 of 200 (poorest world 809 permille, seed 149),
+population levels at 700 or more 97.2%; RH13 some RH7 hold meets it in 200 of 200; RH14 no alike pair in 2,798;
+RH15 no level below -1 with fewer than 3 rooms in 14,301, cellar level in 200 worlds; RH8/RH16 2,371 fallen holds,
+all marked, 2,369 broken (not broken: seed 101 hold 19 and seed 128 hold 60, both one-level holds of 100
+people; one such at the first sweep); RH5 3 unroomed parts of 258,357 (seeds 163, 190; 3 at the first sweep);
+RH17 fallen holds with an item 50.4%. All as at the first sweep of the final kind values; nothing to report.
+The governing buildings are inside the plans reference's pass above (53 worlds); no separate script exists.
+
+**G-16, the other samples** (`p6_09a_guards.py world`: `generate`, the world report and both history levels, two
+worlds at a time): 512 seeds 0 to 19, `--civs-per-race 4`, `--event-intensity turbulent`, `--monster-pressure low`
+and `high` (20 each at 1024), 2048 seeds 0 and 1: **102 of 102 worlds, no abort and no report refusal.** With the 200
+default worlds of the hoard scan (all generate) and the 53 reports above, no world stops on the plans error of
+audit A10 (L-A70). Fewest standing settlements: 21 (512, seed 11), 94 (civs 4, seed 17), 37 (turbulent, seed 6),
+60 (low, seed 2), 49 (high, seed 17). 2048: 123 and 125 s of processor time, 27.4 and 28.1 MB.
+
+**Cost (19.4), seed 42 at 1024, quiet machine.**
+
+| Build | `generate`, processor time (user) | Wall |
+| --- | --- | --- |
+| 0.60.0 (`base/worldgen-cli-0.60.0`), run again today | 27.29 to 27.49 s | 10.8 to 12.9 s |
+| 0.61.0, `linux-gcc-release` configured as the preset (extension off; `val3/plain.sh`) | 27.33 to 27.57 s | 10.9 to 13.1 s |
+| 0.61.0, the stage's `linux-gcc-release` tree (extension and Terrain3D on since part 1) | 31.04 to 31.11 s | 11.6 to 11.7 s |
+
+Like for like the stage costs **+0.04 to +0.08 s: within the bound of +0.4 s.** The 3.7 s of the third row are the
+build tree, not the stage: the difference is already there at `--until regions` (25.22 against 28.80 s), the control
+root costs the same (31.08 s), `prey_shore_cells` 4 costs the same (31.07 s), and the two 0.61.0 builds give the same
+world hash. A tree configured with `UNMAPPED_BUILD_GDEXT=ON` builds a `worldgen-cli` about 13% slower; every
+processor time of the calibration sweeps after the tree was switched (median 31.1 s per world in `calib3/s1`) carries
+it. For the build engineer; not a finding of this stage. `report --history` 0.06 to 0.07 s full, 0.05 s summary;
+world report 1.13 s.
+
+**World file size (19.4): a small miss.** Median of the 200 at the final values 7,477,248 bytes against 7,454,720 at
+0.60.0: **+22.5 KB against the bound of +16 KB** (7,471,104). Seed 42: 7,774,208 against 7,593,984. The first
+sweep of the final kind values had 7,450,624; the reach of 16 and the critic round's rules added the rest. Reported
+to the lead as measured; no knob of validation.
+
+### The sample world
+
+`~/.cache/the-unmapped/out/p6-09a/sample/`: `world.db` (seed phrase "The Unmapped", 1024, 7,368,704 bytes),
+`world.report.txt` (v21), `world.history.summary.txt` (v24, the level `docs/sample-world.md` uses) and
+`world.history.full.txt`, `hash.txt`, `world.map.png` (`render --composite map`) and `world.territory.png`
+(`--composite territory --markers`). Hash `8d20593722cfff70bcbc8a40356b3364f95b90dbcf70dd85e8ec0023e26f9a29`.
+
+Of the four new kinds the sample holds **three griffins and no hag, hydra or lake serpent** (17 monsters in all):
+
+- Brem the Sky-King: "975: Brem the Sky-King, a great griffin of the peaks, made its lair in the Stunted Needles."
+  (no raid; died of great age in 2469)
+- Alormem Stormcrest: "2552: Driven from the High Nest of Alormem, Alormem Stormcrest took a new lair at Alormem's
+  Aerie in Northeast Wood." (the move of NM; 14 raids)
+- Edint: "5128: The Liemouvie Ring hunted down and slew Edint, a great griffin of the peaks, in Bierhorn."
+
+Flagged: the project's showcase world shows one new kind of four, which is within 19.1's shares but makes a thin
+sample for the README.
+
+### Verdict
+
+**Not yet green.** The engine holds on everything measured here: every current reference agrees with the engine on
+the 53 real worlds, the world report passes, no world of 355 aborts, the RH rows hold on all 200, and the cost is
+within its bound once measured on a like build. Three things stand against a clean gate: (1) the slow suite is 50
+of 56, with the three old identity entries still red and three more red for the same reason, which is test work
+that 20.2 promised and L-A9's run now shows undone; (2) defect V3-1, a lane outside the built ring in 2 of 53
+worlds, seen at 0.61.0 and not at 0.60.0 on the same seeds, which needs the engineer's or the spec writer's reading
+before the merge or a ruling that it goes to P6-10; (3) the world file median is 6 KB over its bound, for the lead to
+accept or not. The seed 104 witness is still owed (none in 200 worlds), and the sample world shows only griffins.
