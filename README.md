@@ -50,7 +50,7 @@ The full design is in [`docs/design/design.md`](docs/design/design.md).
 
 ## Status
 
-The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.60.0, schema 35, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
+The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.61.0, schema 36, history report format v24. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
 
 What exists today:
 
@@ -81,7 +81,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-16 merged (frame cost for VR, with rebuilt tree detail levels, on 2026-12-23; performance for VR on 2026-11-30; the VR viewer, the prop room and water on 2026-12-07; mountains on 2026-12-12; atmosphere with sky, day and night, place moods, wind, mist and weather, and walking with collision on the flat screen and in VR, on 2026-12-20). Open: frame time near the budget on a 2048 map; one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
 | **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09, the stage close 2026-12-09; approved by Paul 2026-12-09 |
-| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records and P6-05 land marks merged 2026-12-14; P6-04a dungeon prizes merged 2026-12-15; P6-06 spellbooks and P6-06a ferries and mark sizes merged 2026-12-16; P6-07 quest hooks and chronicles merged 2026-12-17; P6-07b the findable floor merged 2026-12-17; P6-07a rock character merged 2026-12-18; P6-08 settlement plans merged 2026-12-18; P6-08b town plans on their streets merged 2026-12-19; P6-08c kit character and the faerie veil merged 2026-12-20; P6-08a creatures of place and land moods merged 2026-12-21; P6-08d the sky table merged 2026-12-22; P6-09 site plans merged 2026-12-23; P6-09d richer holds merged 2026-12-24 |
+| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records and P6-05 land marks merged 2026-12-14; P6-04a dungeon prizes merged 2026-12-15; P6-06 spellbooks and P6-06a ferries and mark sizes merged 2026-12-16; P6-07 quest hooks and chronicles merged 2026-12-17; P6-07b the findable floor merged 2026-12-17; P6-07a rock character merged 2026-12-18; P6-08 settlement plans merged 2026-12-18; P6-08b town plans on their streets merged 2026-12-19; P6-08c kit character and the faerie veil merged 2026-12-20; P6-08a creatures of place and land moods merged 2026-12-21; P6-08d the sky table merged 2026-12-22; P6-09 site plans merged 2026-12-23; P6-09d richer holds merged 2026-12-24; P6-09a new named monsters (hydra, griffin, hag, lake serpent act in history) merged 2026-12-26 |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
 
@@ -94,11 +94,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v19
+# worldgen report v21
 [meta]
-content_hash = fc624a3203a5f5d76d0ac4405ed2451b7fa8284d1b192181888b6bc9bf40b815
+content_hash = 6e5952b86fe3b2004627b812afa199009262faaa66a49600c00be24e6aa3e954
 format = the-unmapped-world
-generator_version = 0.60.0
+generator_version = 0.61.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -113,7 +113,7 @@ stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-d4eaba52519b465104c64458f8577989aba7fe998e8cb12db774e226f27e4eb7
+8d20593722cfff70bcbc8a40356b3364f95b90dbcf70dd85e8ec0023e26f9a29
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -123,26 +123,26 @@ Full report and the rest of the output: [`docs/sample-world.md`](docs/sample-wor
 
 ```
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --history
-# worldgen history v23
+# worldgen history v24
 level = summary
 ...
 [ages]
 a1 The Age of Elves: 0-2093, 2094 years; Elves (ra1) made by Esis (g1, good); 1 civilization founded: 1 at the awakening, 0 by secession
 a2 The Age of Goblins: 2094-3326, 1233 years; Goblins (ra2) made by Slatbeex (g2, evil); 2 civilizations founded: 2 at the awakening, 0 by secession
 [chronicle]
-threshold = 41
-events = 1110
-shown = 246
+threshold = 46
+events = 1173
+shown = 232
 == a1 The Age of Elves: 0-2093
 -- p1 opening: 0-149, 150 years; trigger e1; 8 events
 ...
 [civilizations]
 c1 The Realm of Lecier
   race: Elf (ra1)
-  settlements: 8 founded, 5 held at the end, 3 ruined
-  wars: 1 declared, 6 defended; won 0, lost 3, drawn 4, open 0
-  fate: alive in 6000: 2 regions, 5 settlements, population 8370
-  milestones: 5
+  settlements: 9 founded, 4 held at the end, 4 ruined
+  wars: 0 declared, 6 defended; won 0, lost 4, drawn 2, open 0
+  fate: alive in 6000: 1 region, 4 settlements, population 4635
+  milestones: 4
 ...
 [present]
 year: 6000
@@ -151,7 +151,7 @@ civilizations alive: 11 of 11
 ...
 ```
 
-The summary of this world is 714 lines: the ages, a chronicle of the 246 most notable of its 1,110 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
+The summary of this world is 710 lines: the ages, a chronicle of the 232 most notable of its 1,173 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
 
 Full excerpt: [`docs/sample-world.md`](docs/sample-world.md).
 
