@@ -108,13 +108,18 @@ HISTORY_DIRS = ("worldgen/src/history/", "worldgen/include/worldgen/history/",
 # Prefixes; a derivation stage outside worldgen/src/derive/ must be added.
 # Added by the P6-03 delta audit (first audit's advisory A4); the stage
 # header of sites added by the P6-04 audit; those of spellbooks, hooks and
-# rock by the P6-07a audit.
+# rock by the P6-07a audit; that of matter by the P6-09b audit (lead ruling
+# L-B7; the stage's code is worldgen/src/derive/matter*.cpp, already covered),
+# with the headers of plans, moods and creatures, which had been left out.
 DERIVE_DIRS = ("worldgen/src/derive/", "worldgen/include/worldgen/derive/",
                "worldgen/include/worldgen/stages/routes", "worldgen/include/worldgen/stages/sites",
                "worldgen/include/worldgen/stages/marks", "worldgen/include/worldgen/stages/spellbooks",
                "worldgen/include/worldgen/stages/hooks", "worldgen/include/worldgen/stages/rock",
                "worldgen/include/worldgen/stages/sky",
-               "worldgen/include/worldgen/stages/structures")
+               "worldgen/include/worldgen/stages/structures",
+               "worldgen/include/worldgen/stages/plans", "worldgen/include/worldgen/stages/moods",
+               "worldgen/include/worldgen/stages/creatures",
+               "worldgen/include/worldgen/stages/matter")
 
 MIN_REASON_LEN = 10  # characters; "safe" alone is not a reason
 
