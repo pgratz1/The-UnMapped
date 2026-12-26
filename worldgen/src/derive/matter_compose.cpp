@@ -542,7 +542,7 @@ std::vector<Id> points_at(const MatterFacts& mf, const db::QuestHookRow& h, std:
             out.push_back(r.second);
         }
     }
-    std::sort(out.begin(), out.end());
+    std::stable_sort(out.begin(), out.end());
     out.erase(std::unique(out.begin(), out.end()), out.end());
     return out;
 }
