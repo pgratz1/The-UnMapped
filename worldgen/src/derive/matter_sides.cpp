@@ -1554,10 +1554,21 @@ void build_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
                 continue;
             }
             Id realm = 0;
-            if (is_kind(f, *e, {"siege", "sacked", "settlement_captured", "war_declared"})) {
-                realm = f.role_first(*e, "defender");  // war_declared: lead ruling L-E32 (a)
-            } else if (is_kind(f, *e, {"claim"})) {
-                realm = f.role_first(*e, "holder");  // L-E32 (a): the target of a claim
+            // Lead ruling L-E32 (a): the defender of a war and the holder of a claim that this
+            // event of X caused, whether or not the caused event is itself in X.
+            for (const Id caused : f.caused_by(id)) {  // ascending
+                const db::EventRow* w = f.event(caused);
+                if (w == nullptr) {
+                    continue;
+                }
+                const Id struck = is_kind(f, *w, {"war_declared"}) ? f.role_first(*w, "defender")
+                                  : (is_kind(f, *w, {"claim"}) ? f.role_first(*w, "holder") : 0);
+                if (struck != 0) {
+                    plus.insert(struck);
+                }
+            }
+            if (is_kind(f, *e, {"siege", "sacked", "settlement_captured"})) {
+                realm = f.role_first(*e, "defender");
             } else if (is_kind(f, *e, {"battle", "battle_at_pass", "allied_battle", "battle_led"})) {
                 realm = f.role_first(*e, "loser");
                 for (const db::EventParticipantRow& part : mf.participants(id)) {  // L-E32 (b): every loser_ally

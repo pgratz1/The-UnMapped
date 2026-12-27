@@ -184,3 +184,47 @@ Generator engineer, 2026-12-27. Spec r3, lead rulings L-E26 to L-E30. Generator 
 - `hash --detail` against the round-1 world on 20 seeds (0, 3, 7, 14, 15, 21, 22, 38, 42, 56, 60, 70, 87, 119, 123, 133, 160, 183, 187, 199): only `file`, `table meta` (8 seeds) and `table matter*` lines differ.
 - Lint: 0 findings.
 - Not done: no test executable built or run, no comparison with the reference (`check-world`), one preset only, the viewer's use of the wording functions.
+
+## Round 2 integration
+
+Generator engineer, 2026-12-27. Lead rulings L-E31 to L-E39; the test writer's part 5 (cfd5b09c). Generator 0.63.0 and schema 38 unchanged. Preset `linux-gcc-release`, every target. Scripts, logs and worlds: `~/.cache/the-unmapped/out/p6-09e/r2b/` (`build.sh`, `sweep.sh`, `all.sh`, `summary.py`, `summary.txt`, `cw/<seed>.txt`, `ctest.log`, `worlds/`).
+
+### Engine
+
+- **L-E32** (`build_sides`, V+): (a) for every event of X, the `defender` of a `war_declared` (21) and the `holder` of a `claim` (20) that cites it in `event_cause`, whether or not the caused event is itself in X (the reference's T-37; first built as "a 21 or 20 of X", which the letter of the ruling and grid `vplus-war-outside` rule out; no world of 200 tells the two apart). `claim_settlements` (39) is not counted. (b) every `loser_ally` realm of a battle of X.
+- **L-E33** (`allied_across`, read by `side_by_route`): a realm whose stance is "ally of" q, for which test 5 of section 8 holds toward a lead or co-lead of q's side and toward a lead or co-lead of a side opposed to it, has side 0. Its stance is stored; it is no bar. An order is not covered. Its want is 10.1's (row 8 gives `reconcile` in K8 and K15); 10.3 list 2 holds it already. The same as T-38.
+- **L-E35** (`matter_object_phrase`): want `restore` whose printed object is the realm it is said of prints `be restored` ("wants to be restored"). An ending line and another actor of that side are unchanged ("restore The Dald League; to The Dald League").
+- **Reading I-20 withdrawn (4.3.1).** The comparison found 7 worlds (6/m3, 59, 60, 84/m2, 117, 173, 188/m2; `matter_event` only): the engine counted the caps over list positions, the reference over events taken (T-32). The spec says "an event already held is passed over" and "when fewer than two takings were taken", so the engine departed; `compose_events` now counts events newly held. The worlds gain battles of the last war in place of old sacks picked by salience. If the lead prefers I-20, it is the lambda `take` and three loops.
+- The three new test sources compiled unchanged against the API; nothing in the seam header or the engine's API had to move.
+
+### Comparison
+
+- `check-world --cli` on seeds 0 to 199 at 1024: **0 differences in 200 of 200** (first run, before the caps: 193 of 200, the 7 worlds above).
+- **The bars: one rule, two counts.** The engine's first sweep counted 76 actors of great matters against the round 1 rows; the reference's census counts every matter of a world by bar (199 at part 4, 218 after L-E32). Row for row the worlds agree.
+- I-21, I-24 to I-26 against T-30, T-31, T-34, T-35: no difference in 200 worlds or in the round 2 grids.
+- `ctest -R 'matter|partition' -LE slow`: 11 green (the two r3 entries, the goldens and both partition checks among them), 4 red, all on the tests' side, not edited:
+  - **D-1** `worldgen-tests-matter-unit` (`derive_matter_p609b_unit_test.cpp:58`, grids `k08-long-war`, `titles-skip`, `titles-wrap`, `titles-fallback`): the golden `p6-09b-matter.txt` now carries the diagnostic line `bar m1 actor 3 B2 route 2 side 0` and the round 1 loop does not leave the diagnostic prefixes out (the 09e loops do). Engine 32 lines, golden 33; every other line equal.
+  - **D-2** `worldgen-tests-matter` (`derive_matter_p609b_test.cpp:513`, seed 1 at 512) and `worldgen-cli-tests-matter` (`cli_matter_p609b_test.cpp:113`): the C++ `dossier_skeleton` prints `at large` for lesser matter 4, a scourge asleep; the dossier prints `asleep` (18.1 W5).
+  - **D-3** `worldgen-cli-tests-matter-sides` (`cli_matter_p609e_test.cpp:165`, seed 1): expects `; sealed` on every ending of `seal` 1; the ending is a `keep` of a region, which has no tail (18.1 W3).
+- No P-n: nothing is left where engine and reference differ.
+
+### Measured, seeds 0 to 199 at 1024 (`summary.py`, stored rows)
+
+| # | Bound (L-E36) | Measured |
+| --- | --- | --- |
+| MS17 | 0 | 0 in every matter (loser, at odds, parted, cast out). Against the first sweep of round 2: 16 actors of great matters went from a side to uncommitted, 2 actor rows are new |
+| MS18 | allied 2, all 30 | allied 0, all 25 |
+| MS19 | 0 with a stored candidate and no advocate | `reconcile`: 38 of 64 unfavoured (44); with a candidate 4 by the reference (49, 106, 150, 166), 8 by a scan of the whole history in place of X (adds 47, 109, 157, 190, whose refusals are outside X); none 34 (30). `destroy`: 28 great matters; with a candidate 10 (13, 19, 31, 41, 53, 108, 138, 140, 158, 164: the hunter leads a side in every one), none 18. All outcomes 66 of 570 (72). 3 advocate rows added. **Not 0**: a candidate that leads, sits on a side or wants something else does not qualify (tests notes 31.1) |
+| MS20 | 12 | 11 (2, 29, 65, 105, 149, 165, 167, 169, 183, 189, 194); MS3 185 |
+| MS21 | 3, median 8 | 24 last refuges, 9 to 12 events, median 12, none below 6 |
+| MS22 | 10 | 1 (seed 86) |
+
+Kind shares unchanged (old_enmity 47, dominion 30, realm_besieged 25, last_refuge 24, scourge 20, long_war 17, horror_sealed 11, fallen_realm 7, dark_relic 6, horror_awake 6, hidden_faith 3, blighted_land 2, hoard_regalia 2). Two-sided 200 of 200. An uncommitted realm or order in 134 worlds (129). Poorest: seed 152, "The Blight on the Drowsing Reaches", sum 20; then 122 (22), 50, 160, 187 (25).
+
+The critic's seeds: 15 Zatchgreeg uncommitted, keeps Warlord's Drop; 22 Nubab uncommitted; 56 Ashur "victim of" the Mob on the `throw off` side; 70 the Court of Osmiell and now the Circle of Iathshia uncommitted; 187 Gnuzdrink and the Glialia Ring uncommitted, want nothing (L-E32); 119 the Bat-Grub Mob uncommitted, the Bugrork Mob with the cult by the rule; 183 Clan Dorndark with the Flaeiash Ring, the cult's side still without a voice; 21 the Hold of Dandgra with the Warrens of Sneezz; 14 `reconcile` favoured by Clan Kurin (L-E33) and the Derd League; 42 voice Fenlie; 60 twelve events; 87 twelve events, "The Dald League wants to be restored".
+
+Seen, not changed: seed 183 prints "wants to keep hidden The Starward Circle of Nasnut" of the Circle itself (a W1-like case for `keep hidden`).
+
+### Checks
+
+200 worlds generate; `report` and `report --matter` succeed with empty stderr; seed 3 twice byte-identical; lint 0 findings. Not run: the full suite, the slow entry `slow-matter-sides-r3`, other presets.

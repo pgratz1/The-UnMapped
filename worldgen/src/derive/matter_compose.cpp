@@ -271,10 +271,13 @@ void compose_events(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
     m.origin_event = o;
     std::set<Id> held = {o, l, d};
     // r3 4.3.1: a last refuge with a foe takes its wars first (c.x is X with W here).
+    // True when e is newly held: an event already held is passed over and counts toward no cap
+    // (round 2 integration: reading I-20 withdrawn for the letter, "were taken").
     const auto take = [&held, &t](Id e) {
-        if (e != 0 && static_cast<std::int64_t>(held.size()) < t.events_max) {
-            held.insert(e);  // an event already held is passed over
+        if (e == 0 || static_cast<std::int64_t>(held.size()) >= t.events_max) {
+            return false;
         }
+        return held.insert(e).second;
     };
     const std::vector<Id> w = mf.refuge_wars(c);
     const Id k21 = HookFacts::kind("war_declared");
@@ -319,17 +322,17 @@ void compose_events(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
         take(last);
         take(end_of(last, 0));
         const auto takings = by_dead(last, {"sacked", "settlement_captured", "settlements_ceded"});
-        const std::size_t n_takings = std::min<std::size_t>(3, takings.size());
-        for (std::size_t i = 0; i < n_takings; ++i) {
-            take(takings[i].second);
+        int taken = 0;
+        for (std::size_t i = 0; i < takings.size() && taken < 3; ++i) {
+            taken += take(takings[i].second) ? 1 : 0;
         }
-        if (n_takings < 2) {
+        if (taken < 2) {
             const auto battles = by_dead(last, {"battle", "battle_at_pass", "allied_battle", "battle_led"});
-            for (std::size_t i = 0; i < battles.size() && n_takings + i < 3; ++i) {
-                take(battles[i].second);
+            for (std::size_t i = 0; i < battles.size() && taken < 3; ++i) {
+                taken += take(battles[i].second) ? 1 : 0;
             }
         }
-        // 2: the earlier wars, at most four events.
+        // 2: the earlier wars, at most four events taken.
         std::vector<Id> earlier;
         for (std::size_t i = declared.size() - 1; i-- > 0;) {  // descending id
             earlier.push_back(declared[i]);
@@ -338,8 +341,9 @@ void compose_events(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
                 earlier.push_back(end);
             }
         }
-        for (std::size_t i = 0; i < earlier.size() && i < 4; ++i) {
-            take(earlier[i]);
+        taken = 0;
+        for (std::size_t i = 0; i < earlier.size() && taken < 4; ++i) {
+            taken += take(earlier[i]) ? 1 : 0;
         }
     }
     std::vector<std::pair<std::int64_t, Id>> rest;  // (-salience, id)
