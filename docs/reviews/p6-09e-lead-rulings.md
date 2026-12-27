@@ -67,3 +67,20 @@ Audit: `docs/reviews/p6-09e-matter-sides-audit.md`, PASS, no defect. Critic: `do
   5. No stored co-lead mark; `MatterSide::co_leads` is recomputed at load.
   6. The bounds of MS17 to MS22 are starting values; calibration reports the measured figures and the lead restates a bound if needed.
   7. The engineer confirms the readings R3-1 to R3-9 against the code and stored worlds before building on them (which event holds seed 70's 1,830 dead; the role `faction` of event 130) and reports each.
+
+## Round 2 as first built (2026-12-27)
+
+Engine: impl notes "Round 2" (771ccfef). Reference: tests notes Part 4 (352d8674). Both measured the same misses on 200 worlds.
+
+- **L-E31 (F-12, I-22; spec 10.3).** A candidate advocate that is not an actor qualifies with want 0 or with the ending's own want. Both sides read it so; the as-built spec takes the text.
+- **L-E32 (F-13, R3-1; spec 9.5.1).** The wronged set V+ also holds (a) the `defender` of a `war_declared` and the target of a claim that an event of X caused, and (b) the `loser_ally` of a battle of X. This closes seed 187 and the Circle of Iathshia in seed 70. Engine and reference both change; seed 187 gets a witness line.
+- **L-E33 (F-14; spec 9.5).** A realm allied to the leads of two opposed sides is not placed by target order: it is uncommitted, and is a candidate advocate of `reconcile` (10.3). Engine and reference both change.
+- **L-E34 (I-23 against T-33; spec 10.1 rows 2 and 3).** A dead figure gets no want. The engine's reading stands; the reference changes (7 rows).
+- **L-E35 (W2; spec 18.1).** A `restore` whose object is the side's own realm prints "wants to be restored", not "wants to restore <itself>". Print only.
+- **L-E36. Bounds restated after measurement** (L-E30 item 6), to be measured again after L-E32 and L-E33:
+  - MS18: duplicate endings among allied gainers at most 2 (measured 0) stands; all duplicate endings at most 30 (measured 25: rival claimants, a real choice by the critic's reading).
+  - MS19: of the 64 `reconcile` endings 34 have no candidate advocate anywhere in the stored history. The bound becomes: every ending with a stored candidate has an advocate (0 exceptions), and the count without one is reported. The same form for `destroy`.
+  - MS20: a first side without a voice in at most 12 worlds (measured 11). The cases left are a cult with no host and an order whose realm already speaks for another side; both go to the P6-10 list with the names work.
+- **L-E37.** Relation kinds `cult_in` and `faith_of` exist though spec 11.1.1 says no host relation is stored: not used in this round; the as-built spec corrects the sentence and P6-10 decides whether they give a cult its host.
+- **L-E38.** Readings T-30 to T-32, T-34, T-35 and I-20, I-21, I-24 to I-26: where reference and engine agree on the 200 worlds they stand as built; a difference found by the comparison comes to the lead with both readings. The fixtures of 24.1 that cannot be built (F-15) are dropped from the spec at the as-built revision.
+- **L-E39.** The poorest world after round 2 is seed 152, "The Blight on the Drowsing Reaches" (two sides, two voices, two endings, seven places, four keys, three events); it replaces seed 87 as the floor case.
