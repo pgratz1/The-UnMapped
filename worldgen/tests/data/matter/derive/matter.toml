@@ -1,5 +1,5 @@
-# P6-09b 13.2: the test writer's fixture overlay of derive.matter (the shipped values of the spec's table; the
-# engineer's game/data/derive/matter.toml is compared with this file by derive_matter_p609b_test.cpp).
+# P6-09b 13.2 and P6-09e 14.2: the test writer's fixture overlay of derive.matter (the 47 shipped values of the specs'
+# tables; the engineer's game/data/derive/matter.toml is compared with this file by the matter tests).
 [derive.matter]
 enabled = 1
 allow_unredressed = 1
@@ -29,6 +29,22 @@ witness_max = 4
 seats_max = 3
 scars_max = 3
 events_max = 12
-keys_bound_max = 3
+keys_bound_max = 4
 keys_floor = 2
 great_reach_permille = 250
+deaths_div = 20
+deaths_cap = 200
+recent_window_years = 600
+recent_cap = 150
+sides_margin = 400
+besieged_window_years = 150
+besieged_min_lost = 3
+besieged_permille = 500
+enmity_min_wars = 4
+blight_after_years = 50
+orders_max = 3
+keepers_max = 4
+sides_max = 4
+endings_max = 4
+dark_reach_cells = 96
+rumours_per_side = 2

@@ -1,0 +1,546 @@
+# P6-09e matter, sides and choice: hand-made grids (docs/specs/p6-09e-matter-sides.md r2, section 24 "Hand fixtures").
+# The format is that of grids.txt (see its head), with the records and result lines this stage adds. Every `expect`
+# line was worked out by hand from the spec before the reference ran (the working is in the comments); the reference
+# (p6_09b_matter_reference.py grids) requires each to be one of its result lines, and the golden file p6-09e-sides.txt
+# holds every result line of every grid.
+#
+# Added record fields (all optional): town founding_event | figure status (1 alive, 2 in exile, 3 dead; default from
+# `died`) | faction founder | monster status (1 awake, 2 asleep, 3 slain; default from `died`) | artifact occasion |
+# prize civ figure | mark radius | racerel a b year band (race_relation) | tkey template key (quest_template.key).
+# Added result lines:
+#   candx k<kind> <type>:<subject> dead <n_d> age <E - the latest year of X>                     (5, the new terms)
+#   stance m<id> <actor seq> side <s> stance <c> toward <t>:<id> want <w> <t>:<id> ending <seq>   (8, 9.5, 10)
+#   reason m<id> <key seq> reason <r> <t>:<id>                                                    (12.2)
+#   side m<id> <seq> rule <r> lead <actor seq> want <w> <t>:<id> ending <seq> voice <actor seq> open <t>:<id>
+#        service <s> <t>:<id> hook <h> place <place seq>                                          (9, 11, 12.1)
+#   ending m<id> <seq> outcome <o> object <t>:<id> gainer <t>:<id> loser <t>:<id> seal <s> side <s>   (10.2)
+#   link m<a> m<b> tie <t> <t>:<id> | rumour m<id> <seq> side <s> source <c> town <u> point <t>:<id> place <seq>
+#   counts2 <the ten counts of 15.3 in key order> | dark m<id> step <DARK step> contained <0|1> lead <t>:<id>   (9.6)
+# A `*` token in an expect line stands for any one token (in `expect no` too, where the line is a token prefix). It is used only for a place seq or an actor seq whose value
+# follows from the place and actor rules of 09b 8 and 9 (worked in grids.txt), not from a rule of this stage.
+# Codes. Wants: 1 destroy, 2 keep sealed, 3 reopen, 4 recover, 5 restore, 6 keep, 7 throw off, 8 possess, 9 expose,
+# 10 keep hidden, 11 reconcile, 12 unleash. Stances: 1 ally of, 2 enemy of, 3 vassal of, 4 refused, 5 sheltering,
+# 6 holding, 7 hunting, 8 victim of, 9 speaks for, 10 patron of. Types: 1 race, 2 god, 3 realm, 4 settlement, 5 region,
+# 6 figure, 7 faction, 8 monster, 9 site, 10 artifact, 20 event, 21 prize.
+# Score: S = base + min(200, 10 n_e) + min(200, 40 n_r) + min(240, 60 n_u) + span * 100 div E + min(deaths_cap,
+# n_d div 20) + recent_cap * max(0, 600 - age) div 600 + min(300, B). Grid `sb` sets deaths_cap 0, recent_cap 0,
+# sides_margin 0 and lesser_max 0; a grid that tests one of them sets it back.
+
+grid sb   # three live realms with rulers, each holding its home region; nothing unresolved
+tuning lesser_max=0 deaths_cap=0 recent_cap=0 sides_margin=0
+end 1000
+size 1000
+region id=1 x=100 y=100 name=Northmark
+region id=2 x=500 y=500 name=Midland
+region id=3 x=900 y=900 name=Southreach
+race id=1 camp=0 name=Human plural=Humans
+race id=2 camp=2 name=Orc plural=Orcs
+god id=1 camp=0 name=Aon
+god id=2 camp=2 name=Zul
+civ id=1 race=1 home=1 capital=10 founded=0 founding_event=1 name=Aldmark
+civ id=2 race=1 home=2 capital=20 founded=0 founding_event=2 name=Bry
+civ id=3 race=2 home=3 capital=30 founded=0 founding_event=3 name=The~Crag
+town id=10 x=100 y=100 region=1 owner=1 pop=500 name=Alda
+town id=11 x=140 y=100 region=1 owner=1 pop=200 name=Alnwick
+town id=20 x=500 y=500 region=2 owner=2 pop=400 name=Brymouth
+town id=21 x=540 y=500 region=2 owner=2 pop=100 name=Bryford
+town id=30 x=900 y=900 region=3 owner=3 pop=300 name=Cragfast
+figure id=1 civ=1 name=Ald
+figure id=2 civ=2 name=Bran
+figure id=3 civ=3 name=Gruk
+rel id=r1 at=6 a=1 bt=3 b=1 kind=ruled since=900
+rel id=r2 at=6 a=2 bt=3 b=2 kind=ruled since=900
+rel id=r3 at=6 a=3 bt=3 b=3 kind=ruled since=900
+control id=c1 region=1 from=0 civ=1
+control id=c2 region=2 from=0 civ=2
+control id=c3 region=3 from=0 civ=3
+event id=1 kind=civ_founded year=0 r.civilization=1 r.race=1
+event id=2 kind=civ_founded year=0 r.civilization=2 r.race=1
+event id=3 kind=civ_founded year=0 r.civilization=3 r.race=2
+akind id=1 class=1
+akind id=3 class=3
+mkind id=1 wake=1 might=400
+mkind id=3 wake=3 might=2400
+site id=50 kind=5 region=2 x=520 y=500 name=Oldbarrow
+site id=51 kind=5 region=3 x=880 y=900 name=Farcairn
+dungeon site=50 itype=0 inh=0
+dungeon site=51 itype=0 inh=0
+prize id=1 site=50 kind=3 worth=30
+prize id=2 site=51 kind=3 worth=20
+expect no cand
+
+# ---- 4.1 K14 realm_besieged ------------------------------------------------------------------------------------------
+grid k14-besieged from=sb   # realm 2 lost three towns to realm 3 inside the window and is at war with it
+tuning war_min_years=200
+town id=22 x=500 y=540 region=2 founder=2 owner=3 pop=50 name=Brywell
+town id=23 x=460 y=500 region=2 founder=2 owner=3 pop=50 name=Bryholt
+town id=24 x=500 y=460 region=2 founder=2 owner=3 pop=50 name=Brystow
+event id=10 kind=war_declared year=860 r.attacker=3 r.defender=2
+event id=11 kind=settlement_captured year=870 region=2 settlement=22 r.attacker=3 r.defender=2
+event id=12 kind=settlement_captured year=880 region=2 settlement=23 r.attacker=3 r.defender=2
+event id=13 kind=sacked year=890 region=2 settlement=24 r.attacker=3 r.defender=2
+rel id=w1 a=3 b=2 kind=war since=860 se=10
+# Y0 = 850. Loss events of realm 2: e11, e12, e13; U = {22, 23, 24} (each owned by realm 3): lost 3; held = {20, 21}: 2.
+# 3 >= besieged_min_lost; 1000 * 3 = 3000 >= 500 * (3 + 2) = 2500: eligible. A war row in force joins 2 and the live
+# realm 3: state 1. Heart: the seat of 2, town 20. Defining event: e13. X: the losses, the war_declared e10 (year
+# >= 850, names 2), the events of the window naming 2 and k = 3 (the same four): {10, 11, 12, 13}. Threat: realm 3
+# (attacker of three). B = 60 * 3 + 60 = 240. S = 420 + 40 + 80 (realms 2, 3) + 0 + span 30 -> 3 + 240 = 783.
+# The war is 140 years old: under war_min_years 200 it is no K8.
+expect cand k14 3:2 state 1 score 783 heart town:20 e13 B 240 n 4/2/0/30 core 3=3:2,1=3:3,8=1:1
+expect order k14:3:2
+# 7.2: actors 3:2, 3:3, 1:1 (core); both leads and the holder (realm 2 owns the heart) are among them; no witness is
+# left. Step 9: the rulers, figure 2 for side 1 and figure 3 for side 2, join as voices with their lead's event.
+expect actor m1 4 role 10 6:2 e13
+expect actor m1 5 role 10 6:3 e13
+# 9.2 K14: c -> restore (3, c) [1]; k -> possess (3, c) [2]; no secession; k is a realm, so no SHIELD line. 11.1: the
+# openers are the realms, the voices their rulers. 11.2: no hook; each is at war with the other, live: service 2.
+# 12.1: the court of side 1 is the seat of realm 2 = the heart (place 1).
+expect side m1 1 rule 1 lead 1 want 5 3:2 ending 1 voice 4 open 3:2 service 2 3:3 hook 0 place 1
+expect side m1 2 rule 2 lead 2 want 8 3:2 ending 2 voice 5 open 3:3 service 2 3:2 hook 0 place *
+# 9.4: restore and possess of one object are opposed: two-sided. 10.2: restore: gainer the lead, loser the opposed
+# lead; possess of a realm: no holder of the object, so the loser is the opposed lead. Two endings: no extra (K14's
+# extras carry no star and are added only below two).
+expect ending m1 1 outcome 5 object 3:2 gainer 3:2 loser 3:3 seal 0 side 1
+expect ending m1 2 outcome 8 object 3:2 gainer 3:3 loser 3:2 seal 0 side 2
+expect no ending m1 3
+# 8: tests 1 to 3 fail; test 4 (a war row in force) holds for each realm toward the other lead.
+expect stance m1 1 side 1 stance 2 toward 3:3 want 5 3:2 ending 1
+expect stance m1 2 side 2 stance 2 toward 3:2 want 8 3:2 ending 2
+expect stance m1 3 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+expect stance m1 4 side 1 stance 9 toward 3:2 want 5 3:2 ending 1
+expect stance m1 5 side 2 stance 9 toward 3:3 want 8 3:2 ending 2
+# 12.5: the approach is the standing town nearest the heart other than it: 21, 22, 23 and 24 all at d2 1600: the
+# smallest id, 21. Side 1: its court town 20 (source 1); its border town, the realm's town nearest the heart, is 20
+# again and is not stored twice (T-17). Side 2: its seat 30 (source 1, pointing at the opener); of its towns 22, 23, 24
+# (d2 1600) and 30 the nearest is 22 by the smaller id (source 2, pointing at what it wants, realm 2).
+expect rumour m1 1 side 0 source 3 town 21 point 4:20 place 2
+expect rumour m1 2 side 1 source 1 town 20 point 3:2 place 1
+expect rumour m1 3 side 2 source 1 town 30 point 3:3 place *
+expect rumour m1 4 side 2 source 2 town 22 point 3:2 place *
+expect no rumour m1 5
+expect counts2 dark 0 endings 2 links 0 rumour_towns 4 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+
+grid k14-short from=k14-besieged   # town 24 was retaken and stands under realm 2: lost 2, one short
+set head=town id=24 owner=2
+expect no cand k14
+
+grid k14-share from=k14-besieged   # two more towns held: 1000 * 3 = 3000 < 500 * (3 + 4) = 3500
+town id=25 x=560 y=540 region=2 owner=2 pop=50 name=Bryend
+town id=26 x=560 y=460 region=2 owner=2 pop=50 name=Brytop
+expect no cand k14
+
+grid k14-secession from=k14-short   # a secession of one settlement in the window counts: lost 2 + 1, held 3
+civ id=4 race=1 home=2 capital=0 founded=900 founding_event=14 name=Free~Bry
+event id=14 kind=civ_seceded year=900 r.civilization=4 r.from=2 v.settlements=1
+# U = {22, 23}; sec = 1; lost = 3; held = {20, 21, 24} = 3: 3000 >= 500 * 6 = 3000 (the bound itself). Defining event:
+# the largest id among the loss events and the counted 15s, e14. Threat: realm 3 (attacker of e11, e12, e13; realm 4 is
+# named by one). X = {10, 11, 12, 13, 14} (e13 is a loss event though its town was retaken: T-1). S = 420 + 50 + 120
+# (realms 2, 3, 4) + span 40 -> 4 + 240 = 834.
+expect cand k14 3:2 state 1 score 834 heart town:20 e14 B 240 n 5/3/0/40 core 3=3:2,1=3:3,8=1:1
+# 9.2 K14, third line: each seceded realm, live -> keep (3, c) [8]. Realm 4 joins the actors at step 4 with role 9.
+expect actor m1 4 role 9 3:4 e14
+expect side m1 3 rule 8 lead 4 want 6 3:2 ending 3 voice 0 open 3:4 service 0 0:0 hook 0 place *
+# keep: gainer the lead; loser the first side opposed to it: restore (side 1) opposes keep; seal 0 (state 1).
+expect ending m1 3 outcome 6 object 3:2 gainer 3:4 loser 3:2 seal 0 side 3
+
+grid k14-monster from=sb   # three towns of realm 2 overrun by a living monster; realm 3, never struck, at enmity with 2
+town id=22 x=500 y=540 region=2 owner=2 pop=0 ruined=870 ruin_event=11 name=Brywell
+town id=23 x=460 y=500 region=2 owner=2 pop=0 ruined=880 ruin_event=12 name=Bryholt
+town id=24 x=500 y=460 region=2 owner=2 pop=0 ruined=890 ruin_event=13 name=Brystow
+monster id=1 kind=1 lair=0 name=Vharn
+event id=11 kind=settlement_overrun year=870 region=2 settlement=22 r.monster=1 r.civilization=2
+event id=12 kind=settlement_overrun year=880 region=2 settlement=23 r.monster=1 r.civilization=2
+event id=13 kind=settlement_overrun year=890 region=2 settlement=24 r.monster=1 r.civilization=2
+rel id=n1 a=2 b=3 kind=enmity since=500
+# lost 3 (three ruins), held 2: eligible; no war row: state 3. No realm is named as attacker: the threat is the living
+# monster named by the most loss events. X = {11, 12, 13}; three ruins whose ruin_event is in X. B = 180.
+# S = 420 + 30 + 40 + 180 + span 20 -> 2 + 180 = 852. (Three overruns are no K5: a scourge counts raids, kind 48.)
+expect cand k14 3:2 state 3 score 852 heart town:20 e13 B 180 n 3/1/3/20 core 3=3:2,1=8:1,8=1:1
+# 9.2 K14: c -> restore [1]; no realm k; SHIELD(km) -> keep (3, c) [4]: realm 3 was never struck and is at enmity
+# with the struck live realm 2. Kind 14 has no dark side though realm 3 is evil (9.6 is for kinds 1, 2, 3, 5).
+expect side m1 1 rule 1 lead 1 want 5 3:2 ending 1 voice * open 3:2 service 2 3:3 hook 0 place 1
+expect side m1 2 rule 4 lead * want 6 3:2 ending 2 voice * open 3:3 service 2 3:2 hook 0 place *
+expect no dark m1
+# 8: for realm 2 test 4 (enmity with the lead 3) comes before test 7 (victim of the monster).
+expect stance m1 1 side 1 stance 2 toward 3:3 want 5 3:2 ending 1
+expect counts2 dark 0 endings 2 links 0 rumour_towns * rumours * side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+
+# ---- 4.2 K15 old_enmity ----------------------------------------------------------------------------------------------
+grid k15-enmity from=sb   # four declared wars between realms 1 and 2, at peace now
+event id=10 kind=war_declared year=300 region=2 r.attacker=1 r.defender=2
+event id=11 kind=war_declared year=400 r.attacker=2 r.defender=1
+event id=12 kind=war_declared year=500 r.attacker=1 r.defender=2
+event id=13 kind=war_declared year=600 region=1 r.attacker=2 r.defender=1
+# W = {10, 11, 12, 13}: four = enmity_min_wars. No war row: state 2. Subject (20, 10). X: the events from e10 on naming
+# both = W. Heart: the region of the latest event of X with one: e13, region 1. Defining event e13; its attacker 2 is
+# the first party. B = 50 * 4 = 200. S = 400 + 40 + 80 + span 300 -> 30 + 200 = 750.
+expect cand k15 20:10 state 2 score 750 heart region:1 e13 B 200 n 4/2/0/300 core 9=3:2,9=3:1
+expect candx k15 20:10 dead 0 age 400
+# 13: i0 = (10 + 31 * 1) mod 3 = 2: "The Marches of {heart}".
+expect matter m1 kind 15 state 2 floor 0 score 750 subject 20:10 y600 e13 o10 k0 title The Marches of Northmark
+# 9.2 K8 and K15: p -> keep the heart when p holds its region, else possess [1]; q likewise [2]. Region 1 is held by
+# realm 1 = q: p (realm 2) would possess (5, 1), q keep it. possess and keep of one object are opposed.
+expect side m1 1 rule 1 lead 1 want 8 5:1 ending 1 voice 3 open 3:2 service 0 0:0 hook 0 place *
+expect side m1 2 rule 2 lead 2 want 6 5:1 ending 2 voice 4 open 3:1 service 0 0:0 hook 0 place *
+# 10.2: possess: H(region 1) = its holder realm 1, not the lead: the loser. keep: loser the opposed lead; state 2 is
+# contained: seal 1. Extras of K8 and K15: reconcile (starred, not yet present, below endings_max): gainer none,
+# loser none; possess (no star): two endings are there already.
+expect ending m1 1 outcome 8 object 5:1 gainer 3:2 loser 3:1 seal 0 side 1
+expect ending m1 2 outcome 6 object 5:1 gainer 3:1 loser 3:2 seal 1 side 2
+expect ending m1 3 outcome 11 object 5:1 gainer 0:0 loser 0:0 seal 0 side 0
+expect no ending m1 4
+# 8: no test of 1 to 7 holds (no war or enmity row). Test 8: realm 1 holds the heart: holding (5, 1). Realm 2: none.
+expect stance m1 1 side 1 stance 0 toward 0:0 want 8 5:1 ending 1
+expect stance m1 2 side 2 stance 6 toward 5:1 want 6 5:1 ending 2
+expect counts2 dark 0 endings 3 links 0 rumour_towns * rumours * side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+
+grid k15-three from=k15-enmity   # three wars: one short
+drop head=event id=13
+expect no cand k15
+
+grid k15-k8 from=k15-enmity   # the fourth war is still open and old enough for K8: the pair is K8's
+rel id=w1 a=2 b=1 kind=war since=600 se=13
+# K8: E - 600 = 400 >= war_min_years 15. Its X (4.3): e13 and every event naming both realms, whatever its id:
+# {10, 11, 12, 13}. B = min(200, 400 div 5) = 80. S = 550 + 40 + 80 + 30 + 80 = 780.
+expect cand k8 20:13 state 1 score 780 heart region:1 e13 B 80 n 4/2/0/300 core 9=3:2,9=3:1
+expect no cand k15
+
+grid k15-at-war from=k15-k8   # under war_min_years 500 the open war is no K8: the enmity stands, state 1
+tuning war_min_years=500
+expect cand k15 20:10 state 1 score 750 heart region:1 e13 B 200 n 4/2/0/300 core 9=3:2,9=3:1
+expect no cand k8
+
+# ---- 5 score ---------------------------------------------------------------------------------------------------------
+grid score-deaths from=k15-enmity   # a battle of the pair with 1990 dead: 1990 div 20 = 99
+tuning deaths_cap=200
+event id=14 kind=battle year=610 r.winner=1 r.loser=2 v.winner_dead=1000 v.loser_dead=990
+# X = {10, ..., 14}: 50; realms 80; span 310 -> 31; B 200: 761; n_d = 1990: + 99 = 860. The defining event stays e13
+# (the largest id of W); the heart stays region 1 (e14 has no region).
+expect cand k15 20:10 state 2 score 860 heart region:1 e13 B 200 n 5/2/0/310 core 9=3:2,9=3:1
+expect candx k15 20:10 dead 1990 age 390
+
+grid score-deaths-cap from=score-deaths   # 5990 dead: 299 is cut at deaths_cap 200
+set head=event id=14 v.winner_dead=5000
+expect cand k15 20:10 state 2 score 961 heart region:1 e13 B 200 n 5/2/0/310 core 9=3:2,9=3:1
+
+grid score-recent from=score-deaths   # age 390 of a window of 600: 150 * 210 div 600 = 52
+tuning deaths_cap=0 recent_cap=150
+expect cand k15 20:10 state 2 score 813 heart region:1 e13 B 200 n 5/2/0/310 core 9=3:2,9=3:1
+
+grid score-recent-out from=score-recent   # a window of 390 years: age 390 is not inside it: 0
+tuning recent_window_years=390
+expect cand k15 20:10 state 2 score 761 heart region:1 e13 B 200 n 5/2/0/310 core 9=3:2,9=3:1
+
+grid score-recent-in from=score-recent   # a window of 391 years: 150 * 1 div 391 = 0; of 400: 150 * 10 div 400 = 3
+tuning recent_window_years=400
+expect cand k15 20:10 state 2 score 764 heart region:1 e13 B 200 n 5/2/0/310 core 9=3:2,9=3:1
+
+# ---- 6.2 the choice --------------------------------------------------------------------------------------------------
+grid choice-sides from=k15-enmity   # a one-sided scourge leads (809); the enmity (750) is two-sided and inside the margin
+tuning sides_margin=400
+kind key=scourge base=700
+site id=100 kind=1 region=2 x=480 y=500 monster=1 name=Wyrmscar
+monster id=1 kind=1 lair=100 born_event=20 name=Vharn
+event id=20 kind=monster_appeared year=300 r.monster=1
+event id=21 kind=monster_raid year=400 r.monster=1 r.civilization=2
+event id=22 kind=monster_raid year=410 r.monster=1 r.civilization=2
+event id=23 kind=monster_raid year=420 r.monster=1 r.civilization=2
+event id=24 kind=monster_raid year=430 r.monster=1 r.civilization=2
+# The scourge as lf-base of grids.txt with base 700: 700 + 50 + 40 + 13 + 6 = 809. Its sides (9.2 K5, no hold): VICTIM
+# -> destroy [1], realm 2; no patron; no SHIELD (no war or enmity); no dark party (no cult; the evil realm 3 is at
+# enmity with no victim). One side: not two-sided. It passes the floor test, so it is p0. The enmity follows in P with
+# 750 >= 809 - 400 and is two-sided: it is taken, side_pass 1.
+expect order k5:8:1 k15:20:10
+expect matter m1 kind 15 state 2 floor 0 score 750 subject 20:10 y600 e13 o10 k0 title The Marches of Northmark
+expect counts2 dark 0 endings 3 links 0 rumour_towns * rumours * side_pass 1 sideless 0 sides 2 two_sided 1 voices 2
+
+grid choice-sides-edge from=choice-sides   # margin 59: 750 >= 809 - 59 = 750, the bound itself
+tuning sides_margin=59
+expect matter m1 kind 15 state 2 floor 0 score 750 subject 20:10 y600 e13 o10 k0 title The Marches of Northmark
+
+grid choice-sides-outside from=choice-sides   # margin 58: 750 < 751: p0 stays, one-sided
+tuning sides_margin=58
+expect matter m1 kind 5 state 1 floor 0 score 809 subject 8:1 y430 e24 o20 k0 title The Terror of Wyrmscar
+expect side m1 1 rule 1 lead 2 want 1 8:1 ending 1 voice 3 open 3:2 service 0 0:0 hook 0 place *
+expect no side m1 2
+# 8: realm 2 is named as civilization by the monster's raids: test 7, victim of the threat (a role-1 actor is a target).
+expect stance m1 2 side 1 stance 8 toward 8:1 want 1 8:1 ending 1
+# 10.2: destroy: the loser is the object; at large: seal 0. Extras of K5: destroy (starred) is there; keep sealed (no
+# star) is added below two: gainer none, loser none, seal 1.
+expect ending m1 1 outcome 1 object 8:1 gainer 3:2 loser 8:1 seal 0 side 1
+expect ending m1 2 outcome 2 object 8:1 gainer 0:0 loser 0:0 seal 1 side 0
+expect counts2 dark 0 endings 2 links 0 rumour_towns * rumours * side_pass 0 sideless 0 sides 1 two_sided 0 voices 1
+
+# ---- 9.6 the dark side -----------------------------------------------------------------------------------------------
+grid dark-k02 from=sb   # a sealed horror made by the evil god Zul; Zul's cult is the dark party (DARK step 1)
+site id=100 kind=4 region=2 x=480 y=500 founder=2 monster=1 name=Deepdelve
+monster id=1 kind=3 lair=100 born_event=4 name=Gorm
+figure id=4 civ=3 name=Vex
+faction id=1 kind=1 civ=3 god=2 seat=0 founder=4 status=1 name=The~Ashen~Hand
+rel id=h1 at=7 a=1 bt=4 b=21 kind=hidden_in since=800
+event id=4 kind=divine_monster year=390 r.actor=2 r.monster=1
+event id=5 kind=deep_woken year=400 region=2 r.monster=1 r.civilization=2 r.site=100
+event id=6 kind=deep_sealed year=420 region=2 r.civilization=2 r.monster=1 r.site=100
+# K2: the latest deep event is the sealing e6 and the lair is open: contained; warden realm 2. X = the events naming
+# the monster {4, 5, 6} (4.3: the born event is a divine_monster and is in X anyway; the events at site 100 are e5 and
+# e6). S = 420 + 30 + 40 (realm 2) + span 30 -> 3 = 493. (The cult's status is 1, open: no K10.)
+expect cand k2 8:1 state 2 score 493 heart site:100 e6 B 0 n 3/1/0/30 core 1=8:1,4=3:2
+# 9.6: D = the monster, contained (kind 2). Step 1: g = the actor of the born event = Zul, evil; its cult 1 leads.
+expect dark m1 step 1 contained 1 lead 7:1
+# 7.2: core 8:1, 3:2; patron Zul (named in X); step 4: the cult (role 9; named in no event of X: the defining event);
+# step 9: the ruler of 2 and the cult's founder, each with its lead's event.
+expect actor m1 3 role 6 2:2 e4
+expect actor m1 4 role 9 7:1 e6
+expect actor m1 5 role 10 6:2 e6
+expect actor m1 6 role 10 6:4 e6
+# 9.2 K2: the keeper of the seal: no sworn order, no ally that aided: the warden -> keep sealed [7]. The realm that
+# sealed (realm 2) is a lead already and K2 has no heir: line skipped. CLAIM: the region's holder and the owner of the
+# nearest town are realm 2: none. SHIELD: no realm was struck: none. Then the dark side: unleash (8, 1) [11].
+# 11.2: the cult has no hook: service 6, its god. 12.1: its court is the town it hides in, 21.
+expect side m1 1 rule 7 lead 2 want 2 8:1 ending 1 voice 5 open 3:2 service 0 0:0 hook 0 place *
+expect side m1 2 rule 11 lead 4 want 12 8:1 ending 2 voice 6 open 7:1 service 6 2:2 hook 0 place *
+expect no side m1 3
+# 10.2: keep sealed: seal 1, no loser. unleash: seal 2, gainer the dark lead, loser the lead of the side opposed to it
+# (keep sealed opposes unleash). The starred destroy is added: loser the object, seal 2 (the thing is contained).
+expect ending m1 1 outcome 2 object 8:1 gainer 3:2 loser 0:0 seal 1 side 1
+expect ending m1 2 outcome 12 object 8:1 gainer 7:1 loser 3:2 seal 2 side 2
+expect ending m1 3 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 2 side 0
+expect no ending m1 4
+# 8: the monster holds nothing: 0. Realm 2: no test of 1 to 7 (a sealing is no strike); test 8: it holds the heart's
+# region: holding the heart (9, 100). Zul made the subject: patron of (8, 1), which is on no side: side 0. The cult:
+# no test. The voices speak for their leads.
+expect stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+expect stance m1 2 side 1 stance 6 toward 9:100 want 2 8:1 ending 1
+expect stance m1 3 side 0 stance 10 toward 8:1 want 0 0:0 ending 0
+expect stance m1 4 side 2 stance 0 toward 0:0 want 12 8:1 ending 2
+expect stance m1 5 side 1 stance 9 toward 3:2 want 2 8:1 ending 1
+expect stance m1 6 side 2 stance 9 toward 7:1 want 12 8:1 ending 2
+# 12.5: approach town 20 (d2 400). Side 1: court town 20; its border town is 20 again. Side 2: court town 21; the
+# cult's hidden town nearest the heart is 21 again.
+expect rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+expect rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+expect rumour m1 3 side 2 source 1 town 21 point 7:1 place *
+expect no rumour m1 4
+expect counts2 dark 1 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+
+grid dark-step2 from=dark-k02   # the horror is no god's: the cult hides in a victim's town (step 2)
+set head=monster id=1 born_event=0
+drop head=event id=4
+# V = the realms named as civilization by its strikes and sealings and the warden: {2}. The cult has a hidden_in row
+# in force on town 21, which stands and is realm 2's.
+expect dark m1 step 2 contained 1 lead 7:1
+expect side m1 2 rule 11 lead * want 12 8:1 ending 2 voice * open 7:1 service 6 2:2 hook 0 place *
+
+grid dark-step3 from=dark-step2   # no cult: the evil realm 3, no victim, at enmity with the victim 2 (step 3)
+drop head=faction id=1
+drop head=rel id=h1
+rel id=n1 a=2 b=3 kind=enmity since=500
+expect dark m1 step 3 contained 1 lead 3:3
+expect side m1 2 rule 11 lead * want 12 8:1 ending 2 voice * open 3:3 service 2 3:2 hook 0 place *
+expect ending m1 2 outcome 12 object 8:1 gainer 3:3 loser 3:2 seal 2 side 2
+
+grid dark-step3-camp from=dark-step3   # the same realm of a people of camp 1: no dark party, no unleash ending
+set head=race id=2 camp=1
+expect no dark m1
+expect no side m1 2
+# One side (keep sealed); the starred destroy is the second ending; keep sealed without a gainer is not added at two.
+expect ending m1 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 2 side 0
+expect no ending m1 3
+expect counts2 dark 0 endings 2 links 0 rumour_towns * rumours * side_pass 0 sideless 0 sides 1 two_sided 0 voices 1
+
+grid dark-step3-victim from=dark-step3   # the evil realm is itself a victim (it also sealed the horror): not taken
+event id=7 kind=deep_sealed year=410 region=2 r.civilization=3 r.monster=1 r.site=100
+expect no dark m1
+
+grid dark-step4 from=dark-step2   # the cult hides nowhere; its seat lies 96 cells from the heart (step 4, the bound)
+drop head=rel id=h1
+site id=60 kind=2 region=2 x=576 y=500 name=Ashen~Fane
+set head=faction id=1 seat=60
+expect dark m1 step 4 contained 1 lead 7:1
+
+grid dark-step4-out from=dark-step4   # 97 cells: outside dark_reach_cells
+set head=site id=60 x=577
+expect no dark m1
+
+grid dark-step4-off from=dark-step4   # dark_reach_cells 0 switches the step off
+tuning dark_reach_cells=0
+expect no dark m1
+
+grid dark-good-god from=dark-step4   # a cult of a good god is no dark party
+set head=faction id=1 god=1
+expect no dark m1
+
+grid dark-ended from=dark-step4   # an ended cult is no dark party
+set head=faction id=1 ended=900
+expect no dark m1
+
+grid dark-k01 from=sb   # a horror awake that took a hold of realm 2; the evil realm 3 at enmity with 2 would keep it loose
+site id=100 kind=4 region=2 x=480 y=500 founder=2 monster=1 name=Deepdelve
+monster id=1 kind=3 lair=100 name=Gorm
+event id=5 kind=deep_woken year=400 region=2 r.monster=1 r.civilization=2 r.site=100
+event id=6 kind=hold_lost year=420 region=2 r.monster=1 r.civilization=2 r.lair=100
+event id=7 kind=monster_driven_off year=430 r.monster=1 r.civilization=1
+rel id=n1 a=2 b=3 kind=enmity since=500
+# K1, state 3 (a hold lost): X = {5, 6, 7}; S = 520 + 30 + 80 (realms 1, 2) + span 30 -> 3 + 150 = 783.
+expect cand k1 8:1 state 3 score 783 heart site:100 e6 B 150 n 3/2/0/30 core 1=8:1,3=3:2
+# 9.6: D at large (kind 1). Steps 1 and 2: no cult. Step 3: realm 3, evil, no victim, at enmity with the victim 2.
+# Its want: keep (8, 1) (a monster at large).
+expect dark m1 step 3 contained 0 lead 3:3
+# 9.2 K1 in state 3: the heir -> recover the heart [1]; CLAIM: the holder of region 2 and the owner of the nearest
+# town are realm 2, a lead: none; SHIELD would name realm 3 (never struck, at enmity with the struck realm 2), but it
+# is the dark lead (in Z): none. The dark side follows.
+expect side m1 1 rule 1 lead 2 want 4 9:100 ending 1 voice * open 3:2 service 2 3:3 hook 0 place *
+expect side m1 2 rule 11 lead * want 6 8:1 ending 2 voice * open 3:3 service 2 3:2 hook 0 place *
+expect no side m1 3
+# 9.4: the heart (9, 100) and the subject (8, 1) are equivalent; recover and keep are opposed: the dark side makes the
+# matter two-sided. 10.2: recover: H(site 100) is its living monster, the loser. keep: loser the opposed lead; state 3:
+# seal 0. The starred destroy: loser the object, seal 0. No unleash anywhere.
+expect ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 8:1 seal 0 side 1
+expect ending m1 2 outcome 6 object 8:1 gainer 3:3 loser 3:2 seal 0 side 2
+expect ending m1 3 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+# 8: realm 2: test 4 (enmity with the lead 3) before test 7. Realm 1 (a witness: it drove the monster off): test 6,
+# hunting the threat; 9.5: the first side that wants to destroy or recover the thing or the heart: side 1.
+expect stance m1 2 side 1 stance 2 toward 3:3 want 4 9:100 ending 1
+expect stance m1 * side 1 stance 7 toward 8:1 want 4 9:100 ending 1
+expect counts2 dark 1 endings 3 links 0 rumour_towns * rumours * side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+
+grid dark-k03 from=sb   # a relic of the evil god, twice corrupted, held by realm 1: Zul's cult would possess it
+artifact id=1 kind=3 civ=1 mkind=4 god=2 name=The~Black~Crown
+hold id=h1 artifact=1 seq=1 state=1 htype=3 holder=1 region=1 settlement=10 x=100 y=100 event=10
+event id=10 kind=artifact_made year=100 r.artifact=1 r.civilization=1 r.god=2
+event id=11 kind=artifact_corrupted year=600 r.artifact=1 r.civilization=1 r.god=2
+event id=12 kind=artifact_corrupted year=650 r.artifact=1 r.civilization=1 r.god=2
+figure id=4 civ=3 name=Vex
+faction id=1 kind=1 civ=3 god=2 seat=0 founder=4 status=1 name=The~Ashen~Hand
+# 9.6: D = the relic, at large (state 1): the want is possess. Step 1: g = a.god = Zul: its cult.
+expect dark m1 step 1 contained 0 lead 7:1
+# 9.2 K3: the bearer (realm 1) -> keep [1]; the home realm is the same realm: skipped; no cast-out, no sworn order;
+# FAITHFUL(Zul) would name the cult, which is the dark lead: skipped. Then the dark side: possess (10, 1) [11].
+expect side m1 1 rule 1 lead * want 6 10:1 ending 1 voice * open 3:1 service 0 0:0 hook 0 place *
+expect side m1 2 rule 11 lead * want 8 10:1 ending 2 voice * open 7:1 service 6 2:2 hook 0 place 0
+expect no side m1 3
+# 10.2: possess: H(the relic) = realm 1, its holder: the loser.
+expect ending m1 2 outcome 8 object 10:1 gainer 7:1 loser 3:1 seal 0 side 2
+# 12.5: the cult has neither seat nor hidden town: no court; its only row is the approach (source 3, the opener).
+expect rumour m1 * side 2 source 3 town * point 7:1 place *
+
+# ---- 9.2 K9, stances 3 and the aggrieved vassal ------------------------------------------------------------------------
+grid sides-k09 from=sb   # realm 1 holds realms 2 and 3 as vassals; realm 3 refused a call after it submitted
+event id=10 kind=vassal_submitted year=500 r.vassal=2 r.overlord=1
+event id=11 kind=vassal_submitted year=600 r.vassal=3 r.overlord=1
+event id=12 kind=vassal_refused year=700 r.vassal=3 r.overlord=1 r.enemy=2
+rel id=v1 a=2 b=1 kind=vassal since=500 se=10
+rel id=v2 a=3 b=1 kind=vassal since=600 se=11
+# 9.2 K9: the first aggrieved vassal (realm 3: a vassal_refused above its row's since_event), else the first vassal ->
+# throw off (3, o) [1]; o -> keep (3, o) [2]; ENEMY(o): none. throw off and keep are opposed.
+expect side m1 1 rule 1 lead * want 7 3:1 ending 1 voice * open 3:3 service 0 0:0 hook 0 place *
+expect side m1 2 rule 2 lead * want 6 3:1 ending 2 voice * open 3:1 service 0 0:0 hook 0 place *
+# 8: test 1 for both vassals toward the overlord. 9.5: the aggrieved one leads side 1; realm 2, not aggrieved, stands
+# with its overlord (side 2).
+expect stance m1 * side 1 stance 3 toward 3:1 want 7 3:1 ending 1
+expect stance m1 * side 2 stance 3 toward 3:1 want 6 3:1 ending 2
+# 10.2: throw off: the loser is the object (the overlord).
+expect ending m1 1 outcome 7 object 3:1 gainer 3:3 loser 3:1 seal 0 side 1
+
+# ---- 8 stances 1 and 4 -------------------------------------------------------------------------------------------------
+grid stance-ally from=k14-besieged   # realm 1 joined realm 2's war: a witness, ally of the lead of side 1
+event id=14 kind=ally_joined_war year=875 r.ally=1 r.partner=2 r.enemy=3
+# X gains e14 (it names 2 and 3 in the window): S = 420 + 50 + 120 + 3 + 240 = 833. Realm 1 is the witness (role 5).
+# Test 5: an ally_joined_war of X with ally 1 and partner 2: ally of (3, 2); 9.5: the side of the one it stands with.
+expect cand k14 3:2 state 1 score 833 heart town:20 e13 B 240 n 5/3/0/30 core 3=3:2,1=3:3,8=1:1
+expect actor m1 4 role 5 3:1 e14
+expect stance m1 4 side 1 stance 1 toward 3:2 want 5 3:2 ending 1
+
+grid stance-refused from=stance-ally   # it refused instead, though an alliance row joins the two: test 3 before test 5
+drop head=event id=14
+event id=14 kind=ally_refused year=875 r.ally=1 r.partner=2 r.enemy=3
+rel id=a1 a=1 b=2 kind=alliance since=800
+# refused: no side by 9.5, no want by 10.1: an uncommitted actor.
+expect stance m1 4 side 0 stance 4 toward 3:2 want 0 0:0 ending 0
+
+# ---- 11.1 voices -------------------------------------------------------------------------------------------------------
+grid voices-order from=dark-step3-camp   # an order sworn to the lair keeps the seal; its master is the latest named
+figure id=5 civ=2 name=Hale
+figure id=6 civ=2 name=Ives
+site id=110 kind=9 region=2 x=470 y=500 origin_event=20 name=Watchkeep
+faction id=5 kind=3 civ=2 god=0 seat=110 founding_event=20 name=The~Wardens
+event id=20 kind=order_founded year=450 r.order=5 r.founder=5 r.civilization=2 r.site=110 r.guarded=100
+event id=21 kind=order_master year=700 r.order=5 r.figure=6 r.civilization=2 r.former=5
+rel id=s1 at=7 a=5 bt=9 b=100 kind=sworn since=450 se=20
+# 9.2 K2: the first order sworn to the lair -> keep sealed [7]. 11.1: M(o) = the figure named last among the founder of
+# its 136 and the figure of each 140: figure 6, alive.
+expect side m1 1 rule 7 lead * want 2 8:1 ending 1 voice * open 7:5 service 0 0:0 hook 0 place *
+expect actor m1 * role 10 6:6 *
+
+grid voices-dead from=voices-order   # the latest master is dead: no voice (the founder does not step back in)
+set head=figure id=6 died=950
+expect side m1 1 rule 7 lead * want 2 8:1 ending 1 voice 0 open 7:5 service 0 0:0 hook 0 place *
+expect no actor m1 * role 10 6:6
+
+# ---- 11.2 services -----------------------------------------------------------------------------------------------------
+grid service-1 from=k15-enmity   # a hook given by a town of realm 2 that the matter does not link: its own work
+hook id=1 template=1 gt=4 g=21 tt=0 t=0
+expect side m1 1 rule 1 lead 1 want 8 5:1 ending 1 voice 3 open 3:2 service 1 0:0 hook 1 place *
+expect no hook m1 h1
+
+grid service-7 from=k15-enmity   # the realm's only hook is given by the realm itself and so linked: standing only
+hook id=1 template=1 gt=3 g=2 tt=0 t=0
+expect hook m1 h1 tie 2
+expect side m1 1 rule 1 lead 1 want 8 5:1 ending 1 voice 3 open 3:2 service 7 0:0 hook 1 place *
+
+grid service-5 from=k15-enmity   # a standing town founded by realm 1 and owned by realm 2: a town to win back
+town id=13 x=100 y=180 region=1 founder=1 owner=2 pop=80 name=Aldhythe
+expect side m1 2 rule 2 lead 2 want 6 5:1 ending 2 voice 4 open 3:1 service 5 4:13 hook 0 place *
+
+grid service-4 from=service-5   # a relic of realm 1 in realm 2's hands comes before the town
+artifact id=2 kind=1 civ=1 mkind=0 name=Ald's~Blade
+hold id=h2 artifact=2 seq=1 state=1 htype=3 holder=2 region=2 settlement=20 x=500 y=500 event=30
+event id=30 kind=artifact_made year=100 r.artifact=2 r.civilization=1
+expect side m1 2 rule 2 lead 2 want 6 5:1 ending 2 voice 4 open 3:1 service 4 10:2 hook 0 place *
+# 12.2: the blade was forged for realm 1, an actor: reason 1 (3, 1).
+expect reason m1 * reason 1 3:1
+
+grid service-3 from=service-4   # a living monster that raided realm 1 and is no actor comes before both
+monster id=9 kind=1 lair=0 name=Skar
+event id=31 kind=monster_raid year=700 r.monster=9 r.civilization=1
+expect side m1 2 rule 2 lead 2 want 6 5:1 ending 2 voice 4 open 3:1 service 3 8:9 hook 0 place *
+
+# ---- 12.4 links --------------------------------------------------------------------------------------------------------
+grid links from=k15-enmity   # the enmity (m1) and a sealed horror warded by realm 2 (m2) share a realm, its ruler, a town
+tuning lesser_max=3
+site id=100 kind=4 region=2 x=480 y=500 founder=2 monster=1 name=Deepdelve
+monster id=1 kind=3 lair=100 name=Gorm
+event id=5 kind=deep_woken year=400 region=2 r.monster=1 r.civilization=2 r.site=100
+event id=6 kind=deep_sealed year=420 region=2 r.civilization=2 r.monster=1 r.site=100
+# m2: K2, 420 + 20 + 40 + span 20 -> 2 = 482 >= lesser_min_score. Realm 2 is an actor of both (a party of m1, the
+# warden of m2), and so is its ruler (voice in both). Town 20 is the seat of realm 2 in m1 and the approach of m2.
+# m2's title: i0 = (1 + 31 * 2) mod 3 = 0.
+expect matter m2 kind 2 state 2 floor 0 score 482 subject 8:1 y420 e6 o5 k0 title The Sleeper of Deepdelve
+expect link m1 m2 tie 1 3:2
+expect link m1 m2 tie 1 6:2
+expect link m1 m2 tie 2 4:20
+expect no link m1 m2 tie 5
+
+# ---- 12.5 rumours per side ---------------------------------------------------------------------------------------------
+grid rumours-0 from=k14-besieged   # rumours_per_side 0: the matter's own row only
+tuning rumours_per_side=0
+expect rumour m1 1 side 0 source 3 town 21 point 4:20 place 2
+expect no rumour m1 2
+
+grid rumours-1 from=k14-besieged   # rumours_per_side 1: side 2 keeps its seat row only
+tuning rumours_per_side=1
+expect rumour m1 3 side 2 source 1 town 30 point 3:3 place *
+expect no rumour m1 4
+
+# ---- 13 titles ---------------------------------------------------------------------------------------------------------
+grid titles-sides from=k15-enmity   # realm names with a genitive: the two forms with three " of " are passed over
+set head=civ id=1 name=Realm~of~Ald
+set head=civ id=2 name=Kingdom~of~Bry
+set head=event id=13 region=2
+# Heart region 2: i0 = (10 + 62) mod 3 = 0. Form 0 "The Old Hatred of Kingdom of Bry and Realm of Ald" and form 1
+# "The Feud of ..." hold three " of ": skipped; form 2 holds one.
+expect matter m1 kind 15 state 2 floor 0 score 750 subject 20:10 y600 e13 o10 k0 title The Marches of Midland
+
+grid titles-sides-second from=titles-sides   # the heart's name too: no form passes; the second walk takes form 0
+set head=region id=2 name=Land~of~Sons~of~Bry
+expect matter m1 kind 15 state 2 floor 0 score 750 subject 20:10 y600 e13 o10 k0 title The Old Hatred of Kingdom of Bry and Realm of Ald

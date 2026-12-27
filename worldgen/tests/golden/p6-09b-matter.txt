@@ -1,10 +1,11 @@
-# P6-09b the great matter: golden values (docs/specs/p6-09b-great-matter.md r2, section 23).
-# Written by worldgen/tests/reference/p6_09b_matter_reference.py golden, the test writer's reference, from the spec
-# alone and from 0.61.0 worlds of game/data (the stage changes no earlier byte, section 20). Never regenerate this
-# file from the C++ engine to make a test pass. Lines `... PENDING-VALIDATION` are recorded by validation.
-constant version 0.62.0
-constant schema 37
-constant report_header # worldgen report v22
+# P6-09b the great matter: golden values (docs/specs/p6-09b-great-matter.md r3, section 23), re-recorded for
+# P6-09e (docs/specs/p6-09e-matter-sides.md r2, section 24: the stage at 0.63.0, schema 38).
+# Written by worldgen/tests/reference/p6_09b_matter_reference.py golden, the test writer's reference, from the specs
+# alone and from 0.61.0 worlds of game/data (the stage changes no earlier byte). Never regenerate this file from
+# the C++ engine to make a test pass. Lines `... PENDING-VALIDATION` are recorded by validation.
+constant version 0.63.0
+constant schema 38
+constant report_header # worldgen report v23
 constant streams 185
 constant stage matter 20
 constant title_max 96
@@ -12,24 +13,30 @@ constant fallback_form The Matter of {heart}
 ddl 1 CREATE TABLE matter_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, label TEXT NOT NULL, base INTEGER NOT NULL, enabled INTEGER NOT NULL, floor_only INTEGER NOT NULL, forms TEXT NOT NULL) STRICT
 ddl 2 CREATE TABLE matter (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, state INTEGER NOT NULL, floor INTEGER NOT NULL, score INTEGER NOT NULL, subject_type INTEGER NOT NULL, subject INTEGER NOT NULL, title TEXT NOT NULL, year INTEGER NOT NULL, event INTEGER NOT NULL, origin_event INTEGER NOT NULL, chronicle INTEGER NOT NULL) STRICT
 ddl 3 CREATE TABLE matter_place (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, form INTEGER NOT NULL, site INTEGER NOT NULL, settlement INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, structure INTEGER NOT NULL, ref_type INTEGER NOT NULL, ref_id INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
-ddl 4 CREATE TABLE matter_actor (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, event INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
+ddl 4 CREATE TABLE matter_actor (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, event INTEGER NOT NULL, side INTEGER NOT NULL, stance INTEGER NOT NULL, toward_type INTEGER NOT NULL, toward INTEGER NOT NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
 ddl 5 CREATE TABLE matter_event (matter INTEGER NOT NULL, event INTEGER NOT NULL, role INTEGER NOT NULL, PRIMARY KEY (matter, event)) STRICT, WITHOUT ROWID
-ddl 6 CREATE TABLE matter_key (matter INTEGER NOT NULL, seq INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
+ddl 6 CREATE TABLE matter_key (matter INTEGER NOT NULL, seq INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, reason INTEGER NOT NULL, reason_type INTEGER NOT NULL, reason_ref INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
 ddl 7 CREATE TABLE matter_dungeon (structure INTEGER PRIMARY KEY, matter INTEGER NOT NULL, tie INTEGER NOT NULL) STRICT
 ddl 8 CREATE TABLE matter_hook (matter INTEGER NOT NULL, hook INTEGER NOT NULL, tie INTEGER NOT NULL, PRIMARY KEY (matter, hook)) STRICT, WITHOUT ROWID
+ddl 9 CREATE TABLE matter_side (matter INTEGER NOT NULL, seq INTEGER NOT NULL, rule INTEGER NOT NULL, lead INTEGER NOT NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, voice INTEGER NOT NULL, open_type INTEGER NOT NULL, open_ref INTEGER NOT NULL, service INTEGER NOT NULL, service_type INTEGER NOT NULL, service_ref INTEGER NOT NULL, service_hook INTEGER NOT NULL, place INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
+ddl 10 CREATE TABLE matter_ending (matter INTEGER NOT NULL, seq INTEGER NOT NULL, outcome INTEGER NOT NULL, object_type INTEGER NOT NULL, object INTEGER NOT NULL, gainer_type INTEGER NOT NULL, gainer INTEGER NOT NULL, loser_type INTEGER NOT NULL, loser INTEGER NOT NULL, seal INTEGER NOT NULL, side INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
+ddl 11 CREATE TABLE matter_link (a INTEGER NOT NULL, b INTEGER NOT NULL, tie INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (a, b, tie, type, ref)) STRICT, WITHOUT ROWID
+ddl 12 CREATE TABLE matter_rumour (matter INTEGER NOT NULL, seq INTEGER NOT NULL, side INTEGER NOT NULL, source INTEGER NOT NULL, settlement INTEGER NOT NULL, point_type INTEGER NOT NULL, point_ref INTEGER NOT NULL, place INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
 kind 1 horror_awake floor_only 0 base 520 label A horror awake | {subject} Unbound|The Dark under {heart}|The Loss of {heart}
 kind 2 horror_sealed floor_only 0 base 420 label A horror sealed | The Sleeper of {heart}|The Seal on {subject}|The Shut Gate of {heart}
 kind 3 dark_relic floor_only 0 base 420 label A dark relic | The Shadow of {subject}|The Curse on {realm}|The Bane of {heart}
 kind 4 hoard_regalia floor_only 0 base 400 label Regalia in a hoard | {subject} in the Hoard of {heart}|The Lost Crown of {realm}|The Hoard of {heart}
 kind 5 scourge floor_only 0 base 180 label A scourge | {subject}, Scourge of {realm}|The Terror of {heart}
-kind 6 last_refuge floor_only 0 base 480 label A last refuge | The Last Hearth of {people}|The Twilight of {people}|The Last Days of {heart}
+kind 6 last_refuge floor_only 0 base 480 label A last refuge | The Last Days of {heart}|The Twilight of {realm}|The Last Hearth of {heart}
 kind 7 fallen_realm floor_only 0 base 200 label A fallen realm | The Fall of {subject}|The Unavenged of {heart}|The Ashes of {heart}
 kind 8 long_war floor_only 0 base 550 label An open war | The Long War of {realm} and {realm2}|The War for {heart}
 kind 9 dominion floor_only 0 base 240 label A dominion | The Yoke of {subject}|The Bound Crowns of {heart}|The Dominion of {heart}
-kind 10 hidden_faith floor_only 0 base 520 label A hidden faith | The Hidden Fire of {god}|{subject} in the Dark|The Whisper in {heart}
+kind 10 hidden_faith floor_only 0 base 520 label A hidden faith | The Hidden Fire of {god}|The Silence of {subject}|The Whisper in {heart}
 kind 11 blighted_land floor_only 0 base 380 label A blighted land | The Blight on {heart}|The Withering of {heart}
 kind 12 great_delve floor_only 1 base 0 label A great delve | The Depths of {heart}
 kind 13 elder_seat floor_only 1 base 0 label An elder seat | The First Seat of {people}|The Old Seat at {heart}
+kind 14 realm_besieged floor_only 0 base 420 label A realm besieged | The Long Defeat of {subject}|{subject} at Bay|The Narrowing of {heart}
+kind 15 old_enmity floor_only 0 base 400 label An old enmity | The Old Hatred of {realm} and {realm2}|The Feud of {realm} and {realm2}|The Marches of {heart}
 field enabled 0 1 1
 field allow_unredressed 0 1 1
 field worthy_score 0 10000 300
@@ -58,14 +65,30 @@ field witness_max 0 16 4
 field seats_max 0 16 3
 field scars_max 0 16 3
 field events_max 1 64 12
-field keys_bound_max 0 16 3
+field keys_bound_max 0 16 4
 field keys_floor 0 16 2
 field great_reach_permille 0 1000 250
-relaxed blight_min_strength=1 dominion_min_vassals=1 faith_min_towns=1 fallen_min_towns=1 fallen_min_years=0 refuge_min_lost=2 relic_min_corruptions=1 rho_min=0 scourge_min_raids=1 war_min_years=0
-meta_keys 46 matter.allow_unredressed matter.blight_min_strength matter.bonus_cap matter.candidates matter.dominion_min_vassals matter.enabled matter.events_cap matter.events_max matter.events_w matter.faith_min_towns matter.fallen_min_towns matter.fallen_min_years matter.fallen_window_years matter.floor matter.great_free matter.great_keyless matter.great_reach_permille matter.great_tied matter.hooks matter.keys_bound_max matter.keys_floor matter.keys_short matter.kind matter.lesser matter.lesser_max matter.lesser_min_score matter.margin matter.realms_cap matter.realms_w matter.refuge_max_towns matter.refuge_min_lost matter.relic_min_corruptions matter.ruins_cap matter.ruins_w matter.scars_max matter.score matter.scourge_min_raids matter.seats_max matter.skipped matter.span_cap matter.thin matter.title_fallback matter.war_min_years matter.widened matter.witness_max matter.worthy_score
+field deaths_div 1 100000 20
+field deaths_cap 0 5000 200
+field recent_window_years 1 12000 600
+field recent_cap 0 5000 150
+field sides_margin 0 10000 400
+field besieged_window_years 1 12000 150
+field besieged_min_lost 1 1000 3
+field besieged_permille 1 1000 500
+field enmity_min_wars 1 100 4
+field blight_after_years 0 12000 50
+field orders_max 0 16 3
+field keepers_max 0 16 4
+field sides_max 2 8 4
+field endings_max 2 8 4
+field dark_reach_cells 0 4096 96
+field rumours_per_side 0 3 2
+relaxed besieged_min_lost=2 besieged_permille=334 blight_min_strength=1 dominion_min_vassals=1 enmity_min_wars=2 faith_min_towns=1 fallen_min_towns=1 fallen_min_years=0 refuge_min_lost=2 relic_min_corruptions=1 rho_min=0 scourge_min_raids=1 war_min_years=0
+meta_keys 72 matter.allow_unredressed matter.besieged_min_lost matter.besieged_permille matter.besieged_window_years matter.blight_after_years matter.blight_min_strength matter.bonus_cap matter.candidates matter.dark matter.dark_reach_cells matter.deaths_cap matter.deaths_div matter.dominion_min_vassals matter.enabled matter.endings matter.endings_max matter.enmity_min_wars matter.events_cap matter.events_max matter.events_w matter.faith_min_towns matter.fallen_min_towns matter.fallen_min_years matter.fallen_window_years matter.floor matter.great_free matter.great_keyless matter.great_reach_permille matter.great_tied matter.hooks matter.keepers_max matter.keys_bound_max matter.keys_floor matter.keys_short matter.kind matter.lesser matter.lesser_max matter.lesser_min_score matter.links matter.margin matter.orders_max matter.realms_cap matter.realms_w matter.recent_cap matter.recent_window_years matter.refuge_max_towns matter.refuge_min_lost matter.relic_min_corruptions matter.ruins_cap matter.ruins_w matter.rumour_towns matter.rumours matter.rumours_per_side matter.scars_max matter.score matter.scourge_min_raids matter.seats_max matter.side_pass matter.sideless matter.sides matter.sides_margin matter.sides_max matter.skipped matter.span_cap matter.thin matter.title_fallback matter.two_sided matter.voices matter.war_min_years matter.widened matter.witness_max matter.worthy_score
 words state |at large|contained|unredressed
-words actor |threat|bearer|heir|warden|witness|patron|fallen|people|party
-words place |heart|approach|stronghold|key place|record|seat|scar
+words actor |threat|bearer|heir|warden|witness|patron|fallen|people|party|voice|holder|keeper|host|order
+words place |heart|approach|stronghold|key place|record|seat|scar|court
 words tie free|heart|holds a key|near|on its land|kin
 data number | dark_relic | [matter.dark_relic]\nnumber = 4\nlabel = "A dark relic"\nbase = 420\nenabled = 1\nforms = ["The Shadow of {subject}", "The Curse on {realm}", "The Bane of {heart}"]\n | matter dark_relic: number 4 differs from the compiled number 3
 data floor-disabled | elder_seat | [matter.elder_seat]\nnumber = 13\nlabel = "An elder seat"\nbase = 0\nenabled = 0\nforms = ["The First Seat of {people}", "The Old Seat at {heart}"]\n | matter elder_seat: a floor kind cannot be disabled
@@ -74,8 +97,8 @@ data braces | long_war | [matter.long_war]\nnumber = 8\nlabel = "An open war"\nb
 data last-form | dominion | [matter.dominion]\nnumber = 9\nlabel = "A dominion"\nbase = 240\nenabled = 1\nforms = ["The Dominion of {heart}", "The Yoke of {subject}"]\n | matter dominion: the last form may use only {heart}
 data bar | blighted_land | [matter.blighted_land]\nnumber = 11\nlabel = "A blighted land"\nbase = 380\nenabled = 1\nforms = ["The Blight|{heart}", "The Withering of {heart}"]\n | matter blighted_land: forms[0] holds '|'
 data missing | hidden_faith |  | matter hidden_faith: kind hidden_faith has no data
-data unknown | lost_cause | [matter.lost_cause]\nnumber = 14\nlabel = "A scourge"\nbase = 180\nenabled = 1\nforms = ["{subject}, Scourge of {realm}", "The Terror of {heart}"]\n | matter lost_cause: unknown kind
-grid base lines 13
+data unknown | lost_cause | [matter.lost_cause]\nnumber = 16\nlabel = "A scourge"\nbase = 180\nenabled = 1\nforms = ["{subject}, Scourge of {realm}", "The Terror of {heart}"]\n | matter lost_cause: unknown kind
+grid base lines 23
 grid base matter m1 kind 13 state 2 floor 4 score 50 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
 grid base place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid base place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -83,15 +106,27 @@ grid base place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid base place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid base actor m1 1 role 3 3:1 e1
 grid base actor m1 2 role 8 1:1 e1
+grid base stance m1 1 side 1 stance 6 toward 4:10 want 6 3:1 ending 1
+grid base stance m1 2 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid base event m1 e1 role 4
 grid base event m1 e2 role 2
 grid base event m1 e3 role 2
 grid base key m1 1 21:1 class 3 place 3 holder 0
 grid base key m1 2 21:2 class 3 place 4 holder 0
+grid base reason m1 1 reason 8 0:0
+grid base reason m1 2 reason 8 0:0
+grid base side m1 1 rule 1 lead 1 want 6 3:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid base ending m1 1 outcome 6 object 3:1 gainer 3:1 loser 0:0 seal 1 side 1
+grid base ending m1 2 outcome 5 object 3:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid base rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid base rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
 grid base counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 50 skipped 0 thin 0 title_fallback 0 widened 1
-grid k01-horror-awake lines 22
+grid base counts2 dark 0 endings 2 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid k01-horror-awake lines 41
 grid k01-horror-awake cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid k01-horror-awake cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
+grid k01-horror-awake candx k1 8:1 dead 0 age 580
+grid k01-horror-awake candx k2 8:2 dead 0 age 490
 grid k01-horror-awake matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid k01-horror-awake matter m2 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
 grid k01-horror-awake place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
@@ -104,6 +139,10 @@ grid k01-horror-awake actor m1 1 role 1 8:1 e6
 grid k01-horror-awake actor m1 2 role 3 3:2 e6
 grid k01-horror-awake actor m2 1 role 1 8:2 e8
 grid k01-horror-awake actor m2 2 role 4 3:3 e8
+grid k01-horror-awake stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k01-horror-awake stance m1 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
+grid k01-horror-awake stance m2 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k01-horror-awake stance m2 2 side 1 stance 0 toward 0:0 want 2 8:2 ending 1
 grid k01-horror-awake event m1 e1 role 2
 grid k01-horror-awake event m1 e5 role 1
 grid k01-horror-awake event m1 e6 role 4
@@ -111,10 +150,25 @@ grid k01-horror-awake event m2 e7 role 1
 grid k01-horror-awake event m2 e8 role 4
 grid k01-horror-awake key m1 1 21:2 class 3 place 3 holder 0
 grid k01-horror-awake key m1 2 21:1 class 3 place 4 holder 0
+grid k01-horror-awake reason m1 1 reason 8 0:0
+grid k01-horror-awake reason m1 2 reason 8 0:0
+grid k01-horror-awake side m1 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid k01-horror-awake side m2 1 rule 7 lead 2 want 2 8:2 ending 1 voice 0 open 3:3 service 0 0:0 hook 0 place 2
+grid k01-horror-awake ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid k01-horror-awake ending m1 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid k01-horror-awake ending m2 1 outcome 2 object 8:2 gainer 3:3 loser 0:0 seal 1 side 1
+grid k01-horror-awake ending m2 2 outcome 1 object 8:2 gainer 0:0 loser 8:2 seal 2 side 0
+grid k01-horror-awake rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid k01-horror-awake rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+grid k01-horror-awake rumour m2 1 side 0 source 3 town 30 point 9:101 place 2
+grid k01-horror-awake rumour m2 2 side 1 source 1 town 30 point 3:3 place 2
 grid k01-horror-awake counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
-grid k02-horror-sealed lines 19
+grid k01-horror-awake counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid k02-horror-sealed lines 41
 grid k02-horror-sealed cand k2 8:1 state 2 score 625 heart site:100 e6 B 100 n 2/2/0/50 core 1=8:1,4=3:1,3=3:2
 grid k02-horror-sealed cand k1 8:3 state 1 score 581 heart site:100 e9 B 0 n 2/1/0/10 core 1=8:3,3=3:2
+grid k02-horror-sealed candx k2 8:1 dead 0 age 650
+grid k02-horror-sealed candx k1 8:3 dead 0 age 620
 grid k02-horror-sealed matter m1 kind 2 state 2 floor 0 score 625 subject 8:1 y350 e6 o5 k0 title The Sleeper of Deepdelve
 grid k02-horror-sealed place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid k02-horror-sealed place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
@@ -126,14 +180,35 @@ grid k02-horror-sealed actor m1 1 role 1 8:1 e6
 grid k02-horror-sealed actor m1 2 role 4 3:1 e6
 grid k02-horror-sealed actor m1 3 role 3 3:2 e5
 grid k02-horror-sealed actor m1 4 role 4 7:1 e6
+grid k02-horror-sealed stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k02-horror-sealed stance m1 2 side 2 stance 0 toward 0:0 want 3 9:100 ending 2
+grid k02-horror-sealed stance m1 3 side 3 stance 0 toward 0:0 want 3 9:100 ending 3
+grid k02-horror-sealed stance m1 4 side 1 stance 6 toward 9:100 want 2 8:1 ending 1
 grid k02-horror-sealed event m1 e1 role 2
 grid k02-horror-sealed event m1 e5 role 1
 grid k02-horror-sealed event m1 e6 role 4
 grid k02-horror-sealed key m1 1 21:2 class 3 place 5 holder 0
 grid k02-horror-sealed key m1 2 21:1 class 3 place 6 holder 0
+grid k02-horror-sealed reason m1 1 reason 8 0:0
+grid k02-horror-sealed reason m1 2 reason 8 0:0
+grid k02-horror-sealed side m1 1 rule 7 lead 4 want 2 8:1 ending 1 voice 0 open 7:1 service 0 0:0 hook 0 place 4
+grid k02-horror-sealed side m1 2 rule 2 lead 2 want 3 9:100 ending 2 voice 0 open 3:1 service 0 0:0 hook 0 place 3
+grid k02-horror-sealed side m1 3 rule 5 lead 3 want 3 9:100 ending 3 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid k02-horror-sealed ending m1 1 outcome 2 object 8:1 gainer 7:1 loser 0:0 seal 1 side 1
+grid k02-horror-sealed ending m1 2 outcome 3 object 9:100 gainer 3:1 loser 0:0 seal 2 side 2
+grid k02-horror-sealed ending m1 3 outcome 3 object 9:100 gainer 3:2 loser 0:0 seal 2 side 3
+grid k02-horror-sealed ending m1 4 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 2 side 0
+grid k02-horror-sealed rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid k02-horror-sealed rumour m1 2 side 1 source 1 town 10 point 7:1 place 3
+grid k02-horror-sealed rumour m1 3 side 1 source 2 town 11 point 8:1 place 0
+grid k02-horror-sealed rumour m1 4 side 2 source 1 town 10 point 3:1 place 3
+grid k02-horror-sealed rumour m1 5 side 2 source 2 town 11 point 9:100 place 0
+grid k02-horror-sealed rumour m1 6 side 3 source 1 town 20 point 3:2 place 2
 grid k02-horror-sealed counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 0 margin 44 score 625 skipped 0 thin 0 title_fallback 0 widened 1
-grid k03-dark-relic lines 19
+grid k02-horror-sealed counts2 dark 0 endings 4 links 0 rumour_towns 3 rumours 6 side_pass 0 sideless 0 sides 3 two_sided 1 voices 0
+grid k03-dark-relic lines 40
 grid k03-dark-relic cand k3 10:1 state 1 score 856 heart town:20 e14 B 220 n 4/3/0/560 core 2=3:2,2=6:2,3=3:1,7=6:1,6=2:2
+grid k03-dark-relic candx k3 10:1 dead 0 age 340
 grid k03-dark-relic matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Shadow of the Black Crown
 grid k03-dark-relic place m1 1 role 1 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid k03-dark-relic place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -145,30 +220,64 @@ grid k03-dark-relic actor m1 3 role 3 3:1 e10
 grid k03-dark-relic actor m1 4 role 7 6:1 e13
 grid k03-dark-relic actor m1 5 role 6 2:2 e14
 grid k03-dark-relic actor m1 6 role 5 3:3 e15
+grid k03-dark-relic stance m1 1 side 1 stance 6 toward 4:20 want 6 10:1 ending 1
+grid k03-dark-relic stance m1 2 side 1 stance 9 toward 3:2 want 6 10:1 ending 1
+grid k03-dark-relic stance m1 3 side 2 stance 6 toward 10:2 want 4 10:1 ending 2
+grid k03-dark-relic stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k03-dark-relic stance m1 5 side 3 stance 10 toward 10:1 want 8 10:1 ending 3
+grid k03-dark-relic stance m1 6 side 2 stance 8 toward 3:2 want 4 10:1 ending 2
 grid k03-dark-relic event m1 e10 role 1
 grid k03-dark-relic event m1 e13 role 2
 grid k03-dark-relic event m1 e14 role 4
 grid k03-dark-relic event m1 e15 role 3
 grid k03-dark-relic key m1 1 10:2 class 1 place 3 holder 1
 grid k03-dark-relic key m1 2 21:2 class 3 place 4 holder 0
+grid k03-dark-relic reason m1 1 reason 1 3:1
+grid k03-dark-relic reason m1 2 reason 8 0:0
+grid k03-dark-relic side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:2 service 0 0:0 hook 0 place 1
+grid k03-dark-relic side m1 2 rule 2 lead 3 want 4 10:1 ending 2 voice 0 open 3:1 service 0 0:0 hook 0 place 3
+grid k03-dark-relic side m1 3 rule 3 lead 5 want 8 10:1 ending 3 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid k03-dark-relic ending m1 1 outcome 6 object 10:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid k03-dark-relic ending m1 2 outcome 4 object 10:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid k03-dark-relic ending m1 3 outcome 8 object 10:1 gainer 2:2 loser 3:2 seal 0 side 3
+grid k03-dark-relic ending m1 4 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid k03-dark-relic rumour m1 1 side 0 source 3 town 11 point 4:20 place 2
+grid k03-dark-relic rumour m1 2 side 1 source 1 town 20 point 3:2 place 1
+grid k03-dark-relic rumour m1 3 side 2 source 1 town 10 point 3:1 place 3
+grid k03-dark-relic rumour m1 4 side 2 source 2 town 11 point 10:1 place 2
 grid k03-dark-relic counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
-grid k04-hoard-regalia lines 13
+grid k03-dark-relic counts2 dark 0 endings 4 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 3 two_sided 1 voices 1
+grid k04-hoard-regalia lines 25
 grid k04-hoard-regalia cand k4 10:1 state 1 score 610 heart site:100 e10 B 160 n 1/1/0/0 core 1=8:1,3=3:1
+grid k04-hoard-regalia candx k4 10:1 dead 0 age 500
 grid k04-hoard-regalia matter m1 kind 4 state 1 floor 0 score 610 subject 10:1 y500 e10 o10 k0 title Crown of Alda in the Hoard of Wyrmscar
 grid k04-hoard-regalia place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid k04-hoard-regalia place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid k04-hoard-regalia place m1 3 role 6 form 2 site 0 town 10 cell 1,100,100 x0 ref 3:1
 grid k04-hoard-regalia actor m1 1 role 1 8:1 e10
 grid k04-hoard-regalia actor m1 2 role 3 3:1 e10
+grid k04-hoard-regalia stance m1 1 side 0 stance 6 toward 10:1 want 6 10:1 ending 0
+grid k04-hoard-regalia stance m1 2 side 1 stance 0 toward 0:0 want 4 10:1 ending 1
 grid k04-hoard-regalia event m1 e1 role 2
 grid k04-hoard-regalia event m1 e2 role 2
 grid k04-hoard-regalia event m1 e10 role 4
 grid k04-hoard-regalia key m1 1 10:2 class 1 place 1 holder 0
 grid k04-hoard-regalia key m1 2 10:3 class 1 place 1 holder 0
+grid k04-hoard-regalia reason m1 1 reason 1 3:1
+grid k04-hoard-regalia reason m1 2 reason 5 8:1
+grid k04-hoard-regalia side m1 1 rule 1 lead 2 want 4 10:1 ending 1 voice 0 open 3:1 service 4 10:2 hook 0 place 3
+grid k04-hoard-regalia ending m1 1 outcome 4 object 10:1 gainer 3:1 loser 8:1 seal 0 side 1
+grid k04-hoard-regalia ending m1 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid k04-hoard-regalia rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid k04-hoard-regalia rumour m1 2 side 1 source 1 town 10 point 3:1 place 3
+grid k04-hoard-regalia rumour m1 3 side 1 source 2 town 11 point 10:1 place 0
 grid k04-hoard-regalia counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 4 lesser 0 margin 0 score 610 skipped 0 thin 0 title_fallback 0 widened 1
-grid k05-scourge lines 17
+grid k04-hoard-regalia counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 3 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid k05-scourge lines 32
 grid k05-scourge cand k5 8:3 state 3 score 515 heart site:102 e12 B 106 n 2/1/1/290 core 1=8:3,3=3:1,6=2:2
 grid k05-scourge cand k5 8:1 state 1 score 398 heart site:100 e15 B 6 n 4/2/0/120 core 1=8:1
+grid k05-scourge candx k5 8:3 dead 0 age 400
+grid k05-scourge candx k5 8:1 dead 0 age 580
 grid k05-scourge matter m1 kind 5 state 3 floor 0 score 515 subject 8:3 y310 e12 o12 k0 title Morg, Scourge of Aldmark
 grid k05-scourge place m1 1 role 1 form 1 site 102 town 12 cell 1,120,120 x0 ref 0:0
 grid k05-scourge place m1 2 role 2 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
@@ -178,24 +287,43 @@ grid k05-scourge place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0
 grid k05-scourge actor m1 1 role 1 8:3 e20
 grid k05-scourge actor m1 2 role 3 3:1 e20
 grid k05-scourge actor m1 3 role 6 2:2 e12
+grid k05-scourge stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k05-scourge stance m1 2 side 1 stance 8 toward 8:3 want 4 9:102 ending 1
+grid k05-scourge stance m1 3 side 2 stance 10 toward 8:3 want 6 8:3 ending 2
 grid k05-scourge event m1 e1 role 2
 grid k05-scourge event m1 e12 role 4
 grid k05-scourge event m1 e20 role 3
 grid k05-scourge key m1 1 21:1 class 3 place 4 holder 0
 grid k05-scourge key m1 2 21:2 class 3 place 5 holder 0
+grid k05-scourge reason m1 1 reason 8 0:0
+grid k05-scourge reason m1 2 reason 8 0:0
+grid k05-scourge side m1 1 rule 1 lead 2 want 4 9:102 ending 1 voice 0 open 3:1 service 3 8:1 hook 0 place 2
+grid k05-scourge side m1 2 rule 3 lead 3 want 6 8:3 ending 2 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid k05-scourge ending m1 1 outcome 4 object 9:102 gainer 3:1 loser 8:3 seal 0 side 1
+grid k05-scourge ending m1 2 outcome 6 object 8:3 gainer 2:2 loser 3:1 seal 0 side 2
+grid k05-scourge ending m1 3 outcome 1 object 8:3 gainer 0:0 loser 8:3 seal 0 side 0
+grid k05-scourge rumour m1 1 side 0 source 3 town 10 point 9:102 place 2
+grid k05-scourge rumour m1 2 side 1 source 1 town 10 point 3:1 place 2
 grid k05-scourge counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 117 score 515 skipped 0 thin 0 title_fallback 0 widened 1
-grid k05-maimed lines 19
+grid k05-scourge counts2 dark 0 endings 3 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 2 two_sided 0 voices 0
+grid k05-maimed lines 33
 grid k05-maimed cand k5 8:2 state 1 score 611 heart site:101 e19 B 206 n 5/2/0/155 core 1=8:2
 grid k05-maimed cand k5 8:3 state 3 score 515 heart site:102 e12 B 106 n 2/1/1/290 core 1=8:3,3=3:1,6=2:2
 grid k05-maimed cand k5 8:1 state 1 score 398 heart site:100 e15 B 6 n 4/2/0/120 core 1=8:1
+grid k05-maimed candx k5 8:2 dead 0 age 545
+grid k05-maimed candx k5 8:3 dead 0 age 400
+grid k05-maimed candx k5 8:1 dead 0 age 580
 grid k05-maimed matter m1 kind 5 state 1 floor 0 score 611 subject 8:2 y455 e19 o11 k0 title The Terror of Bonepit
 grid k05-maimed place m1 1 role 1 form 1 site 101 town 0 cell 3,880,900 x0 ref 0:0
 grid k05-maimed place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid k05-maimed place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid k05-maimed place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid k05-maimed actor m1 1 role 1 8:2 e19
-grid k05-maimed actor m1 2 role 5 3:3 e18
+grid k05-maimed actor m1 2 role 9 3:3 e18
 grid k05-maimed actor m1 3 role 5 3:1 e19
+grid k05-maimed stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k05-maimed stance m1 2 side 1 stance 7 toward 8:2 want 1 8:2 ending 1
+grid k05-maimed stance m1 3 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid k05-maimed event m1 e11 role 1
 grid k05-maimed event m1 e16 role 2
 grid k05-maimed event m1 e17 role 2
@@ -203,10 +331,19 @@ grid k05-maimed event m1 e18 role 2
 grid k05-maimed event m1 e19 role 4
 grid k05-maimed key m1 1 21:1 class 3 place 3 holder 0
 grid k05-maimed key m1 2 21:2 class 3 place 4 holder 0
+grid k05-maimed reason m1 1 reason 8 0:0
+grid k05-maimed reason m1 2 reason 8 0:0
+grid k05-maimed side m1 1 rule 1 lead 2 want 1 8:2 ending 1 voice 0 open 3:3 service 0 0:0 hook 0 place 2
+grid k05-maimed ending m1 1 outcome 1 object 8:2 gainer 3:3 loser 8:2 seal 0 side 1
+grid k05-maimed ending m1 2 outcome 2 object 8:2 gainer 0:0 loser 0:0 seal 1 side 0
+grid k05-maimed rumour m1 1 side 0 source 3 town 30 point 9:101 place 2
+grid k05-maimed rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid k05-maimed counts candidates 3 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 96 score 611 skipped 0 thin 0 title_fallback 0 widened 0
-grid k06-last-refuge lines 21
+grid k05-maimed counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid k06-last-refuge lines 37
 grid k06-last-refuge cand k6 1:2 state 3 score 1070 heart town:30 e30 B 200 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
-grid k06-last-refuge matter m1 kind 6 state 3 floor 0 score 1070 subject 1:2 y700 e30 o24 k0 title The Last Days of Cragfast
+grid k06-last-refuge candx k6 1:2 dead 0 age 300
+grid k06-last-refuge matter m1 kind 6 state 3 floor 0 score 1070 subject 1:2 y700 e30 o24 k0 title The Last Hearth of Cragfast
 grid k06-last-refuge place m1 1 role 1 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid k06-last-refuge place m1 2 role 2 form 2 site 0 town 34 cell 3,850,880 x0 ref 0:0
 grid k06-last-refuge place m1 3 role 3 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
@@ -219,17 +356,32 @@ grid k06-last-refuge actor m1 1 role 8 1:2 e26
 grid k06-last-refuge actor m1 2 role 3 3:3 e24
 grid k06-last-refuge actor m1 3 role 1 3:2 e30
 grid k06-last-refuge actor m1 4 role 5 3:1 e25
+grid k06-last-refuge stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k06-last-refuge stance m1 2 side 1 stance 8 toward 3:2 want 5 1:2 ending 1
+grid k06-last-refuge stance m1 3 side 2 stance 0 toward 0:0 want 6 1:2 ending 2
+grid k06-last-refuge stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid k06-last-refuge event m1 e24 role 1
 grid k06-last-refuge event m1 e25 role 2
 grid k06-last-refuge event m1 e26 role 2
 grid k06-last-refuge event m1 e30 role 4
 grid k06-last-refuge key m1 1 21:1 class 3 place 7 holder 0
 grid k06-last-refuge key m1 2 21:2 class 3 place 8 holder 0
+grid k06-last-refuge reason m1 1 reason 8 0:0
+grid k06-last-refuge reason m1 2 reason 8 0:0
+grid k06-last-refuge side m1 1 rule 1 lead 2 want 5 1:2 ending 1 voice 0 open 3:3 service 5 4:34 hook 0 place 1
+grid k06-last-refuge side m1 2 rule 2 lead 3 want 6 1:2 ending 2 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid k06-last-refuge ending m1 1 outcome 5 object 1:2 gainer 3:3 loser 3:2 seal 0 side 1
+grid k06-last-refuge ending m1 2 outcome 6 object 1:2 gainer 3:2 loser 3:3 seal 0 side 2
+grid k06-last-refuge rumour m1 1 side 0 source 3 town 34 point 4:30 place 2
+grid k06-last-refuge rumour m1 2 side 1 source 1 town 30 point 3:3 place 1
+grid k06-last-refuge rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
+grid k06-last-refuge rumour m1 4 side 2 source 2 town 34 point 1:2 place 2
 grid k06-last-refuge counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 6 lesser 0 margin 0 score 1070 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-2 lines 22
+grid k06-last-refuge counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid ladder-2 lines 37
 grid ladder-2 relaxed cand k6 1:2 state 3 score 870 heart town:30 e30 B 0 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
 grid ladder-2 relaxed cand k7 3:4 state 3 score 465 heart town:31 e30 B 0 n 2/3/2/50 core 7=3:4,1=3:2,8=1:2
-grid ladder-2 matter m1 kind 6 state 3 floor 2 score 870 subject 1:2 y700 e30 o24 k0 title The Last Days of Cragfast
+grid ladder-2 matter m1 kind 6 state 3 floor 2 score 870 subject 1:2 y700 e30 o24 k0 title The Last Hearth of Cragfast
 grid ladder-2 place m1 1 role 1 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid ladder-2 place m1 2 role 2 form 2 site 0 town 34 cell 3,850,880 x0 ref 0:0
 grid ladder-2 place m1 3 role 3 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
@@ -242,16 +394,32 @@ grid ladder-2 actor m1 1 role 8 1:2 e26
 grid ladder-2 actor m1 2 role 3 3:3 e24
 grid ladder-2 actor m1 3 role 1 3:2 e30
 grid ladder-2 actor m1 4 role 5 3:1 e25
+grid ladder-2 stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid ladder-2 stance m1 2 side 1 stance 8 toward 3:2 want 5 1:2 ending 1
+grid ladder-2 stance m1 3 side 2 stance 0 toward 0:0 want 6 1:2 ending 2
+grid ladder-2 stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid ladder-2 event m1 e24 role 1
 grid ladder-2 event m1 e25 role 2
 grid ladder-2 event m1 e26 role 2
 grid ladder-2 event m1 e30 role 4
 grid ladder-2 key m1 1 21:1 class 3 place 7 holder 0
 grid ladder-2 key m1 2 21:2 class 3 place 8 holder 0
+grid ladder-2 reason m1 1 reason 8 0:0
+grid ladder-2 reason m1 2 reason 8 0:0
+grid ladder-2 side m1 1 rule 1 lead 2 want 5 1:2 ending 1 voice 0 open 3:3 service 5 4:34 hook 0 place 1
+grid ladder-2 side m1 2 rule 2 lead 3 want 6 1:2 ending 2 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid ladder-2 ending m1 1 outcome 5 object 1:2 gainer 3:3 loser 3:2 seal 0 side 1
+grid ladder-2 ending m1 2 outcome 6 object 1:2 gainer 3:2 loser 3:3 seal 0 side 2
+grid ladder-2 rumour m1 1 side 0 source 3 town 34 point 4:30 place 2
+grid ladder-2 rumour m1 2 side 1 source 1 town 30 point 3:3 place 1
+grid ladder-2 rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
+grid ladder-2 rumour m1 4 side 2 source 2 town 34 point 1:2 place 2
 grid ladder-2 counts candidates 0 floor 2 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 6 lesser 0 margin 0 score 870 skipped 0 thin 0 title_fallback 0 widened 0
-grid score-caps lines 21
+grid ladder-2 counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid score-caps lines 37
 grid score-caps cand k6 1:2 state 3 score 1230 heart town:30 e30 B 200 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
-grid score-caps matter m1 kind 6 state 3 floor 0 score 1230 subject 1:2 y700 e30 o24 k0 title The Last Days of Cragfast
+grid score-caps candx k6 1:2 dead 0 age 300
+grid score-caps matter m1 kind 6 state 3 floor 0 score 1230 subject 1:2 y700 e30 o24 k0 title The Last Hearth of Cragfast
 grid score-caps place m1 1 role 1 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid score-caps place m1 2 role 2 form 2 site 0 town 34 cell 3,850,880 x0 ref 0:0
 grid score-caps place m1 3 role 3 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
@@ -264,15 +432,31 @@ grid score-caps actor m1 1 role 8 1:2 e26
 grid score-caps actor m1 2 role 3 3:3 e24
 grid score-caps actor m1 3 role 1 3:2 e30
 grid score-caps actor m1 4 role 5 3:1 e25
+grid score-caps stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid score-caps stance m1 2 side 1 stance 8 toward 3:2 want 5 1:2 ending 1
+grid score-caps stance m1 3 side 2 stance 0 toward 0:0 want 6 1:2 ending 2
+grid score-caps stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid score-caps event m1 e24 role 1
 grid score-caps event m1 e25 role 2
 grid score-caps event m1 e26 role 2
 grid score-caps event m1 e30 role 4
 grid score-caps key m1 1 21:1 class 3 place 7 holder 0
 grid score-caps key m1 2 21:2 class 3 place 8 holder 0
+grid score-caps reason m1 1 reason 8 0:0
+grid score-caps reason m1 2 reason 8 0:0
+grid score-caps side m1 1 rule 1 lead 2 want 5 1:2 ending 1 voice 0 open 3:3 service 5 4:34 hook 0 place 1
+grid score-caps side m1 2 rule 2 lead 3 want 6 1:2 ending 2 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid score-caps ending m1 1 outcome 5 object 1:2 gainer 3:3 loser 3:2 seal 0 side 1
+grid score-caps ending m1 2 outcome 6 object 1:2 gainer 3:2 loser 3:3 seal 0 side 2
+grid score-caps rumour m1 1 side 0 source 3 town 34 point 4:30 place 2
+grid score-caps rumour m1 2 side 1 source 1 town 30 point 3:3 place 1
+grid score-caps rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
+grid score-caps rumour m1 4 side 2 source 2 town 34 point 1:2 place 2
 grid score-caps counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 6 lesser 0 margin 0 score 1230 skipped 0 thin 0 title_fallback 0 widened 0
-grid k07-fallen-realm lines 16
+grid score-caps counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k07-fallen-realm lines 32
 grid k07-fallen-realm cand k7 3:4 state 3 score 601 heart town:21 e30 B 300 n 2/2/0/10 core 7=3:4,1=3:2,8=1:1,3=7:1
+grid k07-fallen-realm candx k7 3:4 dead 0 age 50
 grid k07-fallen-realm matter m1 kind 7 state 3 floor 0 score 601 subject 3:4 y950 e30 o28 k1 title The Fall of Dunmar
 grid k07-fallen-realm place m1 1 role 1 form 2 site 0 town 21 cell 2,520,520 x0 ref 0:0
 grid k07-fallen-realm place m1 2 role 2 form 2 site 0 town 22 cell 2,530,520 x0 ref 0:0
@@ -282,14 +466,30 @@ grid k07-fallen-realm actor m1 1 role 7 3:4 e30
 grid k07-fallen-realm actor m1 2 role 1 3:2 e30
 grid k07-fallen-realm actor m1 3 role 8 1:1 e30
 grid k07-fallen-realm actor m1 4 role 3 7:1 e30
+grid k07-fallen-realm stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k07-fallen-realm stance m1 2 side 2 stance 6 toward 4:21 want 6 3:4 ending 2
+grid k07-fallen-realm stance m1 3 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k07-fallen-realm stance m1 4 side 1 stance 0 toward 0:0 want 5 3:4 ending 1
 grid k07-fallen-realm event m1 e1 role 2
 grid k07-fallen-realm event m1 e28 role 1
 grid k07-fallen-realm event m1 e30 role 4
 grid k07-fallen-realm key m1 1 10:1 class 1 place 3 holder 2
 grid k07-fallen-realm key m1 2 21:2 class 3 place 4 holder 0
+grid k07-fallen-realm reason m1 1 reason 1 3:4
+grid k07-fallen-realm reason m1 2 reason 8 0:0
+grid k07-fallen-realm side m1 1 rule 9 lead 4 want 5 3:4 ending 1 voice 0 open 7:1 service 0 0:0 hook 0 place 0
+grid k07-fallen-realm side m1 2 rule 2 lead 2 want 6 3:4 ending 2 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid k07-fallen-realm ending m1 1 outcome 5 object 3:4 gainer 7:1 loser 3:2 seal 0 side 1
+grid k07-fallen-realm ending m1 2 outcome 6 object 3:4 gainer 3:2 loser 7:1 seal 0 side 2
+grid k07-fallen-realm rumour m1 1 side 0 source 3 town 22 point 4:21 place 2
+grid k07-fallen-realm rumour m1 2 side 1 source 3 town 22 point 7:1 place 2
+grid k07-fallen-realm rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
+grid k07-fallen-realm rumour m1 4 side 2 source 2 town 21 point 3:4 place 1
 grid k07-fallen-realm counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 7 lesser 0 margin 0 score 601 skipped 0 thin 0 title_fallback 0 widened 1
-grid k08-long-war lines 17
+grid k07-fallen-realm counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k08-long-war lines 32
 grid k08-long-war cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
+grid k08-long-war candx k8 20:10 dead 0 age 100
 grid k08-long-war matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The War for the Red Marches
 grid k08-long-war place m1 1 role 1 form 3 site 0 town 0 cell 3,900,900 x0 ref 0:0
 grid k08-long-war place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
@@ -299,15 +499,30 @@ grid k08-long-war place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 
 grid k08-long-war actor m1 1 role 9 3:3 e14
 grid k08-long-war actor m1 2 role 9 3:2 e14
 grid k08-long-war actor m1 3 role 5 3:1 e14
+grid k08-long-war stance m1 1 side 1 stance 2 toward 3:2 want 8 5:3 ending 1
+grid k08-long-war stance m1 2 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
+grid k08-long-war stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
 grid k08-long-war event m1 e10 role 4
 grid k08-long-war event m1 e11 role 2
 grid k08-long-war event m1 e12 role 2
 grid k08-long-war event m1 e14 role 3
 grid k08-long-war key m1 1 21:1 class 3 place 4 holder 0
 grid k08-long-war key m1 2 21:2 class 3 place 5 holder 0
+grid k08-long-war reason m1 1 reason 8 0:0
+grid k08-long-war reason m1 2 reason 8 0:0
+grid k08-long-war side m1 1 rule 1 lead 1 want 8 5:3 ending 1 voice 0 open 3:3 service 2 3:1 hook 0 place 2
+grid k08-long-war side m1 2 rule 2 lead 2 want 8 5:3 ending 2 voice 0 open 3:2 service 2 3:1 hook 0 place 3
+grid k08-long-war ending m1 1 outcome 8 object 5:3 gainer 3:3 loser 3:2 seal 0 side 1
+grid k08-long-war ending m1 2 outcome 8 object 5:3 gainer 3:2 loser 3:3 seal 0 side 2
+grid k08-long-war ending m1 3 outcome 11 object 5:3 gainer 0:0 loser 0:0 seal 0 side 0
+grid k08-long-war rumour m1 1 side 0 source 3 town 30 point 5:3 place 2
+grid k08-long-war rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
+grid k08-long-war rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid k08-long-war counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 0 widened 0
-grid k09-dominion lines 17
+grid k08-long-war counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k09-dominion lines 31
 grid k09-dominion cand k9 3:1 state 1 score 565 heart town:10 e11 B 160 n 3/3/0/150 core 1=3:1,3=3:2,3=3:3
+grid k09-dominion candx k9 3:1 dead 0 age 350
 grid k09-dominion matter m1 kind 9 state 1 floor 0 score 565 subject 3:1 y600 e11 o10 k0 title The Dominion of Alda
 grid k09-dominion place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid k09-dominion place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -318,13 +533,26 @@ grid k09-dominion place m1 6 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 
 grid k09-dominion actor m1 1 role 1 3:1 e12
 grid k09-dominion actor m1 2 role 3 3:2 e10
 grid k09-dominion actor m1 3 role 3 3:3 e12
+grid k09-dominion stance m1 1 side 2 stance 6 toward 4:10 want 6 3:1 ending 2
+grid k09-dominion stance m1 2 side 1 stance 3 toward 3:1 want 7 3:1 ending 1
+grid k09-dominion stance m1 3 side 2 stance 3 toward 3:1 want 6 3:1 ending 2
 grid k09-dominion event m1 e10 role 1
 grid k09-dominion event m1 e11 role 4
 grid k09-dominion event m1 e12 role 3
 grid k09-dominion key m1 1 21:1 class 3 place 5 holder 0
 grid k09-dominion key m1 2 21:2 class 3 place 6 holder 0
+grid k09-dominion reason m1 1 reason 8 0:0
+grid k09-dominion reason m1 2 reason 8 0:0
+grid k09-dominion side m1 1 rule 1 lead 2 want 7 3:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid k09-dominion side m1 2 rule 2 lead 1 want 6 3:1 ending 2 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid k09-dominion ending m1 1 outcome 7 object 3:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid k09-dominion ending m1 2 outcome 6 object 3:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid k09-dominion rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid k09-dominion rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid k09-dominion rumour m1 3 side 2 source 1 town 10 point 3:1 place 1
 grid k09-dominion counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 565 skipped 0 thin 0 title_fallback 0 widened 0
-grid k09-one-vassal lines 16
+grid k09-dominion counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k09-one-vassal lines 29
 grid k09-one-vassal relaxed cand k9 3:1 state 1 score 485 heart town:10 e10 B 80 n 3/3/0/150 core 1=3:1,3=3:2
 grid k09-one-vassal matter m1 kind 9 state 1 floor 2 score 485 subject 3:1 y500 e10 o10 k0 title The Dominion of Alda
 grid k09-one-vassal place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
@@ -335,14 +563,28 @@ grid k09-one-vassal place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 re
 grid k09-one-vassal actor m1 1 role 1 3:1 e12
 grid k09-one-vassal actor m1 2 role 3 3:2 e10
 grid k09-one-vassal actor m1 3 role 5 3:3 e12
+grid k09-one-vassal stance m1 1 side 2 stance 6 toward 4:10 want 6 3:1 ending 2
+grid k09-one-vassal stance m1 2 side 1 stance 3 toward 3:1 want 7 3:1 ending 1
+grid k09-one-vassal stance m1 3 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid k09-one-vassal event m1 e10 role 4
 grid k09-one-vassal event m1 e11 role 2
 grid k09-one-vassal event m1 e12 role 3
 grid k09-one-vassal key m1 1 21:1 class 3 place 4 holder 0
 grid k09-one-vassal key m1 2 21:2 class 3 place 5 holder 0
+grid k09-one-vassal reason m1 1 reason 8 0:0
+grid k09-one-vassal reason m1 2 reason 8 0:0
+grid k09-one-vassal side m1 1 rule 1 lead 2 want 7 3:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid k09-one-vassal side m1 2 rule 2 lead 1 want 6 3:1 ending 2 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid k09-one-vassal ending m1 1 outcome 7 object 3:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid k09-one-vassal ending m1 2 outcome 6 object 3:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid k09-one-vassal rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid k09-one-vassal rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid k09-one-vassal rumour m1 3 side 2 source 1 town 10 point 3:1 place 1
 grid k09-one-vassal counts candidates 0 floor 2 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 485 skipped 0 thin 0 title_fallback 0 widened 0
-grid k09-rebelled lines 17
+grid k09-one-vassal counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k09-rebelled lines 31
 grid k09-rebelled cand k9 3:1 state 1 score 580 heart town:10 e10 B 160 n 4/3/0/200 core 1=3:1,3=3:2
+grid k09-rebelled candx k9 3:1 dead 0 age 300
 grid k09-rebelled matter m1 kind 9 state 1 floor 0 score 580 subject 3:1 y500 e10 o10 k0 title The Dominion of Alda
 grid k09-rebelled place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid k09-rebelled place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -352,15 +594,29 @@ grid k09-rebelled place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 
 grid k09-rebelled actor m1 1 role 1 3:1 e13
 grid k09-rebelled actor m1 2 role 3 3:2 e13
 grid k09-rebelled actor m1 3 role 5 3:3 e12
+grid k09-rebelled stance m1 1 side 2 stance 6 toward 4:10 want 6 3:1 ending 2
+grid k09-rebelled stance m1 2 side 1 stance 3 toward 3:1 want 7 3:1 ending 1
+grid k09-rebelled stance m1 3 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid k09-rebelled event m1 e10 role 4
 grid k09-rebelled event m1 e11 role 2
 grid k09-rebelled event m1 e12 role 2
 grid k09-rebelled event m1 e13 role 3
 grid k09-rebelled key m1 1 21:1 class 3 place 4 holder 0
 grid k09-rebelled key m1 2 21:2 class 3 place 5 holder 0
+grid k09-rebelled reason m1 1 reason 8 0:0
+grid k09-rebelled reason m1 2 reason 8 0:0
+grid k09-rebelled side m1 1 rule 1 lead 2 want 7 3:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid k09-rebelled side m1 2 rule 2 lead 1 want 6 3:1 ending 2 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid k09-rebelled ending m1 1 outcome 7 object 3:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid k09-rebelled ending m1 2 outcome 6 object 3:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid k09-rebelled rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid k09-rebelled rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid k09-rebelled rumour m1 3 side 2 source 1 town 10 point 3:1 place 1
 grid k09-rebelled counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 580 skipped 0 thin 0 title_fallback 0 widened 0
-grid k09-bearer-118 lines 18
+grid k09-rebelled counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k09-bearer-118 lines 33
 grid k09-bearer-118 cand k9 3:1 state 1 score 645 heart town:10 e11 B 240 n 3/3/0/150 core 1=3:1,2=6:1,3=3:2,3=3:3
+grid k09-bearer-118 candx k9 3:1 dead 0 age 350
 grid k09-bearer-118 matter m1 kind 9 state 1 floor 0 score 645 subject 3:1 y600 e11 o10 k0 title The Dominion of Alda
 grid k09-bearer-118 place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid k09-bearer-118 place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -372,14 +628,29 @@ grid k09-bearer-118 actor m1 1 role 1 3:1 e12
 grid k09-bearer-118 actor m1 2 role 2 6:1 e11
 grid k09-bearer-118 actor m1 3 role 3 3:2 e10
 grid k09-bearer-118 actor m1 4 role 3 3:3 e12
+grid k09-bearer-118 stance m1 1 side 2 stance 6 toward 4:10 want 6 3:1 ending 2
+grid k09-bearer-118 stance m1 2 side 2 stance 9 toward 3:1 want 6 3:1 ending 2
+grid k09-bearer-118 stance m1 3 side 1 stance 3 toward 3:1 want 7 3:1 ending 1
+grid k09-bearer-118 stance m1 4 side 2 stance 3 toward 3:1 want 6 3:1 ending 2
 grid k09-bearer-118 event m1 e10 role 1
 grid k09-bearer-118 event m1 e11 role 4
 grid k09-bearer-118 event m1 e12 role 3
 grid k09-bearer-118 key m1 1 21:1 class 3 place 5 holder 0
 grid k09-bearer-118 key m1 2 21:2 class 3 place 6 holder 0
+grid k09-bearer-118 reason m1 1 reason 8 0:0
+grid k09-bearer-118 reason m1 2 reason 8 0:0
+grid k09-bearer-118 side m1 1 rule 1 lead 3 want 7 3:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid k09-bearer-118 side m1 2 rule 2 lead 1 want 6 3:1 ending 2 voice 2 open 3:1 service 0 0:0 hook 0 place 1
+grid k09-bearer-118 ending m1 1 outcome 7 object 3:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid k09-bearer-118 ending m1 2 outcome 6 object 3:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid k09-bearer-118 rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid k09-bearer-118 rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid k09-bearer-118 rumour m1 3 side 2 source 1 town 10 point 3:1 place 1
 grid k09-bearer-118 counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 645 skipped 0 thin 0 title_fallback 0 widened 0
-grid k09-bearer-117 lines 18
+grid k09-bearer-118 counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 1
+grid k09-bearer-117 lines 33
 grid k09-bearer-117 cand k9 3:1 state 1 score 645 heart town:10 e11 B 240 n 3/3/0/150 core 1=3:1,2=6:1,3=3:2,3=3:3
+grid k09-bearer-117 candx k9 3:1 dead 0 age 350
 grid k09-bearer-117 matter m1 kind 9 state 1 floor 0 score 645 subject 3:1 y600 e11 o10 k0 title The Dominion of Alda
 grid k09-bearer-117 place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid k09-bearer-117 place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -391,14 +662,29 @@ grid k09-bearer-117 actor m1 1 role 1 3:1 e12
 grid k09-bearer-117 actor m1 2 role 2 6:1 e11
 grid k09-bearer-117 actor m1 3 role 3 3:2 e10
 grid k09-bearer-117 actor m1 4 role 3 3:3 e12
+grid k09-bearer-117 stance m1 1 side 2 stance 6 toward 4:10 want 6 3:1 ending 2
+grid k09-bearer-117 stance m1 2 side 2 stance 9 toward 3:1 want 6 3:1 ending 2
+grid k09-bearer-117 stance m1 3 side 1 stance 3 toward 3:1 want 7 3:1 ending 1
+grid k09-bearer-117 stance m1 4 side 2 stance 3 toward 3:1 want 6 3:1 ending 2
 grid k09-bearer-117 event m1 e10 role 1
 grid k09-bearer-117 event m1 e11 role 4
 grid k09-bearer-117 event m1 e12 role 3
 grid k09-bearer-117 key m1 1 21:1 class 3 place 5 holder 0
 grid k09-bearer-117 key m1 2 21:2 class 3 place 6 holder 0
+grid k09-bearer-117 reason m1 1 reason 8 0:0
+grid k09-bearer-117 reason m1 2 reason 8 0:0
+grid k09-bearer-117 side m1 1 rule 1 lead 3 want 7 3:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid k09-bearer-117 side m1 2 rule 2 lead 1 want 6 3:1 ending 2 voice 2 open 3:1 service 0 0:0 hook 0 place 1
+grid k09-bearer-117 ending m1 1 outcome 7 object 3:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid k09-bearer-117 ending m1 2 outcome 6 object 3:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid k09-bearer-117 rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid k09-bearer-117 rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid k09-bearer-117 rumour m1 3 side 2 source 1 town 10 point 3:1 place 1
 grid k09-bearer-117 counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 645 skipped 0 thin 0 title_fallback 0 widened 0
-grid k09-bearer-before lines 17
+grid k09-bearer-117 counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 1
+grid k09-bearer-before lines 33
 grid k09-bearer-before cand k9 3:1 state 1 score 565 heart town:10 e11 B 160 n 3/3/0/150 core 1=3:1,3=3:2,3=3:3
+grid k09-bearer-before candx k9 3:1 dead 0 age 350
 grid k09-bearer-before matter m1 kind 9 state 1 floor 0 score 565 subject 3:1 y600 e11 o10 k0 title The Dominion of Alda
 grid k09-bearer-before place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid k09-bearer-before place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -409,14 +695,30 @@ grid k09-bearer-before place m1 6 role 4 form 1 site 51 town 0 cell 3,880,900 x0
 grid k09-bearer-before actor m1 1 role 1 3:1 e12
 grid k09-bearer-before actor m1 2 role 3 3:2 e10
 grid k09-bearer-before actor m1 3 role 3 3:3 e12
+grid k09-bearer-before actor m1 4 role 10 6:1 e12
+grid k09-bearer-before stance m1 1 side 2 stance 6 toward 4:10 want 6 3:1 ending 2
+grid k09-bearer-before stance m1 2 side 1 stance 3 toward 3:1 want 7 3:1 ending 1
+grid k09-bearer-before stance m1 3 side 2 stance 3 toward 3:1 want 6 3:1 ending 2
+grid k09-bearer-before stance m1 4 side 2 stance 9 toward 3:1 want 6 3:1 ending 2
 grid k09-bearer-before event m1 e10 role 1
 grid k09-bearer-before event m1 e11 role 4
 grid k09-bearer-before event m1 e12 role 3
 grid k09-bearer-before key m1 1 21:1 class 3 place 5 holder 0
 grid k09-bearer-before key m1 2 21:2 class 3 place 6 holder 0
+grid k09-bearer-before reason m1 1 reason 8 0:0
+grid k09-bearer-before reason m1 2 reason 8 0:0
+grid k09-bearer-before side m1 1 rule 1 lead 2 want 7 3:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 3
+grid k09-bearer-before side m1 2 rule 2 lead 1 want 6 3:1 ending 2 voice 4 open 3:1 service 0 0:0 hook 0 place 1
+grid k09-bearer-before ending m1 1 outcome 7 object 3:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid k09-bearer-before ending m1 2 outcome 6 object 3:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid k09-bearer-before rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid k09-bearer-before rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid k09-bearer-before rumour m1 3 side 2 source 1 town 10 point 3:1 place 1
 grid k09-bearer-before counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 9 lesser 0 margin 0 score 565 skipped 0 thin 0 title_fallback 0 widened 0
-grid k10-hidden-faith lines 15
+grid k09-bearer-before counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 1
+grid k10-hidden-faith lines 29
 grid k10-hidden-faith cand k10 7:1 state 2 score 560 heart town:20 e14 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:2
+grid k10-hidden-faith candx k10 7:1 dead 0 age 400
 grid k10-hidden-faith matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e14 o10 k0 title The Hidden Fire of Zul
 grid k10-hidden-faith place m1 1 role 1 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid k10-hidden-faith place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -425,14 +727,28 @@ grid k10-hidden-faith place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 
 grid k10-hidden-faith actor m1 1 role 1 7:1 e14
 grid k10-hidden-faith actor m1 2 role 6 2:2 e14
 grid k10-hidden-faith actor m1 3 role 4 3:2 e14
+grid k10-hidden-faith stance m1 1 side 1 stance 8 toward 3:2 want 10 7:1 ending 1
+grid k10-hidden-faith stance m1 2 side 1 stance 10 toward 7:1 want 10 7:1 ending 1
+grid k10-hidden-faith stance m1 3 side 2 stance 6 toward 4:20 want 9 7:1 ending 2
 grid k10-hidden-faith event m1 e10 role 1
 grid k10-hidden-faith event m1 e13 role 2
 grid k10-hidden-faith event m1 e14 role 4
 grid k10-hidden-faith key m1 1 21:2 class 3 place 3 holder 0
 grid k10-hidden-faith key m1 2 21:1 class 3 place 4 holder 0
+grid k10-hidden-faith reason m1 1 reason 8 0:0
+grid k10-hidden-faith reason m1 2 reason 8 0:0
+grid k10-hidden-faith side m1 1 rule 1 lead 1 want 10 7:1 ending 1 voice 0 open 7:1 service 6 2:2 hook 0 place 1
+grid k10-hidden-faith side m1 2 rule 2 lead 3 want 9 7:1 ending 2 voice 0 open 3:2 service 0 0:0 hook 0 place 1
+grid k10-hidden-faith ending m1 1 outcome 10 object 7:1 gainer 7:1 loser 0:0 seal 1 side 1
+grid k10-hidden-faith ending m1 2 outcome 9 object 7:1 gainer 3:2 loser 7:1 seal 2 side 2
+grid k10-hidden-faith rumour m1 1 side 0 source 3 town 11 point 4:20 place 2
+grid k10-hidden-faith rumour m1 2 side 1 source 1 town 20 point 7:1 place 1
+grid k10-hidden-faith rumour m1 3 side 2 source 1 town 20 point 3:2 place 1
 grid k10-hidden-faith counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 0 margin 0 score 560 skipped 0 thin 0 title_fallback 0 widened 0
-grid k10-sanctum lines 15
+grid k10-hidden-faith counts2 dark 0 endings 2 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k10-sanctum lines 29
 grid k10-sanctum cand k10 7:1 state 2 score 560 heart site:120 e14 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:2
+grid k10-sanctum candx k10 7:1 dead 0 age 400
 grid k10-sanctum matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e14 o10 k0 title The Hidden Fire of Zul
 grid k10-sanctum place m1 1 role 1 form 1 site 120 town 0 cell 2,530,530 x0 ref 0:0
 grid k10-sanctum place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
@@ -441,14 +757,28 @@ grid k10-sanctum place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0
 grid k10-sanctum actor m1 1 role 1 7:1 e14
 grid k10-sanctum actor m1 2 role 6 2:2 e14
 grid k10-sanctum actor m1 3 role 4 3:2 e14
+grid k10-sanctum stance m1 1 side 1 stance 8 toward 3:2 want 10 7:1 ending 1
+grid k10-sanctum stance m1 2 side 1 stance 10 toward 7:1 want 10 7:1 ending 1
+grid k10-sanctum stance m1 3 side 2 stance 0 toward 0:0 want 9 7:1 ending 2
 grid k10-sanctum event m1 e10 role 1
 grid k10-sanctum event m1 e13 role 2
 grid k10-sanctum event m1 e14 role 4
 grid k10-sanctum key m1 1 21:2 class 3 place 3 holder 0
 grid k10-sanctum key m1 2 21:1 class 3 place 4 holder 0
+grid k10-sanctum reason m1 1 reason 8 0:0
+grid k10-sanctum reason m1 2 reason 8 0:0
+grid k10-sanctum side m1 1 rule 1 lead 1 want 10 7:1 ending 1 voice 0 open 7:1 service 6 2:2 hook 0 place 2
+grid k10-sanctum side m1 2 rule 2 lead 3 want 9 7:1 ending 2 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid k10-sanctum ending m1 1 outcome 10 object 7:1 gainer 7:1 loser 0:0 seal 1 side 1
+grid k10-sanctum ending m1 2 outcome 9 object 7:1 gainer 3:2 loser 7:1 seal 2 side 2
+grid k10-sanctum rumour m1 1 side 0 source 3 town 20 point 9:120 place 2
+grid k10-sanctum rumour m1 2 side 1 source 1 town 20 point 7:1 place 2
+grid k10-sanctum rumour m1 3 side 2 source 1 town 20 point 3:2 place 2
 grid k10-sanctum counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 0 margin 0 score 560 skipped 0 thin 0 title_fallback 0 widened 0
-grid k11-blighted-land lines 16
+grid k10-sanctum counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k11-blighted-land lines 30
 grid k11-blighted-land cand k11 20:10 state 1 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 1=6:1,3=3:1
+grid k11-blighted-land candx k11 20:10 dead 100 age 270
 grid k11-blighted-land matter m1 kind 11 state 1 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
 grid k11-blighted-land place m1 1 role 1 form 4 site 0 town 0 cell 1,130,110 x0 ref 0:0
 grid k11-blighted-land place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -458,14 +788,28 @@ grid k11-blighted-land place m1 5 role 4 form 1 site 50 town 0 cell 2,520,500 x0
 grid k11-blighted-land place m1 6 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid k11-blighted-land actor m1 1 role 1 6:1 e10
 grid k11-blighted-land actor m1 2 role 3 3:1 e13
+grid k11-blighted-land stance m1 1 side 2 stance 0 toward 0:0 want 6 5:1 ending 2
+grid k11-blighted-land stance m1 2 side 1 stance 6 toward 5:1 want 5 5:1 ending 1
 grid k11-blighted-land event m1 e1 role 2
 grid k11-blighted-land event m1 e10 role 4
 grid k11-blighted-land event m1 e13 role 3
 grid k11-blighted-land key m1 1 21:1 class 3 place 5 holder 0
 grid k11-blighted-land key m1 2 21:2 class 3 place 6 holder 0
+grid k11-blighted-land reason m1 1 reason 8 0:0
+grid k11-blighted-land reason m1 2 reason 8 0:0
+grid k11-blighted-land side m1 1 rule 1 lead 2 want 5 5:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 4
+grid k11-blighted-land side m1 2 rule 2 lead 1 want 6 5:1 ending 2 voice 1 open 6:1 service 0 0:0 hook 0 place 3
+grid k11-blighted-land ending m1 1 outcome 5 object 5:1 gainer 3:1 loser 6:1 seal 0 side 1
+grid k11-blighted-land ending m1 2 outcome 6 object 5:1 gainer 6:1 loser 3:1 seal 0 side 2
+grid k11-blighted-land rumour m1 1 side 0 source 3 town 11 point 5:1 place 2
+grid k11-blighted-land rumour m1 2 side 1 source 1 town 10 point 3:1 place 4
+grid k11-blighted-land rumour m1 3 side 1 source 2 town 11 point 5:1 place 2
+grid k11-blighted-land rumour m1 4 side 2 source 1 town 30 point 6:1 place 3
 grid k11-blighted-land counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 11 lesser 0 margin 0 score 643 skipped 0 thin 0 title_fallback 0 widened 1
-grid k11-dead lines 15
+grid k11-blighted-land counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 1
+grid k11-dead lines 27
 grid k11-dead cand k11 20:10 state 3 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 7=6:1,3=3:1
+grid k11-dead candx k11 20:10 dead 100 age 270
 grid k11-dead matter m1 kind 11 state 3 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
 grid k11-dead place m1 1 role 1 form 4 site 0 town 0 cell 1,130,110 x0 ref 0:0
 grid k11-dead place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -474,13 +818,24 @@ grid k11-dead place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid k11-dead place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid k11-dead actor m1 1 role 7 6:1 e10
 grid k11-dead actor m1 2 role 3 3:1 e13
+grid k11-dead stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k11-dead stance m1 2 side 1 stance 6 toward 5:1 want 5 5:1 ending 1
 grid k11-dead event m1 e1 role 2
 grid k11-dead event m1 e10 role 4
 grid k11-dead event m1 e13 role 3
 grid k11-dead key m1 1 21:1 class 3 place 4 holder 0
 grid k11-dead key m1 2 21:2 class 3 place 5 holder 0
+grid k11-dead reason m1 1 reason 8 0:0
+grid k11-dead reason m1 2 reason 8 0:0
+grid k11-dead side m1 1 rule 1 lead 2 want 5 5:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 3
+grid k11-dead ending m1 1 outcome 5 object 5:1 gainer 3:1 loser 0:0 seal 0 side 1
+grid k11-dead ending m1 2 outcome 5 object 5:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid k11-dead rumour m1 1 side 0 source 3 town 11 point 5:1 place 2
+grid k11-dead rumour m1 2 side 1 source 1 town 10 point 3:1 place 3
+grid k11-dead rumour m1 3 side 1 source 2 town 11 point 5:1 place 2
 grid k11-dead counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 11 lesser 0 margin 0 score 643 skipped 0 thin 0 title_fallback 0 widened 1
-grid k12-great-delve lines 15
+grid k11-dead counts2 dark 0 endings 2 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid k12-great-delve lines 25
 grid k12-great-delve relaxed cand k5 8:1 state 1 score 328 heart site:100 e12 B 6 n 2/1/0/20 core 1=8:1
 grid k12-great-delve matter m1 kind 12 state 2 floor 3 score 102 subject 24:7 y200 e10 o10 k0 title The Depths of Deepdelve
 grid k12-great-delve place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x7 ref 0:0
@@ -489,14 +844,24 @@ grid k12-great-delve place m1 3 role 4 form 1 site 51 town 0 cell 3,880,900 x0 r
 grid k12-great-delve place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid k12-great-delve actor m1 1 role 1 8:1 e12
 grid k12-great-delve actor m1 2 role 3 3:2 e12
+grid k12-great-delve stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k12-great-delve stance m1 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
 grid k12-great-delve event m1 e10 role 4
 grid k12-great-delve event m1 e11 role 2
 grid k12-great-delve event m1 e12 role 3
 grid k12-great-delve key m1 1 21:2 class 3 place 3 holder 0
 grid k12-great-delve key m1 2 21:1 class 3 place 4 holder 0
+grid k12-great-delve reason m1 1 reason 8 0:0
+grid k12-great-delve reason m1 2 reason 8 0:0
 grid k12-great-delve dungeon x7 m1 tie 1
+grid k12-great-delve side m1 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid k12-great-delve ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid k12-great-delve ending m1 2 outcome 4 object 9:100 gainer 0:0 loser 0:0 seal 0 side 0
+grid k12-great-delve rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid k12-great-delve rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
 grid k12-great-delve counts candidates 0 floor 3 great_free 0 great_keyless 0 great_tied 1 hooks 0 keys_short 0 kind 12 lesser 0 margin 0 score 102 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-floor-delve lines 15
+grid k12-great-delve counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-delve lines 25
 grid ladder-floor-delve relaxed cand k5 8:1 state 1 score 328 heart site:100 e12 B 6 n 2/1/0/20 core 1=8:1
 grid ladder-floor-delve matter m1 kind 13 state 2 floor 4 score 50 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
 grid ladder-floor-delve place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
@@ -505,14 +870,24 @@ grid ladder-floor-delve place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x
 grid ladder-floor-delve place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid ladder-floor-delve actor m1 1 role 3 3:1 e1
 grid ladder-floor-delve actor m1 2 role 8 1:1 e1
+grid ladder-floor-delve stance m1 1 side 1 stance 6 toward 4:10 want 6 3:1 ending 1
+grid ladder-floor-delve stance m1 2 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid ladder-floor-delve event m1 e1 role 4
 grid ladder-floor-delve event m1 e2 role 2
 grid ladder-floor-delve event m1 e3 role 2
 grid ladder-floor-delve key m1 1 21:1 class 3 place 3 holder 0
 grid ladder-floor-delve key m1 2 21:2 class 3 place 4 holder 0
+grid ladder-floor-delve reason m1 1 reason 8 0:0
+grid ladder-floor-delve reason m1 2 reason 8 0:0
 grid ladder-floor-delve dungeon x7 m0 tie 0
+grid ladder-floor-delve side m1 1 rule 1 lead 1 want 6 3:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid ladder-floor-delve ending m1 1 outcome 6 object 3:1 gainer 3:1 loser 0:0 seal 1 side 1
+grid ladder-floor-delve ending m1 2 outcome 5 object 3:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid ladder-floor-delve rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid ladder-floor-delve rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
 grid ladder-floor-delve counts candidates 0 floor 4 great_free 1 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 50 skipped 0 thin 0 title_fallback 0 widened 1
-grid k13-elder-seat lines 13
+grid ladder-floor-delve counts2 dark 0 endings 2 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid k13-elder-seat lines 25
 grid k13-elder-seat matter m1 kind 13 state 3 floor 4 score 109 subject 3:4 y500 e5 o4 k0 title The Old Seat at Southreach
 grid k13-elder-seat place m1 1 role 1 form 3 site 0 town 0 cell 3,900,900 x0 ref 0:0
 grid k13-elder-seat place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
@@ -520,48 +895,85 @@ grid k13-elder-seat place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 re
 grid k13-elder-seat place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid k13-elder-seat actor m1 1 role 7 3:4 e5
 grid k13-elder-seat actor m1 2 role 8 1:2 e4
+grid k13-elder-seat actor m1 3 role 9 3:3 e5
+grid k13-elder-seat stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k13-elder-seat stance m1 2 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid k13-elder-seat stance m1 3 side 1 stance 0 toward 0:0 want 5 3:4 ending 1
 grid k13-elder-seat event m1 e3 role 2
 grid k13-elder-seat event m1 e4 role 1
 grid k13-elder-seat event m1 e5 role 4
 grid k13-elder-seat key m1 1 21:1 class 3 place 3 holder 0
 grid k13-elder-seat key m1 2 21:2 class 3 place 4 holder 0
+grid k13-elder-seat reason m1 1 reason 8 0:0
+grid k13-elder-seat reason m1 2 reason 8 0:0
+grid k13-elder-seat side m1 1 rule 10 lead 3 want 5 3:4 ending 1 voice 0 open 3:3 service 0 0:0 hook 0 place 2
+grid k13-elder-seat ending m1 1 outcome 5 object 3:4 gainer 0:0 loser 0:0 seal 0 side 0
+grid k13-elder-seat ending m1 2 outcome 6 object 5:3 gainer 0:0 loser 0:0 seal 0 side 0
+grid k13-elder-seat rumour m1 1 side 0 source 3 town 30 point 5:3 place 2
+grid k13-elder-seat rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid k13-elder-seat counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 109 skipped 0 thin 0 title_fallback 0 widened 1
-grid order-ties lines 17
+grid k13-elder-seat counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid order-ties lines 30
 grid order-ties cand k5 8:1 state 1 score 358 heart site:100 e17 B 6 n 4/1/0/120 core 1=8:1
 grid order-ties cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
 grid order-ties cand k10 7:1 state 2 score 358 heart town:10 e20 B 60 n 1/1/0/0 core 9=7:1,6=2:1
+grid order-ties candx k5 8:1 dead 0 age 580
+grid order-ties candx k5 8:2 dead 0 age 580
+grid order-ties candx k10 7:1 dead 0 age 400
 grid order-ties matter m1 kind 5 state 1 floor 1 score 358 subject 8:1 y420 e17 o10 k0 title The Terror of Wyrmscar
 grid order-ties place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid order-ties place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid order-ties place m1 3 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid order-ties place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid order-ties actor m1 1 role 1 8:1 e17
-grid order-ties actor m1 2 role 5 3:2 e17
+grid order-ties actor m1 2 role 9 3:2 e17
+grid order-ties stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid order-ties stance m1 2 side 1 stance 8 toward 8:1 want 1 8:1 ending 1
 grid order-ties event m1 e10 role 1
 grid order-ties event m1 e15 role 2
 grid order-ties event m1 e16 role 2
 grid order-ties event m1 e17 role 4
 grid order-ties key m1 1 21:2 class 3 place 3 holder 0
 grid order-ties key m1 2 21:1 class 3 place 4 holder 0
+grid order-ties reason m1 1 reason 8 0:0
+grid order-ties reason m1 2 reason 8 0:0
+grid order-ties side m1 1 rule 1 lead 2 want 1 8:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid order-ties ending m1 1 outcome 1 object 8:1 gainer 3:2 loser 8:1 seal 0 side 1
+grid order-ties ending m1 2 outcome 2 object 8:1 gainer 0:0 loser 0:0 seal 1 side 0
+grid order-ties rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid order-ties rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
 grid order-ties counts candidates 3 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 0 score 358 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-1 lines 16
+grid order-ties counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-1 lines 28
 grid ladder-1 cand k5 8:1 state 1 score 398 heart site:100 e15 B 6 n 4/2/0/120 core 1=8:1
+grid ladder-1 candx k5 8:1 dead 0 age 580
 grid ladder-1 matter m1 kind 5 state 1 floor 1 score 398 subject 8:1 y420 e15 o10 k0 title The Terror of Wyrmscar
 grid ladder-1 place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid ladder-1 place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid ladder-1 place m1 3 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid ladder-1 place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid ladder-1 actor m1 1 role 1 8:1 e15
-grid ladder-1 actor m1 2 role 5 3:2 e14
+grid ladder-1 actor m1 2 role 9 3:2 e14
 grid ladder-1 actor m1 3 role 5 3:1 e15
+grid ladder-1 stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid ladder-1 stance m1 2 side 1 stance 8 toward 8:1 want 1 8:1 ending 1
+grid ladder-1 stance m1 3 side 1 stance 8 toward 8:1 want 1 8:1 ending 1
 grid ladder-1 event m1 e10 role 1
 grid ladder-1 event m1 e13 role 2
 grid ladder-1 event m1 e14 role 2
 grid ladder-1 event m1 e15 role 4
 grid ladder-1 key m1 1 21:2 class 3 place 3 holder 0
 grid ladder-1 key m1 2 21:1 class 3 place 4 holder 0
+grid ladder-1 reason m1 1 reason 8 0:0
+grid ladder-1 reason m1 2 reason 8 0:0
+grid ladder-1 side m1 1 rule 1 lead 2 want 1 8:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid ladder-1 ending m1 1 outcome 1 object 8:1 gainer 3:2 loser 8:1 seal 0 side 1
+grid ladder-1 ending m1 2 outcome 2 object 8:1 gainer 0:0 loser 0:0 seal 1 side 0
+grid ladder-1 rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid ladder-1 rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
 grid ladder-1 counts candidates 1 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 0 score 398 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-4 lines 13
+grid ladder-1 counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-4 lines 23
 grid ladder-4 matter m1 kind 13 state 2 floor 4 score 70 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
 grid ladder-4 place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid ladder-4 place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -569,22 +981,36 @@ grid ladder-4 place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid ladder-4 place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid ladder-4 actor m1 1 role 3 3:1 e8
 grid ladder-4 actor m1 2 role 8 1:1 e1
+grid ladder-4 stance m1 1 side 1 stance 6 toward 4:10 want 6 3:1 ending 1
+grid ladder-4 stance m1 2 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid ladder-4 event m1 e1 role 4
 grid ladder-4 event m1 e7 role 2
 grid ladder-4 event m1 e8 role 3
 grid ladder-4 key m1 1 21:1 class 3 place 3 holder 0
 grid ladder-4 key m1 2 21:2 class 3 place 4 holder 0
+grid ladder-4 reason m1 1 reason 8 0:0
+grid ladder-4 reason m1 2 reason 8 0:0
+grid ladder-4 side m1 1 rule 1 lead 1 want 6 3:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid ladder-4 ending m1 1 outcome 6 object 3:1 gainer 3:1 loser 0:0 seal 1 side 1
+grid ladder-4 ending m1 2 outcome 5 object 3:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid ladder-4 rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid ladder-4 rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
 grid ladder-4 counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 70 skipped 0 thin 0 title_fallback 0 widened 0
-grid lf-base lines 17
+grid ladder-4 counts2 dark 0 endings 2 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid lf-base lines 29
 grid lf-base cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
 grid lf-base cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
+grid lf-base candx k5 8:1 dead 0 age 570
+grid lf-base candx k5 8:2 dead 0 age 580
 grid lf-base matter m1 kind 5 state 1 floor 1 score 369 subject 8:1 y430 e18 o10 k0 title The Terror of Wyrmscar
 grid lf-base place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid lf-base place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid lf-base place m1 3 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid lf-base place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid lf-base actor m1 1 role 1 8:1 e18
-grid lf-base actor m1 2 role 5 3:2 e18
+grid lf-base actor m1 2 role 9 3:2 e18
+grid lf-base stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid lf-base stance m1 2 side 1 stance 8 toward 8:1 want 1 8:1 ending 1
 grid lf-base event m1 e10 role 1
 grid lf-base event m1 e15 role 2
 grid lf-base event m1 e16 role 2
@@ -592,84 +1018,148 @@ grid lf-base event m1 e17 role 2
 grid lf-base event m1 e18 role 4
 grid lf-base key m1 1 21:2 class 3 place 3 holder 0
 grid lf-base key m1 2 21:1 class 3 place 4 holder 0
+grid lf-base reason m1 1 reason 8 0:0
+grid lf-base reason m1 2 reason 8 0:0
+grid lf-base side m1 1 rule 1 lead 2 want 1 8:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid lf-base ending m1 1 outcome 1 object 8:1 gainer 3:2 loser 8:1 seal 0 side 1
+grid lf-base ending m1 2 outcome 2 object 8:1 gainer 0:0 loser 0:0 seal 1 side 0
+grid lf-base rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid lf-base rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
 grid lf-base counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 11 score 369 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-floor-places lines 15
+grid lf-base counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-places lines 27
 grid ladder-floor-places cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
 grid ladder-floor-places cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
+grid ladder-floor-places candx k5 8:1 dead 0 age 570
+grid ladder-floor-places candx k5 8:2 dead 0 age 580
 grid ladder-floor-places matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
 grid ladder-floor-places place m1 1 role 1 form 1 site 101 town 0 cell 3,880,900 x0 ref 0:0
 grid ladder-floor-places place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid ladder-floor-places place m1 3 role 4 form 1 site 100 town 0 cell 1,480,500 x0 ref 0:0
 grid ladder-floor-places actor m1 1 role 1 8:2 e14
-grid ladder-floor-places actor m1 2 role 5 3:3 e14
+grid ladder-floor-places actor m1 2 role 9 3:3 e14
+grid ladder-floor-places stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid ladder-floor-places stance m1 2 side 1 stance 8 toward 8:2 want 1 8:2 ending 1
 grid ladder-floor-places event m1 e11 role 1
 grid ladder-floor-places event m1 e12 role 2
 grid ladder-floor-places event m1 e13 role 2
 grid ladder-floor-places event m1 e14 role 4
 grid ladder-floor-places key m1 1 21:1 class 3 place 3 holder 0
 grid ladder-floor-places key m1 2 21:2 class 3 place 3 holder 0
+grid ladder-floor-places reason m1 1 reason 8 0:0
+grid ladder-floor-places reason m1 2 reason 8 0:0
+grid ladder-floor-places side m1 1 rule 1 lead 2 want 1 8:2 ending 1 voice 0 open 3:3 service 0 0:0 hook 0 place 2
+grid ladder-floor-places ending m1 1 outcome 1 object 8:2 gainer 3:3 loser 8:2 seal 0 side 1
+grid ladder-floor-places ending m1 2 outcome 2 object 8:2 gainer 0:0 loser 0:0 seal 1 side 0
+grid ladder-floor-places rumour m1 1 side 0 source 3 town 30 point 9:101 place 2
+grid ladder-floor-places rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid ladder-floor-places counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 0 score 358 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-floor-regions lines 16
+grid ladder-floor-places counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-regions lines 28
 grid ladder-floor-regions cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
 grid ladder-floor-regions cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
+grid ladder-floor-regions candx k5 8:1 dead 0 age 570
+grid ladder-floor-regions candx k5 8:2 dead 0 age 580
 grid ladder-floor-regions matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
 grid ladder-floor-regions place m1 1 role 1 form 1 site 101 town 0 cell 3,880,900 x0 ref 0:0
 grid ladder-floor-regions place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid ladder-floor-regions place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid ladder-floor-regions place m1 4 role 4 form 1 site 51 town 0 cell 2,530,500 x0 ref 0:0
 grid ladder-floor-regions actor m1 1 role 1 8:2 e14
-grid ladder-floor-regions actor m1 2 role 5 3:3 e14
+grid ladder-floor-regions actor m1 2 role 9 3:3 e14
+grid ladder-floor-regions stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid ladder-floor-regions stance m1 2 side 1 stance 8 toward 8:2 want 1 8:2 ending 1
 grid ladder-floor-regions event m1 e11 role 1
 grid ladder-floor-regions event m1 e12 role 2
 grid ladder-floor-regions event m1 e13 role 2
 grid ladder-floor-regions event m1 e14 role 4
 grid ladder-floor-regions key m1 1 21:1 class 3 place 3 holder 0
 grid ladder-floor-regions key m1 2 21:2 class 3 place 4 holder 0
+grid ladder-floor-regions reason m1 1 reason 8 0:0
+grid ladder-floor-regions reason m1 2 reason 8 0:0
+grid ladder-floor-regions side m1 1 rule 1 lead 2 want 1 8:2 ending 1 voice 0 open 3:3 service 0 0:0 hook 0 place 2
+grid ladder-floor-regions ending m1 1 outcome 1 object 8:2 gainer 3:3 loser 8:2 seal 0 side 1
+grid ladder-floor-regions ending m1 2 outcome 2 object 8:2 gainer 0:0 loser 0:0 seal 1 side 0
+grid ladder-floor-regions rumour m1 1 side 0 source 3 town 30 point 9:101 place 2
+grid ladder-floor-regions rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid ladder-floor-regions counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 0 score 358 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-floor-actors lines 16
+grid ladder-floor-regions counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-actors lines 29
 grid ladder-floor-actors cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
 grid ladder-floor-actors cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
-grid ladder-floor-actors matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
-grid ladder-floor-actors place m1 1 role 1 form 1 site 101 town 0 cell 3,880,900 x0 ref 0:0
-grid ladder-floor-actors place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
-grid ladder-floor-actors place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
-grid ladder-floor-actors place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
-grid ladder-floor-actors actor m1 1 role 1 8:2 e14
-grid ladder-floor-actors actor m1 2 role 5 3:3 e14
-grid ladder-floor-actors event m1 e11 role 1
-grid ladder-floor-actors event m1 e12 role 2
-grid ladder-floor-actors event m1 e13 role 2
-grid ladder-floor-actors event m1 e14 role 4
-grid ladder-floor-actors key m1 1 21:1 class 3 place 3 holder 0
-grid ladder-floor-actors key m1 2 21:2 class 3 place 4 holder 0
-grid ladder-floor-actors counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 0 score 358 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-floor-keys lines 15
+grid ladder-floor-actors candx k5 8:1 dead 0 age 570
+grid ladder-floor-actors candx k5 8:2 dead 0 age 580
+grid ladder-floor-actors matter m1 kind 5 state 1 floor 1 score 369 subject 8:1 y430 e18 o10 k0 title The Terror of Wyrmscar
+grid ladder-floor-actors place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
+grid ladder-floor-actors place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
+grid ladder-floor-actors place m1 3 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid ladder-floor-actors place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid ladder-floor-actors actor m1 1 role 1 8:1 e18
+grid ladder-floor-actors actor m1 2 role 9 3:2 e18
+grid ladder-floor-actors stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid ladder-floor-actors stance m1 2 side 1 stance 0 toward 0:0 want 1 8:1 ending 1
+grid ladder-floor-actors event m1 e10 role 1
+grid ladder-floor-actors event m1 e15 role 2
+grid ladder-floor-actors event m1 e16 role 2
+grid ladder-floor-actors event m1 e17 role 2
+grid ladder-floor-actors event m1 e18 role 4
+grid ladder-floor-actors key m1 1 21:2 class 3 place 3 holder 0
+grid ladder-floor-actors key m1 2 21:1 class 3 place 4 holder 0
+grid ladder-floor-actors reason m1 1 reason 8 0:0
+grid ladder-floor-actors reason m1 2 reason 8 0:0
+grid ladder-floor-actors side m1 1 rule 10 lead 2 want 1 8:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid ladder-floor-actors ending m1 1 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid ladder-floor-actors ending m1 2 outcome 2 object 8:1 gainer 0:0 loser 0:0 seal 1 side 0
+grid ladder-floor-actors rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid ladder-floor-actors rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+grid ladder-floor-actors counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 11 score 369 skipped 0 thin 0 title_fallback 0 widened 0
+grid ladder-floor-actors counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-keys lines 27
 grid ladder-floor-keys cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
 grid ladder-floor-keys cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
+grid ladder-floor-keys candx k5 8:1 dead 0 age 570
+grid ladder-floor-keys candx k5 8:2 dead 0 age 580
 grid ladder-floor-keys matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
 grid ladder-floor-keys place m1 1 role 1 form 1 site 101 town 0 cell 3,880,900 x0 ref 0:0
 grid ladder-floor-keys place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid ladder-floor-keys place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid ladder-floor-keys actor m1 1 role 1 8:2 e14
-grid ladder-floor-keys actor m1 2 role 5 3:3 e14
+grid ladder-floor-keys actor m1 2 role 9 3:3 e14
+grid ladder-floor-keys stance m1 1 side 0 stance 6 toward 10:1 want 6 10:1 ending 0
+grid ladder-floor-keys stance m1 2 side 1 stance 8 toward 8:2 want 1 8:2 ending 1
 grid ladder-floor-keys event m1 e11 role 1
 grid ladder-floor-keys event m1 e12 role 2
 grid ladder-floor-keys event m1 e13 role 2
 grid ladder-floor-keys event m1 e14 role 4
 grid ladder-floor-keys key m1 1 10:1 class 1 place 1 holder 0
 grid ladder-floor-keys key m1 2 21:1 class 3 place 3 holder 0
+grid ladder-floor-keys reason m1 1 reason 5 8:2
+grid ladder-floor-keys reason m1 2 reason 8 0:0
+grid ladder-floor-keys side m1 1 rule 1 lead 2 want 1 8:2 ending 1 voice 0 open 3:3 service 0 0:0 hook 0 place 2
+grid ladder-floor-keys ending m1 1 outcome 1 object 8:2 gainer 3:3 loser 8:2 seal 0 side 1
+grid ladder-floor-keys ending m1 2 outcome 2 object 8:2 gainer 0:0 loser 0:0 seal 1 side 0
+grid ladder-floor-keys rumour m1 1 side 0 source 3 town 30 point 9:101 place 2
+grid ladder-floor-keys rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid ladder-floor-keys counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 0 score 358 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-floor-events lines 18
+grid ladder-floor-keys counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-events lines 36
 grid ladder-floor-events cand k10 7:1 state 2 score 550 heart town:20 e20 B 160 n 2/1/0/300 core 1=7:1,6=2:2
 grid ladder-floor-events cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
 grid ladder-floor-events cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
+grid ladder-floor-events candx k10 7:1 dead 0 age 400
+grid ladder-floor-events candx k5 8:1 dead 0 age 570
+grid ladder-floor-events candx k5 8:2 dead 0 age 580
 grid ladder-floor-events matter m1 kind 5 state 1 floor 1 score 369 subject 8:1 y430 e18 o10 k0 title The Terror of Wyrmscar
 grid ladder-floor-events place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid ladder-floor-events place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid ladder-floor-events place m1 3 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid ladder-floor-events place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid ladder-floor-events actor m1 1 role 1 8:1 e18
-grid ladder-floor-events actor m1 2 role 5 3:2 e18
+grid ladder-floor-events actor m1 2 role 9 3:2 e18
+grid ladder-floor-events actor m1 3 role 9 7:1 e18
+grid ladder-floor-events stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid ladder-floor-events stance m1 2 side 1 stance 8 toward 8:1 want 1 8:1 ending 1
+grid ladder-floor-events stance m1 3 side 2 stance 0 toward 0:0 want 6 8:1 ending 2
 grid ladder-floor-events event m1 e10 role 1
 grid ladder-floor-events event m1 e15 role 2
 grid ladder-floor-events event m1 e16 role 2
@@ -677,31 +1167,49 @@ grid ladder-floor-events event m1 e17 role 2
 grid ladder-floor-events event m1 e18 role 4
 grid ladder-floor-events key m1 1 21:2 class 3 place 3 holder 0
 grid ladder-floor-events key m1 2 21:1 class 3 place 4 holder 0
+grid ladder-floor-events reason m1 1 reason 8 0:0
+grid ladder-floor-events reason m1 2 reason 8 0:0
+grid ladder-floor-events side m1 1 rule 1 lead 2 want 1 8:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid ladder-floor-events side m1 2 rule 11 lead 3 want 6 8:1 ending 2 voice 0 open 7:1 service 6 2:2 hook 0 place 2
+grid ladder-floor-events ending m1 1 outcome 1 object 8:1 gainer 3:2 loser 8:1 seal 0 side 1
+grid ladder-floor-events ending m1 2 outcome 6 object 8:1 gainer 7:1 loser 3:2 seal 0 side 2
+grid ladder-floor-events rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid ladder-floor-events rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+grid ladder-floor-events rumour m1 3 side 2 source 1 town 20 point 7:1 place 2
 grid ladder-floor-events counts candidates 3 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 11 score 369 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-floor-next lines 22
+grid ladder-floor-events counts2 dark 1 endings 2 links 0 rumour_towns 1 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid ladder-floor-events dark m1 step 2 contained 0 lead 7:1
+grid ladder-floor-next lines 29
 grid ladder-floor-next cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
 grid ladder-floor-next cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
-grid ladder-floor-next relaxed cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
-grid ladder-floor-next relaxed cand k5 8:2 state 1 score 358 heart site:101 e14 B 6 n 4/1/0/120 core 1=8:2
-grid ladder-floor-next matter m1 kind 13 state 3 floor 4 score 153 subject 3:4 y100 e4 o4 k0 title The First Seat of Humans
-grid ladder-floor-next place m1 1 role 1 form 3 site 0 town 0 cell 2,500,500 x0 ref 0:0
+grid ladder-floor-next candx k5 8:1 dead 0 age 570
+grid ladder-floor-next candx k5 8:2 dead 0 age 580
+grid ladder-floor-next matter m1 kind 5 state 1 floor 1 score 369 subject 8:1 y430 e18 o10 k0 title The Terror of Wyrmscar
+grid ladder-floor-next place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid ladder-floor-next place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid ladder-floor-next place m1 3 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid ladder-floor-next place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
-grid ladder-floor-next actor m1 1 role 7 3:4 e18
-grid ladder-floor-next actor m1 2 role 8 1:1 e4
-grid ladder-floor-next event m1 e4 role 4
-grid ladder-floor-next event m1 e12 role 2
-grid ladder-floor-next event m1 e13 role 2
-grid ladder-floor-next event m1 e14 role 2
+grid ladder-floor-next actor m1 1 role 1 8:1 e18
+grid ladder-floor-next actor m1 2 role 9 3:2 e18
+grid ladder-floor-next stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid ladder-floor-next stance m1 2 side 1 stance 0 toward 0:0 want 1 8:1 ending 1
+grid ladder-floor-next event m1 e10 role 1
 grid ladder-floor-next event m1 e15 role 2
 grid ladder-floor-next event m1 e16 role 2
 grid ladder-floor-next event m1 e17 role 2
-grid ladder-floor-next event m1 e18 role 3
+grid ladder-floor-next event m1 e18 role 4
 grid ladder-floor-next key m1 1 21:2 class 3 place 3 holder 0
 grid ladder-floor-next key m1 2 21:1 class 3 place 4 holder 0
-grid ladder-floor-next counts candidates 2 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 153 skipped 0 thin 0 title_fallback 0 widened 0
-grid ladder-floor-widen-realms lines 15
+grid ladder-floor-next reason m1 1 reason 8 0:0
+grid ladder-floor-next reason m1 2 reason 8 0:0
+grid ladder-floor-next side m1 1 rule 10 lead 2 want 1 8:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid ladder-floor-next ending m1 1 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid ladder-floor-next ending m1 2 outcome 2 object 8:1 gainer 0:0 loser 0:0 seal 1 side 0
+grid ladder-floor-next rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid ladder-floor-next rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+grid ladder-floor-next counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 11 score 369 skipped 0 thin 0 title_fallback 0 widened 0
+grid ladder-floor-next counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-widen-realms lines 26
 grid ladder-floor-widen-realms matter m1 kind 13 state 2 floor 4 score 50 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
 grid ladder-floor-widen-realms place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid ladder-floor-widen-realms place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -711,13 +1219,24 @@ grid ladder-floor-widen-realms place m1 5 role 6 form 2 site 0 town 20 cell 2,50
 grid ladder-floor-widen-realms actor m1 1 role 3 3:1 e1
 grid ladder-floor-widen-realms actor m1 2 role 8 1:1 e1
 grid ladder-floor-widen-realms actor m1 3 role 5 3:2 e1
+grid ladder-floor-widen-realms stance m1 1 side 1 stance 6 toward 4:10 want 6 3:1 ending 1
+grid ladder-floor-widen-realms stance m1 2 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid ladder-floor-widen-realms stance m1 3 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid ladder-floor-widen-realms event m1 e1 role 4
 grid ladder-floor-widen-realms event m1 e2 role 2
 grid ladder-floor-widen-realms event m1 e3 role 2
 grid ladder-floor-widen-realms key m1 1 21:1 class 3 place 3 holder 0
 grid ladder-floor-widen-realms key m1 2 21:2 class 3 place 4 holder 0
+grid ladder-floor-widen-realms reason m1 1 reason 8 0:0
+grid ladder-floor-widen-realms reason m1 2 reason 8 0:0
+grid ladder-floor-widen-realms side m1 1 rule 1 lead 1 want 6 3:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid ladder-floor-widen-realms ending m1 1 outcome 6 object 3:1 gainer 3:1 loser 0:0 seal 1 side 1
+grid ladder-floor-widen-realms ending m1 2 outcome 5 object 3:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid ladder-floor-widen-realms rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid ladder-floor-widen-realms rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
 grid ladder-floor-widen-realms counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 50 skipped 0 thin 0 title_fallback 0 widened 1
-grid ladder-floor-widen-regions lines 14
+grid ladder-floor-widen-realms counts2 dark 0 endings 2 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-widen-regions lines 24
 grid ladder-floor-widen-regions matter m1 kind 13 state 2 floor 4 score 70 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
 grid ladder-floor-widen-regions place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid ladder-floor-widen-regions place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -726,32 +1245,56 @@ grid ladder-floor-widen-regions place m1 4 role 4 form 1 site 51 town 0 cell 1,1
 grid ladder-floor-widen-regions place m1 5 role 6 form 3 site 0 town 0 cell 2,500,500 x0 ref 0:0
 grid ladder-floor-widen-regions actor m1 1 role 3 3:1 e8
 grid ladder-floor-widen-regions actor m1 2 role 8 1:1 e1
+grid ladder-floor-widen-regions stance m1 1 side 1 stance 6 toward 4:10 want 6 3:1 ending 1
+grid ladder-floor-widen-regions stance m1 2 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid ladder-floor-widen-regions event m1 e1 role 4
 grid ladder-floor-widen-regions event m1 e7 role 2
 grid ladder-floor-widen-regions event m1 e8 role 3
 grid ladder-floor-widen-regions key m1 1 21:1 class 3 place 3 holder 0
 grid ladder-floor-widen-regions key m1 2 21:2 class 3 place 4 holder 0
+grid ladder-floor-widen-regions reason m1 1 reason 8 0:0
+grid ladder-floor-widen-regions reason m1 2 reason 8 0:0
+grid ladder-floor-widen-regions side m1 1 rule 1 lead 1 want 6 3:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid ladder-floor-widen-regions ending m1 1 outcome 6 object 3:1 gainer 3:1 loser 0:0 seal 1 side 1
+grid ladder-floor-widen-regions ending m1 2 outcome 5 object 3:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid ladder-floor-widen-regions rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid ladder-floor-widen-regions rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
 grid ladder-floor-widen-regions counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 70 skipped 0 thin 0 title_fallback 0 widened 1
-grid ladder-floor-thin lines 11
+grid ladder-floor-widen-regions counts2 dark 0 endings 2 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid ladder-floor-thin lines 20
 grid ladder-floor-thin matter m1 kind 13 state 2 floor 4 score 70 subject 3:1 y0 e1 o1 k0 title The First Seat of Humans
 grid ladder-floor-thin place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
 grid ladder-floor-thin place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
 grid ladder-floor-thin place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid ladder-floor-thin actor m1 1 role 3 3:1 e8
 grid ladder-floor-thin actor m1 2 role 8 1:1 e1
+grid ladder-floor-thin stance m1 1 side 1 stance 6 toward 4:10 want 6 3:1 ending 1
+grid ladder-floor-thin stance m1 2 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
 grid ladder-floor-thin event m1 e1 role 4
 grid ladder-floor-thin event m1 e7 role 2
 grid ladder-floor-thin event m1 e8 role 3
 grid ladder-floor-thin key m1 1 21:1 class 3 place 3 holder 0
+grid ladder-floor-thin reason m1 1 reason 8 0:0
+grid ladder-floor-thin side m1 1 rule 1 lead 1 want 6 3:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 1
+grid ladder-floor-thin ending m1 1 outcome 6 object 3:1 gainer 3:1 loser 0:0 seal 1 side 1
+grid ladder-floor-thin ending m1 2 outcome 5 object 3:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid ladder-floor-thin rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid ladder-floor-thin rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
 grid ladder-floor-thin counts candidates 0 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 1 kind 13 lesser 0 margin 0 score 70 skipped 0 thin 1 title_fallback 0 widened 1
-grid lesser lines 27
+grid ladder-floor-thin counts2 dark 0 endings 2 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid lesser lines 53
 grid lesser cand k1 8:1 state 3 score 743 heart site:100 e6 B 150 n 3/1/0/30 core 1=8:1,3=3:2
 grid lesser cand k4 10:1 state 1 score 610 heart site:105 e21 B 160 n 1/1/0/0 core 1=8:7,3=3:2
 grid lesser cand k1 8:6 state 1 score 570 heart site:104 e20 B 0 n 1/1/0/0 core 1=8:6,3=3:1
 grid lesser cand k10 7:1 state 2 score 560 heart town:30 e32 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:3
-grid lesser cand k2 8:8 state 2 score 470 heart site:100 e22 B 0 n 1/1/0/0 core 1=8:8,4=3:3
+grid lesser cand k2 8:8 state 2 score 530 heart site:100 e22 B 0 n 2/2/0/100 core 1=8:8,4=3:3
+grid lesser candx k1 8:1 dead 0 age 570
+grid lesser candx k4 10:1 dead 0 age 500
+grid lesser candx k1 8:6 dead 0 age 550
+grid lesser candx k10 7:1 dead 0 age 400
+grid lesser candx k2 8:8 dead 0 age 480
 grid lesser matter m1 kind 1 state 3 floor 0 score 743 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
-grid lesser matter m2 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+grid lesser matter m2 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Silence of the Ashen Hand
 grid lesser place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid lesser place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid lesser place m1 3 role 4 form 1 site 105 town 0 cell 3,880,880 x0 ref 0:0
@@ -763,6 +1306,11 @@ grid lesser actor m1 2 role 3 3:2 e7
 grid lesser actor m2 1 role 1 7:1 e32
 grid lesser actor m2 2 role 6 2:2 e32
 grid lesser actor m2 3 role 4 3:3 e32
+grid lesser stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid lesser stance m1 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
+grid lesser stance m2 1 side 1 stance 8 toward 3:3 want 10 7:1 ending 1
+grid lesser stance m2 2 side 1 stance 10 toward 7:1 want 10 7:1 ending 1
+grid lesser stance m2 3 side 2 stance 6 toward 4:30 want 9 7:1 ending 2
 grid lesser event m1 e5 role 1
 grid lesser event m1 e6 role 4
 grid lesser event m1 e7 role 3
@@ -771,13 +1319,34 @@ grid lesser event m2 e31 role 2
 grid lesser event m2 e32 role 4
 grid lesser key m1 1 10:1 class 1 place 3 holder 0
 grid lesser key m1 2 21:1 class 3 place 4 holder 0
+grid lesser reason m1 1 reason 1 3:2
+grid lesser reason m1 2 reason 8 0:0
+grid lesser side m1 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 4 10:1 hook 0 place 2
+grid lesser side m2 1 rule 1 lead 1 want 10 7:1 ending 1 voice 0 open 7:1 service 6 2:2 hook 0 place 1
+grid lesser side m2 2 rule 2 lead 3 want 9 7:1 ending 2 voice 0 open 3:3 service 0 0:0 hook 0 place 1
+grid lesser ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid lesser ending m1 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid lesser ending m2 1 outcome 10 object 7:1 gainer 7:1 loser 0:0 seal 1 side 1
+grid lesser ending m2 2 outcome 9 object 7:1 gainer 3:3 loser 7:1 seal 2 side 2
+grid lesser link m1 m2 tie 2 4:20
+grid lesser rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid lesser rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+grid lesser rumour m2 1 side 0 source 3 town 20 point 4:30 place 2
+grid lesser rumour m2 2 side 1 source 1 town 30 point 7:1 place 1
+grid lesser rumour m2 3 side 2 source 1 town 30 point 3:3 place 1
 grid lesser counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 133 score 743 skipped 0 thin 0 title_fallback 0 widened 0
-grid lesser-off lines 18
+grid lesser counts2 dark 0 endings 2 links 1 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid lesser-off lines 33
 grid lesser-off cand k1 8:1 state 3 score 743 heart site:100 e6 B 150 n 3/1/0/30 core 1=8:1,3=3:2
 grid lesser-off cand k4 10:1 state 1 score 610 heart site:105 e21 B 160 n 1/1/0/0 core 1=8:7,3=3:2
 grid lesser-off cand k1 8:6 state 1 score 570 heart site:104 e20 B 0 n 1/1/0/0 core 1=8:6,3=3:1
 grid lesser-off cand k10 7:1 state 2 score 560 heart town:30 e32 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:3
-grid lesser-off cand k2 8:8 state 2 score 470 heart site:100 e22 B 0 n 1/1/0/0 core 1=8:8,4=3:3
+grid lesser-off cand k2 8:8 state 2 score 530 heart site:100 e22 B 0 n 2/2/0/100 core 1=8:8,4=3:3
+grid lesser-off candx k1 8:1 dead 0 age 570
+grid lesser-off candx k4 10:1 dead 0 age 500
+grid lesser-off candx k1 8:6 dead 0 age 550
+grid lesser-off candx k10 7:1 dead 0 age 400
+grid lesser-off candx k2 8:8 dead 0 age 480
 grid lesser-off matter m1 kind 1 state 3 floor 0 score 743 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid lesser-off place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
 grid lesser-off place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
@@ -785,19 +1354,34 @@ grid lesser-off place m1 3 role 4 form 1 site 105 town 0 cell 3,880,880 x0 ref 0
 grid lesser-off place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
 grid lesser-off actor m1 1 role 1 8:1 e7
 grid lesser-off actor m1 2 role 3 3:2 e7
+grid lesser-off stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid lesser-off stance m1 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
 grid lesser-off event m1 e5 role 1
 grid lesser-off event m1 e6 role 4
 grid lesser-off event m1 e7 role 3
 grid lesser-off key m1 1 10:1 class 1 place 3 holder 0
 grid lesser-off key m1 2 21:1 class 3 place 4 holder 0
+grid lesser-off reason m1 1 reason 1 3:2
+grid lesser-off reason m1 2 reason 8 0:0
+grid lesser-off side m1 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 4 10:1 hook 0 place 2
+grid lesser-off ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid lesser-off ending m1 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid lesser-off rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid lesser-off rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
 grid lesser-off counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 0 margin 133 score 743 skipped 0 thin 0 title_fallback 0 widened 0
-grid choice-floor-next lines 26
+grid lesser-off counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid choice-floor-next lines 52
 grid choice-floor-next cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid choice-floor-next cand k4 10:1 state 1 score 610 heart site:105 e21 B 160 n 1/1/0/0 core 1=8:7,3=3:2
 grid choice-floor-next cand k1 8:6 state 1 score 570 heart site:104 e20 B 0 n 1/1/0/0 core 1=8:6,3=3:1
 grid choice-floor-next cand k10 7:1 state 2 score 560 heart town:30 e32 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:3
-grid choice-floor-next cand k2 8:8 state 2 score 470 heart site:100 e22 B 0 n 1/1/0/0 core 1=8:8,4=3:3
-grid choice-floor-next matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+grid choice-floor-next cand k2 8:8 state 2 score 530 heart site:100 e22 B 0 n 2/2/0/100 core 1=8:8,4=3:3
+grid choice-floor-next candx k1 8:1 dead 0 age 580
+grid choice-floor-next candx k4 10:1 dead 0 age 500
+grid choice-floor-next candx k1 8:6 dead 0 age 550
+grid choice-floor-next candx k10 7:1 dead 0 age 400
+grid choice-floor-next candx k2 8:8 dead 0 age 480
+grid choice-floor-next matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Silence of the Ashen Hand
 grid choice-floor-next matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid choice-floor-next place m1 1 role 1 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid choice-floor-next place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
@@ -810,6 +1394,11 @@ grid choice-floor-next actor m1 2 role 6 2:2 e32
 grid choice-floor-next actor m1 3 role 4 3:3 e32
 grid choice-floor-next actor m2 1 role 1 8:1 e6
 grid choice-floor-next actor m2 2 role 3 3:2 e6
+grid choice-floor-next stance m1 1 side 1 stance 8 toward 3:3 want 10 7:1 ending 1
+grid choice-floor-next stance m1 2 side 1 stance 10 toward 7:1 want 10 7:1 ending 1
+grid choice-floor-next stance m1 3 side 2 stance 6 toward 4:30 want 9 7:1 ending 2
+grid choice-floor-next stance m2 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid choice-floor-next stance m2 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
 grid choice-floor-next event m1 e30 role 1
 grid choice-floor-next event m1 e31 role 2
 grid choice-floor-next event m1 e32 role 4
@@ -817,10 +1406,28 @@ grid choice-floor-next event m2 e5 role 1
 grid choice-floor-next event m2 e6 role 4
 grid choice-floor-next key m1 1 21:1 class 3 place 3 holder 0
 grid choice-floor-next key m1 2 21:2 class 3 place 4 holder 0
-grid choice-floor-next counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 1 margin 90 score 560 skipped 0 thin 0 title_fallback 0 widened 0
-grid choice-floor-widen lines 22
+grid choice-floor-next reason m1 1 reason 8 0:0
+grid choice-floor-next reason m1 2 reason 8 0:0
+grid choice-floor-next side m1 1 rule 1 lead 1 want 10 7:1 ending 1 voice 0 open 7:1 service 6 2:2 hook 0 place 1
+grid choice-floor-next side m1 2 rule 2 lead 3 want 9 7:1 ending 2 voice 0 open 3:3 service 0 0:0 hook 0 place 1
+grid choice-floor-next side m2 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 4 10:1 hook 0 place 2
+grid choice-floor-next ending m1 1 outcome 10 object 7:1 gainer 7:1 loser 0:0 seal 1 side 1
+grid choice-floor-next ending m1 2 outcome 9 object 7:1 gainer 3:3 loser 7:1 seal 2 side 2
+grid choice-floor-next ending m2 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid choice-floor-next ending m2 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid choice-floor-next link m1 m2 tie 2 4:20
+grid choice-floor-next rumour m1 1 side 0 source 3 town 20 point 4:30 place 2
+grid choice-floor-next rumour m1 2 side 1 source 1 town 30 point 7:1 place 1
+grid choice-floor-next rumour m1 3 side 2 source 1 town 30 point 3:3 place 1
+grid choice-floor-next rumour m2 1 side 0 source 3 town 20 point 9:100 place 2
+grid choice-floor-next rumour m2 2 side 1 source 1 town 20 point 3:2 place 2
+grid choice-floor-next counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 1 margin 30 score 560 skipped 0 thin 0 title_fallback 0 widened 0
+grid choice-floor-next counts2 dark 0 endings 2 links 1 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid choice-floor-widen lines 41
 grid choice-floor-widen cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid choice-floor-widen cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
+grid choice-floor-widen candx k1 8:1 dead 0 age 580
+grid choice-floor-widen candx k2 8:2 dead 0 age 490
 grid choice-floor-widen matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid choice-floor-widen matter m2 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
 grid choice-floor-widen place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
@@ -833,6 +1440,10 @@ grid choice-floor-widen actor m1 1 role 1 8:1 e6
 grid choice-floor-widen actor m1 2 role 3 3:2 e6
 grid choice-floor-widen actor m2 1 role 1 8:2 e8
 grid choice-floor-widen actor m2 2 role 4 3:3 e8
+grid choice-floor-widen stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid choice-floor-widen stance m1 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
+grid choice-floor-widen stance m2 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid choice-floor-widen stance m2 2 side 1 stance 0 toward 0:0 want 2 8:2 ending 1
 grid choice-floor-widen event m1 e1 role 2
 grid choice-floor-widen event m1 e5 role 1
 grid choice-floor-widen event m1 e6 role 4
@@ -840,15 +1451,34 @@ grid choice-floor-widen event m2 e7 role 1
 grid choice-floor-widen event m2 e8 role 4
 grid choice-floor-widen key m1 1 21:2 class 3 place 3 holder 0
 grid choice-floor-widen key m1 2 21:1 class 3 place 4 holder 0
+grid choice-floor-widen reason m1 1 reason 8 0:0
+grid choice-floor-widen reason m1 2 reason 8 0:0
+grid choice-floor-widen side m1 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid choice-floor-widen side m2 1 rule 7 lead 2 want 2 8:2 ending 1 voice 0 open 3:3 service 0 0:0 hook 0 place 2
+grid choice-floor-widen ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid choice-floor-widen ending m1 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid choice-floor-widen ending m2 1 outcome 2 object 8:2 gainer 3:3 loser 0:0 seal 1 side 1
+grid choice-floor-widen ending m2 2 outcome 1 object 8:2 gainer 0:0 loser 8:2 seal 2 side 0
+grid choice-floor-widen rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid choice-floor-widen rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+grid choice-floor-widen rumour m2 1 side 0 source 3 town 30 point 9:101 place 2
+grid choice-floor-widen rumour m2 2 side 1 source 1 town 30 point 3:3 place 2
 grid choice-floor-widen counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
-grid choice-floor-blight lines 36
+grid choice-floor-widen counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid choice-floor-blight lines 74
 grid choice-floor-blight cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid choice-floor-blight cand k11 20:10 state 1 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 1=6:1,3=3:1
 grid choice-floor-blight cand k4 10:1 state 1 score 610 heart site:105 e21 B 160 n 1/1/0/0 core 1=8:7,3=3:2
 grid choice-floor-blight cand k1 8:6 state 1 score 570 heart site:104 e20 B 0 n 1/1/0/0 core 1=8:6,3=3:1
 grid choice-floor-blight cand k10 7:1 state 2 score 560 heart town:30 e32 B 160 n 3/1/0/300 core 1=7:1,6=2:2,4=3:3
-grid choice-floor-blight cand k2 8:8 state 2 score 470 heart site:100 e22 B 0 n 1/1/0/0 core 1=8:8,4=3:3
-grid choice-floor-blight matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+grid choice-floor-blight cand k2 8:8 state 2 score 530 heart site:100 e22 B 0 n 2/2/0/100 core 1=8:8,4=3:3
+grid choice-floor-blight candx k1 8:1 dead 0 age 580
+grid choice-floor-blight candx k11 20:10 dead 100 age 270
+grid choice-floor-blight candx k4 10:1 dead 0 age 500
+grid choice-floor-blight candx k1 8:6 dead 0 age 550
+grid choice-floor-blight candx k10 7:1 dead 0 age 400
+grid choice-floor-blight candx k2 8:8 dead 0 age 480
+grid choice-floor-blight matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Silence of the Ashen Hand
 grid choice-floor-blight matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid choice-floor-blight matter m3 kind 11 state 1 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
 grid choice-floor-blight place m1 1 role 1 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
@@ -868,6 +1498,13 @@ grid choice-floor-blight actor m2 1 role 1 8:1 e6
 grid choice-floor-blight actor m2 2 role 3 3:2 e6
 grid choice-floor-blight actor m3 1 role 1 6:1 e10
 grid choice-floor-blight actor m3 2 role 3 3:1 e13
+grid choice-floor-blight stance m1 1 side 1 stance 8 toward 3:3 want 10 7:1 ending 1
+grid choice-floor-blight stance m1 2 side 1 stance 10 toward 7:1 want 10 7:1 ending 1
+grid choice-floor-blight stance m1 3 side 2 stance 6 toward 4:30 want 9 7:1 ending 2
+grid choice-floor-blight stance m2 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid choice-floor-blight stance m2 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
+grid choice-floor-blight stance m3 1 side 2 stance 0 toward 0:0 want 6 5:1 ending 2
+grid choice-floor-blight stance m3 2 side 1 stance 6 toward 5:1 want 5 5:1 ending 1
 grid choice-floor-blight event m1 e30 role 1
 grid choice-floor-blight event m1 e31 role 2
 grid choice-floor-blight event m1 e32 role 4
@@ -877,10 +1514,37 @@ grid choice-floor-blight event m3 e10 role 4
 grid choice-floor-blight event m3 e13 role 3
 grid choice-floor-blight key m1 1 21:1 class 3 place 3 holder 0
 grid choice-floor-blight key m1 2 21:2 class 3 place 4 holder 0
-grid choice-floor-blight counts candidates 6 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 2 margin 90 score 560 skipped 0 thin 0 title_fallback 0 widened 0
-grid unredressed-off lines 22
+grid choice-floor-blight reason m1 1 reason 8 0:0
+grid choice-floor-blight reason m1 2 reason 8 0:0
+grid choice-floor-blight side m1 1 rule 1 lead 1 want 10 7:1 ending 1 voice 0 open 7:1 service 6 2:2 hook 0 place 1
+grid choice-floor-blight side m1 2 rule 2 lead 3 want 9 7:1 ending 2 voice 0 open 3:3 service 0 0:0 hook 0 place 1
+grid choice-floor-blight side m2 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 4 10:1 hook 0 place 2
+grid choice-floor-blight side m3 1 rule 1 lead 2 want 5 5:1 ending 1 voice 0 open 3:1 service 0 0:0 hook 0 place 4
+grid choice-floor-blight side m3 2 rule 2 lead 1 want 6 5:1 ending 2 voice 1 open 6:1 service 0 0:0 hook 0 place 3
+grid choice-floor-blight ending m1 1 outcome 10 object 7:1 gainer 7:1 loser 0:0 seal 1 side 1
+grid choice-floor-blight ending m1 2 outcome 9 object 7:1 gainer 3:3 loser 7:1 seal 2 side 2
+grid choice-floor-blight ending m2 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid choice-floor-blight ending m2 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid choice-floor-blight ending m3 1 outcome 5 object 5:1 gainer 3:1 loser 6:1 seal 0 side 1
+grid choice-floor-blight ending m3 2 outcome 6 object 5:1 gainer 6:1 loser 3:1 seal 0 side 2
+grid choice-floor-blight link m1 m2 tie 2 4:20
+grid choice-floor-blight link m1 m3 tie 2 4:30
+grid choice-floor-blight rumour m1 1 side 0 source 3 town 20 point 4:30 place 2
+grid choice-floor-blight rumour m1 2 side 1 source 1 town 30 point 7:1 place 1
+grid choice-floor-blight rumour m1 3 side 2 source 1 town 30 point 3:3 place 1
+grid choice-floor-blight rumour m2 1 side 0 source 3 town 20 point 9:100 place 2
+grid choice-floor-blight rumour m2 2 side 1 source 1 town 20 point 3:2 place 2
+grid choice-floor-blight rumour m3 1 side 0 source 3 town 11 point 5:1 place 2
+grid choice-floor-blight rumour m3 2 side 1 source 1 town 10 point 3:1 place 4
+grid choice-floor-blight rumour m3 3 side 1 source 2 town 11 point 5:1 place 2
+grid choice-floor-blight rumour m3 4 side 2 source 1 town 30 point 6:1 place 3
+grid choice-floor-blight counts candidates 6 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 2 margin 30 score 560 skipped 0 thin 0 title_fallback 0 widened 0
+grid choice-floor-blight counts2 dark 0 endings 2 links 2 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid unredressed-off lines 41
 grid unredressed-off cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid unredressed-off cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
+grid unredressed-off candx k1 8:1 dead 0 age 580
+grid unredressed-off candx k2 8:2 dead 0 age 490
 grid unredressed-off matter m1 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
 grid unredressed-off matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid unredressed-off place m1 1 role 1 form 1 site 101 town 0 cell 3,880,900 x0 ref 0:0
@@ -893,6 +1557,10 @@ grid unredressed-off actor m1 1 role 1 8:2 e8
 grid unredressed-off actor m1 2 role 4 3:3 e8
 grid unredressed-off actor m2 1 role 1 8:1 e6
 grid unredressed-off actor m2 2 role 3 3:2 e6
+grid unredressed-off stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid unredressed-off stance m1 2 side 1 stance 0 toward 0:0 want 2 8:2 ending 1
+grid unredressed-off stance m2 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid unredressed-off stance m2 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
 grid unredressed-off event m1 e1 role 2
 grid unredressed-off event m1 e7 role 1
 grid unredressed-off event m1 e8 role 4
@@ -900,8 +1568,21 @@ grid unredressed-off event m2 e5 role 1
 grid unredressed-off event m2 e6 role 4
 grid unredressed-off key m1 1 21:1 class 3 place 3 holder 0
 grid unredressed-off key m1 2 21:2 class 3 place 4 holder 0
+grid unredressed-off reason m1 1 reason 8 0:0
+grid unredressed-off reason m1 2 reason 8 0:0
+grid unredressed-off side m1 1 rule 7 lead 2 want 2 8:2 ending 1 voice 0 open 3:3 service 0 0:0 hook 0 place 2
+grid unredressed-off side m2 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
+grid unredressed-off ending m1 1 outcome 2 object 8:2 gainer 3:3 loser 0:0 seal 1 side 1
+grid unredressed-off ending m1 2 outcome 1 object 8:2 gainer 0:0 loser 8:2 seal 2 side 0
+grid unredressed-off ending m2 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid unredressed-off ending m2 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid unredressed-off rumour m1 1 side 0 source 3 town 30 point 9:101 place 2
+grid unredressed-off rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
+grid unredressed-off rumour m2 1 side 0 source 3 town 20 point 9:100 place 2
+grid unredressed-off rumour m2 2 side 1 source 1 town 20 point 3:2 place 2
 grid unredressed-off counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 2 lesser 1 margin 0 score 481 skipped 0 thin 0 title_fallback 0 widened 1
-grid loc lines 24
+grid unredressed-off counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid loc lines 52
 grid loc cand k3 10:1 state 1 score 610 heart town:20 e11 B 140 n 1/1/0/0 core 2=3:2,3=3:1
 grid loc cand k3 10:2 state 1 score 610 heart town:30 e12 B 140 n 1/1/0/0 core 2=6:1,3=3:1
 grid loc cand k3 10:3 state 1 score 610 heart site:100 e13 B 140 n 1/1/0/0 core 2=8:1,3=3:1
@@ -910,6 +1591,14 @@ grid loc cand k3 10:4 state 2 score 550 heart site:51 e14 B 80 n 1/1/0/0 core 3=
 grid loc cand k3 10:5 state 2 score 550 heart cell:1,300,300 e15 B 80 n 1/1/0/0 core 3=3:1
 grid loc cand k3 10:6 state 2 score 550 heart site:140 e16 B 80 n 1/1/0/0 core 3=3:1
 grid loc cand k3 10:9 state 2 score 550 heart site:150 e19 B 80 n 1/1/0/0 core 2=3:4,3=3:1
+grid loc candx k3 10:1 dead 0 age 500
+grid loc candx k3 10:2 dead 0 age 500
+grid loc candx k3 10:3 dead 0 age 500
+grid loc candx k3 10:7 dead 0 age 500
+grid loc candx k3 10:4 dead 0 age 500
+grid loc candx k3 10:5 dead 0 age 500
+grid loc candx k3 10:6 dead 0 age 500
+grid loc candx k3 10:9 dead 0 age 500
 grid loc matter m1 kind 3 state 1 floor 0 score 610 subject 10:1 y500 e11 o11 k0 title The Shadow of A1
 grid loc place m1 1 role 1 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid loc place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -917,17 +1606,38 @@ grid loc place m1 3 role 6 form 2 site 0 town 10 cell 1,100,100 x0 ref 3:1
 grid loc place m1 4 role 4 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
 grid loc place m1 5 role 4 form 4 site 0 town 0 cell 1,300,300 x0 ref 0:0
 grid loc place m1 6 role 4 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
+grid loc place m1 7 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
 grid loc actor m1 1 role 2 3:2 e11
 grid loc actor m1 2 role 3 3:1 e11
+grid loc actor m1 3 role 12 3:3 e11
+grid loc stance m1 1 side 1 stance 6 toward 4:20 want 6 10:1 ending 1
+grid loc stance m1 2 side 2 stance 0 toward 0:0 want 4 10:1 ending 2
+grid loc stance m1 3 side 0 stance 6 toward 10:2 want 6 10:2 ending 0
 grid loc event m1 e1 role 2
 grid loc event m1 e2 role 2
 grid loc event m1 e11 role 4
 grid loc key m1 1 10:2 class 1 place 4 holder 3
 grid loc key m1 2 10:5 class 1 place 5 holder 0
 grid loc key m1 3 10:3 class 1 place 6 holder 0
+grid loc key m1 4 10:4 class 1 place 7 holder 0
+grid loc reason m1 1 reason 1 3:1
+grid loc reason m1 2 reason 1 3:1
+grid loc reason m1 3 reason 1 3:1
+grid loc reason m1 4 reason 1 3:1
+grid loc side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 1
+grid loc side m1 2 rule 2 lead 2 want 4 10:1 ending 2 voice 0 open 3:1 service 4 10:2 hook 0 place 3
+grid loc ending m1 1 outcome 6 object 10:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid loc ending m1 2 outcome 4 object 10:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid loc ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid loc rumour m1 1 side 0 source 3 town 11 point 4:20 place 2
+grid loc rumour m1 2 side 1 source 1 town 20 point 3:2 place 1
+grid loc rumour m1 3 side 2 source 1 town 10 point 3:1 place 3
+grid loc rumour m1 4 side 2 source 2 town 11 point 10:1 place 2
 grid loc counts candidates 8 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 610 skipped 0 thin 0 title_fallback 0 widened 1
-grid places lines 22
+grid loc counts2 dark 0 endings 3 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid places lines 38
 grid places cand k7 3:4 state 3 score 671 heart site:150 e30 B 240 n 3/2/2/10 core 7=3:4,1=3:5,8=1:1,3=7:1
+grid places candx k7 3:4 dead 0 age 50
 grid places matter m1 kind 7 state 3 floor 0 score 671 subject 3:4 y950 e30 o28 k1 title The Fall of Dunmar
 grid places place m1 1 role 1 form 1 site 150 town 21 cell 2,520,520 x0 ref 0:0
 grid places place m1 2 role 2 form 2 site 0 town 20 cell 2,500,500 x3 ref 0:0
@@ -943,14 +1653,30 @@ grid places actor m1 2 role 1 3:5 e30
 grid places actor m1 3 role 8 1:1 e30
 grid places actor m1 4 role 3 7:1 e30
 grid places actor m1 5 role 4 7:2 e30
+grid places stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid places stance m1 2 side 2 stance 0 toward 0:0 want 6 3:4 ending 2
+grid places stance m1 3 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid places stance m1 4 side 1 stance 0 toward 0:0 want 5 3:4 ending 1
+grid places stance m1 5 side 0 stance 6 toward 3:4 want 6 3:4 ending 2
 grid places event m1 e28 role 1
 grid places event m1 e29 role 2
 grid places event m1 e30 role 4
 grid places key m1 1 10:1 class 1 place 7 holder 0
 grid places key m1 2 21:2 class 3 place 8 holder 0
+grid places reason m1 1 reason 1 3:4
+grid places reason m1 2 reason 8 0:0
+grid places side m1 1 rule 9 lead 4 want 5 3:4 ending 1 voice 0 open 7:1 service 0 0:0 hook 0 place 4
+grid places side m1 2 rule 2 lead 2 want 6 3:4 ending 2 voice 0 open 3:5 service 0 0:0 hook 0 place 3
+grid places ending m1 1 outcome 5 object 3:4 gainer 7:1 loser 3:5 seal 0 side 1
+grid places ending m1 2 outcome 6 object 3:4 gainer 3:5 loser 7:1 seal 0 side 2
+grid places rumour m1 1 side 0 source 3 town 20 point 9:150 place 2
+grid places rumour m1 2 side 1 source 1 town 10 point 7:1 place 9
+grid places rumour m1 3 side 2 source 1 town 30 point 3:5 place 0
 grid places counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 7 lesser 0 margin 0 score 671 skipped 0 thin 0 title_fallback 0 widened 0
-grid keys lines 23
+grid places counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid keys lines 48
 grid keys cand k3 10:1 state 1 score 856 heart town:20 e14 B 220 n 4/3/0/560 core 2=3:2,2=6:2,3=3:1,7=6:1,6=2:2
+grid keys candx k3 10:1 dead 0 age 340
 grid keys matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Shadow of the Black Crown
 grid keys place m1 1 role 1 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid keys place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -963,6 +1689,12 @@ grid keys actor m1 3 role 3 3:1 e10
 grid keys actor m1 4 role 7 6:1 e13
 grid keys actor m1 5 role 6 2:2 e14
 grid keys actor m1 6 role 5 3:3 e15
+grid keys stance m1 1 side 1 stance 6 toward 4:20 want 6 10:1 ending 1
+grid keys stance m1 2 side 1 stance 9 toward 3:2 want 6 10:1 ending 1
+grid keys stance m1 3 side 2 stance 6 toward 10:2 want 4 10:1 ending 2
+grid keys stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid keys stance m1 5 side 3 stance 10 toward 10:1 want 8 10:1 ending 3
+grid keys stance m1 6 side 2 stance 8 toward 3:2 want 4 10:1 ending 2
 grid keys event m1 e10 role 1
 grid keys event m1 e13 role 2
 grid keys event m1 e14 role 4
@@ -970,11 +1702,30 @@ grid keys event m1 e15 role 3
 grid keys key m1 1 10:2 class 1 place 3 holder 1
 grid keys key m1 2 10:5 class 1 place 4 holder 3
 grid keys key m1 3 10:6 class 1 place 1 holder 2
-grid keys key m1 4 10:7 class 2 place 5 holder 0
+grid keys key m1 4 10:4 class 1 place 3 holder 1
+grid keys key m1 5 10:7 class 2 place 5 holder 0
+grid keys reason m1 1 reason 1 3:1
+grid keys reason m1 2 reason 1 3:3
+grid keys reason m1 3 reason 1 3:1
+grid keys reason m1 4 reason 1 3:2
+grid keys reason m1 5 reason 7 24:7
 grid keys dungeon x7 m1 tie 5
+grid keys side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:2 service 4 10:4 hook 0 place 1
+grid keys side m1 2 rule 2 lead 3 want 4 10:1 ending 2 voice 0 open 3:1 service 4 10:6 hook 0 place 3
+grid keys side m1 3 rule 3 lead 5 want 8 10:1 ending 3 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid keys ending m1 1 outcome 6 object 10:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid keys ending m1 2 outcome 4 object 10:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid keys ending m1 3 outcome 8 object 10:1 gainer 2:2 loser 3:2 seal 0 side 3
+grid keys ending m1 4 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid keys rumour m1 1 side 0 source 3 town 11 point 4:20 place 2
+grid keys rumour m1 2 side 1 source 1 town 20 point 3:2 place 1
+grid keys rumour m1 3 side 2 source 1 town 10 point 3:1 place 3
+grid keys rumour m1 4 side 2 source 2 town 11 point 10:1 place 2
 grid keys counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 1 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
-grid keys-floor lines 22
+grid keys counts2 dark 0 endings 4 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 3 two_sided 1 voices 1
+grid keys-floor lines 44
 grid keys-floor cand k3 10:1 state 1 score 856 heart town:20 e14 B 220 n 4/3/0/560 core 2=3:2,2=6:2,3=3:1,7=6:1,6=2:2
+grid keys-floor candx k3 10:1 dead 0 age 340
 grid keys-floor matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Shadow of the Black Crown
 grid keys-floor place m1 1 role 1 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid keys-floor place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -987,6 +1738,12 @@ grid keys-floor actor m1 3 role 3 3:1 e10
 grid keys-floor actor m1 4 role 7 6:1 e13
 grid keys-floor actor m1 5 role 6 2:2 e14
 grid keys-floor actor m1 6 role 5 3:3 e15
+grid keys-floor stance m1 1 side 1 stance 6 toward 4:20 want 6 10:1 ending 1
+grid keys-floor stance m1 2 side 1 stance 9 toward 3:2 want 6 10:1 ending 1
+grid keys-floor stance m1 3 side 2 stance 0 toward 0:0 want 4 10:1 ending 2
+grid keys-floor stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid keys-floor stance m1 5 side 3 stance 10 toward 10:1 want 8 10:1 ending 3
+grid keys-floor stance m1 6 side 2 stance 8 toward 3:2 want 4 10:1 ending 2
 grid keys-floor event m1 e10 role 1
 grid keys-floor event m1 e13 role 2
 grid keys-floor event m1 e14 role 4
@@ -994,10 +1751,26 @@ grid keys-floor event m1 e15 role 3
 grid keys-floor key m1 1 10:7 class 2 place 4 holder 0
 grid keys-floor key m1 2 21:3 class 3 place 4 holder 0
 grid keys-floor key m1 3 21:1 class 3 place 5 holder 0
+grid keys-floor reason m1 1 reason 7 24:7
+grid keys-floor reason m1 2 reason 8 0:0
+grid keys-floor reason m1 3 reason 8 0:0
 grid keys-floor dungeon x7 m1 tie 5
+grid keys-floor side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:2 service 4 10:4 hook 0 place 1
+grid keys-floor side m1 2 rule 2 lead 3 want 4 10:1 ending 2 voice 0 open 3:1 service 4 10:6 hook 0 place 3
+grid keys-floor side m1 3 rule 3 lead 5 want 8 10:1 ending 3 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid keys-floor ending m1 1 outcome 6 object 10:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid keys-floor ending m1 2 outcome 4 object 10:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid keys-floor ending m1 3 outcome 8 object 10:1 gainer 2:2 loser 3:2 seal 0 side 3
+grid keys-floor ending m1 4 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid keys-floor rumour m1 1 side 0 source 3 town 11 point 4:20 place 2
+grid keys-floor rumour m1 2 side 1 source 1 town 20 point 3:2 place 1
+grid keys-floor rumour m1 3 side 2 source 1 town 10 point 3:1 place 3
+grid keys-floor rumour m1 4 side 2 source 2 town 11 point 10:1 place 2
 grid keys-floor counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 1 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
-grid keys-short lines 24
+grid keys-floor counts2 dark 0 endings 4 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 3 two_sided 1 voices 1
+grid keys-short lines 47
 grid keys-short cand k3 10:1 state 1 score 856 heart town:20 e14 B 220 n 4/3/0/560 core 2=3:2,2=6:2,3=3:1,7=6:1,6=2:2
+grid keys-short candx k3 10:1 dead 0 age 340
 grid keys-short matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Shadow of the Black Crown
 grid keys-short place m1 1 role 1 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid keys-short place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -1011,6 +1784,12 @@ grid keys-short actor m1 3 role 3 3:1 e10
 grid keys-short actor m1 4 role 7 6:1 e13
 grid keys-short actor m1 5 role 6 2:2 e14
 grid keys-short actor m1 6 role 5 3:3 e15
+grid keys-short stance m1 1 side 1 stance 6 toward 4:20 want 6 10:1 ending 1
+grid keys-short stance m1 2 side 1 stance 9 toward 3:2 want 6 10:1 ending 1
+grid keys-short stance m1 3 side 2 stance 0 toward 0:0 want 4 10:1 ending 2
+grid keys-short stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid keys-short stance m1 5 side 3 stance 10 toward 10:1 want 8 10:1 ending 3
+grid keys-short stance m1 6 side 2 stance 8 toward 3:2 want 4 10:1 ending 2
 grid keys-short event m1 e10 role 1
 grid keys-short event m1 e13 role 2
 grid keys-short event m1 e14 role 4
@@ -1019,11 +1798,29 @@ grid keys-short key m1 1 10:7 class 2 place 4 holder 0
 grid keys-short key m1 2 21:3 class 3 place 4 holder 0
 grid keys-short key m1 3 21:1 class 3 place 5 holder 0
 grid keys-short key m1 4 21:2 class 3 place 6 holder 0
+grid keys-short reason m1 1 reason 7 24:7
+grid keys-short reason m1 2 reason 8 0:0
+grid keys-short reason m1 3 reason 8 0:0
+grid keys-short reason m1 4 reason 8 0:0
 grid keys-short dungeon x7 m1 tie 5
+grid keys-short side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:2 service 4 10:4 hook 0 place 1
+grid keys-short side m1 2 rule 2 lead 3 want 4 10:1 ending 2 voice 0 open 3:1 service 4 10:6 hook 0 place 3
+grid keys-short side m1 3 rule 3 lead 5 want 8 10:1 ending 3 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid keys-short ending m1 1 outcome 6 object 10:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid keys-short ending m1 2 outcome 4 object 10:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid keys-short ending m1 3 outcome 8 object 10:1 gainer 2:2 loser 3:2 seal 0 side 3
+grid keys-short ending m1 4 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid keys-short rumour m1 1 side 0 source 3 town 11 point 4:20 place 2
+grid keys-short rumour m1 2 side 1 source 1 town 20 point 3:2 place 1
+grid keys-short rumour m1 3 side 2 source 1 town 10 point 3:1 place 3
+grid keys-short rumour m1 4 side 2 source 2 town 11 point 10:1 place 2
 grid keys-short counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 1 hooks 0 keys_short 2 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
-grid great lines 33
+grid keys-short counts2 dark 0 endings 4 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 3 two_sided 1 voices 1
+grid great lines 56
 grid great cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid great cand k10 7:1 state 2 score 489 heart site:120 e13 B 100 n 2/1/0/290 core 1=7:1,6=2:2,4=3:3
+grid great candx k1 8:1 dead 0 age 580
+grid great candx k10 7:1 dead 0 age 410
 grid great matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid great matter m2 kind 10 state 2 floor 0 score 489 subject 7:1 y590 e13 o10 k0 title The Whisper in Ashen Crypt
 grid great place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x1 ref 0:0
@@ -1039,6 +1836,11 @@ grid great actor m1 2 role 3 3:2 e6
 grid great actor m2 1 role 1 7:1 e13
 grid great actor m2 2 role 6 2:2 e13
 grid great actor m2 3 role 4 3:3 e13
+grid great stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid great stance m1 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
+grid great stance m2 1 side 1 stance 8 toward 3:3 want 10 7:1 ending 1
+grid great stance m2 2 side 1 stance 10 toward 7:1 want 10 7:1 ending 1
+grid great stance m2 3 side 2 stance 0 toward 0:0 want 9 7:1 ending 2
 grid great event m1 e1 role 2
 grid great event m1 e5 role 1
 grid great event m1 e6 role 4
@@ -1047,6 +1849,9 @@ grid great event m2 e13 role 4
 grid great key m1 1 10:2 class 1 place 3 holder 0
 grid great key m1 2 21:5 class 2 place 4 holder 0
 grid great key m1 3 23:1 class 2 place 5 holder 0
+grid great reason m1 1 reason 1 3:2
+grid great reason m1 2 reason 7 24:4
+grid great reason m1 3 reason 7 24:6
 grid great dungeon x1 m1 tie 1
 grid great dungeon x2 m1 tie 2
 grid great dungeon x3 m1 tie 3
@@ -1054,10 +1859,25 @@ grid great dungeon x4 m1 tie 4
 grid great dungeon x5 m2 tie 1
 grid great dungeon x6 m1 tie 5
 grid great dungeon x7 m0 tie 0
+grid great side m1 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 4 10:2 hook 0 place 2
+grid great side m2 1 rule 1 lead 1 want 10 7:1 ending 1 voice 0 open 7:1 service 6 2:2 hook 0 place 0
+grid great side m2 2 rule 2 lead 3 want 9 7:1 ending 2 voice 0 open 3:3 service 0 0:0 hook 0 place 3
+grid great ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid great ending m1 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid great ending m2 1 outcome 10 object 7:1 gainer 7:1 loser 0:0 seal 1 side 1
+grid great ending m2 2 outcome 9 object 7:1 gainer 3:3 loser 7:1 seal 2 side 2
+grid great rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid great rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+grid great rumour m2 1 side 0 source 3 town 11 point 9:120 place 2
+grid great rumour m2 2 side 1 source 3 town 11 point 7:1 place 2
+grid great rumour m2 3 side 2 source 1 town 30 point 3:3 place 3
 grid great counts candidates 2 floor 0 great_free 1 great_keyless 1 great_tied 5 hooks 0 keys_short 0 kind 1 lesser 1 margin 243 score 732 skipped 0 thin 0 title_fallback 0 widened 1
-grid hooks lines 29
+grid great counts2 dark 0 endings 2 links 0 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid hooks lines 49
 grid hooks cand k1 8:1 state 3 score 732 heart site:100 e6 B 150 n 2/1/0/20 core 1=8:1,3=3:2
 grid hooks cand k2 8:2 state 2 score 481 heart site:101 e8 B 0 n 2/1/0/10 core 1=8:2,4=3:3
+grid hooks candx k1 8:1 dead 0 age 580
+grid hooks candx k2 8:2 dead 0 age 490
 grid hooks matter m1 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 grid hooks matter m2 kind 2 state 2 floor 0 score 481 subject 8:2 y510 e8 o7 k0 title The Shut Gate of Underhall
 grid hooks place m1 1 role 1 form 1 site 100 town 0 cell 2,480,500 x0 ref 0:0
@@ -1070,6 +1890,10 @@ grid hooks actor m1 1 role 1 8:1 e6
 grid hooks actor m1 2 role 3 3:2 e6
 grid hooks actor m2 1 role 1 8:2 e8
 grid hooks actor m2 2 role 4 3:3 e8
+grid hooks stance m1 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid hooks stance m1 2 side 1 stance 8 toward 8:1 want 4 9:100 ending 1
+grid hooks stance m2 1 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid hooks stance m2 2 side 1 stance 6 toward 9:101 want 2 8:2 ending 1
 grid hooks event m1 e1 role 2
 grid hooks event m1 e5 role 1
 grid hooks event m1 e6 role 4
@@ -1077,6 +1901,8 @@ grid hooks event m2 e7 role 1
 grid hooks event m2 e8 role 4
 grid hooks key m1 1 21:2 class 3 place 3 holder 0
 grid hooks key m1 2 21:1 class 3 place 4 holder 0
+grid hooks reason m1 1 reason 8 0:0
+grid hooks reason m1 2 reason 8 0:0
 grid hooks hook m1 h1 tie 1
 grid hooks hook m1 h3 tie 2
 grid hooks hook m1 h4 tie 3
@@ -1084,9 +1910,22 @@ grid hooks hook m1 h5 tie 1
 grid hooks hook m2 h2 tie 1
 grid hooks hook m2 h5 tie 2
 grid hooks hook m2 h6 tie 3
+grid hooks side m1 1 rule 1 lead 2 want 4 9:100 ending 1 voice 0 open 3:2 service 7 0:0 hook 3 place 2
+grid hooks side m2 1 rule 7 lead 2 want 2 8:2 ending 1 voice 0 open 3:3 service 7 0:0 hook 5 place 2
+grid hooks ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 0:0 seal 0 side 1
+grid hooks ending m1 2 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
+grid hooks ending m2 1 outcome 2 object 8:2 gainer 3:3 loser 0:0 seal 1 side 1
+grid hooks ending m2 2 outcome 1 object 8:2 gainer 0:0 loser 8:2 seal 2 side 0
+grid hooks link m1 m2 tie 4 0:5
+grid hooks rumour m1 1 side 0 source 3 town 20 point 9:100 place 2
+grid hooks rumour m1 2 side 1 source 1 town 20 point 3:2 place 2
+grid hooks rumour m2 1 side 0 source 3 town 30 point 9:101 place 2
+grid hooks rumour m2 2 side 1 source 1 town 30 point 3:3 place 2
 grid hooks counts candidates 2 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 4 keys_short 0 kind 1 lesser 1 margin 251 score 732 skipped 0 thin 0 title_fallback 0 widened 1
-grid titles-all lines 19
+grid hooks counts2 dark 0 endings 2 links 1 rumour_towns 1 rumours 2 side_pass 0 sideless 0 sides 1 two_sided 0 voices 0
+grid titles-all lines 40
 grid titles-all cand k3 10:1 state 1 score 856 heart town:20 e14 B 220 n 4/3/0/560 core 2=3:2,2=6:2,3=3:1,7=6:1,6=2:2
+grid titles-all candx k3 10:1 dead 0 age 340
 grid titles-all matter m1 kind 3 state 1 floor 0 score 856 subject 10:1 y650 e14 o10 k0 title The Black Crown:Brymouth:Bry:Aldmark:Humans:Zul
 grid titles-all place m1 1 role 1 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
 grid titles-all place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
@@ -1098,15 +1937,36 @@ grid titles-all actor m1 3 role 3 3:1 e10
 grid titles-all actor m1 4 role 7 6:1 e13
 grid titles-all actor m1 5 role 6 2:2 e14
 grid titles-all actor m1 6 role 5 3:3 e15
+grid titles-all stance m1 1 side 1 stance 6 toward 4:20 want 6 10:1 ending 1
+grid titles-all stance m1 2 side 1 stance 9 toward 3:2 want 6 10:1 ending 1
+grid titles-all stance m1 3 side 2 stance 6 toward 10:2 want 4 10:1 ending 2
+grid titles-all stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid titles-all stance m1 5 side 3 stance 10 toward 10:1 want 8 10:1 ending 3
+grid titles-all stance m1 6 side 2 stance 8 toward 3:2 want 4 10:1 ending 2
 grid titles-all event m1 e10 role 1
 grid titles-all event m1 e13 role 2
 grid titles-all event m1 e14 role 4
 grid titles-all event m1 e15 role 3
 grid titles-all key m1 1 10:2 class 1 place 3 holder 1
 grid titles-all key m1 2 21:2 class 3 place 4 holder 0
+grid titles-all reason m1 1 reason 1 3:1
+grid titles-all reason m1 2 reason 8 0:0
+grid titles-all side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:2 service 0 0:0 hook 0 place 1
+grid titles-all side m1 2 rule 2 lead 3 want 4 10:1 ending 2 voice 0 open 3:1 service 0 0:0 hook 0 place 3
+grid titles-all side m1 3 rule 3 lead 5 want 8 10:1 ending 3 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid titles-all ending m1 1 outcome 6 object 10:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid titles-all ending m1 2 outcome 4 object 10:1 gainer 3:1 loser 3:2 seal 0 side 2
+grid titles-all ending m1 3 outcome 8 object 10:1 gainer 2:2 loser 3:2 seal 0 side 3
+grid titles-all ending m1 4 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid titles-all rumour m1 1 side 0 source 3 town 11 point 4:20 place 2
+grid titles-all rumour m1 2 side 1 source 1 town 20 point 3:2 place 1
+grid titles-all rumour m1 3 side 2 source 1 town 10 point 3:1 place 3
+grid titles-all rumour m1 4 side 2 source 2 town 11 point 10:1 place 2
 grid titles-all counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
-grid titles-skip lines 17
+grid titles-all counts2 dark 0 endings 4 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 3 two_sided 1 voices 1
+grid titles-skip lines 32
 grid titles-skip cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
+grid titles-skip candx k8 20:10 dead 0 age 100
 grid titles-skip matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The War for the Red Marches
 grid titles-skip place m1 1 role 1 form 3 site 0 town 0 cell 3,900,900 x0 ref 0:0
 grid titles-skip place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
@@ -1116,15 +1976,30 @@ grid titles-skip place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0
 grid titles-skip actor m1 1 role 9 3:3 e14
 grid titles-skip actor m1 2 role 9 3:2 e14
 grid titles-skip actor m1 3 role 5 3:1 e14
+grid titles-skip stance m1 1 side 1 stance 2 toward 3:2 want 8 5:3 ending 1
+grid titles-skip stance m1 2 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
+grid titles-skip stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
 grid titles-skip event m1 e10 role 4
 grid titles-skip event m1 e11 role 2
 grid titles-skip event m1 e12 role 2
 grid titles-skip event m1 e14 role 3
 grid titles-skip key m1 1 21:1 class 3 place 4 holder 0
 grid titles-skip key m1 2 21:2 class 3 place 5 holder 0
+grid titles-skip reason m1 1 reason 8 0:0
+grid titles-skip reason m1 2 reason 8 0:0
+grid titles-skip side m1 1 rule 1 lead 1 want 8 5:3 ending 1 voice 0 open 3:3 service 2 3:1 hook 0 place 2
+grid titles-skip side m1 2 rule 2 lead 2 want 8 5:3 ending 2 voice 0 open 3:2 service 2 3:1 hook 0 place 3
+grid titles-skip ending m1 1 outcome 8 object 5:3 gainer 3:3 loser 3:2 seal 0 side 1
+grid titles-skip ending m1 2 outcome 8 object 5:3 gainer 3:2 loser 3:3 seal 0 side 2
+grid titles-skip ending m1 3 outcome 11 object 5:3 gainer 0:0 loser 0:0 seal 0 side 0
+grid titles-skip rumour m1 1 side 0 source 3 town 30 point 5:3 place 2
+grid titles-skip rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
+grid titles-skip rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid titles-skip counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 0 widened 0
-grid titles-wrap lines 17
+grid titles-skip counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid titles-wrap lines 32
 grid titles-wrap cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
+grid titles-wrap candx k8 20:10 dead 0 age 100
 grid titles-wrap matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The Long War of the Crag and Bry
 grid titles-wrap place m1 1 role 1 form 3 site 0 town 0 cell 3,900,900 x0 ref 0:0
 grid titles-wrap place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
@@ -1134,15 +2009,30 @@ grid titles-wrap place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0
 grid titles-wrap actor m1 1 role 9 3:3 e14
 grid titles-wrap actor m1 2 role 9 3:2 e14
 grid titles-wrap actor m1 3 role 5 3:1 e14
+grid titles-wrap stance m1 1 side 1 stance 2 toward 3:2 want 8 5:3 ending 1
+grid titles-wrap stance m1 2 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
+grid titles-wrap stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
 grid titles-wrap event m1 e10 role 4
 grid titles-wrap event m1 e11 role 2
 grid titles-wrap event m1 e12 role 2
 grid titles-wrap event m1 e14 role 3
 grid titles-wrap key m1 1 21:1 class 3 place 4 holder 0
 grid titles-wrap key m1 2 21:2 class 3 place 5 holder 0
+grid titles-wrap reason m1 1 reason 8 0:0
+grid titles-wrap reason m1 2 reason 8 0:0
+grid titles-wrap side m1 1 rule 1 lead 1 want 8 5:3 ending 1 voice 0 open 3:3 service 2 3:1 hook 0 place 2
+grid titles-wrap side m1 2 rule 2 lead 2 want 8 5:3 ending 2 voice 0 open 3:2 service 2 3:1 hook 0 place 3
+grid titles-wrap ending m1 1 outcome 8 object 5:3 gainer 3:3 loser 3:2 seal 0 side 1
+grid titles-wrap ending m1 2 outcome 8 object 5:3 gainer 3:2 loser 3:3 seal 0 side 2
+grid titles-wrap ending m1 3 outcome 11 object 5:3 gainer 0:0 loser 0:0 seal 0 side 0
+grid titles-wrap rumour m1 1 side 0 source 3 town 30 point 5:3 place 2
+grid titles-wrap rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
+grid titles-wrap rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid titles-wrap counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 0 widened 0
-grid titles-fallback lines 17
+grid titles-wrap counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid titles-fallback lines 32
 grid titles-fallback cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
+grid titles-fallback candx k8 20:10 dead 0 age 100
 grid titles-fallback matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The Matter of Zéééééééééééééééééééééééééééééééééééééééé
 grid titles-fallback place m1 1 role 1 form 3 site 0 town 0 cell 3,900,900 x0 ref 0:0
 grid titles-fallback place m1 2 role 2 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0
@@ -1152,13 +2042,27 @@ grid titles-fallback place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 r
 grid titles-fallback actor m1 1 role 9 3:3 e14
 grid titles-fallback actor m1 2 role 9 3:2 e14
 grid titles-fallback actor m1 3 role 5 3:1 e14
+grid titles-fallback stance m1 1 side 1 stance 2 toward 3:2 want 8 5:3 ending 1
+grid titles-fallback stance m1 2 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
+grid titles-fallback stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
 grid titles-fallback event m1 e10 role 4
 grid titles-fallback event m1 e11 role 2
 grid titles-fallback event m1 e12 role 2
 grid titles-fallback event m1 e14 role 3
 grid titles-fallback key m1 1 21:1 class 3 place 4 holder 0
 grid titles-fallback key m1 2 21:2 class 3 place 5 holder 0
+grid titles-fallback reason m1 1 reason 8 0:0
+grid titles-fallback reason m1 2 reason 8 0:0
+grid titles-fallback side m1 1 rule 1 lead 1 want 8 5:3 ending 1 voice 0 open 3:3 service 2 3:1 hook 0 place 2
+grid titles-fallback side m1 2 rule 2 lead 2 want 8 5:3 ending 2 voice 0 open 3:2 service 2 3:1 hook 0 place 3
+grid titles-fallback ending m1 1 outcome 8 object 5:3 gainer 3:3 loser 3:2 seal 0 side 1
+grid titles-fallback ending m1 2 outcome 8 object 5:3 gainer 3:2 loser 3:3 seal 0 side 2
+grid titles-fallback ending m1 3 outcome 11 object 5:3 gainer 0:0 loser 0:0 seal 0 side 0
+grid titles-fallback rumour m1 1 side 0 source 3 town 30 point 5:3 place 2
+grid titles-fallback rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
+grid titles-fallback rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid titles-fallback counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 1 widened 0
+grid titles-fallback counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
 reader_base shipped-0-512
 reader GM0-rows | INSERT INTO matter_hook VALUES (1, 1, 1) | matter: rows in a world without the stage
 reader GM1-missing | DELETE FROM meta WHERE key = 'matter.floor' | meta: matter.floor is missing or not valid
@@ -1169,7 +2073,7 @@ reader GM2-key | UPDATE matter_kind SET key = 'dark_relics' WHERE id = 3 | matte
 reader GM2-floor-only | UPDATE matter_kind SET floor_only = 0 WHERE id = 12 | matter_kind: k12 does not match the catalogue
 reader GM2-base | UPDATE matter_kind SET base = 5001 WHERE id = 7 | matter_kind: k7 does not match the catalogue
 reader GM2-forms | UPDATE matter_kind SET forms = 'The {hart}' WHERE id = 11 | matter_kind: k11 does not match the catalogue
-reader GM2-row | DELETE FROM matter_kind WHERE id = 13 | matter_kind: k13 does not match the catalogue
+reader GM2-row | DELETE FROM matter_kind WHERE id = 15 | matter_kind: k15 does not match the catalogue
 reader GM3-state | UPDATE matter SET state = 4 WHERE id = 1 | matter: m1 is out of place
 reader GM3-heart | UPDATE matter_place SET role = 2 WHERE matter = 1 AND seq = 1 | matter_place: m1 is out of place
 reader GM3-seq | UPDATE matter_actor SET seq = seq + 1 WHERE matter = 1 AND seq = (SELECT max(seq) FROM matter_actor WHERE matter = 1) | matter_actor: m1 is out of place
@@ -1193,277 +2097,405 @@ reader GM7-key-class | UPDATE matter_key SET class = 1 + class % 3 WHERE matter 
 reader GM7-dungeon | UPDATE matter_dungeon SET tie = CASE matter WHEN 1 THEN 1 + tie % 5 ELSE 3 END, matter = 1 WHERE structure = (SELECT min(structure) FROM matter_dungeon) | matter_dungeon: rows disagree at x17
 reader GM7-hook | DELETE FROM matter_hook WHERE matter = 1 AND hook = (SELECT min(hook) FROM matter_hook WHERE matter = 1) | matter_hook: rows disagree at m1
 reader GM8-candidates | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.candidates' | meta: matter.candidates is 2 and does not fit the matters
-reader GM8-hooks | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.hooks' | meta: matter.hooks is 9 and does not fit the matters
-witness 0 kind scourge floor 0 thin 0 score 636 title The Terror of the Howes of Skrig-Snaz's Shadow
-witness 6 kind last_refuge floor 0 thin 0 score 1028 title The Last Days of Nelenn
-witness 2 kind fallen_realm floor 0 thin 0 score 704 title The Ashes of Gritch Pit
-witness 4 kind dark_relic floor 0 thin 0 score 932 title The Bane of Lichenshaw
-witness 25 kind dominion floor 0 thin 0 score 665 title The Yoke of the Mard League
-witness 9 kind horror_awake floor 0 thin 0 score 910 title The Loss of Gronnour's Furnace
-witness 3 kind long_war floor 0 thin 0 score 963 title The War for the Bare Sward
-witness 21 kind hidden_faith floor 0 thin 0 score 681 title The Hidden Fire of Sinrie
-witness 125 kind horror_sealed floor 0 thin 0 score 530 title The Sleeper of Drulithain's Delving
-witness 19 kind hoard_regalia floor 0 thin 0 score 1042 title The Hoard of Mork's Wallow
-witness 123 kind long_war floor 2 thin 0 score 750 title The War for Sprayholt
-witness_lesser 19 kind blighted_land rank 3 score 630 events 1 title The Withering of Glaefanland
-world shipped-0-512 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-0-512 table matter 1 9b9a2e3f4fcd9177ae8f8cee50da4b92125451c34e6d403856af045811f5b691
-world shipped-0-512 table matter_place 4 900e4ee7ca1b1689a479d507a6e3d374a887bcc784b7b0021194209247f3b61c
-world shipped-0-512 table matter_actor 2 1b08cb43fa9d919a35ab6f54265a6941a734c1911ae4716e2b7670fd6b47eed5
+reader GM8-hooks | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.hooks' | meta: matter.hooks is 7 and does not fit the matters
+witness 31 kind horror_awake floor 0 thin 0 score 1414 title The Loss of the Coils of Khuliki
+witness 21 kind horror_sealed floor 0 thin 0 score 869 title The Shut Gate of Nammdou's Delving
+witness 128 kind dark_relic floor 0 thin 0 score 1000 title The Bane of the Hushed Grove
+witness 41 kind scourge floor 0 thin 0 score 609 title Gik, Scourge of the Circle of Shyia
+witness 32 kind last_refuge floor 0 thin 0 score 1448 title The Twilight of the House of Coelie
+witness 168 kind fallen_realm floor 0 thin 0 score 1249 title The Ashes of Greeg Hole
+witness 6 kind long_war floor 0 thin 0 score 1245 title The War for Birchshaw
+witness 25 kind dominion floor 0 thin 0 score 814 title The Yoke of the Mard League
+witness 17 kind realm_besieged floor 0 thin 0 score 1527 title The Sluzz-Bax Mob at Bay
+witness 0 kind old_enmity floor 0 thin 0 score 1729 title The Old Hatred of the Baskeeb Mob and the House of Nife
+witness 123 kind long_war floor 2 thin 0 score 1313 title The War for Sprayholt
+witness_lesser 19 kind hoard_regalia rank 3 score 1363 events 12 title The Hoard of Mork's Wallow
+witness_lesser 0 kind hidden_faith rank 4 score 658 events 4 title The Hidden Fire of Saene
+witness_lesser 10 kind blighted_land rank 3 score 721 events 7 title The Blight on the Forsaken Wood
+world shipped-0-512 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-0-512 table matter 1 c96d263089c5b1edf14d29ada4742a53a780713f5e59317af79df31a1d78b5f5
+world shipped-0-512 table matter_place 4 80588a51f9de629456ca2c3672ba04bdee3fe3bde0db457904674866933e5435
+world shipped-0-512 table matter_actor 5 fe44565601f2ef88a9b2c8c90f5853a57fde6784597a7cee6a77f9c66221b348
 world shipped-0-512 table matter_event 12 d879a512f1dc120cb609c345750cd7af6f0f215964f324a49fdb3c6a264e1cc8
-world shipped-0-512 table matter_key 4 f9edf33c675a403a2c4573eaa3df5fd61af5e3ca5ab783a4cd2f47d9aec9c751
+world shipped-0-512 table matter_key 4 0a3784095273cbb1a3f25818c0655173a274616cf5e8137689185841de3d15f3
 world shipped-0-512 table matter_dungeon 3 6216e88c9fefc7745665b41f1b77e7dc3c07da233696ee78e0c5bbc8c2ce71ff
-world shipped-0-512 table matter_hook 8 31560cf91f1efb0e4550239c35ba592598e2e8281c38790bfb289fdf1e10eeab
+world shipped-0-512 table matter_hook 6 deb7481b24ed5315230d40b097d7e8c0db547fa4f12c57bf1268e024d51d66d5
+world shipped-0-512 table matter_side 2 6d5709181dd709945b5249d9d99c2ed2aeeeb920862023088e422713be74a055
+world shipped-0-512 table matter_ending 3 2dfdb10fb65b4a7b16e1bffb04184dfb51d5b251117ae156166fd1fa1a81d995
+world shipped-0-512 table matter_link 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+world shipped-0-512 table matter_rumour 4 88ba2949928e7e520fab49114610c8c5eaba3c075ca6b8261ebe66b4e978380b
 world shipped-0-512 meta matter.candidates 1
+world shipped-0-512 meta matter.dark 0
+world shipped-0-512 meta matter.endings 3
 world shipped-0-512 meta matter.floor 0
 world shipped-0-512 meta matter.great_free 2
 world shipped-0-512 meta matter.great_keyless 0
 world shipped-0-512 meta matter.great_tied 1
-world shipped-0-512 meta matter.hooks 8
+world shipped-0-512 meta matter.hooks 6
 world shipped-0-512 meta matter.keys_short 0
 world shipped-0-512 meta matter.kind 5
 world shipped-0-512 meta matter.lesser 0
+world shipped-0-512 meta matter.links 0
 world shipped-0-512 meta matter.margin 0
-world shipped-0-512 meta matter.score 651
+world shipped-0-512 meta matter.rumour_towns 3
+world shipped-0-512 meta matter.rumours 4
+world shipped-0-512 meta matter.score 822
+world shipped-0-512 meta matter.side_pass 0
+world shipped-0-512 meta matter.sideless 0
+world shipped-0-512 meta matter.sides 2
 world shipped-0-512 meta matter.skipped 0
 world shipped-0-512 meta matter.thin 0
 world shipped-0-512 meta matter.title_fallback 0
+world shipped-0-512 meta matter.two_sided 1
+world shipped-0-512 meta matter.voices 2
 world shipped-0-512 meta matter.widened 0
-world shipped-0-512 block 27 851941bce3e4e34220c29be8e8350647a3de6b81de5007219e43c945d972a04b
+world shipped-0-512 block 45 172a971d3a275efd8834326df0f13b9d39a161d49518a3e0d637927f895b4170
 world shipped-0-512 line kind = scourge
 world shipped-0-512 line title = The Terror of the Barrows of Grunkgnuzz's Fall
 world shipped-0-512 line state = unredressed
-world shipped-0-512 dossier_skeleton 8 c5aee471f2afab3dc90caebad14e38b596654302e8b7eebf1d38317abe9e2a4f
+world shipped-0-512 dossier_skeleton 12 d02fae2b9a29de987586e8c8d337f4b780eb7e32d2c11930fa87c6cd52d857e2
 world shipped-0-512 dossier PENDING-VALIDATION
-world shipped-1-512 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-1-512 table matter 3 5e47d4e0eadbf87be4d6219e6b0bcd601ae54bafc016e152b017fd2cae2887df
-world shipped-1-512 table matter_place 10 faa4bd2ce5ff0665afbb4458eaf0d7038ea3135f8c94a7cb4038ee594f032f62
-world shipped-1-512 table matter_actor 8 8b3510c827a3c1624a842de490725fbc99e164518d19f8c6c4f4387bb01500f0
-world shipped-1-512 table matter_event 21 cdb2b601c239bb0d831fedbe0e429ae5c5459fb1e6c5a47613b06ae7816cfcb3
-world shipped-1-512 table matter_key 3 06d962bcd9a344cba64fc3588d75855632993da6db57112f11281a202354a1e7
-world shipped-1-512 table matter_dungeon 3 22c5227d0ab6f46b772ca2e6eb1244480778e4cf7cf2c1ddde99105dc4c54de4
-world shipped-1-512 table matter_hook 9 1c536bd987cdddad76f550dfd7e8db35d24406c1679e8ffe6eb227244f435822
-world shipped-1-512 meta matter.candidates 4
+world shipped-1-512 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-1-512 table matter 4 35524f7290b29038b5686c18ffc68d109f0d0f1119ac672b139d8d32da773321
+world shipped-1-512 table matter_place 21 0bf5b921b8ec1c592f89c313583400310ae9c977bd85b14cbc4b9258c580a153
+world shipped-1-512 table matter_actor 27 7a417402aab57c970b1f6eea458925ecd4e031d7cb6cecac2db9cbe6e264a892
+world shipped-1-512 table matter_event 43 0b1f58f1541b05f8cf2e6e2b5e059a8bed58f09366287e4c5d1a579cb6104b1b
+world shipped-1-512 table matter_key 5 5107be76d25417381af939f7f1620f401ebf9d315c80226c37525e05b4106fc0
+world shipped-1-512 table matter_dungeon 3 6775d673fdf62f5bc31e2053eb525eb0284e5f39d612ff683148324cb459a962
+world shipped-1-512 table matter_hook 18 5348b1497d21cd74d0800a3705e69b15533f7896b3036380439dbe1fec50f048
+world shipped-1-512 table matter_side 9 8ccb101e4ef4bab008b6f101697ea4ab8b12c129e65478871e76d32397542b5d
+world shipped-1-512 table matter_ending 11 01576f9db2c62d9d77644ced706ecc09fdf7262255b95d57f9e7d85f216d9442
+world shipped-1-512 table matter_link 48 3dd19a9065399aa4829264421575cc9c5089a0061890713fb37e9c9659128352
+world shipped-1-512 table matter_rumour 17 ca4d1609cd0065b29c72d72ac02d7ff1b738fa767c2cfee45b3f9f60dd6d72f8
+world shipped-1-512 meta matter.candidates 6
+world shipped-1-512 meta matter.dark 0
+world shipped-1-512 meta matter.endings 3
 world shipped-1-512 meta matter.floor 0
 world shipped-1-512 meta matter.great_free 0
-world shipped-1-512 meta matter.great_keyless 1
+world shipped-1-512 meta matter.great_keyless 0
 world shipped-1-512 meta matter.great_tied 3
 world shipped-1-512 meta matter.hooks 6
 world shipped-1-512 meta matter.keys_short 0
-world shipped-1-512 meta matter.kind 3
-world shipped-1-512 meta matter.lesser 2
-world shipped-1-512 meta matter.margin 129
-world shipped-1-512 meta matter.score 753
+world shipped-1-512 meta matter.kind 15
+world shipped-1-512 meta matter.lesser 3
+world shipped-1-512 meta matter.links 31
+world shipped-1-512 meta matter.margin 283
+world shipped-1-512 meta matter.rumour_towns 4
+world shipped-1-512 meta matter.rumours 5
+world shipped-1-512 meta matter.score 1421
+world shipped-1-512 meta matter.side_pass 0
+world shipped-1-512 meta matter.sideless 0
+world shipped-1-512 meta matter.sides 2
 world shipped-1-512 meta matter.skipped 0
 world shipped-1-512 meta matter.thin 0
 world shipped-1-512 meta matter.title_fallback 0
+world shipped-1-512 meta matter.two_sided 1
+world shipped-1-512 meta matter.voices 2
 world shipped-1-512 meta matter.widened 0
-world shipped-1-512 block 27 70bd7ea5e90f360d781e3177c76703af469c38976c8dceadee1f8f5eec881965
-world shipped-1-512 line kind = dark_relic
-world shipped-1-512 line title = The Bane of Wolf's Vale
+world shipped-1-512 block 45 2ba67cbc2dde32eec18aab7df98dce56966fb60f38e21c634e6636de410b4ae4
+world shipped-1-512 line kind = old_enmity
+world shipped-1-512 line title = The Old Hatred of the Skreegg Horde and the Khirnhu Throne
 world shipped-1-512 line state = contained
-world shipped-1-512 dossier_skeleton 20 e59fff4f42e66ce3eb895432f68f9dd6685266a3df22db2669f0af996ccac4a6
+world shipped-1-512 dossier_skeleton 39 de32821db592afc4c7029a955530d853a25560d257808db3ee7b48dc57bb7d9e
 world shipped-1-512 dossier PENDING-VALIDATION
-world shipped-2-512 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-2-512 table matter 3 53a94564b28e0fe75f51ce9963ec472bab455a6b7f877690b08df3e09d706e99
-world shipped-2-512 table matter_place 11 63230125ebd10e015a215276b671b0408e3f09f1a174d86ed9a6705ad33f73fa
-world shipped-2-512 table matter_actor 7 60d9187a3c5b745359cf1005231cd746786cb7f1ffebede07a67de8917aa6445
-world shipped-2-512 table matter_event 19 a202d4645f20c4b39992785cf195ec7dbf686a9f832119237b471134608803d9
-world shipped-2-512 table matter_key 3 259cf92e057af6e7e38f5d643c12b19b6da46ab859c98131d99dad0b7a11405d
-world shipped-2-512 table matter_dungeon 3 0195ba9677b0c921b3ed943316189f50797a5ccd7774b5b5ac495b95ca2fcbb9
-world shipped-2-512 table matter_hook 7 cb692bfcafdc12edef8b48dd664bbf6db55e9a21e1b0235dce7f1acc07648df4
+world shipped-2-512 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-2-512 table matter 3 85f8cbd6a29372ec8160949f3f1c2f2ee9a3d4bc1d9518d86b0f46de4094cc68
+world shipped-2-512 table matter_place 14 4390a895dd301614ffbe58fcd4c51541aee6f61d8d62040ca043d6d40c479b44
+world shipped-2-512 table matter_actor 14 310f6844dd27e18681c4b2a048c3b4b2f4c8b78b9d6acf052cfc1a7dbefc868e
+world shipped-2-512 table matter_event 29 12a620836d4eeec31cb275e4e81cd3c9e35c9993782c04f7436318df2b44cad1
+world shipped-2-512 table matter_key 4 e73c77e6ced4d21049d11b2370411692bad65557d79e92f18351e9b306e6563c
+world shipped-2-512 table matter_dungeon 3 01a4e67bb4625cf686e66921629454a048e5b5748596318e13ffb758e3e7db4c
+world shipped-2-512 table matter_hook 10 4a8889e825f8aea3a5fe59e3e221e042cd92fb460c4944f1093b22b4946b52c6
+world shipped-2-512 table matter_side 4 9f2423faab5317500caf797d6b3f26421e0114be8110206e93b0db2043cf5c39
+world shipped-2-512 table matter_ending 6 c93d9e386bbad0fbc8fd97f2a5bdbcf4f7776ecb12afae241896c7202e4c0ba7
+world shipped-2-512 table matter_link 13 c8d9a6d6ce098ad88606267343f646fab1d159c596feb0a0e72be7edd14bbb75
+world shipped-2-512 table matter_rumour 9 809a06876afdb3bc3f178bf8ad3ef67135067a68d14d3fe2d3d4aef1ee19703f
 world shipped-2-512 meta matter.candidates 4
+world shipped-2-512 meta matter.dark 0
+world shipped-2-512 meta matter.endings 2
 world shipped-2-512 meta matter.floor 0
-world shipped-2-512 meta matter.great_free 3
+world shipped-2-512 meta matter.great_free 2
 world shipped-2-512 meta matter.great_keyless 0
-world shipped-2-512 meta matter.great_tied 0
-world shipped-2-512 meta matter.hooks 3
+world shipped-2-512 meta matter.great_tied 1
+world shipped-2-512 meta matter.hooks 5
 world shipped-2-512 meta matter.keys_short 0
 world shipped-2-512 meta matter.kind 6
 world shipped-2-512 meta matter.lesser 2
-world shipped-2-512 meta matter.margin 595
-world shipped-2-512 meta matter.score 1075
+world shipped-2-512 meta matter.links 10
+world shipped-2-512 meta matter.margin 382
+world shipped-2-512 meta matter.rumour_towns 4
+world shipped-2-512 meta matter.rumours 4
+world shipped-2-512 meta matter.score 1277
+world shipped-2-512 meta matter.side_pass 0
+world shipped-2-512 meta matter.sideless 0
+world shipped-2-512 meta matter.sides 2
 world shipped-2-512 meta matter.skipped 0
 world shipped-2-512 meta matter.thin 0
 world shipped-2-512 meta matter.title_fallback 0
+world shipped-2-512 meta matter.two_sided 1
+world shipped-2-512 meta matter.voices 2
 world shipped-2-512 meta matter.widened 0
-world shipped-2-512 block 27 5ba6b7ddb7d12593de4313aa5e9f8e4411b972019407b4cb0af4b9df6fe42f8a
+world shipped-2-512 block 45 2789ab18295e6f391707f5530e5d41fde081758dadfdc60cd2657674fb6c4a6f
 world shipped-2-512 line kind = last_refuge
-world shipped-2-512 line title = The Last Days of Skrunk-Grot
+world shipped-2-512 line title = The Last Hearth of Skrunk-Grot
 world shipped-2-512 line state = unredressed
-world shipped-2-512 dossier_skeleton 20 8f09ae5687dd52e3d57280ccf0958b0a949fc5a0e75d0105f3a10e9d2a30d903
+world shipped-2-512 dossier_skeleton 30 b47a3f95d67eecdbf0d1edba0145f07dca490462d54569b7f32159b2208c1799
 world shipped-2-512 dossier PENDING-VALIDATION
-world shipped-3-512 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-3-512 table matter 1 f92188829167f79a39f76725aa622a262f565357d4c2ce1310ad1f4576937c83
-world shipped-3-512 table matter_place 9 87d98b675f6a4cdf1cf1f3e2895ec56b37c94c5ff6ba8f8827f6c907744a0545
-world shipped-3-512 table matter_actor 3 d033e797e894f24993b9e1a10c6dc2c9d90a482b5b4c8dcc0f7953fe7e12b1e5
-world shipped-3-512 table matter_event 12 d9798b7baa80aef450ad5190c4fa4515e7b01ea13655fa6bbb65b2ae47cb8159
-world shipped-3-512 table matter_key 6 fabb8fc6e3decc7d4a8803579089f04b3f6a55bd0e8bc6e15dd8d9a1751718fe
-world shipped-3-512 table matter_dungeon 3 8a74b17cb48fc8eec2ee5a134081f26c68a488294385ba446dc007b591480419
-world shipped-3-512 table matter_hook 6 040bce47efd6049e2cff2d8d8bbc533c9b17ad08cb0bebf6e587020e02204450
-world shipped-3-512 meta matter.candidates 2
+world shipped-3-512 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-3-512 table matter 2 b73c14a6f10ed1c9e82228e1055bf370140ee2f6471cdf37b83e00ae1b5e6a20
+world shipped-3-512 table matter_place 17 7eac08560d4dfb2f60663e5268785094779ae2bd6854ca0fd2991d8544745759
+world shipped-3-512 table matter_actor 20 bc2fcbdacaf8bc29d08a7eade0dfa77736c9e1fa1575eb171389864c546beee9
+world shipped-3-512 table matter_event 24 a782eddc07d1c209e42ee1fc20be11e9de6d6061abc63ff51ede52d2051776ee
+world shipped-3-512 table matter_key 5 b8881849bd0c5b8da236aaaf3cd365f80fd27766014b683239445847bbd278ad
+world shipped-3-512 table matter_dungeon 3 2966903318135e7c7d699a9db19cbcd0548780a69ee03213dc70e9e2091f5918
+world shipped-3-512 table matter_hook 10 53291a1cd0a9a50eae05711a453deaf14002c8418242b46596bdc630799cfb11
+world shipped-3-512 table matter_side 6 bb78a1c4b0cd3bd9fa60bb03dbaf492b092c33e2dfff935ebe31c8ec8fd3a5a0
+world shipped-3-512 table matter_ending 7 3d12fb659a04b207b5ce74ae642a5a61cb6ccef4f570d7012437bf62df4a5fed
+world shipped-3-512 table matter_link 15 379717c15c78e63abb1f4f1dec893c58f52af17a57a2a1884466f5a447fd56f5
+world shipped-3-512 table matter_rumour 13 72223709b27e5ea8451926d43386732772ea0a1a953385d029b500a3138a8614
+world shipped-3-512 meta matter.candidates 4
+world shipped-3-512 meta matter.dark 0
+world shipped-3-512 meta matter.endings 3
 world shipped-3-512 meta matter.floor 0
 world shipped-3-512 meta matter.great_free 0
 world shipped-3-512 meta matter.great_keyless 0
 world shipped-3-512 meta matter.great_tied 3
-world shipped-3-512 meta matter.hooks 6
+world shipped-3-512 meta matter.hooks 5
 world shipped-3-512 meta matter.keys_short 0
-world shipped-3-512 meta matter.kind 5
-world shipped-3-512 meta matter.lesser 0
-world shipped-3-512 meta matter.margin 90
-world shipped-3-512 meta matter.score 697
+world shipped-3-512 meta matter.kind 15
+world shipped-3-512 meta matter.lesser 1
+world shipped-3-512 meta matter.links 15
+world shipped-3-512 meta matter.margin 291
+world shipped-3-512 meta matter.rumour_towns 4
+world shipped-3-512 meta matter.rumours 5
+world shipped-3-512 meta matter.score 1689
+world shipped-3-512 meta matter.side_pass 0
+world shipped-3-512 meta matter.sideless 0
+world shipped-3-512 meta matter.sides 2
 world shipped-3-512 meta matter.skipped 0
 world shipped-3-512 meta matter.thin 0
 world shipped-3-512 meta matter.title_fallback 0
+world shipped-3-512 meta matter.two_sided 1
+world shipped-3-512 meta matter.voices 2
 world shipped-3-512 meta matter.widened 0
-world shipped-3-512 block 27 fe5e710a28b6b9d663a01124d5797004cc80f82d9558dad191e2193e1d575a04
-world shipped-3-512 line kind = scourge
-world shipped-3-512 line title = The Terror of the Howes of Grununk Pit
-world shipped-3-512 line state = unredressed
-world shipped-3-512 dossier_skeleton 8 acb4f6634b90c96dd27fc6ad0ac9cd161e8aef6e83d91e53700105712c3a3950
+world shipped-3-512 block 45 6fd5dc12a0ac3e5e4e1d06b181de83890dee4b1765d6c7328fdd52b3898ca53b
+world shipped-3-512 line kind = old_enmity
+world shipped-3-512 line title = The Old Hatred of the Sneegg Horde and the House of Roelaele
+world shipped-3-512 line state = contained
+world shipped-3-512 dossier_skeleton 21 0ff6f07d76d3687f97d85d033ba5780346164c69ebba9090994866cad0eff77b
 world shipped-3-512 dossier PENDING-VALIDATION
-world shipped-4-512 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-4-512 table matter 2 1e7af37e2e1d6dc6b81642edbdb1aaa632b13cda45f8d71b356711fd65e5cdda
-world shipped-4-512 table matter_place 10 b3280e71e74c195507aaa9a0f1b92dd923c44b5213d39a1bdd2edce96dfa841d
-world shipped-4-512 table matter_actor 12 ef284bc436cce30ca6ea35e638fbfc246512f44f39e2cd0d13c6f2590e0fafa7
-world shipped-4-512 table matter_event 16 100200b6cf335905cece1a5593d669af0043abd5cf30900fc27a76becec7d27c
-world shipped-4-512 table matter_key 4 5269ddd1d08805cba34c24b8e7a7cf551db6a333fc9dadcc9082eda63f990f2c
-world shipped-4-512 table matter_dungeon 3 5401a118a854c7a9506f5b148d6a275e0f76de9ad888f3346b8981229a8519a8
-world shipped-4-512 table matter_hook 5 3f6645c3ef7e545eecc35c8a66020bef7578e533253d49140ddbb9249b80b568
-world shipped-4-512 meta matter.candidates 3
+world shipped-4-512 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-4-512 table matter 3 5ac016b1ac3af61026ed673e194be461764d42de76aaf1c07550753e568fa7cf
+world shipped-4-512 table matter_place 23 ae280ef48c0fb391b5727607ae1a35d4d30b8256a4cb84b6ddf87962a2117493
+world shipped-4-512 table matter_actor 33 5d6221ca933f902d850b376a044c908686586f14ba383c2673155c2380679ead
+world shipped-4-512 table matter_event 33 589c3aef450942b7ea174e931a383d4620f5beefcf8e18a8147d1d24154a21aa
+world shipped-4-512 table matter_key 4 5561344663b3a1bcee6df12228349eeb16ba784745552e15b26f97cc3acc5a29
+world shipped-4-512 table matter_dungeon 3 3b498fd1b78273de60daaacd59d6827f6176a75455680b9cd2692f199049513e
+world shipped-4-512 table matter_hook 18 601bb5d383e173bf2a95dab7bab2a54b9ecadf7bd421b9481ddcee685da64128
+world shipped-4-512 table matter_side 8 8e8df5fb347f07ac456d5b60af7f9721467ecd941b2fbee78529031f202d6dd9
+world shipped-4-512 table matter_ending 9 9e9981ab4202f6566fb07833989f7099ce591dd301ae863a8b7f842f9a122469
+world shipped-4-512 table matter_link 38 f13233a1a6cc15d1695dc072e43c949b685023bf5de969687a72257a16c066c7
+world shipped-4-512 table matter_rumour 16 0f2c519881d959b97414ccecde83c79be1d66e3849fd0dadd85b443992f63553
+world shipped-4-512 meta matter.candidates 7
+world shipped-4-512 meta matter.dark 0
+world shipped-4-512 meta matter.endings 3
 world shipped-4-512 meta matter.floor 0
-world shipped-4-512 meta matter.great_free 2
+world shipped-4-512 meta matter.great_free 0
 world shipped-4-512 meta matter.great_keyless 0
-world shipped-4-512 meta matter.great_tied 1
-world shipped-4-512 meta matter.hooks 4
+world shipped-4-512 meta matter.great_tied 3
+world shipped-4-512 meta matter.hooks 6
 world shipped-4-512 meta matter.keys_short 0
-world shipped-4-512 meta matter.kind 3
-world shipped-4-512 meta matter.lesser 1
-world shipped-4-512 meta matter.margin 41
-world shipped-4-512 meta matter.score 925
+world shipped-4-512 meta matter.kind 15
+world shipped-4-512 meta matter.lesser 2
+world shipped-4-512 meta matter.links 28
+world shipped-4-512 meta matter.margin 27
+world shipped-4-512 meta matter.rumour_towns 4
+world shipped-4-512 meta matter.rumours 4
+world shipped-4-512 meta matter.score 1633
+world shipped-4-512 meta matter.side_pass 0
+world shipped-4-512 meta matter.sideless 0
+world shipped-4-512 meta matter.sides 2
 world shipped-4-512 meta matter.skipped 0
 world shipped-4-512 meta matter.thin 0
 world shipped-4-512 meta matter.title_fallback 0
+world shipped-4-512 meta matter.two_sided 1
+world shipped-4-512 meta matter.voices 2
 world shipped-4-512 meta matter.widened 0
-world shipped-4-512 block 27 e43f8da16949ae25d3529385e3d565431a972e92ec97c95df2fbb3bdce4c9275
-world shipped-4-512 line kind = dark_relic
-world shipped-4-512 line title = The Shadow of Twiglo
-world shipped-4-512 line state = at large
-world shipped-4-512 dossier_skeleton 14 ac11289f7cd6211efc5d7ecce0ee2d445a86549f4fde757828d825ec331be4a5
+world shipped-4-512 block 45 e11e2b7b3f76648a13b4b6865ae3d8fc3ba904c82ede288d2d0bae3e417d1172
+world shipped-4-512 line kind = old_enmity
+world shipped-4-512 line title = The Old Hatred of the Realm of Sices and the Zuslit Horde
+world shipped-4-512 line state = contained
+world shipped-4-512 dossier_skeleton 30 bca945cf1058361f966478cca59c63efc680867814ff120997e60689b7418315
 world shipped-4-512 dossier PENDING-VALIDATION
-world shipped-0-1024 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-0-1024 table matter 3 2b83c117888cbfa0f2b77b6276bc99dd41d82ed1539e4178006d8dd58454fa00
-world shipped-0-1024 table matter_place 11 1d9453ae0ce956e432b50ed3634ade3bab0354af2229ba51e7bdba166ac5c255
-world shipped-0-1024 table matter_actor 10 a43c4477db69abae70b3888e6d707bd8fae90e241ab2eb6d9e3b0457bfb0abd4
-world shipped-0-1024 table matter_event 17 d30c866f3552f7117deac511077aabe8a34b6aff531abbb500a3f5e53e7d5005
-world shipped-0-1024 table matter_key 3 33037d6c032f06cd74ef67aaccfb533ecf86ab45341c763a401a65774daf8c46
-world shipped-0-1024 table matter_dungeon 3 40a38174d95f3c07630c2807d731b5d3802b4ce3f00028e869ec99feebae6bfd
-world shipped-0-1024 table matter_hook 6 cb4381f6c93e04f15ef2f8ef177cddbf23a1313d62f76e98fd76f1df15ced304
-world shipped-0-1024 meta matter.candidates 6
+world shipped-0-1024 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-0-1024 table matter 4 d51a64fa57482dac7c13096368645b20331c2865392bf37ea3128be5d9de5e87
+world shipped-0-1024 table matter_place 24 b89ba43cf1c411797f8e3bc1b6d296273561de526f89a7586491f81c87cb42a3
+world shipped-0-1024 table matter_actor 34 361e453c52590b7e6a10d6db8cf9feba8955eb468654c50bc7f6bbe4326f7fa6
+world shipped-0-1024 table matter_event 40 ab390e58d4fe67fe3b19b6cea39524836ac53bf5256e0c194309dbee2354c24b
+world shipped-0-1024 table matter_key 5 5f2a48128e46e3972e504e8e49969e1aa8ba8bcd4c4805de06bea0c3b25b3e08
+world shipped-0-1024 table matter_dungeon 3 c01a1919f550453c32ea86f09eb7775c58982b614297ffedd173bce8c091625b
+world shipped-0-1024 table matter_hook 17 65fe9ae549fe07703b56550ab835bdea9d8bc6e47868f0a39cf79d8ea1be5bc8
+world shipped-0-1024 table matter_side 10 cb3657918b21989d9ccbce3cb37d8e354fdeb05800ebe46353778182006d079f
+world shipped-0-1024 table matter_ending 12 4d0b18ec48be5480efa0dc5b230dba65498e18c7955098bb01c996854235f225
+world shipped-0-1024 table matter_link 37 746dc3386bda0854cf5d14b26553ea68330d684703bce4c67054fe2621f9b0d6
+world shipped-0-1024 table matter_rumour 20 3086cad79cc29e17822d73cae8d22c2975d6296e3b427fdf4d3bed7e54934deb
+world shipped-0-1024 meta matter.candidates 7
+world shipped-0-1024 meta matter.dark 0
+world shipped-0-1024 meta matter.endings 3
 world shipped-0-1024 meta matter.floor 0
-world shipped-0-1024 meta matter.great_free 2
+world shipped-0-1024 meta matter.great_free 0
 world shipped-0-1024 meta matter.great_keyless 0
-world shipped-0-1024 meta matter.great_tied 1
-world shipped-0-1024 meta matter.hooks 3
+world shipped-0-1024 meta matter.great_tied 3
+world shipped-0-1024 meta matter.hooks 9
 world shipped-0-1024 meta matter.keys_short 0
-world shipped-0-1024 meta matter.kind 5
-world shipped-0-1024 meta matter.lesser 2
-world shipped-0-1024 meta matter.margin 6
-world shipped-0-1024 meta matter.score 636
+world shipped-0-1024 meta matter.kind 15
+world shipped-0-1024 meta matter.lesser 3
+world shipped-0-1024 meta matter.links 30
+world shipped-0-1024 meta matter.margin 703
+world shipped-0-1024 meta matter.rumour_towns 5
+world shipped-0-1024 meta matter.rumours 5
+world shipped-0-1024 meta matter.score 1729
+world shipped-0-1024 meta matter.side_pass 0
+world shipped-0-1024 meta matter.sideless 0
+world shipped-0-1024 meta matter.sides 2
 world shipped-0-1024 meta matter.skipped 0
 world shipped-0-1024 meta matter.thin 0
 world shipped-0-1024 meta matter.title_fallback 0
+world shipped-0-1024 meta matter.two_sided 1
+world shipped-0-1024 meta matter.voices 2
 world shipped-0-1024 meta matter.widened 0
-world shipped-0-1024 block 27 10209bde813a34e53f10c78617455ef89b1225b529578b19a3a2139905b53824
-world shipped-0-1024 line kind = scourge
-world shipped-0-1024 line title = The Terror of the Howes of Skrig-Snaz's Shadow
-world shipped-0-1024 line state = unredressed
-world shipped-0-1024 dossier_skeleton 20 140cb4a7fbe209962877ec9687735d6c36712022b12fd69642183f28ef19be0d
+world shipped-0-1024 block 45 be0b15576b4bc1a82a835891bb19320aa73490ea3531313a198bb3ed8910bdbc
+world shipped-0-1024 line kind = old_enmity
+world shipped-0-1024 line title = The Old Hatred of the Baskeeb Mob and the House of Nife
+world shipped-0-1024 line state = contained
+world shipped-0-1024 dossier_skeleton 39 6087512a9a1ff28ffb92891d82ce3d467abc8559fbe5385e646eed4feea8e365
 world shipped-0-1024 dossier PENDING-VALIDATION
-world shipped-1-1024 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-1-1024 table matter 3 81e4737e1890c15e9e82862deae6814005bc5c4fb9ccfec15e14c001cd4a250e
-world shipped-1-1024 table matter_place 14 c8a83548228f3764c8c5b1397f452cca8767c100c39585f4e58bc17fc090dde8
-world shipped-1-1024 table matter_actor 12 700e25ac2853263ae6a31c78a2d6a42b8c10562f79045e1165123d9ddc57314e
-world shipped-1-1024 table matter_event 18 ad7c08962c4d7b71139784586e05e50dfd521a27b9e6b74858407a476e7e7077
-world shipped-1-1024 table matter_key 3 d0d983be2a323d4eff7043b3443ec35f0c03889559e9f73d63fc5b752ba55129
-world shipped-1-1024 table matter_dungeon 3 d0dbebdad09ab6fb2975f98a48dc23a165876e244dd1c3681a11085af5576b05
-world shipped-1-1024 table matter_hook 8 1c73b35c23529f48a5eff62ca9770740877b38775adbddd6eee01ac5d5096aa2
-world shipped-1-1024 meta matter.candidates 5
+world shipped-1-1024 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-1-1024 table matter 4 b4a5c1a7976d7ad13231d9fd78b342fdf95ad291e73b81f9218b056326fc4100
+world shipped-1-1024 table matter_place 27 f433f018ae7c68f5d1d3dfd0f30f9e00a6409303dff20ba5d4b0cd6b34432309
+world shipped-1-1024 table matter_actor 39 56c06d05e2d4c055d0795bc518a372424c1299c1c38f798842ac1a38fe44dd33
+world shipped-1-1024 table matter_event 48 792adddd3f5f80f2f21c0a0df1977666ebb23038785f2397720bb1b4af77b322
+world shipped-1-1024 table matter_key 4 82ed84a3fca1e1ee8cbe394bcda61686d36efd4a9091da398a692ae6e54a3157
+world shipped-1-1024 table matter_dungeon 3 8231aa7e608764bac94f50639ac3d9fbd2355bddbaae7e5b84356cc06ba7c804
+world shipped-1-1024 table matter_hook 18 b5f852064fff2c89aad1f2fef1d6ce34f9c712ec60e3e6f35caa731bb55b8660
+world shipped-1-1024 table matter_side 10 e44c8447183e49a8145fddea7ae429059bf2f90d79103ef4c9183ae3851fadb9
+world shipped-1-1024 table matter_ending 13 40b9b5a5867395d8123a1b6bcebbb0c1c30fccdf5f8a1f438fb44f72aa658948
+world shipped-1-1024 table matter_link 73 475ecf331a4573076564969a0819dea5eccc01ebd55f2b262025776e03a47709
+world shipped-1-1024 table matter_rumour 21 ae6ff82285c18d543aeaeb9320e7c650eff46466da04ccb4cbe99ac1c74a331b
+world shipped-1-1024 meta matter.candidates 8
+world shipped-1-1024 meta matter.dark 0
+world shipped-1-1024 meta matter.endings 3
 world shipped-1-1024 meta matter.floor 0
-world shipped-1-1024 meta matter.great_free 2
+world shipped-1-1024 meta matter.great_free 1
 world shipped-1-1024 meta matter.great_keyless 0
-world shipped-1-1024 meta matter.great_tied 1
-world shipped-1-1024 meta matter.hooks 4
+world shipped-1-1024 meta matter.great_tied 2
+world shipped-1-1024 meta matter.hooks 6
 world shipped-1-1024 meta matter.keys_short 0
-world shipped-1-1024 meta matter.kind 5
-world shipped-1-1024 meta matter.lesser 2
-world shipped-1-1024 meta matter.margin 64
-world shipped-1-1024 meta matter.score 777
+world shipped-1-1024 meta matter.kind 15
+world shipped-1-1024 meta matter.lesser 3
+world shipped-1-1024 meta matter.links 38
+world shipped-1-1024 meta matter.margin 76
+world shipped-1-1024 meta matter.rumour_towns 4
+world shipped-1-1024 meta matter.rumours 5
+world shipped-1-1024 meta matter.score 1632
+world shipped-1-1024 meta matter.side_pass 0
+world shipped-1-1024 meta matter.sideless 0
+world shipped-1-1024 meta matter.sides 2
 world shipped-1-1024 meta matter.skipped 0
 world shipped-1-1024 meta matter.thin 0
 world shipped-1-1024 meta matter.title_fallback 0
+world shipped-1-1024 meta matter.two_sided 1
+world shipped-1-1024 meta matter.voices 2
 world shipped-1-1024 meta matter.widened 0
-world shipped-1-1024 block 27 0e888a9e23f335ea269af886a297663dd0cb0bad5e9edb725920b59d9d9ed0b8
-world shipped-1-1024 line kind = scourge
-world shipped-1-1024 line title = Thaark, Scourge of the Sawy Ring
-world shipped-1-1024 line state = unredressed
-world shipped-1-1024 dossier_skeleton 20 c67829f32c61ea24f7903cffa2a6e20c37dee0a8715b625aa450a54c56077e62
+world shipped-1-1024 block 45 c7ae0804a79991c787c3105c77ba9d4e8c346c230904798515b086a4d5147de8
+world shipped-1-1024 line kind = old_enmity
+world shipped-1-1024 line title = The Feud of the House of Glaefaenn and the Skreegg Horde
+world shipped-1-1024 line state = contained
+world shipped-1-1024 dossier_skeleton 39 df15495a81d3ee22d913a9736bf91269bc75c38d7fdb445fbb181a7b90ebdc18
 world shipped-1-1024 dossier PENDING-VALIDATION
-world shipped-7-1024 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-7-1024 table matter 3 1af28310d963f299cabe36ef8bb2933d612231a16cdf38082e5356e7d77178f1
-world shipped-7-1024 table matter_place 17 00b9b38701f0bdc2109a952dd5ab1d427c70efd367da3b00a2a28d39c0ce48b4
-world shipped-7-1024 table matter_actor 9 ef975d3ab497389498788509537fe01d1d2a3f81afb457871be8271df040f954
-world shipped-7-1024 table matter_event 23 a464111398d167a3d1861fb2065689a4441f64bf9aba5f333a4b309c2e392d9b
-world shipped-7-1024 table matter_key 3 e3bd924f9726bede00033f62e041991df7c30b3a90df4281039c57b0c3448a29
-world shipped-7-1024 table matter_dungeon 3 3ed9281e0f5232a4f83fd65afc683aa4015d8bc1cc60ac16292b0474ff445609
-world shipped-7-1024 table matter_hook 8 6a8b163aa387b6326e9900e91bb9500721989c59908984cec96599f87838807a
-world shipped-7-1024 meta matter.candidates 5
+world shipped-7-1024 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-7-1024 table matter 4 c5df958236e77f20b63299965418618a4a927dac79d247bfa491bf6b9d2cb8cb
+world shipped-7-1024 table matter_place 31 e1b361a00e248b5109c39351876dc2b282c4024d9e42875455aee5dd61b24faa
+world shipped-7-1024 table matter_actor 31 c1feab3df0172945af686339063bbfc0ca2ee18e0771a2cc53f8ebdc9af3c23e
+world shipped-7-1024 table matter_event 43 4795f88b185e3c4d9fc639d0b5fe23fbd177c30a1ca784ae17c767fd2cbf6245
+world shipped-7-1024 table matter_key 4 e9a2751e7b1903adfb7189e18dc9f3f3342672e4e7f483b016c940604f6b16e1
+world shipped-7-1024 table matter_dungeon 3 4a16f2b97598002769fa9ba693b9d17121ef69d1741101f4a5d40b3c109047e1
+world shipped-7-1024 table matter_hook 19 123e33634534046a00268f4992bf770fc096b9f91cefa227bd89bf69f3929f61
+world shipped-7-1024 table matter_side 11 86ffba543b729711e24cd25b1a121ee3210004ed1ec89e1486945575a563defc
+world shipped-7-1024 table matter_ending 13 a0de05bc285502a74949736c13849ab907bbb6005bde421297b5f541b3166acc
+world shipped-7-1024 table matter_link 47 1ccaa6752ef8d8808d330df881633c9053e098cba93e4c66cb921fad83704c32
+world shipped-7-1024 table matter_rumour 22 5a951c955bb620a6791dd76b6b7e20abdb518314715fd26ced2a189e52277f2a
+world shipped-7-1024 meta matter.candidates 8
+world shipped-7-1024 meta matter.dark 0
+world shipped-7-1024 meta matter.endings 3
 world shipped-7-1024 meta matter.floor 0
-world shipped-7-1024 meta matter.great_free 2
+world shipped-7-1024 meta matter.great_free 0
 world shipped-7-1024 meta matter.great_keyless 0
-world shipped-7-1024 meta matter.great_tied 1
-world shipped-7-1024 meta matter.hooks 3
+world shipped-7-1024 meta matter.great_tied 3
+world shipped-7-1024 meta matter.hooks 7
 world shipped-7-1024 meta matter.keys_short 0
-world shipped-7-1024 meta matter.kind 6
-world shipped-7-1024 meta matter.lesser 2
-world shipped-7-1024 meta matter.margin 254
-world shipped-7-1024 meta matter.score 1082
+world shipped-7-1024 meta matter.kind 15
+world shipped-7-1024 meta matter.lesser 3
+world shipped-7-1024 meta matter.links 29
+world shipped-7-1024 meta matter.margin 114
+world shipped-7-1024 meta matter.rumour_towns 4
+world shipped-7-1024 meta matter.rumours 5
+world shipped-7-1024 meta matter.score 1705
+world shipped-7-1024 meta matter.side_pass 0
+world shipped-7-1024 meta matter.sideless 0
+world shipped-7-1024 meta matter.sides 2
 world shipped-7-1024 meta matter.skipped 0
 world shipped-7-1024 meta matter.thin 0
 world shipped-7-1024 meta matter.title_fallback 0
+world shipped-7-1024 meta matter.two_sided 1
+world shipped-7-1024 meta matter.voices 2
 world shipped-7-1024 meta matter.widened 0
-world shipped-7-1024 block 27 97084b245811fba436f1a488a58d191a455460613a0e23ba4fb0a4602597a215
-world shipped-7-1024 line kind = last_refuge
-world shipped-7-1024 line title = The Twilight of Humans
-world shipped-7-1024 line state = unredressed
-world shipped-7-1024 dossier_skeleton 20 4aa1967d992dfddc962894605bc5969d762d31fe535d3b9d61966f36d2dbc9e1
+world shipped-7-1024 block 45 b1d84c1ebd646e82a9297c27eb75dde3d20d01f5bb0090b173c2396b66d180d5
+world shipped-7-1024 line kind = old_enmity
+world shipped-7-1024 line title = The Marches of Reaver's Plain
+world shipped-7-1024 line state = contained
+world shipped-7-1024 dossier_skeleton 39 6549fdcff28d9ed29ef9b270828a89081d643425ffd6429501d68e4d9bfefe34
 world shipped-7-1024 dossier PENDING-VALIDATION
-world shipped-42-1024 table matter_kind 13 d46393af1de666ba52f84032cdfd81e8e4f2b43c15af1b18168478ffbf41f691
-world shipped-42-1024 table matter 3 7cde2a0aef33bec28dd8d00e8c7f14d2b2bc3111ce51dd7a51117d6a1e260dc9
-world shipped-42-1024 table matter_place 18 b6fa39bf41a6ef038e5230e4f1b88957e45c6113ded7e99429c09ef614cde26e
-world shipped-42-1024 table matter_actor 14 0a522689462846115dfb3fce232818d11320b27b0c97d21230258848009c110e
-world shipped-42-1024 table matter_event 29 9f13eaee05c3ae77028e5ddb51186a31e0e6406c247ce957c40535373dfb39a5
-world shipped-42-1024 table matter_key 5 9c36984ebf5ca97d811c8698134136ba382a1486e08e003094453b55d590929c
-world shipped-42-1024 table matter_dungeon 3 808291eea1cea8b4121463df062f30368c926ca3e4842f38b6f3bfa69348cbf5
-world shipped-42-1024 table matter_hook 12 767b264e8da15cc0992493b68be89ccb93a65b4733ee1d8a7dbd6cc127acc266
-world shipped-42-1024 meta matter.candidates 4
+world shipped-42-1024 table matter_kind 15 971e2bfb6570047343940faec09396c394abde2f156bc59127773807e7978a52
+world shipped-42-1024 table matter 4 64d2c4f76e12aa935f23b9bed383c85223e0ba2cd5fb3ddbf05d15de968eae1d
+world shipped-42-1024 table matter_place 27 6259bb673c38416c7cc1c447cb9e37ee27f313bea1624547e61fd0153dcfd4ce
+world shipped-42-1024 table matter_actor 33 ef6f0edabdb05550a438a47e2897caa92d75455aa13718bb06112a2f0be0eb1c
+world shipped-42-1024 table matter_event 42 f427277a4494506e0d5634c6e73e3ed11cdf837b1e4a295356156b85cfd0fd9b
+world shipped-42-1024 table matter_key 4 91ffc0608f1f18c0bd5aef623c5101992a5728ac3e94304fd4f93b3055a49575
+world shipped-42-1024 table matter_dungeon 3 d47a927d609793ffbb3fd2565b05df921181a2be4a0c5673d5cd7ad3b38676fd
+world shipped-42-1024 table matter_hook 30 7e41f036637fff8b34968ed5d960c263d4ac21eac7f38cb3b5dd4f3fc67c143b
+world shipped-42-1024 table matter_side 9 5d527c5f23d9165adee78cdae285a60aff437d4b8468eb52f76a98e2702a0020
+world shipped-42-1024 table matter_ending 10 dbfe431b988b95ff3c838d7b3805f05b43ab3cd1a99781df7005342d4956cb3e
+world shipped-42-1024 table matter_link 64 1d84250a79ef8f2777b103a5918d3c776410258347edac2ce3c11fa95cb3783b
+world shipped-42-1024 table matter_rumour 21 1290e17ff2b36e5fc3ce142c39f29c7d78ae167958c52cf4d0c4004158887d4f
+world shipped-42-1024 meta matter.candidates 7
+world shipped-42-1024 meta matter.dark 0
+world shipped-42-1024 meta matter.endings 3
 world shipped-42-1024 meta matter.floor 0
 world shipped-42-1024 meta matter.great_free 0
 world shipped-42-1024 meta matter.great_keyless 0
 world shipped-42-1024 meta matter.great_tied 3
 world shipped-42-1024 meta matter.hooks 8
 world shipped-42-1024 meta matter.keys_short 0
-world shipped-42-1024 meta matter.kind 7
-world shipped-42-1024 meta matter.lesser 2
-world shipped-42-1024 meta matter.margin 208
-world shipped-42-1024 meta matter.score 1152
+world shipped-42-1024 meta matter.kind 15
+world shipped-42-1024 meta matter.lesser 3
+world shipped-42-1024 meta matter.links 41
+world shipped-42-1024 meta matter.margin 248
+world shipped-42-1024 meta matter.rumour_towns 4
+world shipped-42-1024 meta matter.rumours 5
+world shipped-42-1024 meta matter.score 1713
+world shipped-42-1024 meta matter.side_pass 0
+world shipped-42-1024 meta matter.sideless 0
+world shipped-42-1024 meta matter.sides 2
 world shipped-42-1024 meta matter.skipped 0
 world shipped-42-1024 meta matter.thin 0
 world shipped-42-1024 meta matter.title_fallback 0
+world shipped-42-1024 meta matter.two_sided 1
+world shipped-42-1024 meta matter.voices 2
 world shipped-42-1024 meta matter.widened 0
-world shipped-42-1024 block 27 042cdd3e4fa809f58dcb480e18ce26e3e902e426e7ef8529aa7cba5d0cce5f76
-world shipped-42-1024 line kind = fallen_realm
-world shipped-42-1024 line title = The Unavenged of Glalivedell
-world shipped-42-1024 line state = unredressed
-world shipped-42-1024 dossier_skeleton 20 c272ca66d40ef4d412876c3370fdbaf9034d444e66a4f38420eed72610bfc6ff
+world shipped-42-1024 block 45 8eb115519d75d74819f6b06f6312b82eba4c01c2abf694c1c4d2947b88cdcdba
+world shipped-42-1024 line kind = old_enmity
+world shipped-42-1024 line title = The Old Hatred of the Gidruz Horde and the House of Finen
+world shipped-42-1024 line state = contained
+world shipped-42-1024 dossier_skeleton 39 37164162438f6644fcc99f5ab34d2c7ec41f07bb1fb996790570dd7fad0c7c03
 world shipped-42-1024 dossier PENDING-VALIDATION

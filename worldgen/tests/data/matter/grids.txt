@@ -44,6 +44,9 @@
 
 grid base   # three live realms, nothing unresolved: no candidate, so the ladder ends at K13, widened by rule 3
 tuning worthy_score=450 war_min_years=150
+tuning sides_margin=0 deaths_cap=0 recent_cap=0   # 09e 24: the 0.62.0 score and choice
+kind key=realm_besieged enabled=0
+kind key=old_enmity enabled=0
 kind key=scourge base=260
 kind key=long_war base=300
 kind key=hidden_faith base=300
@@ -266,7 +269,7 @@ event id=30 kind=civ_conquered year=700 r.civilization=4 r.conqueror=2
 # Realm 4's fall is no K7: no remnant (rho 0). i0 = (2 + 93) mod 3 = 2.
 expect cand k6 1:2 state 3 score 1070 heart town:30 e30 B 200 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
 expect order k6:1:2
-expect matter m1 kind 6 state 3 floor 0 score 1070 subject 1:2 y700 e30 o24 k0 title The Last Days of Cragfast
+expect matter m1 kind 6 state 3 floor 0 score 1070 subject 1:2 y700 e30 o24 k0 title The Last Hearth of Cragfast
 
 grid ladder-2 from=k06-last-refuge   # four towns lost (one short): no candidate; the relaxed thresholds give two
 set head=town id=35 owner=3
@@ -278,7 +281,7 @@ set head=town id=35 owner=3
 expect no cand
 expect relaxed cand k6 1:2 state 3 score 870 heart town:30 e30 B 0 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
 expect relaxed cand k7 3:4 state 3 score 465 heart town:31 e30 B 0 n 2/3/2/50 core 7=3:4,1=3:2,8=1:2
-expect matter m1 kind 6 state 3 floor 2 score 870 subject 1:2 y700 e30 o24 k0 title The Last Days of Cragfast
+expect matter m1 kind 6 state 3 floor 2 score 870 subject 1:2 y700 e30 o24 k0 title The Last Hearth of Cragfast
 expect counts candidates 0 floor 2 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 6 lesser 0 margin 0 score 870 skipped 0 thin 0 title_fallback 0 widened 0
 
 grid score-caps from=k06-last-refuge   # 6: every generic term at its cap
@@ -530,7 +533,9 @@ drop head=monster id=3
 # raids) and 3:1 (one); four events: it passes. No next candidate: margin 0. i0 = (1 + 62) mod 2 = 1.
 expect order k5:8:1
 expect matter m1 kind 5 state 1 floor 1 score 398 subject 8:1 y420 e15 o10 k0 title The Terror of Wyrmscar
-expect actor m1 2 role 5 3:2 e14
+# 09e 7.2: realm 2 is the lead of the kind's first side (K5 with no hold: VICTIM, the live realm struck most often),
+# so it joins at step 4 with role 9, before the witnesses; its event stays its latest in X (e14).
+expect actor m1 2 role 9 3:2 e14
 expect actor m1 3 role 5 3:1 e15
 
 grid ladder-4 from=base   # one realm and no ruin: K13 with three events of its own passes the floor test unwidened
@@ -591,8 +596,16 @@ set head=event id=15 r.civilization=4
 set head=event id=16 r.civilization=4
 set head=event id=17 r.civilization=4
 set head=event id=18 r.civilization=4
+# 09e: the leader has no witness, but it is no longer alone. K5 with no hold: VICTIM finds no live realm (realm 4
+# ended), SHIELD none (no war or enmity), no dark party (the orc realm 3 is evil but at enmity with no live victim);
+# no side has an opener, so the fallback (9.3) leads with the owner of the standing town nearest the heart (town 20,
+# realm 2), which joins at step 4 with role 9 and the defining event (it is named in no event of X). Two actors: the
+# leader passes. (Under 0.62.0 it had one actor and the next candidate was taken; with rule 10 the actors term of the
+# floor test cannot fail in a world with a live realm. Tests notes F-3.)
 expect cand k5 8:1 state 1 score 369 heart site:100 e18 B 6 n 5/1/0/130 core 1=8:1
-expect matter m1 kind 5 state 1 floor 1 score 358 subject 8:2 y420 e14 o11 k0 title The Terror of Bonepit
+expect matter m1 kind 5 state 1 floor 1 score 369 subject 8:1 y430 e18 o10 k0 title The Terror of Wyrmscar
+expect actor m1 2 role 9 3:2 e18
+expect side m1 1 rule 10 lead 2 want 1 8:1 ending 1 voice 0 open 3:2 service 0 0:0 hook 0 place 2
 
 grid ladder-floor-keys from=lf-base   # one findable in the world: the leader has 1 key; the next holds a bound one
 drop head=prize id=2
@@ -622,8 +635,11 @@ set head=event id=14 r.civilization=4
 # heart its home region 2; no ending event: its founding e4. X = e4 and the seven raids: 80; realms {4}: 40; span
 # 330 -> 33. S = 153. Fallen 3:4 and people 1:1; heart region 2, town 20, key places 51 and 50; 8 events held: it
 # passes unwidened. i0 = (4 + 62) mod 2 = 0.
-expect matter m1 kind 13 state 3 floor 4 score 153 subject 3:4 y100 e4 o4 k0 title The First Seat of Humans
-expect counts candidates 2 floor 4 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 13 lesser 0 margin 0 score 153 skipped 0 thin 0 title_fallback 0 widened 0
+# 09e: as ladder-floor-actors, the fallback side gives each scourge a second actor, so step 1 takes the leader and
+# step 4 is not reached (the 0.62.0 result, K13 with floor 4 and score 153, is worked above). Step 4 stays covered by
+# ladder-floor-delve and ladder-4.
+expect matter m1 kind 5 state 1 floor 1 score 369 subject 8:1 y430 e18 o10 k0 title The Terror of Wyrmscar
+expect counts candidates 2 floor 1 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 5 lesser 0 margin 11 score 369 skipped 0 thin 0 title_fallback 0 widened 0
 
 grid ladder-floor-widen-realms from=base   # K13 with every place in region 1: rule 1 adds the next realm's seat
 set head=site id=50 region=1 x=110 y=100
@@ -683,7 +699,7 @@ event id=32 kind=cult_hidden year=600 r.faction=1 r.god=2 r.civilization=3 r.set
 # K2 8:8: X {22}: 420 + 10 + 40 = 470: its heart is site 100, the great matter's: refused. Margin 743 - 610 = 133.
 expect order k1:8:1 k4:10:1 k1:8:6 k10:7:1 k2:8:8
 expect matter m1 kind 1 state 3 floor 0 score 743 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
-expect matter m2 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+expect matter m2 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Silence of the Ashen Hand
 expect no matter m3
 expect no key m2
 expect counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 1 margin 133 score 743 skipped 0 thin 0 title_fallback 0 widened 0
@@ -699,15 +715,15 @@ drop head=event id=7
 # All five candidates are eligible (S >= 450). Walk: K1 8:1 (732: X {5, 6}, 2 events: fails); K4 10:1 (610: X {21}, 1
 # event: fails); K1 8:6 (570: X {20}, 1 event: fails); K10 7:1 (560): heart town 30 (region 3), approach town 20
 # (region 2), floor keys at sites 50 and 51: 4 places / 2 regions; actors threat 7:1, patron 2:2, warden 3:3; 2 keys;
-# events {30, 31, 32}: it passes and is the great matter, floor 0, not widened. Margin (T-5): 560 - 470 (the next in
+# events {30, 31, 32}: it passes and is the great matter, floor 0, not widened. Margin (T-5): 560 - 530 (09e 4.3 widens the X of K2 8:8 to n 2/2/0/100: 470 + 10 + 40 + 10; the next in
 # the total order) = 90. Lesser: K1 8:1 (another kind, core {8:1, 3:2} apart from {7:1}, another heart): matter 2;
 # K4 10:1: its heir 3:2 is in matter 2's core set: refused; K1 8:6: the kind is taken; K2 8:8: matter 2's heart.
 expect order k1:8:1 k4:10:1 k1:8:6 k10:7:1 k2:8:8
-expect matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+expect matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Silence of the Ashen Hand
 expect matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 expect no matter m3
 expect no key m2
-expect counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 1 margin 90 score 560 skipped 0 thin 0 title_fallback 0 widened 0
+expect counts candidates 5 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 1 margin 30 score 560 skipped 0 thin 0 title_fallback 0 widened 0
 
 grid choice-floor-widen from=k01-horror-awake   # L-B3: no eligible candidate passes: the first is taken and widened
 # Eligible: K1 8:1 (732) and K2 8:2 (481 >= 450); each holds 2 events and fails the floor test. The first, K1 8:1, is
@@ -741,11 +757,11 @@ control id=c1 region=1 from=0 civ=1
 # before. i0 = (10 + 31 * 1) mod 2 = 1.
 expect order k1:8:1 k11:20:10 k4:10:1 k1:8:6 k10:7:1 k2:8:8
 expect cand k11 20:10 state 1 score 643 heart cell:1,130,110 e10 B 200 n 2/1/0/30 core 1=6:1,3=3:1
-expect matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Ashen Hand in the Dark
+expect matter m1 kind 10 state 2 floor 0 score 560 subject 7:1 y600 e32 o30 k0 title The Silence of the Ashen Hand
 expect matter m2 kind 1 state 3 floor 0 score 732 subject 8:1 y420 e6 o5 k0 title Gorm Unbound
 expect matter m3 kind 11 state 1 floor 0 score 643 subject 20:10 y700 e10 o10 k0 title The Withering of Northmark
 expect no matter m4
-expect counts candidates 6 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 2 margin 90 score 560 skipped 0 thin 0 title_fallback 0 widened 0
+expect counts candidates 6 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 10 lesser 2 margin 30 score 560 skipped 0 thin 0 title_fallback 0 widened 0
 
 grid unredressed-off from=k01-horror-awake   # allow_unredressed 0 passes over the state-3 leader; it is the lesser matter
 tuning allow_unredressed=0
@@ -901,8 +917,11 @@ prize id=4 site=60 kind=1 ref=7 worth=10
 expect key m1 1 10:2 class 1 place 3 holder 1
 expect key m1 2 10:5 class 1 place 4 holder 3
 expect key m1 3 10:6 class 1 place 1 holder 2
-expect key m1 4 10:7 class 2 place 5 holder 0
-expect no key m1 5
+# 09e 14.2: keys_bound_max is 4, so the fourth bound item (10:4, the next by the order of 10.2) is taken before the
+# great key, which becomes key 5.
+expect key m1 4 10:4 class 1 place 3 holder 1
+expect key m1 5 10:7 class 2 place 5 holder 0
+expect no key m1 6
 expect dungeon x7 m1 tie 5
 expect place m1 3 role 6 form 2 site 0 town 10 cell 1,100,100 x0 ref 3:1
 expect place m1 4 role 4 form 2 site 0 town 30 cell 3,900,900 x0 ref 0:0

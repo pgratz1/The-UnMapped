@@ -1,0 +1,7 @@
+# P6-09e 14.1: kind K15 (the spec's shipped values; test writer's fixture copy).
+[matter.old_enmity]
+number = 15
+label = "An old enmity"
+base = 400
+enabled = 1
+forms = ["The Old Hatred of {realm} and {realm2}", "The Feud of {realm} and {realm2}", "The Marches of {heart}"]

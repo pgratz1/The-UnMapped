@@ -1,7 +1,7 @@
-# P6-09b 13.1: kind K10 (the spec's shipped values; test writer's fixture copy).
+# P6-09b 13.1: kind K10, with the forms of P6-09e 13 (the spec's shipped values; test writer's fixture copy).
 [matter.hidden_faith]
 number = 10
 label = "A hidden faith"
 base = 520
 enabled = 1
-forms = ["The Hidden Fire of {god}", "{subject} in the Dark", "The Whisper in {heart}"]
+forms = ["The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}"]

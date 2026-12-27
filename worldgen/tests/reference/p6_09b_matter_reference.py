@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""The test writer's independent reference for P6-09b, the great matter (docs/specs/p6-09b-great-matter.md r2: generator
-0.62.0, schema 37, world report v22, no stream and no draw). Written from the spec alone, never from the engine's code
-or output.
+"""The test writer's independent reference for the stage `matter`: P6-09b, the great matter
+(docs/specs/p6-09b-great-matter.md r3), as amended by P6-09e, matter: sides and choice
+(docs/specs/p6-09e-matter-sides.md r2: generator 0.63.0, schema 38, world report v23, no stream and no draw). One
+stage, one reference (P6-09e 24, D-15): this file was extended in place. Written from the specs alone, never from the
+engine's code or output. "09b 7.1" below is a section of the P6-09b spec; plain numbers after "09e" are P6-09e's.
 
     python3 -B worldgen/tests/reference/p6_09b_matter_reference.py golden [--check] [--inputs DIR]
     python3 -B worldgen/tests/reference/p6_09b_matter_reference.py check-world DB [--cli PATH] [--out DIR]
-    python3 -B worldgen/tests/reference/p6_09b_matter_reference.py candidates DB [--relaxed]
+    python3 -B worldgen/tests/reference/p6_09b_matter_reference.py candidates DB [--relaxed] [--compose]
+    python3 -B worldgen/tests/reference/p6_09b_matter_reference.py sides DB
     python3 -B worldgen/tests/reference/p6_09b_matter_reference.py census [--dir DIR] [--pattern %d.db] [--seeds 0-199]
     python3 -B worldgen/tests/reference/p6_09b_matter_reference.py dump DB
-    python3 -B worldgen/tests/reference/p6_09b_matter_reference.py grids
+    python3 -B worldgen/tests/reference/p6_09b_matter_reference.py grids [--print NAME|all]
     python3 -B worldgen/tests/reference/p6_09b_matter_reference.py selfcheck [--inputs DIR]
 
 What it holds (section numbers of the spec):
@@ -24,7 +27,15 @@ The stage takes no draw and reads only stored tables, and it changes no earlier 
 stage's exact input: `check-world` on a 0.61.0 world computes the rows, runs the invariants and its own reader on a
 stamped copy; on a 0.62.0 world it compares every stored row and meta key and prints each difference (with --cli also
 the report block and the dossier's skeleton). Readings where the spec is open are T-1 to T-n in
-docs/reviews/p6-09b-tests-notes.md. Never regenerate the golden file to make a C++ test pass.
+docs/reviews/p6-09b-tests-notes.md and, for P6-09e, T-1 to T-n in docs/reviews/p6-09e-tests-notes.md. Never
+regenerate a golden file to make a C++ test pass.
+
+P6-09e adds: kinds K14 and K15 (4.1, 4.2), the wider event sets (4.3), the score terms for deaths and recency (5), the
+choice that prefers two sides within a margin (6), actors of roles 10 to 14 (7), stances (8), sides with the sub-rules
+and the dark side (9), wants and endings (10), voices, openers and services (11), courts, key reasons, links and
+rumours (12), the new titles (13), schema 38 (15), the reader checks GM9 and GM10 (16), report v23 (18), invariants 12
+to 22 (20) and the census rows MS1 to MS16 (23). A world of schema 37 (0.62.0) is read as input only: its history and
+earlier derived tables are those of 0.63.0 (21), its matter tables are not compared.
 """
 
 import hashlib
@@ -40,18 +51,20 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
 
-VERSION = "0.62.0"
-VERSION_INPUT = "0.61.0"
-SCHEMA = 37
-REPORT_HEADER = "# worldgen report v22"
+VERSION = "0.63.0"
+VERSION_INPUT = "0.62.0"
+SCHEMA = 38
+REPORT_HEADER = "# worldgen report v23"
 STREAM_COUNT = 185
 STAGE = "matter"
 STAGE_INDEX = 20
 GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-09b-matter.txt")
 DATA_DIR = os.path.join(REPO, "worldgen", "tests", "data", "matter")
 GRIDS = os.path.join(DATA_DIR, "grids.txt")
+GRIDS_SIDES = os.path.join(DATA_DIR, "grids-sides.txt")
+GOLDEN_SIDES = os.path.join(REPO, "worldgen", "tests", "golden", "p6-09e-sides.txt")
 _CACHE = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out")
-OUT = os.path.join(_CACHE, "p6-09b", "tests")
+OUT = os.path.join(_CACHE, "p6-09e", "tests")
 INPUTS = os.path.join(_CACHE, "p6-09a", "goldens4", "inputs")   # 0.61.0 worlds of game/data: shipped-<seed>-<size>.db
 # the 200 default worlds at 1024 of the calibration (docs/reviews/p6-09b-calibration.md, section 2). They are engine worlds
 # of the shipped files, but the reference reads only their earlier tables (the stage changes no earlier byte, section
@@ -70,16 +83,21 @@ KINDS = (
      ("{subject} in the Hoard of {heart}", "The Lost Crown of {realm}", "The Hoard of {heart}")),
     (5, "scourge", 0, 180, "A scourge", ("{subject}, Scourge of {realm}", "The Terror of {heart}")),
     (6, "last_refuge", 0, 480, "A last refuge",
-     ("The Last Hearth of {people}", "The Twilight of {people}", "The Last Days of {heart}")),
+     ("The Last Days of {heart}", "The Twilight of {realm}", "The Last Hearth of {heart}")),   # 09e 13
     (7, "fallen_realm", 0, 200, "A fallen realm", ("The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}")),
     (8, "long_war", 0, 550, "An open war", ("The Long War of {realm} and {realm2}", "The War for {heart}")),
     (9, "dominion", 0, 240, "A dominion", ("The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}")),
-    (10, "hidden_faith", 0, 520, "A hidden faith", ("The Hidden Fire of {god}", "{subject} in the Dark", "The Whisper in {heart}")),
+    (10, "hidden_faith", 0, 520, "A hidden faith", ("The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}")),
     (11, "blighted_land", 0, 380, "A blighted land", ("The Blight on {heart}", "The Withering of {heart}")),
     (12, "great_delve", 1, 0, "A great delve", ("The Depths of {heart}",)),
     (13, "elder_seat", 1, 0, "An elder seat", ("The First Seat of {people}", "The Old Seat at {heart}")),
+    (14, "realm_besieged", 0, 420, "A realm besieged",
+     ("The Long Defeat of {subject}", "{subject} at Bay", "The Narrowing of {heart}")),   # 09e 4.1, 13, 14.1
+    (15, "old_enmity", 0, 400, "An old enmity",
+     ("The Old Hatred of {realm} and {realm2}", "The Feud of {realm} and {realm2}", "The Marches of {heart}")),
 )
-KIND_COUNT = 13
+KIND_COUNT = 15
+FLOOR_KINDS = (12, 13)
 KIND_KEY = {k[0]: k[1] for k in KINDS}
 KIND_NUM = {k[1]: k[0] for k in KINDS}
 PLACEHOLDERS = ("subject", "heart", "realm", "realm2", "people", "god")
@@ -101,21 +119,66 @@ FIELDS = (("enabled", 0, 1, 1), ("allow_unredressed", 0, 1, 1), ("worthy_score",
           ("fallen_min_towns", 0, 1000, 4), ("fallen_min_years", 0, 12000, 800), ("fallen_window_years", 0, 12000, 300),
           ("war_min_years", 0, 12000, 15), ("dominion_min_vassals", 1, 100, 2), ("faith_min_towns", 1, 100, 1),
           ("blight_min_strength", 1, 3, 3), ("witness_max", 0, 16, 4), ("seats_max", 0, 16, 3), ("scars_max", 0, 16, 3),
-          ("events_max", 1, 64, 12), ("keys_bound_max", 0, 16, 3), ("keys_floor", 0, 16, 2),
-          ("great_reach_permille", 0, 1000, 250))
+          ("events_max", 1, 64, 12), ("keys_bound_max", 0, 16, 4), ("keys_floor", 0, 16, 2),
+          ("great_reach_permille", 0, 1000, 250),
+          # 09e 14.2: sixteen appended
+          ("deaths_div", 1, 100000, 20), ("deaths_cap", 0, 5000, 200), ("recent_window_years", 1, 12000, 600),
+          ("recent_cap", 0, 5000, 150), ("sides_margin", 0, 10000, 400), ("besieged_window_years", 1, 12000, 150),
+          ("besieged_min_lost", 1, 1000, 3), ("besieged_permille", 1, 1000, 500), ("enmity_min_wars", 1, 100, 4),
+          ("blight_after_years", 0, 12000, 50), ("orders_max", 0, 16, 3), ("keepers_max", 0, 16, 4),
+          ("sides_max", 2, 8, 4), ("endings_max", 2, 8, 4), ("dark_reach_cells", 0, 4096, 96),
+          ("rumours_per_side", 0, 3, 2))
+TUNING_LOAD_MESSAGE = "data: derive.matter: endings_max below sides_max"   # 09e 14.2
 FIELD_NAMES = tuple(f[0] for f in FIELDS)
 # 7.2 step 2: the relaxed thresholds (compiled); `rho_min` is K7's "rho >= 0"
 RELAXED = dict(relic_min_corruptions=1, scourge_min_raids=1, refuge_min_lost=2, fallen_min_towns=1, fallen_min_years=0,
-               war_min_years=0, dominion_min_vassals=1, faith_min_towns=1, blight_min_strength=1, rho_min=0)
+               war_min_years=0, dominion_min_vassals=1, faith_min_towns=1, blight_min_strength=1, rho_min=0,
+               besieged_min_lost=2, besieged_permille=334, enmity_min_wars=2)   # 09e 4.4
 COUNT_KEYS = ("candidates", "floor", "great_free", "great_keyless", "great_tied", "hooks", "keys_short", "kind", "lesser",
               "margin", "score", "skipped", "thin", "title_fallback", "widened")
-COUNT_RANGES = dict(floor=(0, 4), kind=(0, 13), thin=(0, 1), widened=(0, 1))
+COUNT_KEYS_09B = COUNT_KEYS
+# 09e 15.3: ten new counts, all of matter 1
+COUNT_KEYS_09E = ("dark", "endings", "links", "rumour_towns", "rumours", "side_pass", "sideless", "sides", "two_sided",
+                  "voices")
+COUNT_KEYS = tuple(sorted(COUNT_KEYS_09B + COUNT_KEYS_09E))
+COUNT_RANGES = dict(floor=(0, 4), kind=(0, 15), thin=(0, 1), widened=(0, 1), dark=(0, 1), side_pass=(0, 1),
+                    sideless=(0, 1), two_sided=(0, 1))
 META_KEYS = tuple(sorted(["matter." + n for n in FIELD_NAMES] + ["matter." + n for n in COUNT_KEYS]))
-assert len(FIELDS) == 31 and len(META_KEYS) == 46 and not set(FIELD_NAMES) & set(COUNT_KEYS)
+assert len(FIELDS) == 47 and len(META_KEYS) == 72 and not set(FIELD_NAMES) & set(COUNT_KEYS)
 
 STATE_WORDS = ("", "at large", "contained", "unredressed")
-ACTOR_WORDS = ("", "threat", "bearer", "heir", "warden", "witness", "patron", "fallen", "people", "party")
-PLACE_WORDS = ("", "heart", "approach", "stronghold", "key place", "record", "seat", "scar")
+ACTOR_WORDS = ("", "threat", "bearer", "heir", "warden", "witness", "patron", "fallen", "people", "party",
+               "voice", "holder", "keeper", "host", "order")                      # 09e 7.1
+PLACE_WORDS = ("", "heart", "approach", "stronghold", "key place", "record", "seat", "scar", "court")   # 09e 12.1
+STANCE_WORDS = ("", "ally of", "enemy of", "vassal of", "refused", "sheltering", "holding", "hunting", "victim of",
+                "speaks for", "patron of")                                        # 09e 8
+WANT_WORDS = ("none", "destroy", "keep sealed", "reopen", "recover", "restore", "keep", "throw off", "possess",
+              "expose", "keep hidden", "reconcile", "unleash")                    # 09e 10.1
+REASON_WORDS = ("", "forged for", "taken from", "buried with", "named in", "held by", "lies at", "prize of", "near")
+SERVICE_WORDS = ("standing only", "its own work", "against its foe", "against a monster", "a relic to recover",
+                 "a town to retake", "its god's work", "its part in the matter")   # 09e 11.2
+RUMOUR_WORDS = ("", "seat", "border", "approach")                                 # 09e 12.5, 17
+# 09e 15.2 gives a phrase per side rule and 12.4 a "shared" thing per link tie; the spec fixes no word function text
+# for them (reading T-28), so the reference prints the codes.
+VOICE, HOLDER, KEEPER, HOST, ORDER = 10, 11, 12, 13, 14
+P_COURT = 8
+(W_DESTROY, W_KEEP_SEALED, W_REOPEN, W_RECOVER, W_RESTORE, W_KEEP, W_THROW_OFF, W_POSSESS, W_EXPOSE, W_KEEP_HIDDEN,
+ W_RECONCILE, W_UNLEASH) = range(1, 13)
+(ST_ALLY, ST_ENEMY, ST_VASSAL, ST_REFUSED, ST_SHELTER, ST_HOLDING, ST_HUNTING, ST_VICTIM, ST_SPEAKS,
+ ST_PATRON) = range(1, 11)
+# 09e 9.4 MATTER_OPPOSED: the twenty unordered pairs of wants; and the three wants that oppose themselves
+OPPOSED_PAIRS = ((1, 6), (1, 8), (1, 4), (1, 5), (1, 10), (1, 2), (2, 3), (2, 8), (2, 4), (4, 6), (4, 8), (5, 6), (5, 8),
+                 (7, 6), (8, 6), (9, 10), (12, 1), (12, 2), (12, 4), (12, 5))
+_OPPOSED = {frozenset(p) for p in OPPOSED_PAIRS}
+RIVAL_WANTS = (W_RECOVER, W_POSSESS, W_RESTORE)
+assert len(_OPPOSED) == 20
+
+
+def opposed_wants(a, b):
+    """09e 9.4, 17 `matter_opposed(want_a, want_b)`: the test on the two wants alone (reading T-27)."""
+    return frozenset((a, b)) in _OPPOSED or (a == b and a in RIVAL_WANTS)
+
+
 TIE_WORDS = ("free", "heart", "holds a key", "near", "on its land", "kin")
 AT_LARGE, CONTAINED, UNREDRESSED = 1, 2, 3
 THREAT, BEARER, HEIR, WARDEN, WITNESS, PATRON, FALLEN, PEOPLE, PARTY = range(1, 10)
@@ -123,6 +186,7 @@ P_HEART, P_APPROACH, P_STRONGHOLD, P_KEY, P_RECORD, P_SEAT, P_SCAR = range(1, 8)
 T_RACE, T_GOD, T_CIV, T_TOWN, T_REGION, T_FIGURE, T_FACTION, T_MONSTER, T_SITE, T_ARTIFACT = range(1, 11)
 T_CHRONICLE, T_EVENT, T_PRIZE, T_COPY, T_STRUCTURE = 12, 20, 21, 23, 24
 SUBJECT_TYPES = (1, 3, 7, 8, 10, 20, 24)
+POINT_TYPES = (1, 3, 4, 5, 6, 7, 8, 9, 10)   # 09e 15.2
 ACTOR_TYPES = (1, 2, 3, 6, 7, 8)
 KEY_TYPES = (10, 12, 21, 23)
 VASSAL_KINDS = ("vassal_submitted", "vassal_tribute", "vassal_joined_war", "vassal_refused", "vassal_rebelled",
@@ -139,47 +203,75 @@ DDL = (
     "structure INTEGER NOT NULL, ref_type INTEGER NOT NULL, ref_id INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, "
     "WITHOUT ROWID",
     "CREATE TABLE matter_actor (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, type INTEGER NOT NULL, "
-    "ref INTEGER NOT NULL, event INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID",
+    "ref INTEGER NOT NULL, event INTEGER NOT NULL, side INTEGER NOT NULL, stance INTEGER NOT NULL, toward_type INTEGER NOT "
+    "NULL, toward INTEGER NOT NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending "
+    "INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID",
     "CREATE TABLE matter_event (matter INTEGER NOT NULL, event INTEGER NOT NULL, role INTEGER NOT NULL, PRIMARY KEY (matter, "
     "event)) STRICT, WITHOUT ROWID",
     "CREATE TABLE matter_key (matter INTEGER NOT NULL, seq INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, "
-    "class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT "
-    "ROWID",
+    "class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, reason INTEGER NOT NULL, reason_type "
+    "INTEGER NOT NULL, reason_ref INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID",
     "CREATE TABLE matter_dungeon (structure INTEGER PRIMARY KEY, matter INTEGER NOT NULL, tie INTEGER NOT NULL) STRICT",
     "CREATE TABLE matter_hook (matter INTEGER NOT NULL, hook INTEGER NOT NULL, tie INTEGER NOT NULL, PRIMARY KEY (matter, "
     "hook)) STRICT, WITHOUT ROWID",
+    # 09e 15.1: four tables created last
+    "CREATE TABLE matter_side (matter INTEGER NOT NULL, seq INTEGER NOT NULL, rule INTEGER NOT NULL, lead INTEGER NOT NULL, "
+    "want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, voice INTEGER "
+    "NOT NULL, open_type INTEGER NOT NULL, open_ref INTEGER NOT NULL, service INTEGER NOT NULL, service_type INTEGER NOT "
+    "NULL, service_ref INTEGER NOT NULL, service_hook INTEGER NOT NULL, place INTEGER NOT NULL, PRIMARY KEY (matter, seq)) "
+    "STRICT, WITHOUT ROWID",
+    "CREATE TABLE matter_ending (matter INTEGER NOT NULL, seq INTEGER NOT NULL, outcome INTEGER NOT NULL, object_type "
+    "INTEGER NOT NULL, object INTEGER NOT NULL, gainer_type INTEGER NOT NULL, gainer INTEGER NOT NULL, loser_type INTEGER "
+    "NOT NULL, loser INTEGER NOT NULL, seal INTEGER NOT NULL, side INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, "
+    "WITHOUT ROWID",
+    "CREATE TABLE matter_link (a INTEGER NOT NULL, b INTEGER NOT NULL, tie INTEGER NOT NULL, type INTEGER NOT NULL, ref "
+    "INTEGER NOT NULL, PRIMARY KEY (a, b, tie, type, ref)) STRICT, WITHOUT ROWID",
+    "CREATE TABLE matter_rumour (matter INTEGER NOT NULL, seq INTEGER NOT NULL, side INTEGER NOT NULL, source INTEGER NOT "
+    "NULL, settlement INTEGER NOT NULL, point_type INTEGER NOT NULL, point_ref INTEGER NOT NULL, place INTEGER NOT NULL, "
+    "PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID",
 )
-TABLES = ("matter_kind", "matter", "matter_place", "matter_actor", "matter_event", "matter_key", "matter_dungeon",
-          "matter_hook")
+TABLES_09B = ("matter_kind", "matter", "matter_place", "matter_actor", "matter_event", "matter_key", "matter_dungeon",
+              "matter_hook")
+TABLES_09E = ("matter_side", "matter_ending", "matter_link", "matter_rumour")
+TABLES = TABLES_09B + TABLES_09E
 TABLE_COLUMNS = {
     "matter_kind": ("id", "key", "label", "base", "enabled", "floor_only", "forms"),
     "matter": ("id", "kind", "state", "floor", "score", "subject_type", "subject", "title", "year", "event", "origin_event",
                "chronicle"),
     "matter_place": ("matter", "seq", "role", "form", "site", "settlement", "region", "x", "y", "structure", "ref_type",
                      "ref_id"),
-    "matter_actor": ("matter", "seq", "role", "type", "ref", "event"),
+    "matter_actor": ("matter", "seq", "role", "type", "ref", "event", "side", "stance", "toward_type", "toward", "want",
+                     "want_type", "want_ref", "ending"),
     "matter_event": ("matter", "event", "role"),
-    "matter_key": ("matter", "seq", "type", "ref", "class", "place", "holder_civ"),
+    "matter_key": ("matter", "seq", "type", "ref", "class", "place", "holder_civ", "reason", "reason_type", "reason_ref"),
     "matter_dungeon": ("structure", "matter", "tie"),
     "matter_hook": ("matter", "hook", "tie"),
+    "matter_side": ("matter", "seq", "rule", "lead", "want", "want_type", "want_ref", "ending", "voice", "open_type",
+                    "open_ref", "service", "service_type", "service_ref", "service_hook", "place"),
+    "matter_ending": ("matter", "seq", "outcome", "object_type", "object", "gainer_type", "gainer", "loser_type", "loser",
+                      "seal", "side"),
+    "matter_link": ("a", "b", "tie", "type", "ref"),
+    "matter_rumour": ("matter", "seq", "side", "source", "settlement", "point_type", "point_ref", "place"),
 }
 TABLE_ORDER = {"matter_kind": "id", "matter": "id", "matter_place": "matter, seq", "matter_actor": "matter, seq",
                "matter_event": "matter, event", "matter_key": "matter, seq", "matter_dungeon": "structure",
-               "matter_hook": "matter, hook"}
+               "matter_hook": "matter, hook", "matter_side": "matter, seq", "matter_ending": "matter, seq",
+               "matter_link": "a, b, tie, type, ref", "matter_rumour": "matter, seq"}
 
 GOLDEN_CASES = ([("shipped-%d-512" % s, s, 512) for s in range(5)] +
                 [("shipped-%d-1024" % s, s, 1024) for s in (0, 1, 7, 42)])
 READER_BASE = "shipped-0-512"
-# The witnesses after calibration (lead rulings L-B14 and L-B17; calibration report section 5.1): the lowest seed of 200
-# whose great matter is of each regular kind, in kind order as the ruling lists them: scourge 0, last_refuge 6,
-# fallen_realm 2, dark_relic 4, dominion 25, horror_awake 9, long_war 3, hidden_faith 21, horror_sealed 125,
-# hoard_regalia 19. `blighted_land` is the great matter of no world of 200 (L-B14): its witness is a lesser matter.
-WITNESS_SEEDS = (0, 6, 2, 4, 25, 9, 3, 21, 125, 19)
-# a world on the ladder (step 2), kept from the first census; L-B17 names its matter for the critic
+# The witnesses (09b 23, 09e 24), from the reference's census of the 200 stored worlds at the STARTING values of 09e
+# (docs/reviews/p6-09e-tests-notes.md): the lowest seed whose great matter is of each regular kind, in kind order:
+# horror_awake 31, horror_sealed 21, dark_relic 128, scourge 41, last_refuge 32, fallen_realm 168, long_war 6,
+# dominion 25, realm_besieged 17, old_enmity 0. hoard_regalia, hidden_faith and blighted_land are the great matter of
+# no world of 200 at these values: their witnesses are lesser matters. Calibration (09e 23) moves the bases, so
+# validation re-derives these seeds with `census` and re-records the golden after it.
+WITNESS_SEEDS = (31, 21, 128, 41, 32, 168, 6, 25, 17, 0)
+# a world on the ladder (step 2), kept from the first census of 09b; still on step 2 at 0.63.0
 LADDER_SEEDS = (123,)
-# (seed, kind): a kind with no great-matter witness, as a lesser matter. Seed 19 is already a witness world, so the
-# slow entry generates no world for it (the calibration's lowest such seed is 10).
-LESSER_WITNESSES = ((19, 11),)
+# (seed, kind): a kind with no great-matter witness, as a lesser matter (the lowest such seed)
+LESSER_WITNESSES = ((19, 4), (0, 10), (10, 11))
 
 
 class Fatal(Exception):
@@ -242,9 +334,15 @@ class World:
         self.ssites = {}         # site -> (structure, role)
         self.great_first = 0     # structures.great
         self.rest = None         # figure -> resting site (P6-04 7.1)
-        self.stored = None       # the eight tables when present
+        self.stored = None       # the twelve tables when present (a world of schema 38)
+        self.schema = SCHEMA
+        self.race_rel = {}       # (race_a, race_b) -> [(year, band)] ascending   (09e 2, 9.2 K6)
+        self.template_keys = {}  # template -> key
         self._named = None       # (type, id) -> sorted event ids naming it
         self._bykind = None
+        self._naming = {}
+        self._rel = None
+        self._wars = None
 
     # --- lookups of P6-07 2 ---
     def first(self, e, role):
@@ -282,10 +380,31 @@ class World:
 
     def naming(self, keys, role, x):
         """Events of the kinds naming x in the role (first_in_role), ascending."""
-        return [e for e in self.of_kind(*keys) if self.first(e, role) == x]
+        k = (tuple(keys), role)
+        if k not in self._naming:
+            d = {}
+            for e in self.of_kind(*keys):
+                d.setdefault(self.first(e, role), []).append(e)
+            self._naming[k] = d
+        return self._naming[k].get(x, [])
+
+    def has(self, e, role, i):
+        """Event e names i in the role, at any seq."""
+        return any(r == role and j == i for _s, r, _t, j in self.parts.get(e, ()))
+
+    def in_force(self, kind):
+        """The relation rows of a kind in force at E (`until` NULL), in table order."""
+        if self._rel is None:
+            d = {}
+            for r in self.relations:
+                if r["until"] is None:
+                    d.setdefault(r["kind"], []).append(r)
+            self._rel = d
+        return self._rel.get(kind, [])
 
     def ran(self):
-        return STAGE in self.stages
+        """The stage ran and the world is of this reference's schema (a 0.62.0 world is input only)."""
+        return STAGE in self.stages and self.schema == SCHEMA
 
 
 def _rows(conn, sql):
@@ -305,7 +424,8 @@ def load_world(path):
         w.stages = [s for s in w.meta.get("stages", "").split(",") if s]
         w.great_first = int(w.meta.get("structures.great", "0"))
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-        if any(t in tables for t in TABLES):
+        w.schema = int(w.meta.get("schema_version", "0"))
+        if w.schema == SCHEMA and any(t in tables for t in TABLES):
             w.stored = {t: [tuple(r) for r in conn.execute("SELECT %s FROM %s ORDER BY %s" % (
                 ", ".join('"%s"' % c for c in TABLE_COLUMNS[t]), t, TABLE_ORDER[t]))] for t in TABLES if t in tables}
         if "event" not in tables:
@@ -337,16 +457,17 @@ def load_world(path):
         w.civs = {r["id"]: r for r in _rows(conn, "SELECT id, name, race, home_region, capital, founded_year, founding_event, "
                                                   "ended_year AS ended, ending_event FROM civilization ORDER BY id")}
         w.towns = {r["id"]: r for r in _rows(conn, "SELECT id, name, x, y, region, founder_civ, owner_civ, population, "
-                                                   "ruined_year AS ruined, ruin_event FROM settlement ORDER BY id")}
-        w.figures = {r["id"]: r for r in _rows(conn, "SELECT id, name, civ, died FROM figure ORDER BY id")}
+                                                   "ruined_year AS ruined, ruin_event, founding_event FROM settlement "
+                                                   "ORDER BY id")}
+        w.figures = {r["id"]: r for r in _rows(conn, "SELECT id, name, civ, died, status FROM figure ORDER BY id")}
         w.books = {r["id"]: r for r in _rows(conn, "SELECT id, author FROM book ORDER BY id")}
         w.factions = {r["id"]: r for r in _rows(conn, "SELECT id, name, kind, civ, god, seat, founding_event, ended_year AS "
-                                                      "ended, status FROM faction ORDER BY id")}
-        w.monsters = {r["id"]: r for r in _rows(conn, "SELECT id, name, kind, lair_site, born_event, died FROM monster "
-                                                      "ORDER BY id")}
+                                                      "ended, status, founder FROM faction ORDER BY id")}
+        w.monsters = {r["id"]: r for r in _rows(conn, "SELECT id, name, kind, lair_site, born_event, died, status FROM "
+                                                      "monster ORDER BY id")}
         w.mkinds = {r["id"]: r for r in _rows(conn, "SELECT id, wake, might FROM monster_kind ORDER BY id")}
-        w.artifacts = {r["id"]: r for r in _rows(conn, "SELECT id, name, kind, civ, maker_kind, maker, god FROM artifact "
-                                                       "ORDER BY id")}
+        w.artifacts = {r["id"]: r for r in _rows(conn, "SELECT id, name, kind, civ, maker_kind, maker, god, occasion_event AS "
+                                                       "occasion FROM artifact ORDER BY id")}
         w.akinds = dict(conn.execute("SELECT id, class FROM artifact_kind ORDER BY id").fetchall())
         for r in _rows(conn, "SELECT artifact, seq, to_year, state, holder_type, holder, region, settlement, site, x, y, "
                              "event FROM artifact_holding ORDER BY artifact, seq"):
@@ -359,11 +480,14 @@ def load_world(path):
                                   "relation ORDER BY a_type, a_id, b_type, b_id, kind, since")
         w.dungeons = {r["site"]: r for r in _rows(conn, "SELECT site, inhabitant_type AS itype, inhabitant AS inh FROM "
                                                         "dungeon ORDER BY site")}
-        w.prizes = _rows(conn, "SELECT id, site, kind, ref, worth FROM dungeon_prize ORDER BY id")
+        w.prizes = _rows(conn, "SELECT id, site, kind, ref, worth, civ, figure FROM dungeon_prize ORDER BY id")
         w.copies = _rows(conn, "SELECT id, book, site, settlement FROM spellbook ORDER BY id")
         w.chronicles = _rows(conn, "SELECT id, kind, subject_type, subject, from_year, state, site, settlement FROM "
                                    "chronicle ORDER BY id")
-        w.marks = _rows(conn, "SELECT id, region, x, y, event FROM land_mark ORDER BY id")
+        w.marks = _rows(conn, "SELECT id, region, x, y, event, radius FROM land_mark ORDER BY id")
+        for a, b, y, band in conn.execute("SELECT race_a, race_b, year, band FROM race_relation ORDER BY race_a, race_b, year"):
+            w.race_rel.setdefault((a, b), []).append((y, band))
+        w.template_keys = dict(conn.execute("SELECT id, key FROM quest_template ORDER BY id").fetchall())
         w.hooks = _rows(conn, "SELECT id, template, giver_type, giver_id, target_type, target_id, site, settlement FROM "
                               "quest_hook ORDER BY id")
         for h, seq, v in conn.execute("SELECT hook, seq, value FROM quest_hook_param ORDER BY hook, seq"):
@@ -594,6 +718,107 @@ def covered_sites(w, x):
     return [s for s in sorted(w.ssites) if w.ssites[s][0] == x and w.ssites[s][1] in (1, 2)]
 
 
+# --- 09e 0: the new terms ---
+
+def heart_entity(heart):
+    """09e 0: (9, site) for a heart of form 1, (4, settlement) for form 2, (5, region) for forms 3 and 4."""
+    return {1: (T_SITE, heart["site"]), 2: (T_TOWN, heart["settlement"]), 3: (T_REGION, heart["region"]),
+            4: (T_REGION, heart["region"])}[heart["form"]]
+
+
+def joined(w, kind, a, b):
+    """A relation row of the kind in force at E joins realms a and b, in either order."""
+    return any(r["a_type"] == 3 and r["b_type"] == 3 and {r["a_id"], r["b_id"]} == {a, b} for r in w.in_force(kind)) if a != b else False
+
+
+def war_or_enmity(w, a, b):
+    return joined(w, "war", a, b) or joined(w, "enmity", a, b)
+
+
+def vassal_row(w, v, o):
+    """The `vassal` row in force at E with a_id v and b_id o, or None."""
+    return next((r for r in w.in_force("vassal") if r["a_type"] == 3 and r["b_type"] == 3 and r["a_id"] == v and
+                 r["b_id"] == o), None)
+
+
+def serves(w, o):
+    """S(o): the b_id of the `serves` row in force at E with a_id o; 0 none."""
+    return next((r["b_id"] for r in w.in_force("serves") if r["a_type"] == 7 and r["a_id"] == o), 0)
+
+
+def war_pairs(w):
+    """(smaller id, larger id) -> the `war_declared` events naming both realms, ascending (09e 0 wars, 4.2)."""
+    if w._wars is None:
+        d = {}
+        for e in w.of_kind("war_declared"):
+            rs = sorted({i for _s, _r, t, i in w.parts.get(e, ()) if t == T_CIV})
+            for i, p in enumerate(rs):
+                for q in rs[i + 1:]:
+                    d.setdefault((p, q), []).append(e)
+        w._wars = d
+    return w._wars
+
+
+def wars(w, p, q):
+    return len(war_pairs(w).get((min(p, q), max(p, q)), ())) if p != q else 0
+
+
+def dead_of(w, e):
+    """09e 0 dead(x): the sum of the values dead, winner_dead and loser_dead, each 0 when missing."""
+    v = w.values.get(e, {})
+    return v.get("dead", 0) + v.get("winner_dead", 0) + v.get("loser_dead", 0)
+
+
+def master(w, o):
+    """09e 0 M(o): the figure named last, by event id, among the founder of o's order_founded and the figure of every
+    order_master naming o, when that figure is alive with status 1; else 0."""
+    best = (0, 0)
+    for e in w.naming(("order_founded",), "order", o):
+        best = max(best, (e, w.first(e, "founder")))
+    for e in w.naming(("order_master",), "order", o):
+        best = max(best, (e, w.first(e, "figure")))
+    f = best[1]
+    return f if f in w.figures and w.figures[f]["died"] is None and w.figures[f].get("status", 1) == 1 else 0
+
+
+def aggrieved(w, v, o):
+    """09e 0: vassal v of overlord o is aggrieved."""
+    r = vassal_row(w, v, o)
+    if r is None:
+        return False
+    for e in w.of_kind("vassal_rebelled"):
+        if e > r["since_event"] and w.first(e, "rebel") == v and w.first(e, "overlord") == o:
+            return True
+    for e in w.of_kind("vassal_refused"):
+        if e > r["since_event"] and w.first(e, "vassal") == v and w.first(e, "overlord") == o:
+            return True
+    return any(w.template_keys.get(h["template"]) == "vassal_grievance" and
+               ((h["giver_type"], h["giver_id"]) == (T_CIV, v) or (h["target_type"], h["target_id"]) == (T_CIV, v))
+               for h in w.hooks)
+
+
+def evil_realm(w, c):
+    """09e 0: a realm whose race has camp 2."""
+    return c in w.civs and w.races.get(w.civs[c]["race"], {}).get("camp") == 2
+
+
+def open_control(w, R):
+    return next((q["civ"] for q in w.control if q["region"] == R and q["to_year"] is None), 0)
+
+
+def cult_court(w, f):
+    """09e 12.1 for a cult: its seat when that site is open, else the settlement of its hidden_in rows in force of the
+    largest population, then the smaller id. None when neither."""
+    row = w.factions[f]
+    if row["seat"] and site_open(w, row["seat"]) and site_row(w, row["seat"]) is not None:
+        return p_site(w, row["seat"])
+    hid = sorted({r["b_id"] for r in w.in_force("hidden_in") if r["a_type"] == 7 and r["a_id"] == f and r["b_type"] == 4 and
+                  r["b_id"] in w.towns})
+    if hid:
+        return p_town(w, min(hid, key=lambda u: (-w.towns[u]["population"], u)))
+    return None
+
+
 def hold_structure(w, u):
     for x in sorted(w.structures):
         if w.structures[x]["owner_type"] == 4 and w.structures[x]["owner_id"] == u:
@@ -609,9 +834,16 @@ DEEP_KINDS = ("deep_woken", "deep_sealed", "hold_lost", "warren_sealed")
 CORRUPTIONS = ("artifact_corrupted", "bearer_corrupted")
 
 
-def _cand(kind, st, sid, state, heart, event, X, core, B):
+def _cand(kind, st, sid, state, heart, event, X, core, B, **info):
+    """`info` carries the kind's own terms (m, L, x, a, ...) for the side rules of 09e 9.2."""
     return dict(kind=kind, st=st, sid=sid, state=state, heart=heart, event=event, X=sorted(set(X)),
-                core=[c for c in core if c[2]], B=B)
+                core=[c for c in core if c[2]], B=B, info=info)
+
+
+def _born(w, m):
+    """09e 4.3 (K1, K2, K5): the monster's born_event when it is a divine_monster, and that event's causes."""
+    b = w.monsters[m]["born_event"]
+    return [b] + list(w.causes.get(b, [])) if w.kind(b) == "divine_monster" else []
 
 
 def _realm_role(w, c, live_role):
@@ -630,14 +862,15 @@ def k1_k2(w, th):
             continue
         x = xs[-1]
         L = row["lair_site"]
-        X = w.named(T_MONSTER, m)
+        X = list(w.named(T_MONSTER, m)) + _born(w, m)
         if w.kind(x) in ("deep_woken", "hold_lost"):
             if site_row(w, L) is None:
                 continue
             lost = w.naming(("hold_lost",), "monster", m)
             c = w.first(lost[-1] if lost else x, "civilization")
             core = [(THREAT, T_MONSTER, m)] + ([_realm_role(w, c, HEIR)] if c else [])
-            out.append(_cand(1, T_MONSTER, m, UNREDRESSED if lost else AT_LARGE, p_site(w, L), x, X, core, 150 * len(lost)))
+            out.append(_cand(1, T_MONSTER, m, UNREDRESSED if lost else AT_LARGE, p_site(w, L), x, X, core, 150 * len(lost),
+                             m=m, L=L, x=x))
         else:
             if not (L and site_open(w, L)):
                 continue
@@ -650,7 +883,14 @@ def k1_k2(w, th):
                 core.append((HEIR, T_CIV, w.towns[u]["owner_civ"]))
             pairs = {(T_SITE, L)} | ({(T_TOWN, u)} if u else set())
             B = 100 if any(sworn_names(w, o, pairs) for o in orders(w)) else 0
-            out.append(_cand(2, T_MONSTER, m, CONTAINED, p_site(w, L), x, X, core, B))
+            # 09e 4.3 K2: the events at the lair and at the delving the seal took, the founding of the hold, the watch
+            woken = w.naming(("deep_woken",), "monster", m)
+            for sx in sorted({L, w.first(woken[-1], "site") if woken else 0, w.first(x, "site")} - {0}):
+                X += w.named(T_SITE, sx)
+            if u in w.towns:
+                X.append(w.towns[u].get("founding_event", 0))
+            X += [e for e in w.of_kind("order_founded") if w.first(e, "guarded") == L]
+            out.append(_cand(2, T_MONSTER, m, CONTAINED, p_site(w, L), x, X, core, B, m=m, L=L, x=x, pairs=pairs))
     return out
 
 
@@ -694,7 +934,7 @@ def k3(w, th):
         if row["god"]:
             core.append((PATRON, T_GOD, row["god"]))
         out.append(_cand(3, T_ARTIFACT, a, AT_LARGE if at_large else CONTAINED, heart, cs[-1], X, core,
-                         80 * len(cs) + (60 if at_large else 0)))
+                         80 * len(cs) + (60 if at_large else 0), a=a))
     return out
 
 
@@ -712,7 +952,7 @@ def k4(w, th):
         might = w.mkinds.get(w.monsters[m]["kind"], {}).get("might", 0)
         core = [(THREAT, T_MONSTER, m), _realm_role(w, row["civ"], HEIR)]
         out.append(_cand(4, T_ARTIFACT, a, AT_LARGE, p_site(w, w.monsters[m]["lair_site"]), h["event"], X, core,
-                         (150 if live(w, row["civ"]) else 0) + min(150, might // 40)))
+                         (150 if live(w, row["civ"]) else 0) + min(150, might // 40), a=a, m=m))
     return out
 
 
@@ -741,7 +981,8 @@ def k5(w, th):
         if w.kind(row["born_event"]) == "divine_monster":
             core.append((PATRON, T_GOD, w.first(row["born_event"], "actor")))   # T-7: the god's role is `actor`
         B = 100 * min(2, h) + 100 * wd + 100 * o + min(100, mk.get("might", 0) // 60)
-        out.append(_cand(5, T_MONSTER, m, UNREDRESSED if o else AT_LARGE, p_site(w, L), event, w.named(T_MONSTER, m), core, B))
+        out.append(_cand(5, T_MONSTER, m, UNREDRESSED if o else AT_LARGE, p_site(w, L), event,
+                         list(w.named(T_MONSTER, m)) + _born(w, m), core, B, m=m, L=L, o=o))
     return out
 
 
@@ -784,7 +1025,7 @@ def k6(w, th):
             if cnt:
                 foe = min(cnt, key=lambda o: (-cnt[o], o))
         core = [(PEOPLE, T_RACE, r), (HEIR, T_CIV, c)] + ([(THREAT, T_CIV, foe)] if foe else [])
-        out.append(_cand(6, T_RACE, r, UNREDRESSED, heart, event, X, core, 200 if len(own) == 1 else 0))
+        out.append(_cand(6, T_RACE, r, UNREDRESSED, heart, event, X, core, 200 if len(own) == 1 else 0, r=r, c=c, foe=foe))
     return out
 
 
@@ -818,7 +1059,7 @@ def k7(w, th):
         core = [(FALLEN, T_CIV, c), (THREAT, T_CIV, k), (PEOPLE, T_RACE, row["race"])] + [(HEIR, T_FACTION, o) for o in ords[:2]]
         u = row["capital"]
         B = 80 * rho + (60 if stands(w, u) and w.towns[u]["owner_civ"] == k else 0)
-        out.append(_cand(7, T_CIV, c, UNREDRESSED, seat_place(w, c), e, X, core, B))
+        out.append(_cand(7, T_CIV, c, UNREDRESSED, seat_place(w, c), e, X, core, B, c=c, k=k))
     return out
 
 
@@ -836,14 +1077,15 @@ def k8(w, th):
             continue
         seen.add(wev)   # T-9: one candidate per (kind, subject): the first row in table order
         nb = set(w.named(T_CIV, b))
-        X = [wev] + [e for e in w.named(T_CIV, a) if e > wev and e in nb]
+        X = [wev] + [e for e in w.named(T_CIV, a) if e in nb]   # 09e 4.3 K8: whatever its id (the pair's earlier wars)
         withreg = [e for e in sorted(set(X)) if w.events[e]["region"]]
         heart = p_region(w, w.events[withreg[-1]]["region"]) if withreg else seat_place(w, b)
         first = next((i for _s, _r, t, i in w.parts.get(wev, ()) if t == T_CIV), 0)   # T-8: the attacker
         if first not in (a, b):
             first = a
         core = [(PARTY, T_CIV, first), (PARTY, T_CIV, b if first == a else a)]
-        out.append(_cand(8, T_EVENT, wev, AT_LARGE, heart, wev, X, core, min(200, (w.E - r["since"]) // 5)))
+        out.append(_cand(8, T_EVENT, wev, AT_LARGE, heart, wev, X, core, min(200, (w.E - r["since"]) // 5),
+                         p=core[0][2], q=core[1][2]))
     return out
 
 
@@ -864,6 +1106,11 @@ def k9(w, th):
         if not (len(V) >= th["dominion_min_vassals"] or q == 1):
             continue
         X = [e for e in w.named(T_CIV, o) if w.events[e]["kind"] in VASSAL_KINDS]
+        # 09e 4.3 K9: the war that followed each rebellion against o
+        no = set(w.named(T_CIV, o))
+        for e in list(X):
+            if w.events[e]["kind"] == "vassal_rebelled" and w.first(e, "overlord") == o:
+                X += [x for x in w.named(T_CIV, w.first(e, "rebel")) if x > e and x in no]
         # L-B2 (lead ruling; replaces the literal reading T-10): the ruler at E is the bearer when a bearer_corrupted
         # (118) names that figure, or an artifact_corrupted (117) names o as `civilization` with an id above the
         # since_event of that ruler's open `ruled` row.
@@ -881,7 +1128,8 @@ def k9(w, th):
         core = [(THREAT, T_CIV, o)] + ([(BEARER, T_FIGURE, bearer)] if bearer else [])
         core += [(HEIR, T_CIV, r["a_id"]) for r in sorted(V, key=lambda r: (r["since"], r["a_id"]))[:4]]
         B = 80 * min(3, len(V)) + 80 * q + (80 if bearer else 0)
-        out.append(_cand(9, T_CIV, o, AT_LARGE, seat_place(w, o), max(r["since_event"] for r in V), X, core, B))
+        out.append(_cand(9, T_CIV, o, AT_LARGE, seat_place(w, o), max(r["since_event"] for r in V), X, core, B, o=o,
+                         V=[r["a_id"] for r in sorted(V, key=lambda r: (r["since"], r["a_id"]))]))
     return out
 
 
@@ -904,15 +1152,23 @@ def k10(w, th):
         if not (len(H) >= th["faith_min_towns"] or S):
             continue
         heart = p_site(w, S) if S else p_town(w, min(H, key=lambda u: (-w.towns[u]["population"], u)))
-        X = w.named(T_FACTION, f)
+        X = list(w.named(T_FACTION, f))
         ev = [e for e in X if w.events[e]["kind"] in ("cult_suppressed", "cult_hidden", "cult_uncovered")]
         event = ev[-1] if ev else row["founding_event"]
         evil = evil_god(w, row["god"])
         core = [(THREAT if evil else PARTY, T_FACTION, f), (PATRON, T_GOD, row["god"])]
         sup = [e for e in X if w.events[e]["kind"] == "cult_suppressed"]
+        warden = 0
         if sup and live(w, w.first(sup[-1], "civilization")):
-            core.append((WARDEN, T_CIV, w.first(sup[-1], "civilization")))
-        out.append(_cand(10, T_FACTION, f, CONTAINED, heart, event, X, core, (100 if evil else 0) + 60 * min(3, len(H))))
+            warden = w.first(sup[-1], "civilization")
+            core.append((WARDEN, T_CIV, warden))
+        # 09e 4.3 K10: what the god did to the faith's realm or its warden, and every change of faith naming f
+        realms = {row["civ"], warden} - {0}
+        X += [e for e in w.of_kind("divine_bless", "divine_curse", "divine_mark")
+              if w.first(e, "actor") == row["god"] and w.first(e, "civilization") in realms]
+        X += [e for e in w.of_kind("faith_changed") if w.has(e, "faction", f) or w.has(e, "former", f)]
+        out.append(_cand(10, T_FACTION, f, CONTAINED, heart, event, X, core, (100 if evil else 0) + 60 * min(3, len(H)),
+                         f=f, warden=warden))
     return out
 
 
@@ -932,8 +1188,17 @@ def k11(w, th):
         ctl = next((r["civ"] for r in w.control if r["region"] == k["region"] and r["to_year"] is None), 0)
         if live(w, ctl):
             core.append((HEIR, T_CIV, ctl))
+        # 09e 4.3 K11: the causes of b, the caster's life, and what the blight took within its radius and years
+        X = [b] + list(w.kids.get(b, [])) + list(w.causes.get(b, [])) + (list(w.named(T_FIGURE, f)) if f else [])
+        y0 = w.events[b]["year"]
+        rad = k.get("radius", 0)
+        for e in w.of_kind("famine", "settlement_dwindled", "settlement_abandoned", "settlement_abandoned_to"):
+            u = w.first(e, "settlement")
+            if y0 <= w.events[e]["year"] <= y0 + th["blight_after_years"] and u in w.towns and \
+                    d2((w.towns[u]["x"], w.towns[u]["y"]), (k["x"], k["y"])) <= rad * rad:
+                X.append(e)
         out.append(_cand(11, T_EVENT, b, AT_LARGE if alive(w, f) else UNREDRESSED, p_cell(w, k["region"], k["x"], k["y"]), b,
-                         [b] + w.kids.get(b, []), core, 100 * (s - 1)))
+                         X, core, 100 * (s - 1), b=b, fig=f, mark=k))
     return out
 
 
@@ -954,7 +1219,7 @@ def k12(w):
     if row["founder_civ"]:
         core.append(_realm_role(w, row["founder_civ"], HEIR))
     return [_cand(12, T_STRUCTURE, G, CONTAINED if dg and dg["itype"] else UNREDRESSED, p_site(w, s), row["origin_event"], X,
-                  core, 0)]
+                  core, 0, s=s)]
 
 
 def k13(w):
@@ -967,7 +1232,94 @@ def k13(w):
     is_ended = row["ended"] is not None
     core = [(FALLEN if is_ended else HEIR, T_CIV, c), (PEOPLE, T_RACE, row["race"])]
     return [_cand(13, T_CIV, c, UNREDRESSED if is_ended else CONTAINED, seat_place(w, c),
-                  row["ending_event"] or row["founding_event"], w.named(T_CIV, c), core, 0)]
+                  row["ending_event"] or row["founding_event"], w.named(T_CIV, c), core, 0, c=c)]
+
+
+LOSS_BY_DEFENDER = ("sacked", "settlement_captured")
+LOSS_BY_CIV = ("settlement_overrun", "settlement_fled", "hold_lost")
+K14_FOE_ROLE = {"sacked": "attacker", "settlement_captured": "attacker", "settlements_ceded": "to", "civ_seceded": "civilization"}
+
+
+def k14(w, th):
+    """09e 4.1 `realm_besieged`: a live realm being ground down within besieged_window_years."""
+    out = []
+    Y0 = w.E - th["besieged_window_years"]
+    loss, secs = {}, {}
+    for e in w.of_kind(*(LOSS_BY_DEFENDER + LOSS_BY_CIV + ("settlements_ceded",))):
+        if w.events[e]["year"] < Y0:
+            continue
+        k = w.events[e]["kind"]
+        c = w.first(e, "defender" if k in LOSS_BY_DEFENDER else "civilization" if k in LOSS_BY_CIV else "from")
+        loss.setdefault(c, []).append(e)
+    for e in w.of_kind("civ_seceded"):
+        if w.events[e]["year"] >= Y0:
+            secs.setdefault(w.first(e, "from"), []).append(e)
+    for c in sorted(w.civs):
+        if not live(w, c):
+            continue
+        ls, ss = sorted(loss.get(c, [])), sorted(secs.get(c, []))
+        U = set()
+        for e in ls:
+            if w.events[e]["kind"] == "settlements_ceded":
+                us = [i for _s, r, _t, i in w.parts.get(e, ()) if r == "settlement"]
+            else:
+                us = [w.events[e]["settlement"]]
+            U |= {u for u in us if u in w.towns and (not stands(w, u) or w.towns[u]["owner_civ"] != c)}
+        sec = sum(w.value(e, "settlements") for e in ss)
+        lost = len(U) + sec
+        held = sum(1 for u in w.towns if stands(w, u) and w.towns[u]["owner_civ"] == c)
+        if held < 1 or lost < th["besieged_min_lost"] or 1000 * lost < th["besieged_permille"] * (lost + held):
+            continue
+        evs = sorted(ls + ss)
+        if not evs:
+            continue
+        at_war = any(r["a_type"] == 3 and r["b_type"] == 3 and c in (r["a_id"], r["b_id"]) and
+                     live(w, r["a_id"]) and live(w, r["b_id"]) for r in w.in_force("war"))
+        cnt = {}
+        for e in evs:
+            foe = w.first(e, K14_FOE_ROLE.get(w.events[e]["kind"], "-"))
+            if foe and foe != c and live(w, foe):
+                cnt[foe] = cnt.get(foe, 0) + 1
+        k = min(cnt, key=lambda r: (-cnt[r], r)) if cnt else 0
+        km = 0
+        if not k:
+            mc = {}
+            for e in ls:
+                m = w.first(e, "monster")
+                if living(w, m):
+                    mc[m] = mc.get(m, 0) + 1
+            km = min(mc, key=lambda m: (-mc[m], m)) if mc else 0
+        X = evs + [e for e in w.of_kind("war_declared") if w.events[e]["year"] >= Y0 and
+                   any(t == T_CIV and i == c for _s, _r, t, i in w.parts.get(e, ()))]
+        if k:
+            nk = set(w.named(T_CIV, k))
+            X += [e for e in w.named(T_CIV, c) if w.events[e]["year"] >= Y0 and e in nk]
+        core = [(HEIR, T_CIV, c), (THREAT, T_CIV, k) if k else (THREAT, T_MONSTER, km), (PEOPLE, T_RACE, w.civs[c]["race"])]
+        out.append(_cand(14, T_CIV, c, AT_LARGE if at_war else UNREDRESSED, seat_place(w, c), evs[-1], X, core,
+                         60 * min(4, lost) + (60 if at_war else 0), c=c, k=k, km=km, secs=ss, lost=lost, held=held))
+    return out
+
+
+def k15(w, th, k8_cands):
+    """09e 4.2 `old_enmity`: two live realms with enmity_min_wars declared wars, unless an eligible K8 has the pair."""
+    out = []
+    taken = {(min(c["info"]["p"], c["info"]["q"]), max(c["info"]["p"], c["info"]["q"])) for c in k8_cands}
+    pairs = war_pairs(w)
+    for (p, q) in sorted(pairs):
+        W = pairs[(p, q)]
+        if not (live(w, p) and live(w, q)) or len(W) < th["enmity_min_wars"] or (p, q) in taken:
+            continue
+        nq = set(w.named(T_CIV, q))
+        X = [e for e in w.named(T_CIV, p) if e >= W[0] and e in nq]
+        withreg = [e for e in sorted(set(X)) if w.events[e]["region"]]
+        heart = p_region(w, w.events[withreg[-1]]["region"]) if withreg else seat_place(w, q)
+        first = w.first(W[-1], "attacker")
+        if first not in (p, q):
+            first = p
+        core = [(PARTY, T_CIV, first), (PARTY, T_CIV, q if first == p else p)]
+        out.append(_cand(15, T_EVENT, W[0], AT_LARGE if joined(w, "war", p, q) else CONTAINED, heart, W[-1], X, core,
+                         50 * min(6, len(W)), p=core[0][2], q=core[1][2]))
+    return out
 
 
 def score_terms(w, cand):
@@ -981,11 +1333,23 @@ def score_terms(w, cand):
     return n_e, n_r, ruined, span
 
 
+def score_terms_09e(w, cand):
+    """09e 5: n_d and age."""
+    X = cand["X"]
+    n_d = sum(dead_of(w, e) for e in X)
+    age = w.E - max(w.events[e]["year"] for e in X) if X else w.E
+    return n_d, age
+
+
 def score(w, tun, data, cand):
     n_e, n_r, ruined, span = score_terms(w, cand)
+    n_d, age = score_terms_09e(w, cand)
     return (data[cand["kind"]]["base"] + min(tun["events_cap"], tun["events_w"] * n_e) +
             min(tun["realms_cap"], tun["realms_w"] * n_r) + min(tun["ruins_cap"], tun["ruins_w"] * len(ruined)) +
-            span * tun["span_cap"] // max(1, w.E) + min(tun["bonus_cap"], cand["B"]))
+            span * tun["span_cap"] // max(1, w.E) +
+            min(tun["deaths_cap"], n_d // tun["deaths_div"]) +
+            tun["recent_cap"] * max(0, tun["recent_window_years"] - age) // tun["recent_window_years"] +
+            min(tun["bonus_cap"], cand["B"]))
 
 
 def order_key(c):
@@ -1012,15 +1376,20 @@ def finish(w, tun, data, raw):
 
 
 def candidates(w, tun, data, relaxed=False):
-    """7.1 step 1 (or 7.2 step 2 with relaxed): K1 to K11 in the total order, and the count of drops."""
+    """7.1 step 1 (or 7.2 step 2 with relaxed): K1 to K11, K14 and K15 in the total order, and the count of drops."""
     th = dict(tun)
     th["rho_min"] = 1
     if relaxed:
         th.update(RELAXED)
     raw = k1_k2(w, th)
     raw = [c for c in raw if c["kind"] == 1] + [c for c in raw if c["kind"] == 2]
-    for f in (k3, k4, k5, k6, k7, k8, k9, k10, k11):
-        raw += f(w, th)
+    k8_cands = []
+    for f in (k3, k4, k5, k6, k7, k8, k9, k10, k11, k14):
+        got = f(w, th)
+        if f is k8:
+            k8_cands = got if data[8]["enabled"] else []   # 09b 4.6: a disabled kind yields no candidate (T-3)
+        raw += got
+    raw += k15(w, th, k8_cands)
     return finish(w, tun, data, raw)
 
 
@@ -1031,10 +1400,10 @@ def candidates(w, tun, data, relaxed=False):
 class Matter:
     def __init__(self, cand):
         self.c = cand
-        self.actors = []     # dict(role, type, ref, event)
+        self.actors = []     # dict(role, type, ref, event, side, stance, tt, toward, want, wt, wr, ending)
         self.places = []     # dict(role, form, site, settlement, region, x, y, structure, ref_type, ref_id)
         self.events = []     # (event, role)
-        self.keys = []       # dict(type, ref, cls, place, holder)
+        self.keys = []       # dict(type, ref, cls, place, holder, site, reason, rt, rr)
         self.chronicle = 0
         self.ties = {}       # rank 1: great structure -> tie (1 to 5)
         self.great_keyless = 0
@@ -1043,13 +1412,27 @@ class Matter:
         self.title_fallback = 0
         self.widened = 0
         self.hooks = []      # (hook, tie)
+        # 09e
+        self.sides = []      # dict(rule, lead (type, id), want, wt, wr, ending, voice (figure id), ot, oref, service, st,
+        #                           sr, hook, place)
+        self.endings = []    # dict(outcome, ot, o, gt, g, lt, l, seal, side)
+        self.rumours = []    # dict(side, source, town, pt, pr, place)
+        self.holder = 0      # 7.2 step 7: the realm that holds the heart now, 0 none
+        self.dark = None     # 9.6: dict(lead, step, contained, V, want) when DARK gives a lead
+        self.sideless = 0
+        self.two_sided = 0
+        self.steps17 = set() # the actors of steps 1 to 7, the A of 12.2
 
     def actor_set(self, roles=None):
         return {(a["type"], a["ref"]) for a in self.actors if roles is None or a["role"] in roles}
 
+    def seq_of(self, e):
+        return next((k + 1 for k, a in enumerate(self.actors) if (a["type"], a["ref"]) == e), 0)
+
     def counts(self):
-        """The five counts of invariant 9: places, regions, actors, keys, events."""
-        return (len(self.places), len({p["region"] for p in self.places}), len(self.actors), len(self.keys), len(self.events))
+        """The five counts of invariant 9: places, regions, actors other than voices (09e 6.2), keys, events."""
+        return (len(self.places), len({p["region"] for p in self.places}),
+                sum(1 for a in self.actors if a["role"] != VOICE), len(self.keys), len(self.events))
 
     def rich(self):
         p, r, a, k, e = self.counts()
@@ -1067,7 +1450,8 @@ def add_actor(w, M, role, t, i):
         return False
     X = set(M.c["X"])
     named = [e for e in w.named(t, i) if e in X]
-    M.actors.append(dict(role=role, type=t, ref=i, event=named[-1] if named else M.c["event"]))
+    M.actors.append(dict(role=role, type=t, ref=i, event=named[-1] if named else M.c["event"], side=0, stance=0, tt=0,
+                         toward=0, want=0, wt=0, wr=0, ending=0))
     return True
 
 
@@ -1092,7 +1476,8 @@ def participants_by_count(w, X, t):
     return sorted(cnt, key=lambda i: (-cnt[i], i))
 
 
-def compose_actors(w, tun, M):
+def compose_core(w, tun, M):
+    """09e 7.2 steps 1 to 3 (09b 8.2 steps 1 to 3): core, wardens, patrons."""
     c = M.c
     for role, t, i in c["core"]:
         add_actor(w, M, role, t, i)
@@ -1109,10 +1494,432 @@ def compose_actors(w, tun, M):
     for g in participants_by_count(w, c["X"], T_GOD):   # T-11: the cap counts the rows added
         if n < 2 and add_actor(w, M, PATRON, T_GOD, g):
             n += 1
+
+
+def heart_holder(w, heart):
+    """09e 7.2 step 7: the live realm that owns the heart's standing settlement; else the live realm of the open
+    region_control row of the heart's region; 0 none (reading T-9)."""
+    u = heart["settlement"]
+    if u and stands(w, u) and live(w, w.towns[u]["owner_civ"]):
+        return w.towns[u]["owner_civ"]
+    ctl = open_control(w, heart["region"])
+    return ctl if live(w, ctl) else 0
+
+
+def compose_rest(w, tun, M):
+    """09e 7.2 steps 4 to 7: side leads, orders, hosts, the holder, then the witnesses of 09b 8.2 step 4."""
+    c = M.c
+    for sd in M.sides:
+        add_actor(w, M, PARTY, *sd["lead"])
+    n = 0
+    for o in participants_by_count(w, c["X"], T_FACTION):
+        if n < tun["orders_max"] and w.factions.get(o, {}).get("kind") == 3 and not_ended(w, o) and \
+                add_actor(w, M, ORDER, T_FACTION, o):
+            n += 1
+    for a in list(M.actors):
+        if a["type"] == T_FACTION and w.factions[a["ref"]]["kind"] == 3:
+            host = serves(w, a["ref"])
+            if host and host != w.factions[a["ref"]]["civ"] and live(w, host):
+                add_actor(w, M, HOST, T_CIV, host)
+    if M.holder:
+        add_actor(w, M, HOLDER, T_CIV, M.holder)
     n = 0
     for r in participants_by_count(w, c["X"], T_CIV):
         if n < tun["witness_max"] and live(w, r) and add_actor(w, M, WITNESS, T_CIV, r):
             n += 1
+    M.steps17 = M.actor_set()
+
+
+# ---------------------------------------------------------------------------
+# 09e 9: sides. A side while it is built: dict(rule, lead (type, id), want, wt, wr)
+# ---------------------------------------------------------------------------
+
+STRIKES = ("monster_raid", "settlement_overrun", "settlement_fled", "hold_lost")   # 48, 49, 56, 96
+
+
+def struck_by(w, m):
+    """The realms named as `civilization` by an event of kind 48, 49, 56 or 96 naming monster m."""
+    return {w.first(e, "civilization") for e in w.naming(STRIKES, "monster", m)} - {0}
+
+
+def faithful(w, g):
+    """09e 9.1 FAITHFUL(g): the cult of g, not ended, minimising (status 1 before 2, id); none: the god itself."""
+    fs = [f for f in sorted(w.factions) if w.factions[f]["kind"] == 1 and w.factions[f]["god"] == g and not_ended(w, f)]
+    if fs:
+        return (T_FACTION, min(fs, key=lambda f: (0 if w.factions[f]["status"] == 1 else 1, f)))
+    return (T_GOD, g) if g in w.gods else None
+
+
+def claim(w, heart, R, Z):
+    """09e 9.1 CLAIM(R): the first live realm not in Z of the region's holder, its latest claimant, the owner of the
+    standing town nearest the heart."""
+    alts = [open_control(w, R)]
+    evs = [e for e in w.of_kind("claim", "claim_settlements") if w.events[e]["region"] == R]
+    if evs:
+        alts.append(w.first(evs[-1], "claimant"))
+    u = nearest_town(w, (heart["x"], heart["y"]), 0)
+    if u:
+        alts.append(w.towns[u]["owner_civ"])
+    return next(((T_CIV, r) for r in alts if r and live(w, r) and (T_CIV, r) not in Z), None)
+
+
+def shield(w, m, Z):
+    """09e 9.1 SHIELD(m): a live realm the monster never struck, at war or in enmity with a live realm it did."""
+    V = struck_by(w, m)
+    liveV = [v for v in sorted(V) if live(w, v)]
+    best = None
+    for r in sorted(w.civs):
+        if not live(w, r) or r in V or (T_CIV, r) in Z or not any(war_or_enmity(w, r, v) for v in liveV):
+            continue
+        k = (-sum(wars(w, r, v) for v in V), r)
+        if best is None or k < best:
+            best = k
+    return (T_CIV, best[1]) if best else None
+
+
+def successor_alts(w, c, k):
+    """09e 9.1 SUCCESSOR(c), conqueror k: the alternatives in order (the first usable one is taken, reading T-6)."""
+    alts = []
+    ords = [f for f in orders(w) if w.factions[f]["civ"] == c]
+    if ords:
+        alts.append((T_FACTION, ords[0]))
+    sec = sorted({w.first(e, "civilization") for e in w.of_kind("civ_seceded") if w.first(e, "from") == c} - {0})
+    sec = [r for r in sec if live(w, r)]
+    if sec:
+        alts.append((T_CIV, sec[0]))
+    own = {}
+    for u in sorted(w.towns):
+        o = w.towns[u]["owner_civ"]
+        if stands(w, u) and w.towns[u]["founder_civ"] == c and live(w, o) and o != k and \
+                w.civs[o]["race"] == w.civs[c]["race"]:
+            own[o] = own.get(o, 0) + 1
+    if own:
+        alts.append((T_CIV, min(own, key=lambda o: (-own[o], o))))
+    return alts
+
+
+def enemy(w, o, Z):
+    """09e 9.1 ENEMY(o): a live realm, no vassal of o, at war or in enmity with o, maximising wars, then the id."""
+    best = None
+    for e in sorted(w.civs):
+        if e == o or not live(w, e) or (T_CIV, e) in Z or vassal_row(w, e, o) is not None or not war_or_enmity(w, e, o):
+            continue
+        k = (-wars(w, e, o), e)
+        if best is None or k < best:
+            best = k
+    return (T_CIV, best[1]) if best else None
+
+
+def victim(w, m):
+    """09e 9.1 VICTIM(m): the live realm the monster struck most often, then the smaller id."""
+    cnt = {}
+    for e in w.naming(STRIKES, "monster", m):
+        r = w.first(e, "civilization")
+        if live(w, r):
+            cnt[r] = cnt.get(r, 0) + 1
+    return (T_CIV, min(cnt, key=lambda r: (-cnt[r], r))) if cnt else None
+
+
+def evil_cults(w):
+    return [f for f in sorted(w.factions) if w.factions[f]["kind"] == 1 and not_ended(w, f) and evil_god(w, w.factions[f]["god"])]
+
+
+def dark_lead(w, tun, M):
+    """09e 9.6: the dark thing D, whether it is contained at E, the victims V and the lead by DARK; None when the kind
+    has no dark side or no step gives a lead."""
+    c = M.c
+    kind, info, heart = c["kind"], c["info"], c["heart"]
+    if kind not in (1, 2, 3, 5):
+        return None
+    if kind == 3:
+        a = info["a"]
+        row, h = w.artifacts[a], open_holding(w, a)
+        D, contained = (T_ARTIFACT, a), c["state"] == CONTAINED
+        V = {row["civ"]} | ({h["holder"]} if h and h["state"] == 1 else set())
+        V |= {w.first(e, "civilization") for e in w.naming(("artifact_corrupted", "artifact_cast_out"), "artifact", a)}
+        g = row["god"]
+    else:
+        m = info["m"]
+        D = (T_MONSTER, m)
+        contained = kind == 2 or (kind == 5 and w.monsters[m].get("status", 1) == 2)
+        V = {w.first(e, "civilization") for e in w.naming(STRIKES + ("deep_sealed", "warren_sealed"), "monster", m)}
+        V |= {w.first(e, "ally") for e in w.naming(("ally_aided_hold",), "monster", m)}
+        V |= {i for role, t, i in c["core"] if role in (HEIR, WARDEN) and t == T_CIV}
+        born = w.monsters[m]["born_event"]
+        g = w.first(born, "actor") if w.kind(born) == "divine_monster" else 0
+    V = {v for v in V if v in w.civs}
+    liveV = [v for v in sorted(V) if live(w, v)]
+    cults = evil_cults(w)
+    lead, step = None, 0
+    if g and evil_god(w, g):                                            # step 1: its god's cult
+        fs = [f for f in cults if w.factions[f]["god"] == g]
+        if fs:
+            lead, step = (T_FACTION, min(fs, key=lambda f: (0 if w.factions[f]["status"] == 1 else 1, f))), 1
+    if lead is None:                                                    # step 2: a wronged cult
+        best = None
+        wrongs = w.of_kind("cult_suppressed", "cult_uncovered")
+        for f in cults:
+            n = sum(1 for e in wrongs if w.first(e, "faction") == f and w.first(e, "civilization") in liveV)
+            hid = any(r["a_type"] == 7 and r["a_id"] == f and r["b_type"] == 4 and stands(w, r["b_id"]) and
+                      w.towns[r["b_id"]]["owner_civ"] in liveV for r in w.in_force("hidden_in"))
+            if (n or hid) and (best is None or (-n, f) < best):
+                best = (-n, f)
+        if best:
+            lead, step = (T_FACTION, best[1]), 2
+    if lead is None:                                                    # step 3: an evil people at enmity
+        best = None
+        for r in sorted(w.civs):
+            if live(w, r) and evil_realm(w, r) and r not in V and any(war_or_enmity(w, r, v) for v in liveV):
+                k = (-sum(wars(w, r, v) for v in liveV), r)
+                if best is None or k < best:
+                    best = k
+        if best:
+            lead, step = (T_CIV, best[1]), 3
+    if lead is None and tun["dark_reach_cells"]:                        # step 4: a cult near by
+        best = None
+        for f in cults:
+            p = cult_court(w, f)
+            if p is None:
+                continue
+            dd = d2((p["x"], p["y"]), (heart["x"], heart["y"]))
+            if dd <= tun["dark_reach_cells"] ** 2 and (best is None or (dd, f) < best):
+                best = (dd, f)
+        if best:
+            lead, step = (T_FACTION, best[1]), 4
+    if lead is None:
+        return None
+    want = (W_UNLEASH,) + D if contained else ((W_KEEP,) + D if D[0] == T_MONSTER else (W_POSSESS,) + D)
+    return dict(lead=lead, step=step, contained=1 if contained else 0, V=V, want=want)
+
+
+def has_opener(w, lead):
+    """09e 11.1: a live realm, an order, a cult or an alive figure opens a side; a god, a monster or a race does not."""
+    t, i = lead
+    if t == T_CIV:
+        return live(w, i)
+    if t == T_FACTION:
+        return w.factions[i]["kind"] in (1, 3)
+    return t == T_FIGURE and alive(w, i)
+
+
+def extra_endings(M):
+    """09e 10.2: the kind's two extra endings as (star, outcome, object)."""
+    c = M.c
+    i, k, HE = c["info"], c["kind"], heart_entity(c["heart"])
+    if k in (1, 2, 5):
+        return [(1, W_DESTROY, (T_MONSTER, i["m"])), (0, W_KEEP_SEALED, (T_MONSTER, i["m"]))]
+    if k == 3:
+        return [(1, W_DESTROY, (T_ARTIFACT, i["a"])), (0, W_KEEP_SEALED, (T_ARTIFACT, i["a"]))]
+    if k == 4:
+        return [(1, W_DESTROY, (T_MONSTER, i["m"])), (0, W_RECOVER, (T_ARTIFACT, i["a"]))]
+    if k == 6:
+        return [(0, W_RESTORE, (T_RACE, i["r"])), (0, W_KEEP, HE)]
+    if k == 7:
+        return [(0, W_RESTORE, (T_CIV, i["c"])), (0, W_DESTROY, (T_CIV, i["k"]))]
+    if k in (8, 15):
+        return [(1, W_RECONCILE, HE), (0, W_POSSESS, HE)]
+    if k == 9:
+        return [(0, W_THROW_OFF, (T_CIV, i["o"])), (0, W_KEEP, (T_CIV, i["o"]))]
+    if k == 10:
+        return [(0, W_EXPOSE, (T_FACTION, i["f"])), (0, W_KEEP_HIDDEN, (T_FACTION, i["f"]))]
+    if k == 11:
+        return [(0, W_RESTORE, HE), (0, W_KEEP, HE)]
+    if k == 12:
+        return [(0, W_RECOVER, HE), (0, W_KEEP_SEALED, HE)]
+    if k == 13:
+        return [(0, W_RESTORE, (T_CIV, i["c"])), (0, W_KEEP, HE)]
+    return [(0, W_RESTORE, (T_CIV, i["c"])), (0, W_POSSESS, (T_CIV, i["c"]))]   # K14
+
+
+def plan_sides(w, tun, M):
+    """09e 9.2, 9.6, 9.3: the sides of a matter in order (the lines of the kind, the dark side, the fallback)."""
+    c = M.c
+    kind, info, heart, state = c["kind"], c["info"], c["heart"], c["state"]
+    HE = heart_entity(heart)
+    M.holder = heart_holder(w, heart)
+    M.dark = dark_lead(w, tun, M)
+    sides, leads = [], set()
+    if M.dark:
+        leads.add(M.dark["lead"])     # in Z, and already a lead for every line below
+    cap = tun["sides_max"] - (1 if M.dark else 0)
+
+    def usable(e):
+        if e is None or not e[1] or not exists(w, *e) or e in leads:
+            return False
+        t, i = e
+        return live(w, i) if t == T_CIV else not_ended(w, i) if t == T_FACTION else alive(w, i) if t == T_FIGURE else True
+
+    def line(rule, alts, want, obj):
+        """One line of the table: the first alternative that gives a usable lead (reading T-6)."""
+        if len(sides) >= cap:
+            return
+        for e in alts:
+            if callable(e):
+                e = e()
+            if usable(e):
+                wn = want(e) if callable(want) else want
+                sides.append(dict(rule=rule, lead=e, want=wn, wt=obj[0], wr=obj[1]))
+                leads.add(e)
+                return
+
+    def core_of(role, t=T_CIV):
+        return next(((ty, i) for r, ty, i in c["core"] if r == role and ty == t), None)
+
+    R3 = lambda r: (T_CIV, r) if r else None   # noqa: E731
+    if kind == 1:
+        m, L = info["m"], info["L"]
+        line(1, [core_of(HEIR)], W_RECOVER if state == UNREDRESSED else W_DESTROY, HE if state == UNREDRESSED else (T_MONSTER, m))
+        if state == UNREDRESSED:
+            line(5, [lambda: claim(w, heart, site_row(w, L)["region"], leads)], W_POSSESS, HE)
+        line(4, [lambda: shield(w, m, leads)], W_KEEP, (T_MONSTER, m))
+    elif kind == 2:
+        m, L, x = info["m"], info["L"], info["x"]
+        sworn = [o for o in orders(w) if sworn_names(w, o, info["pairs"])]
+        aided = w.naming(("ally_aided_hold",), "monster", m)
+        line(7, [(T_FACTION, sworn[0]) if sworn else None, R3(w.first(aided[0], "ally")) if aided else None, core_of(WARDEN)],
+             W_KEEP_SEALED, (T_MONSTER, m))
+        h = w.first(x, "civilization") if (w.first(x, "site") or w.kind(x) == "warren_sealed") else 0
+        line(2, [R3(h), core_of(HEIR)], W_REOPEN, HE)
+        line(5, [lambda: claim(w, heart, site_row(w, L)["region"], leads)], W_REOPEN, HE)
+        line(4, [lambda: shield(w, m, leads)], W_REOPEN, HE)
+    elif kind == 3:
+        a = info["a"]
+        row, h = w.artifacts[a], open_holding(w, a)
+        A = (T_ARTIFACT, a)
+        bearer = (T_CIV, h["holder"]) if h["state"] == 1 else (T_FIGURE, h["holder"]) if h["state"] == 2 else None
+        line(1, [bearer], W_KEEP, A)
+        line(2, [R3(row["civ"])], W_RECOVER, A)
+        cast = w.naming(("artifact_cast_out",), "artifact", a)
+        sworn = [o for o in orders(w) if sworn_names(w, o, {A})]
+        line(8, [R3(w.first(cast[-1], "civilization")) if cast else None, (T_FACTION, sworn[0]) if sworn else None],
+             lambda e: W_DESTROY if e[0] == T_CIV else W_KEEP_SEALED, A)
+        if evil_god(w, row["god"]):
+            line(3, [faithful(w, row["god"])], W_POSSESS, A)
+    elif kind == 4:
+        a, m = info["a"], info["m"]
+        row = w.artifacts[a]
+        A = (T_ARTIFACT, a)
+        line(1, [R3(row["civ"])], W_RECOVER, A)
+        occ = row.get("occasion", 0)
+        if w.kind(occ) == "succession_disputed":
+            cl = w.first(occ, "claimant")
+            line(5, [R3(w.first(occ, "new_realm")), (T_FIGURE, cl) if cl else None], W_POSSESS, A)
+        taken = w.naming(("artifact_taken",), "artifact", a)
+        line(5, [R3(w.first(taken[-1], "from")) if taken else None], W_RECOVER, A)
+        line(4, [lambda: shield(w, m, leads)], W_KEEP, HE)
+    elif kind == 5:
+        m, L, o = info["m"], info["L"], info["o"]
+        if o:
+            line(1, [core_of(HEIR)], W_RECOVER, HE)
+        else:
+            line(1, [victim(w, m)], W_DESTROY, (T_MONSTER, m))
+        patron = core_of(PATRON, T_GOD)
+        if patron:
+            line(3, [faithful(w, patron[1])], W_KEEP, (T_MONSTER, m))
+        line(4, [lambda: shield(w, m, leads)], W_KEEP, (T_MONSTER, m))
+        if o:
+            line(5, [lambda: claim(w, heart, site_row(w, L)["region"], leads)], W_POSSESS, HE)
+    elif kind == 6:
+        r, cv, foe = info["r"], info["c"], info["foe"]
+        RR = (T_RACE, r)
+        line(1, [R3(cv)], W_RESTORE, RR)
+        if foe:
+            ra, rb = sorted((w.civs[cv]["race"], w.civs[foe]["race"]))
+            rows = w.race_rel.get((ra, rb), [])
+            finish_them = joined(w, "war", foe, cv) and bool(rows) and rows[-1][1] == 0
+            line(2, [R3(foe)], W_DESTROY if finish_them else W_KEEP, RR)
+        cnt = {}
+        for e in c["X"]:
+            if w.kind(e) == "people_expelled":
+                x = w.first(e, "civilization")
+                if live(w, x) and x != foe:
+                    cnt[x] = cnt.get(x, 0) + 1
+        line(8, [R3(min(cnt, key=lambda x: (-cnt[x], x))) if cnt else None], W_KEEP, RR)
+    elif kind == 7:
+        cv, k = info["c"], info["k"]
+        line(9, successor_alts(w, cv, k), W_RESTORE, (T_CIV, cv))
+        line(2, [R3(k)], W_KEEP, (T_CIV, cv))
+        line(6, [R3(M.holder)], W_KEEP, HE)
+    elif kind in (8, 15):
+        p, q = info["p"], info["q"]
+        ctl = open_control(w, heart["region"])
+        line(1, [R3(p)], W_KEEP if ctl == p else W_POSSESS, HE)
+        line(2, [R3(q)], W_KEEP if ctl == q else W_POSSESS, HE)
+    elif kind == 9:
+        o, V = info["o"], info["V"]
+        agg = [v for v in V if aggrieved(w, v, o)]
+        line(1, [R3(agg[0] if agg else V[0])], W_THROW_OFF, (T_CIV, o))
+        line(2, [R3(o)], W_KEEP, (T_CIV, o))
+        line(8, [lambda: enemy(w, o, leads)], W_DESTROY, (T_CIV, o))
+    elif kind == 10:
+        f, warden = info["f"], info["warden"]
+        evil = evil_god(w, w.factions[f]["god"])
+        F = (T_FACTION, f)
+        line(1, [F], W_KEEP_HIDDEN if evil else W_RESTORE, F)
+        line(2, [R3(warden)], W_EXPOSE if evil else W_DESTROY, F)
+        if M.holder != warden:
+            line(6, [R3(M.holder)], W_EXPOSE if evil else W_DESTROY, F)
+    elif kind == 11:
+        fig, mark = info["fig"], info["mark"]
+        heir = core_of(HEIR)
+        line(1, [heir], W_RESTORE, HE)
+        if fig and alive(w, fig):
+            line(2, [(T_FIGURE, fig)], W_KEEP, HE)
+        elif fig in w.figures and heir and war_or_enmity(w, w.figures[fig]["civ"], heir[1]):
+            line(2, [R3(w.figures[fig]["civ"])], W_KEEP, HE)
+        line(5, [lambda: claim(w, heart, mark["region"], leads)], W_POSSESS, HE)
+    elif kind == 12:
+        row = site_row(w, info["s"])
+        line(1, [R3(row["founder_civ"])], W_RECOVER, HE)
+        line(5, [lambda: claim(w, heart, row["region"], leads)], W_POSSESS, HE)
+    elif kind == 13:
+        cv = info["c"]
+        if not live(w, cv):
+            k = next((i for _s, _r, t, i in w.parts.get(w.civs[cv]["ending_event"], ()) if t == T_CIV and i != cv), 0)
+            line(9, successor_alts(w, cv, k), W_RESTORE, (T_CIV, cv))
+            line(2, [R3(k)], W_KEEP, (T_CIV, cv))
+            line(6, [R3(M.holder)], W_KEEP, HE)
+        else:
+            line(1, [R3(cv)], W_KEEP, (T_CIV, cv))
+            line(8, [lambda: enemy(w, cv, leads)], W_POSSESS, (T_CIV, cv))
+    elif kind == 14:
+        cv, k, km = info["c"], info["k"], info["km"]
+        C = (T_CIV, cv)
+        line(1, [C], W_RESTORE, C)
+        if k:
+            line(2, [R3(k)], W_POSSESS, C)
+        for x in sorted({w.first(e, "civilization") for e in info["secs"]} - {0}):
+            line(8, [R3(x)], W_KEEP, C)
+        if km:
+            line(4, [lambda: shield(w, km, leads)], W_KEEP, C)
+    if M.dark:                                                           # 9.6: after the lines, before the fallback
+        dw = M.dark["want"]
+        sides.append(dict(rule=11, lead=M.dark["lead"], want=dw[0], wt=dw[1], wr=dw[2]))
+    if not any(has_opener(w, sd["lead"]) for sd in sides):               # 9.3
+        u = nearest_town(w, (heart["x"], heart["y"]), heart["settlement"] if heart["form"] == 2 else 0)
+        lead = w.towns[u]["owner_civ"] if u and live(w, w.towns[u]["owner_civ"]) else \
+            next((r for r in sorted(w.civs) if live(w, r)), 0)
+        if lead:
+            _star, out, obj = extra_endings(M)[0]
+            sides.append(dict(rule=10, lead=(T_CIV, lead), want=out, wt=obj[0], wr=obj[1]))
+        else:
+            M.sideless = 1
+    for sd in sides:
+        sd.update(ending=0, voice=0, ot=0, oref=0, service=0, st=0, sr=0, hook=0, place=0)
+    M.sides = sides
+
+
+def court_of(w, lead):
+    """09e 12.1: where the lead's voice is found, as a place; None for a god, a monster, a race."""
+    t, i = lead
+    if t == T_CIV:
+        return seat_place(w, i)
+    if t == T_FACTION:
+        f = w.factions[i]
+        return p_site(w, order_place_site(w, i)) if f["kind"] == 3 else cult_court(w, i) if f["kind"] == 1 else None
+    if t == T_FIGURE:
+        return seat_place(w, w.figures[i]["civ"]) if live(w, w.figures[i]["civ"]) else None
+    return None
 
 
 def stronghold(w, a):
@@ -1173,6 +1980,9 @@ def compose_places(w, tun, M):
         before = len(M.places)
         add_place(w, M, P_SCAR, p_site(w, r) if r else p_town(w, u), (T_TOWN, u))
         n += len(M.places) - before
+    for sd in M.sides:                                # 09e 12.1: courts, after the scars and before the key places
+        p = court_of(w, sd["lead"])
+        sd["place"] = add_place(w, M, P_COURT, p, sd["lead"]) if p else 0
 
 
 def compose_events(w, tun, M):
@@ -1225,9 +2035,56 @@ def record_of(w, M):
     return best["id"] if best else 0
 
 
+def key_reason(w, M, item, cls, structure=0):
+    """09e 12.2: the first reason that holds for a key, A being the actors of steps 1 to 7: (reason, type, ref)."""
+    A, X = M.steps17, set(M.c["X"])
+    t, ref = item
+    p, holder = item_location(w, t, ref)
+    if t == T_ARTIFACT:
+        row, h = w.artifacts[ref], open_holding(w, ref)
+        if (T_CIV, row["civ"]) in A:
+            return 1, T_CIV, row["civ"]
+        taken = [e for e in w.naming(("artifact_taken",), "artifact", ref) if (T_CIV, w.first(e, "from")) in A]
+        if taken:
+            return 2, T_CIV, w.first(taken[-1], "from")
+        if h and h["state"] == 5 and (T_FIGURE, h["holder"]) in A:
+            return 3, T_FIGURE, h["holder"]
+        named = [e for e in w.named(T_ARTIFACT, ref) if e in X]
+        if named:
+            return 4, T_EVENT, named[-1]
+        if h and h["holder"] and (h["holder_type"], h["holder"]) in A:
+            return 5, h["holder_type"], h["holder"]
+    elif t == T_PRIZE:
+        row = next(q for q in w.prizes if q["id"] == ref)
+        if row.get("figure", 0) and (T_FIGURE, row["figure"]) in A:
+            return 3, T_FIGURE, row["figure"]
+    elif t == T_CHRONICLE:
+        row = next(q for q in w.chronicles if q["id"] == ref)
+        if (row["subject_type"], row["subject"]) in A:
+            return 4, row["subject_type"], row["subject"]
+    elif t == T_COPY:
+        row = next(q for q in w.copies if q["id"] == ref)
+        author = w.books.get(row["book"], {}).get("author", 0)
+        if author and (T_FIGURE, author) in A:
+            return 4, T_FIGURE, author
+    if holder and (T_CIV, holder) in A:
+        return 5, T_CIV, holder
+    at = [q for q in M.places if q["role"] in (P_HEART, P_STRONGHOLD, P_SEAT, P_SCAR, P_COURT)]
+    if p["site"] and any(q["site"] == p["site"] for q in at):
+        return 6, T_SITE, p["site"]
+    if p["settlement"] and any(q["settlement"] == p["settlement"] for q in at):
+        return 6, T_TOWN, p["settlement"]
+    if cls == 2:
+        return 7, T_STRUCTURE, structure
+    return 8, 0, 0
+
+
 def bound_items(w, M):
+    """09b 10.2 with the classes 09e 12.2 adds: artifacts named in an event of X, lesser items of an actor's realm or
+    figure, findables and copies that lie at a place of the matter (reason 6)."""
     A = M.actor_set()
     c = M.c
+    X = set(c["X"])
     out = []
     for a in sorted(w.artifacts):
         if c["st"] == T_ARTIFACT and c["sid"] == a:
@@ -1237,7 +2094,7 @@ def bound_items(w, M):
         if row["maker_kind"] in (1, 2, 3):
             refs.add((T_FIGURE, row["maker"]))
         refs |= {(h["holder_type"], h["holder"]) for h in w.holdings.get(a, ())}
-        if {r for r in refs if r[1]} & A:
+        if {r for r in refs if r[1]} & A or any(e in X for e in w.named(T_ARTIFACT, a)):
             out.append((T_ARTIFACT, a))
     for k in w.copies:
         if (T_FIGURE, w.books.get(k["book"], {}).get("author", 0)) in A:
@@ -1245,7 +2102,15 @@ def bound_items(w, M):
     for k in w.chronicles:
         if (k["subject_type"], k["subject"]) in A and k["id"] != M.chronicle:
             out.append((T_CHRONICLE, k["id"]))
-    return [(t, r) for t, r in out if item_location(w, t, r) is not None]
+    for q in w.prizes:
+        if q["kind"] == 3 and ((q.get("civ", 0) and (T_CIV, q["civ"]) in A) or (q.get("figure", 0) and (T_FIGURE, q["figure"]) in A)):
+            out.append((T_PRIZE, q["id"]))
+    out = [(t, r) for t, r in out if item_location(w, t, r) is not None]
+    more = [(t, r) for _q, _wo, t, r in findables(w, M)] + [(T_COPY, k["id"]) for k in w.copies]
+    for item in more:
+        if item not in out and item_location(w, *item) is not None and key_reason(w, M, item, 1)[0] == 6:
+            out.append(item)
+    return out
 
 
 def great_ties_34_5(w, M, x):
@@ -1301,10 +2166,12 @@ def compose_keys_and_great(w, tun, M):
     greats = great_structures(w)
     great_cov = {s for x in greats for s in covered_sites(w, x)}
 
-    def take(item, cls):
+    def take(item, cls, structure=0):
         p, holder = item_location(w, *item)
+        reason, rt, rr = key_reason(w, M, item, cls, structure)
         seq = add_place(w, M, P_KEY, p)
-        M.keys.append(dict(type=item[0], ref=item[1], cls=cls, place=seq, holder=holder, site=p["site"]))
+        M.keys.append(dict(type=item[0], ref=item[1], cls=cls, place=seq, holder=holder, site=p["site"], reason=reason,
+                           rt=rt, rr=rr))
         taken.add(item)
         regions.add(p["region"])
         if holder:
@@ -1337,21 +2204,24 @@ def compose_keys_and_great(w, tun, M):
     for x in greats:
         if M.ties.get(x, 0) not in (3, 4, 5):
             continue
+        if M.ties[x] == 3 and len(M.keys) >= tun["keys_floor"]:   # 09e 12.2: a near structure only below the floor
+            continue
         cov = set(covered_sites(w, x))
         items = findables(w, M, cov) + [(2, 0, T_COPY, k["id"]) for k in w.copies if k["site"] in cov]
         items = [i for i in items if (i[2], i[3]) not in taken]
         if not items:
             M.great_keyless += 1
             continue
-        q, worth, t, r = min(items, key=lambda i: (i[0], -i[1], i[2], i[3]))
-        take((t, r), 2)
+        wkey = lambda i: 0 if key_reason(w, M, (i[2], i[3]), 0)[0] <= 6 else 1   # noqa: E731
+        q, worth, t, r = min(items, key=lambda i: (wkey(i), i[0], -i[1], i[2], i[3]))
+        take((t, r), 2, x)
     while len(M.keys) < tun["keys_floor"]:
         best = None
         for _q, worth, t, r in findables(w, M):
             if (t, r) in taken:
                 continue
             p, _holder = item_location(w, t, r)
-            k = (1 if p["region"] in regions else 0, -worth, t, r)
+            k = (0 if key_reason(w, M, (t, r), 0)[0] <= 6 else 1, 1 if p["region"] in regions else 0, -worth, t, r)
             if best is None or k < best[0]:
                 best = (k, (t, r))
         if best is None:
@@ -1407,13 +2277,16 @@ def compose_title(w, tun, data, M):
     forms = data[M.c["kind"]]["forms"]
     F = len(forms)
     i0 = (M.c["sid"] + 31 * M.c["heart"]["region"]) % F
-    for k in range(F):
-        if young and (i0 + k) % F == 0:
-            continue
-        text, used = fill(forms[(i0 + k) % F], names)
-        if all(names.get(u, "") for u in used) and len(text.encode()) <= TITLE_MAX:
-            M.title = text
-            return
+    for genitives in (True, False):   # 09e 13: a form with more than two " of " is skipped on the first walk
+        for k in range(F):
+            if young and (i0 + k) % F == 0:
+                continue
+            text, used = fill(forms[(i0 + k) % F], names)
+            if genitives and text.count(" of ") > 2:
+                continue
+            if all(names.get(u, "") for u in used) and len(text.encode()) <= TITLE_MAX:
+                M.title = text
+                return
     M.title_fallback = 1
     text, _used = fill(FALLBACK_FORM, names)
     b = text.encode()
@@ -1453,7 +2326,7 @@ def hook_tie(w, M, h):
         return 1
     if c["st"] == T_STRUCTURE and hook_points(w, h) & set(covered_sites(w, c["sid"])):
         return 1
-    core = M.actor_set((THREAT, BEARER, HEIR, WARDEN, PARTY))
+    core = M.actor_set((THREAT, BEARER, HEIR, WARDEN, PARTY, VOICE, HOLDER, KEEPER, HOST, ORDER))   # 09e 7.2
     if (h["giver_type"], h["giver_id"]) in core or target in core or core & set(typed):
         return 2
     sites = {p["site"] for p in M.places if p["role"] in (P_HEART, P_KEY) and p["site"]}
@@ -1464,11 +2337,492 @@ def hook_tie(w, M, h):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# 09e 8 to 12: voices, stances, the side of an actor, endings, services, rumours, links
+# ---------------------------------------------------------------------------
+
+def opener_of(w, lead):
+    """09e 11.1: (voice figure or 0, open_type, open_ref) of a lead."""
+    t, i = lead
+    if t == T_CIV and live(w, i):
+        r = ruler_at_e(w, i)
+        return (r if alive(w, r) else 0), T_CIV, i
+    if t == T_FACTION and w.factions[i]["kind"] == 3:
+        return master(w, i), T_FACTION, i
+    if t == T_FACTION and w.factions[i]["kind"] == 1:
+        f = w.factions[i].get("founder", 0)
+        return (f if alive(w, f) else 0), T_FACTION, i
+    if t == T_FIGURE and alive(w, i):
+        return i, T_FIGURE, i
+    return 0, 0, 0
+
+
+def compose_voices(w, M):
+    """09e 11.1 and 7.2 step 9: each side's voice and opener; a voice not yet an actor joins with role 10 and its
+    lead's event. A figure that already speaks for an earlier side is not a voice again (reading T-13)."""
+    spoken = set()
+    for sd in M.sides:
+        v, sd["ot"], sd["oref"] = opener_of(w, sd["lead"])
+        if v and v in spoken:
+            v = 0
+        sd["voice"] = v
+        if not v:
+            continue
+        spoken.add(v)
+        if (T_FIGURE, v) != sd["lead"] and add_actor(w, M, VOICE, T_FIGURE, v):
+            M.actors[-1]["event"] = M.actors[M.seq_of(sd["lead"]) - 1]["event"]
+
+
+def is_order(w, e):
+    return e[0] == T_FACTION and w.factions[e[1]]["kind"] == 3
+
+
+def pair_test(w, n, p, q, X):
+    """09e 8: test n (1 to 7) of the table for actor p against target q, X the event set (a set)."""
+    (pt, pi), (qt, qi) = p, q
+    pr, qr = pt == T_CIV, qt == T_CIV
+    if n == 1:
+        return pr and qr and vassal_row(w, pi, qi) is not None
+    if n == 2:
+        if pr and is_order(w, q):
+            return serves(w, qi) == pi and pi != w.factions[qi]["civ"]
+        if pr and qt == T_FIGURE:
+            ex = w.naming(("exiled",), "figure", qi)
+            return bool(ex) and w.first(ex[-1], "host") == pi and w.figures[qi].get("status", 1) == 2
+        return False
+    if n == 3:
+        return pr and qr and any(e in X and w.first(e, "ally") == pi and w.first(e, "partner") == qi
+                                 for e in w.of_kind("ally_refused", "ally_withdrew"))
+    if n == 4:
+        if pr and qr:
+            return war_or_enmity(w, pi, qi)
+        if is_order(w, p) and qr:
+            lost = w.naming(("order_seat_lost",), "order", pi)
+            return bool(lost) and w.first(lost[-1], "taker") == qi
+        return False
+    if n == 5:
+        if pr and qr:
+            if joined(w, "alliance", pi, qi):
+                return True
+            for e in w.of_kind("ally_joined_war", "ally_aided_hold"):
+                if e in X and w.first(e, "ally") == pi and w.first(e, "partner") == qi:
+                    return True
+            for e in w.of_kind("overlord_defended"):
+                if e in X and w.first(e, "overlord") == pi and w.first(e, "vassal") == qi:
+                    return True
+            for e in w.of_kind("allied_battle", "battle_led"):
+                if e in X and ((w.has(e, "winner_ally", pi) and w.has(e, "winner", qi)) or
+                               (w.has(e, "loser_ally", pi) and w.has(e, "loser", qi))):
+                    return True
+            return False
+        if is_order(w, p) and qr:
+            return serves(w, pi) == qi
+        if pr and is_order(w, q):
+            return serves(w, qi) == pi and pi == w.factions[qi]["civ"]
+        return False
+    if n == 6:
+        if pr and qt == T_MONSTER:
+            if any(w.first(e, "civilization") == pi for e in w.naming(("monster_driven_off", "hero_rose"), "monster", qi)):
+                return True
+            return any(w.first(e, "civilization") == pi and not_ended(w, w.first(e, "order"))
+                       for e in w.naming(("order_founded",), "monster", qi))
+        if is_order(w, p) and qt == T_MONSTER:
+            return any(w.first(e, "monster") == qi for e in w.naming(("order_founded",), "order", pi))
+        return False
+    if n == 7:
+        if pr and qt == T_MONSTER:
+            return any(w.first(e, "civilization") == pi for e in w.naming(STRIKES, "monster", qi))
+        if pr and qr:
+            return any(e in X and w.first(e, "attacker") == qi and w.first(e, "defender") == pi
+                       for e in w.of_kind("sacked", "settlement_captured"))
+        if pt == T_FACTION and qr:
+            return any(w.first(e, "civilization") == qi for e in w.naming(("cult_suppressed", "cult_uncovered"), "faction", pi))
+        return False
+    return False
+
+
+TEST_STANCE = {1: ST_VASSAL, 2: ST_SHELTER, 3: ST_REFUSED, 4: ST_ENEMY, 5: ST_ALLY, 6: ST_HUNTING, 7: ST_VICTIM}
+
+
+def actor_stance(w, M, a, targets, voice_of):
+    """09e 8: (stance, toward_type, toward) of one actor."""
+    c = M.c
+    e = (a["type"], a["ref"])
+    t, i = e
+    subject, HE = (c["st"], c["sid"]), heart_entity(c["heart"])
+    if e in voice_of:
+        return (ST_SPEAKS,) + voice_of[e]
+    if t == T_GOD:
+        if subject[0] == T_MONSTER:
+            born = w.monsters[subject[1]]["born_event"]
+            if w.kind(born) == "divine_monster" and w.first(born, "actor") == i:
+                return (ST_PATRON,) + subject
+        if subject[0] == T_ARTIFACT and w.artifacts[subject[1]]["god"] == i:
+            return (ST_PATRON,) + subject
+        f = next((b["ref"] for b in M.actors if b["type"] == T_FACTION and w.factions[b["ref"]]["god"] == i), 0)
+        return (ST_PATRON, T_FACTION, f) if f else (0, 0, 0)
+    if t == T_RACE or (t == T_FIGURE and not alive(w, i)) or (t == T_CIV and not live(w, i)) or \
+            (t == T_FACTION and not not_ended(w, i)):
+        return 0, 0, 0
+    if t in (T_MONSTER, T_FIGURE):
+        arts = ([subject[1]] if subject[0] == T_ARTIFACT else []) + [k["ref"] for k in M.keys if k["type"] == T_ARTIFACT]
+        for art in arts:
+            h = open_holding(w, art)
+            if h and (h["holder_type"], h["holder"]) == e:
+                return ST_HOLDING, T_ARTIFACT, art
+        if t == T_MONSTER:
+            return 0, 0, 0
+    X = set(c["X"])
+    for n in range(1, 8):
+        for q in targets:
+            if q != e and pair_test(w, n, e, q, X):
+                return (TEST_STANCE[n],) + q
+    if t == T_CIV:                                                       # test 8, a realm
+        if i == M.holder:
+            return (ST_HOLDING,) + HE
+        k = next((k for k in M.keys if k["holder"] == i), None)
+        if k:
+            return ST_HOLDING, k["type"], k["ref"]
+        if subject[0] == T_ARTIFACT:
+            h = open_holding(w, subject[1])
+            if h and h["state"] == 1 and h["holder"] == i:
+                return (ST_HOLDING,) + subject
+    elif is_order(w, e):                                                 # test 8, an order (reading T-12)
+        named = {(r["b_type"], r["b_id"]) for r in w.in_force("sworn") if r["a_type"] == 7 and r["a_id"] == i}
+        if subject in named:
+            return (ST_HOLDING,) + subject
+        heart = c["heart"]
+        if (heart["site"] and (T_SITE, heart["site"]) in named) or (heart["settlement"] and (T_TOWN, heart["settlement"]) in named):
+            return (ST_HOLDING,) + HE
+        k = next((k for k in M.keys if k["type"] == T_ARTIFACT and (T_ARTIFACT, k["ref"]) in named), None)
+        if k:
+            return ST_HOLDING, T_ARTIFACT, k["ref"]
+    return 0, 0, 0
+
+
+def equivalent(M, a, b):
+    """09e 0: two objects are equivalent in m when they are equal or both are in the prize group G(m)."""
+    G = {(M.c["st"], M.c["sid"]), heart_entity(M.c["heart"])}
+    return a == b or (a in G and b in G)
+
+
+def sides_opposed(M, s, t):
+    """09e 9.4."""
+    return equivalent(M, (s["wt"], s["wr"]), (t["wt"], t["wr"])) and opposed_wants(s["want"], t["want"])
+
+
+def first_opposed(M, k):
+    """The seq of the first side opposed to side k (1-based); 0 none."""
+    return next((j + 1 for j, t in enumerate(M.sides) if j + 1 != k and sides_opposed(M, M.sides[k - 1], t)), 0)
+
+
+def is_two_sided(M, without_rule=0):
+    """09e 6.1: two opposed sides, each with an opener. `without_rule` leaves the sides of that rule out (MS1)."""
+    ss = [sd for sd in M.sides if sd["ot"] and sd["rule"] != without_rule]
+    return any(sides_opposed(M, ss[i], ss[j]) for i in range(len(ss)) for j in range(i + 1, len(ss)))
+
+
+def compose_stances(w, M):
+    """09e 8, 9.5, 10.1: stance, side and want of every actor; leads first, then actor order."""
+    c = M.c
+    HE = heart_entity(c["heart"])
+    leads = [sd["lead"] for sd in M.sides]
+    targets = list(leads) + [(a["type"], a["ref"]) for a in M.actors if a["role"] == THREAT and (a["type"], a["ref"]) not in leads]
+    voice_of = {(T_FIGURE, sd["voice"]): sd["lead"] for sd in M.sides if sd["voice"] and (T_FIGURE, sd["voice"]) != sd["lead"]}
+    for a in M.actors:
+        a["stance"], a["tt"], a["toward"] = actor_stance(w, M, a, targets, voice_of)
+    side_of = {sd["lead"]: k + 1 for k, sd in enumerate(M.sides)}
+    order = sorted(range(len(M.actors)), key=lambda k: (0 if (M.actors[k]["type"], M.actors[k]["ref"]) in side_of else 1, k))
+    for k in order:
+        a = M.actors[k]
+        e, q, st = (a["type"], a["ref"]), (a["tt"], a["toward"]), a["stance"]
+        if e in leads:
+            a["side"] = side_of[e]
+            continue
+        side = 0
+        if st in (ST_SPEAKS, ST_PATRON, ST_ALLY, ST_SHELTER):
+            side = side_of.get(q, 0)
+        elif st == ST_VASSAL:
+            if aggrieved(w, e[1], q[1]):
+                side = next((j + 1 for j, sd in enumerate(M.sides) if sd["want"] == W_THROW_OFF and (sd["wt"], sd["wr"]) == q), 0)
+                if not side and side_of.get(q, 0):
+                    side = first_opposed(M, side_of[q])
+            else:
+                side = side_of.get(q, 0)
+        elif st in (ST_ENEMY, ST_HUNTING, ST_VICTIM):
+            if side_of.get(q, 0):
+                side = first_opposed(M, side_of[q])
+            else:
+                side = next((j + 1 for j, sd in enumerate(M.sides) if sd["want"] in (W_DESTROY, W_RECOVER) and
+                             (equivalent(M, (sd["wt"], sd["wr"]), q) or equivalent(M, (sd["wt"], sd["wr"]), HE))), 0)
+        a["side"] = side
+        side_of[e] = side
+
+
+def holder_of(w, obj):
+    """09e 10.2 H(obj): the present holder of an object as (type, id); (0, 0) none."""
+    t, i = obj
+    if t == T_ARTIFACT:
+        h = open_holding(w, i)
+        return (h["holder_type"], h["holder"]) if h and h["state"] in (1, 2, 3) and h["holder"] else (0, 0)
+    if t == T_SITE:
+        row = site_row(w, i)
+        if row is None:
+            return 0, 0
+        m = row.get("monster", 0)
+        if m and living(w, m):
+            return T_MONSTER, m
+        u = row["settlement"]
+        return (T_CIV, w.towns[u]["owner_civ"]) if u and stands(w, u) and w.towns[u]["owner_civ"] else (0, 0)
+    if t == T_TOWN:
+        return (T_CIV, w.towns[i]["owner_civ"]) if stands(w, i) and w.towns[i]["owner_civ"] else (0, 0)
+    if t == T_REGION:
+        ctl = open_control(w, i)
+        return (T_CIV, ctl) if ctl else (0, 0)
+    return 0, 0
+
+
+def ending_row(w, M, outcome, obj, lead, side):
+    """09e 10.2 "What it would change": one ending. lead None and side 0 for an extra ending."""
+    state = M.c["state"]
+    gainer = lead or (0, 0)
+    opp = (0, 0)
+    if side:
+        o = first_opposed(M, side)
+        opp = M.sides[o - 1]["lead"] if o else (0, 0)
+    loser, seal = (0, 0), 0
+    if outcome == W_DESTROY:
+        loser, seal = obj, 2 if state == CONTAINED else 0
+    elif outcome == W_KEEP_SEALED:
+        seal = 1
+    elif outcome == W_REOPEN:
+        seal = 2
+    elif outcome in (W_RECOVER, W_POSSESS):
+        H = holder_of(w, obj)
+        loser = H if H[1] and H != lead else opp
+    elif outcome == W_RESTORE:
+        loser = opp
+    elif outcome == W_KEEP:
+        loser, seal = opp, 1 if state == CONTAINED else 0
+    elif outcome in (W_THROW_OFF, W_EXPOSE):
+        loser, seal = obj, 2 if outcome == W_EXPOSE else 0
+    elif outcome == W_KEEP_HIDDEN:
+        seal = 1
+    elif outcome == W_RECONCILE:
+        gainer = (0, 0)
+    elif outcome == W_UNLEASH:
+        seal = 2
+        if opp[1]:
+            loser = opp
+        else:
+            lv = [v for v in sorted(M.dark["V"]) if live(w, v)] if M.dark else []
+            loser = (T_CIV, lv[0]) if lv else (0, 0)
+    return dict(outcome=outcome, ot=obj[0], o=obj[1], gt=gainer[0], g=gainer[1], lt=loser[0], l=loser[1], seal=seal, side=side)
+
+
+def compose_endings(w, tun, M):
+    """09e 10.2: an ending per side (the fallback side adds none of its own: reading T-14), then the kind's extras."""
+    E = M.endings
+    for k, sd in enumerate(M.sides):
+        if sd["rule"] == 10:
+            continue
+        E.append(ending_row(w, M, sd["want"], (sd["wt"], sd["wr"]), sd["lead"], k + 1))
+        sd["ending"] = len(E)
+    for star, out, obj in extra_endings(M):
+        dup3 = any((x["outcome"], x["ot"], x["o"], x["gt"], x["g"]) == (out, obj[0], obj[1], 0, 0) for x in E)
+        if star:
+            ok = len(E) < tun["endings_max"] and not any((x["outcome"], x["ot"], x["o"]) == (out, obj[0], obj[1]) for x in E)
+        else:
+            ok = len(E) < 2 and not dup3
+        if ok:
+            E.append(ending_row(w, M, out, obj, None, 0))
+    for sd in M.sides:
+        if sd["rule"] == 10:
+            sd["ending"] = next((j + 1 for j, x in enumerate(E) if (x["outcome"], x["ot"], x["o"]) == (sd["want"], sd["wt"], sd["wr"])), 0)
+
+
+def compose_wants(w, M):
+    """09e 10.1 and 10.2 "Who favours an ending": want, object and ending of every actor."""
+    c = M.c
+    HE = heart_entity(c["heart"])
+    parties = [i for role, t, i in c["core"] if role == PARTY and t == T_CIV] if c["kind"] in (8, 15) else []
+    for a in M.actors:
+        if a["side"]:
+            sd = M.sides[a["side"] - 1]
+            a["want"], a["wt"], a["wr"], a["ending"] = sd["want"], sd["wt"], sd["wr"], sd["ending"]
+            continue
+        want = (0, 0, 0)
+        if a["stance"] == ST_VASSAL and aggrieved(w, a["ref"], a["toward"]):
+            want = (W_THROW_OFF, a["tt"], a["toward"])
+        elif a["stance"] == ST_HOLDING:
+            want = (W_KEEP, a["tt"], a["toward"])
+        elif a["stance"] in (ST_HUNTING, ST_VICTIM) and a["tt"] == T_MONSTER:
+            want = (W_DESTROY, a["tt"], a["toward"])
+        elif len(parties) == 2 and a["type"] == T_CIV and live(w, a["ref"]) and a["ref"] not in parties and \
+                all(joined(w, "alliance", a["ref"], p) or joined(w, "trade", a["ref"], p) for p in parties):
+            want = (W_RECONCILE,) + HE
+        a["want"], a["wt"], a["wr"] = want
+        a["ending"] = next((j + 1 for j, x in enumerate(M.endings) if want[0] and (x["outcome"], x["ot"], x["o"]) == want), 0)
+
+
+def side_realm(w, sd):
+    """09e 12.5: the realm c of a side: the opener realm; for an order S(o) when live, else its civ when live; for a
+    figure its civ when live; for a cult none."""
+    t, i = sd["ot"], sd["oref"]
+    if t == T_CIV:
+        return i
+    if t == T_FACTION and w.factions[i]["kind"] == 3:
+        s = serves(w, i)
+        return s if live(w, s) else w.factions[i]["civ"] if live(w, w.factions[i]["civ"]) else 0
+    if t == T_FIGURE:
+        return w.figures[i]["civ"] if live(w, w.figures[i]["civ"]) else 0
+    return 0
+
+
+def compose_services(w, M):
+    """09e 11.2: the service a side would value, the first row of the table that holds."""
+    linked = {h for h, _t in M.hooks}
+    actors = M.actor_set()
+    subject = (M.c["st"], M.c["sid"])
+    for sd in M.sides:
+        t, i = sd["ot"], sd["oref"]
+        if not t:
+            continue
+        cult = t == T_FACTION and w.factions[i]["kind"] == 1
+
+        def of_opener(h):
+            g = (h["giver_type"], h["giver_id"])
+            if g == (t, i) or (sd["voice"] and g == (T_FIGURE, sd["voice"])):
+                return True
+            if t == T_CIV:
+                if g[0] == T_TOWN and stands(w, g[1]) and w.towns[g[1]]["owner_civ"] == i:
+                    return True
+                if g[0] == T_FACTION and g[1] in w.factions and w.factions[g[1]]["kind"] == 3 and serves(w, g[1]) == i:
+                    return True
+            return False
+        own = [h["id"] for h in w.hooks if of_opener(h)]
+        free = [h for h in own if h not in linked]
+        got = None
+        if free:
+            got = (1, 0, 0, min(free))
+        if got is None and t == T_CIV:
+            foes = sorted(r["a_id"] if r["b_id"] == i else r["b_id"] for r in w.in_force("war")
+                          if r["a_type"] == 3 and r["b_type"] == 3 and i in (r["a_id"], r["b_id"]))
+            foes = [f for f in foes if f != i and live(w, f)]
+            if foes:
+                got = (2, T_CIV, foes[0], 0)
+            else:
+                en = sorted({r["a_id"] if r["b_id"] == i else r["b_id"] for r in w.in_force("enmity")
+                             if r["a_type"] == 3 and r["b_type"] == 3 and i in (r["a_id"], r["b_id"])} - {i})
+                if en:
+                    got = (2, T_CIV, min(en, key=lambda f: (-wars(w, i, f), f)), 0)
+            if got is None:
+                ev = [e for e in w.of_kind("monster_raid", "settlement_overrun", "settlement_fled")
+                      if w.first(e, "civilization") == i and living(w, w.first(e, "monster")) and
+                      (T_MONSTER, w.first(e, "monster")) not in actors]
+                if ev:
+                    got = (3, T_MONSTER, w.first(ev[-1], "monster"), 0)
+            if got is None:
+                for a in sorted(w.artifacts):
+                    h = open_holding(w, a)
+                    if w.artifacts[a]["civ"] == i and (T_ARTIFACT, a) != subject and h is not None and \
+                            not (h["state"] == 1 and h["holder"] == i):
+                        got = (4, T_ARTIFACT, a, 0)
+                        break
+            if got is None:
+                ts = [u for u in sorted(w.towns) if stands(w, u) and w.towns[u]["founder_civ"] == i and
+                      w.towns[u]["owner_civ"] != i and live(w, w.towns[u]["owner_civ"])]
+                if ts:
+                    got = (5, T_TOWN, min(ts, key=lambda u: (-w.towns[u]["population"], u)), 0)
+        if got is None and cult:
+            got = (6, T_GOD, w.factions[i]["god"], 0)
+        if got is None and own:
+            got = (7, 0, 0, min(own))
+        if got:
+            sd["service"], sd["st"], sd["sr"], sd["hook"] = got
+
+
+def rumour_place(M, u):
+    """09e 12.5 `place`: the smallest seq of a place of form 2 with that settlement, else of form 1 whose site's
+    settlement is it; 0 none."""
+    for form in (2, 1):
+        for k, p in enumerate(M.places):
+            if p["form"] == form and p["settlement"] == u:
+                return k + 1
+    return 0
+
+
+def compose_rumours(w, tun, M):
+    """09e 12.5: where the matter and each of its sides are heard of."""
+    heart = c_heart = M.c["heart"]
+    HE = heart_entity(heart)
+    appr = next((p["settlement"] for p in M.places if p["role"] == P_APPROACH), 0)
+    rows = []
+    if appr and stands(w, appr):
+        rows.append(dict(side=0, source=3, town=appr, pt=HE[0], pr=HE[1]))
+    for k, sd in enumerate(M.sides):
+        if not sd["ot"]:
+            continue
+        got = []
+
+        def add(src, u, point):
+            if u and stands(w, u) and len(got) < tun["rumours_per_side"] and all(g["town"] != u for g in got):
+                got.append(dict(side=k + 1, source=src, town=u, pt=point[0], pr=point[1]))
+        if sd["place"]:
+            cp = M.places[sd["place"] - 1]
+            u = cp["settlement"]
+            add(1, u if u and stands(w, u) else nearest_town(w, (cp["x"], cp["y"]), 0), (sd["ot"], sd["oref"]))
+        if sd["ot"] == T_FACTION and w.factions[sd["oref"]]["kind"] == 1:
+            towns = sorted({r["b_id"] for r in w.in_force("hidden_in") if r["a_type"] == 7 and r["a_id"] == sd["oref"] and
+                            r["b_type"] == 4 and stands(w, r["b_id"])})
+        else:
+            cr = side_realm(w, sd)
+            towns = [u for u in sorted(w.towns) if stands(w, u) and w.towns[u]["owner_civ"] == cr] if cr else []
+        if towns:
+            add(2, min(towns, key=lambda u: (d2((w.towns[u]["x"], w.towns[u]["y"]), (c_heart["x"], c_heart["y"])), u)),
+                (sd["wt"], sd["wr"]))
+        if not got and appr:
+            add(3, appr, (sd["ot"], sd["oref"]))
+        rows += got
+    for r in rows:
+        r["place"] = rumour_place(M, r["town"])
+    M.rumours = rows
+
+
+def matter_links(w, A, B, a, b):
+    """09e 12.4: the rows of `matter_link` for matters a < b."""
+    rows = set()
+    subj = lambda M: (M.c["st"], M.c["sid"])   # noqa: E731
+    ea, eb = A.actor_set() | {subj(A)}, B.actor_set() | {subj(B)}
+    for e in ea & eb:
+        rows.add((a, b, 1) + e)
+    pl = lambda M: {(T_SITE, p["site"]) if p["site"] else (T_TOWN, p["settlement"]) for p in M.places if p["site"] or p["settlement"]}   # noqa: E731
+    for e in pl(A) & pl(B):
+        rows.add((a, b, 2) + e)
+    own = lambda M: ({subj(M)} if M.c["st"] == T_ARTIFACT else set()) | {(T_ARTIFACT, k["ref"]) for k in M.keys if k["type"] == T_ARTIFACT}   # noqa: E731
+    oth = lambda M: own(M) | {(T_ARTIFACT, x["toward"]) for x in M.actors if x["tt"] == T_ARTIFACT}   # noqa: E731
+    for e in (own(A) & oth(B)) | (own(B) & oth(A)):
+        if (a, b, 1) + e not in rows:
+            rows.add((a, b, 3) + e)
+    for h in {h for h, _t in A.hooks} & {h for h, _t in B.hooks}:
+        rows.add((a, b, 4, 0, h))
+    X = set(A.c["X"]) | set(B.c["X"])
+    for P, Q in ((A, B), (B, A)):
+        for sd in P.sides:
+            for td in Q.sides:
+                if sd["lead"] != td["lead"] and any(pair_test(w, n, sd["lead"], td["lead"], X) for n in range(1, 6)):
+                    rows.add((a, b, 5) + sd["lead"])
+    return sorted(rows)
+
+
 def compose(w, tun, data, cand, rank):
+    """The whole composition of one candidate, in the order of 09e 3."""
     M = Matter(cand)
     M.tun = tun
-    compose_actors(w, tun, M)
-    compose_places(w, tun, M)
+    compose_core(w, tun, M)              # 7.2 steps 1 to 3
+    plan_sides(w, tun, M)                # 9: leads and wants (the dark lead before the lines)
+    compose_rest(w, tun, M)              # 7.2 steps 4 to 7
+    compose_places(w, tun, M)            # 09b 9 and the courts of 12.1
     compose_events(w, tun, M)
     M.chronicle = record_of(w, M)
     if rank == 1:
@@ -1477,6 +2831,21 @@ def compose(w, tun, data, cand, rank):
         got = item_location(w, T_CHRONICLE, M.chronicle)
         if got:
             add_place(w, M, P_RECORD, got[0])
+    if rank == 1:                        # 7.2 step 8: keepers
+        n = 0
+        for key in M.keys:
+            if n < tun["keepers_max"] and key["holder"] and live(w, key["holder"]) and \
+                    add_actor(w, M, KEEPER, T_CIV, key["holder"]):
+                n += 1
+    compose_voices(w, M)                 # 11.1, 7.2 step 9
+    compose_stances(w, M)                # 8, 9.5
+    compose_endings(w, tun, M)           # 10.2
+    compose_wants(w, M)                  # 10.1
+    M.hooks = [(h["id"], t) for h in w.hooks for t in [hook_tie(w, M, h)] if t]   # 12.3
+    compose_services(w, M)               # 11.2
+    compose_rumours(w, tun, M)           # 12.5
+    compose_title(w, tun, data, M)       # 13
+    M.two_sided = 1 if is_two_sided(M) else 0
     return M
 
 
@@ -1530,6 +2899,33 @@ class Result:
         self.margin = 0
         self.dungeons = []       # (structure, matter, tie)
         self.cands = []          # the candidates of 7.1 step 1
+        self.links = []          # 09e 12.4: (a, b, tie, type, ref)
+        self.side_pass = 0       # 09e 6.2
+
+
+def choose(w, tun, data, pool):
+    """09e 6.2 on a pool in its order: P = the candidates that pass the floor test; p0 the first of P; p0 when it is
+    two-sided; else the first two-sided candidate of P after p0 with S >= S(p0) - sides_margin (side_pass 1); else
+    p0. Returns (Matter or None, side_pass). A candidate is composed only when the rule can still take it."""
+    p0 = None
+    for c in pool:
+        if p0 is not None and c["S"] < p0.c["S"] - tun["sides_margin"]:
+            continue
+        M = compose(w, tun, data, c, 1)
+        if not M.rich():
+            continue
+        if p0 is None:
+            if M.two_sided:
+                return M, 0
+            p0 = M
+        elif M.two_sided:
+            return M, 1
+    return p0, 0
+
+
+def step2_order(w, cands):
+    """09e 6.3: on ladder step 2 the candidates whose X holds events of two distinct years come first."""
+    return sorted(cands, key=lambda c: (0 if len({w.events[e]["year"] for e in c["X"]}) >= 2 else 1,) + order_key(c))
 
 
 def derive(w, tun, data):
@@ -1543,31 +2939,21 @@ def derive(w, tun, data):
     great = None
     eligible = [c for c in cands if c["S"] >= tun["worthy_score"] and (tun["allow_unredressed"] or c["state"] != UNREDRESSED)]
     if eligible:
-        # L-B3 (lead ruling): walk the eligible set in the total order and take the first candidate that passes the
-        # floor test; when none passes, take the first and widen it (matter.widened 1, matter.floor 0).
-        for c in eligible:
-            M = compose(w, tun, data, c, 1)
-            if M.rich():
-                great = M
-                break
+        # L-B3 with 09e 6.2: the floor test first, then the preference for two sides; when no eligible candidate
+        # passes the floor test, the first is taken and widened (matter.widened 1, matter.floor 0).
+        great, res.side_pass = choose(w, tun, data, eligible)
         if great is None:
             great = compose(w, tun, data, eligible[0], 1)
             widen(w, tun, great)
     else:
-        def walk(pool):
-            for c in pool:
-                M = compose(w, tun, data, c, 1)
-                if M.rich():
-                    return M
-            return None
-        great = walk(cands)
+        great, res.side_pass = choose(w, tun, data, cands)
         res.floor = 1
         if great is None:
             relaxed, _sk = candidates(w, tun, data, relaxed=True)
-            great = walk(relaxed)
+            great, res.side_pass = choose(w, tun, data, step2_order(w, relaxed))
             res.floor = 2
         if great is None:
-            great = walk(finish(w, tun, data, k12(w))[0])
+            great, res.side_pass = choose(w, tun, data, finish(w, tun, data, k12(w))[0])
             res.floor = 3
         if great is None:
             last = finish(w, tun, data, k13(w))[0]
@@ -1597,9 +2983,9 @@ def derive(w, tun, data):
             continue
         taken.append(q)
         res.matters.append(compose(w, tun, data, q, len(taken)))
-    for M in res.matters:
-        M.hooks = [(h["id"], t) for h in w.hooks for t in [hook_tie(w, M, h)] if t]
-        compose_title(w, tun, data, M)
+    for i, A in enumerate(res.matters):                                  # 09e 12.4
+        for j in range(i + 1, len(res.matters)):
+            res.links += matter_links(w, A, res.matters[j], i + 1, j + 1)
     for x in great_structures(w):
         if x in great.ties:
             res.dungeons.append((x, 1, great.ties[x]))
@@ -1631,13 +3017,25 @@ def tables_of(w, res, data):
             t["matter_place"].append((mid, s + 1, p["role"], p["form"], p["site"], p["settlement"], p["region"], p["x"],
                                       p["y"], p["structure"], p["ref_type"], p["ref_id"]))
         for s, a in enumerate(M.actors):
-            t["matter_actor"].append((mid, s + 1, a["role"], a["type"], a["ref"], a["event"]))
+            t["matter_actor"].append((mid, s + 1, a["role"], a["type"], a["ref"], a["event"], a["side"], a["stance"], a["tt"],
+                                      a["toward"], a["want"], a["wt"], a["wr"], a["ending"]))
         for e, role in M.events:
             t["matter_event"].append((mid, e, role))
         for s, key in enumerate(M.keys):
-            t["matter_key"].append((mid, s + 1, key["type"], key["ref"], key["cls"], key["place"], key["holder"]))
+            t["matter_key"].append((mid, s + 1, key["type"], key["ref"], key["cls"], key["place"], key["holder"], key["reason"],
+                                    key["rt"], key["rr"]))
         for h, tie in M.hooks:
             t["matter_hook"].append((mid, h, tie))
+        for s, sd in enumerate(M.sides):
+            t["matter_side"].append((mid, s + 1, sd["rule"], M.seq_of(sd["lead"]), sd["want"], sd["wt"], sd["wr"], sd["ending"],
+                                     M.seq_of((T_FIGURE, sd["voice"])) if sd["voice"] else 0, sd["ot"], sd["oref"],
+                                     sd["service"], sd["st"], sd["sr"], sd["hook"], sd["place"]))
+        for s, x in enumerate(M.endings):
+            t["matter_ending"].append((mid, s + 1, x["outcome"], x["ot"], x["o"], x["gt"], x["g"], x["lt"], x["l"], x["seal"],
+                                       x["side"]))
+        for s, r in enumerate(M.rumours):
+            t["matter_rumour"].append((mid, s + 1, r["side"], r["source"], r["town"], r["pt"], r["pr"], r["place"]))
+    t["matter_link"] = list(res.links)
     t["matter_dungeon"] = list(res.dungeons)
     return t
 
@@ -1649,7 +3047,13 @@ def counts_of(res):
                 hooks=len(g.hooks) if g else 0, keys_short=g.keys_short if g else 0, kind=g.c["kind"] if g else 0,
                 lesser=max(0, len(res.matters) - 1), margin=res.margin, score=g.c["S"] if g else 0, skipped=res.skipped,
                 thin=0 if g is None or g.rich() else 1, title_fallback=sum(M.title_fallback for M in res.matters),
-                widened=g.widened if g else 0)
+                widened=g.widened if g else 0,
+                # 09e 15.3: ten counts of matter 1
+                dark=1 if g and any(sd["rule"] == 11 for sd in g.sides) else 0, endings=len(g.endings) if g else 0,
+                links=sum(1 for r in res.links if r[0] == 1), rumour_towns=len({r["town"] for r in g.rumours}) if g else 0,
+                rumours=len(g.rumours) if g else 0, side_pass=res.side_pass, sideless=g.sideless if g else 0,
+                sides=len(g.sides) if g else 0, two_sided=g.two_sided if g else 0,
+                voices=sum(1 for sd in g.sides if sd["voice"]) if g else 0)
 
 
 def meta_of(tun, res):
@@ -1709,7 +3113,7 @@ def kind_data_problems(defs):
         if d["number"] != KIND_NUM[key]:
             out.append(pre + "number %d differs from the compiled number %d" % (d["number"], KIND_NUM[key]))
             continue
-        if KIND_NUM[key] >= 12 and d["enabled"] == 0:
+        if KIND_NUM[key] in FLOOR_KINDS and d["enabled"] == 0:
             out.append(pre + "a floor kind cannot be disabled")
             continue
         for i, f in enumerate(d["forms"]):
@@ -1755,6 +3159,9 @@ def block_lines(tables, meta):
     events = [r for r in tables["matter_event"] if r[0] == 1]
     keys = [r for r in tables["matter_key"] if r[0] == 1]
     hooks = [r for r in tables["matter_hook"] if r[0] == 1]
+    sides = [r for r in tables["matter_side"] if r[0] == 1]
+    endings = [r for r in tables["matter_ending"] if r[0] == 1]
+    rumours = [r for r in tables["matter_rumour"] if r[0] == 1]
     slash = lambda xs: "/".join(str(x) for x in xs)   # noqa: E731
     # [integration] An empty value is printed `<key> =` with no trailing space (P0-04 7, P3-07 6; replaces T-18's
     # second half): the lines are stripped on the right.
@@ -1769,9 +3176,9 @@ def block_lines(tables, meta):
         "candidates = " + g("candidates"),
         "subject = " + ("%d/%d" % (m1[5], m1[6]) if m1 else "0/0"),
         "places = %d/%d" % (len(places), len({r[6] for r in places})),
-        "places_by_role = " + slash(sum(1 for r in places if r[2] == k) for k in range(1, 8)),
+        "places_by_role = " + slash(sum(1 for r in places if r[2] == k) for k in range(1, 9)),
         "actors = %d" % len(actors),
-        "actors_by_role = " + slash(sum(1 for r in actors if r[2] == k) for k in range(1, 10)),
+        "actors_by_role = " + slash(sum(1 for r in actors if r[2] == k) for k in range(1, 15)),
         "realms = %d" % len({r[4] for r in actors if r[3] == T_CIV}),
         "events = %d" % len(events),
         "keys = %d" % len(keys),
@@ -1786,6 +3193,25 @@ def block_lines(tables, meta):
         "lesser_kinds = " + ",".join(KIND_KEY[r[1]] for r in tables["matter"][1:]),
         "thin = " + g("thin"),
         "widened = " + g("widened"),
+        # 09e 18: world report v23
+        "sides = " + g("sides"),
+        "sides_by_rule = " + slash(sum(1 for r in sides if r[2] == k) for k in range(1, 12)),
+        "two_sided = " + g("two_sided"),
+        "side_pass = " + g("side_pass"),
+        "dark = " + g("dark"),
+        "endings = " + g("endings"),
+        "endings_by_outcome = " + slash(sum(1 for r in endings if r[2] == k) for k in range(1, 13)),
+        "voices = " + g("voices"),
+        "openers = " + slash(sum(1 for r in sides if r[9] == k) for k in (3, 7, 6, 0)),
+        "services = " + slash(sum(1 for r in sides if r[11] == k) for k in range(0, 8)),
+        "stances = " + slash(sum(1 for r in actors if r[7] == k) for k in range(0, 11)),
+        "uncommitted = %d" % sum(1 for r in actors if r[6] == 0 and r[3] in (T_CIV, T_FACTION)),
+        "keys_by_reason = " + slash(sum(1 for r in keys if r[7] == k) for k in range(1, 9)),
+        "links = " + g("links"),
+        "lesser_full = %d" % sum(1 for m in tables["matter"][1:] if sum(1 for r in tables["matter_event"] if r[0] == m[0]) >= 3),
+        "rumours = " + g("rumours"),
+        "rumour_towns = " + g("rumour_towns"),
+        "rumours_by_source = " + slash(sum(1 for r in rumours if r[3] == k) for k in range(1, 4)),
     ]]
 
 
@@ -1798,13 +3224,20 @@ def dossier_skeleton(tables):
         mid = m[0]
         out.append(("great matter: %s" % m[7]) if mid == 1 else ("lesser matter %d: %s" % (mid, m[7])))
         out.append("%s; %s; score %d%s" % (data[m[1]]["label"], STATE_WORDS[m[2]], m[4], "; floor %d" % m[3] if m[3] else ""))
+        # 09e 18: `sides:` and `rumours:` after the label line, `endings:` after `events:`, `crosses:` after `hooks:`
+        # for matter 1 (reading T-25: every block header is printed, also with no row)
+        out.append("sides: %d" % sum(1 for r in tables["matter_side"] if r[0] == mid))
+        out.append("rumours: %d" % sum(1 for r in tables["matter_rumour"] if r[0] == mid))
         out.append("actors: %d" % sum(1 for r in tables["matter_actor"] if r[0] == mid))
         out.append("places: %d" % sum(1 for r in tables["matter_place"] if r[0] == mid))
         out.append("events: %d" % sum(1 for r in tables["matter_event"] if r[0] == mid))
+        out.append("endings: %d" % sum(1 for r in tables["matter_ending"] if r[0] == mid))
         if mid == 1:
             out.append("keys: %d" % len(tables["matter_key"]))
             out.append("great dungeons: %d" % len(tables["matter_dungeon"]))
         out.append("hooks: %d" % sum(1 for r in tables["matter_hook"] if r[0] == mid))
+        if mid == 1:
+            out.append("crosses: %d" % sum(1 for r in tables["matter_link"] if r[0] == 1))
     return out
 
 
@@ -1821,7 +3254,8 @@ def skeleton_of_text(text):
             head = None
         if not line.strip():
             continue
-        if line.endswith(":") and line[:-1] in ("actors", "places", "events", "keys", "great dungeons", "hooks"):
+        if line.endswith(":") and line[:-1] in ("actors", "places", "events", "keys", "great dungeons", "hooks", "sides",
+                                                 "rumours", "endings", "crosses"):
             head, n = line, 0
         else:
             out.append(line)
@@ -1844,12 +3278,26 @@ def report_block(text, name="great_matter"):
 # 15: the reader checks
 # ---------------------------------------------------------------------------
 
+def resolves(w, t, i):
+    """A (type, id) pair names a row of its type (the type codes of P6-07 5.1 and 24)."""
+    if t == T_SITE:
+        return site_row(w, i) is not None
+    if t == T_CHRONICLE:
+        return any(k["id"] == i for k in w.chronicles)
+    if t == T_PRIZE:
+        return any(k["id"] == i for k in w.prizes)
+    if t == T_COPY:
+        return any(k["id"] == i for k in w.copies)
+    return bool(exists(w, t, i))
+
+
 def canonical(v):
     return isinstance(v, str) and re.fullmatch(r"0|-?[1-9][0-9]*", v) is not None
 
 
 def reader_problem(w):
-    """15: the first error of MatterIndex::load on world w (w.stored holds the eight tables), or ''."""
+    """09b 15 with 09e 16: the first error of MatterIndex::load on world w (w.stored holds the twelve tables), or ''.
+    Order: GM0 to GM4, GM9, GM10, GM5 to GM8."""
     st = w.stored or {}
     for t in TABLES:
         st.setdefault(t, [])
@@ -1885,14 +3333,19 @@ def reader_problem(w):
     # GM3
     ms = st["matter"]
     for i, m in enumerate(ms):
-        if m[0] != i + 1 or not (1 <= m[1] <= 13) or not (1 <= m[2] <= 3) or not (0 <= m[3] <= 4) or (i and m[3]) or \
+        if m[0] != i + 1 or not (1 <= m[1] <= KIND_COUNT) or not (1 <= m[2] <= 3) or not (0 <= m[3] <= 4) or (i and m[3]) or \
                 m[5] not in SUBJECT_TYPES:
             return "matter: m%d is out of place" % m[0]
     ids = {m[0] for m in ms}
-    codes = {"matter_place": lambda r: 1 <= r[2] <= 7 and 1 <= r[3] <= 4,
-             "matter_actor": lambda r: 1 <= r[2] <= 9 and r[3] in ACTOR_TYPES,
-             "matter_key": lambda r: r[2] in KEY_TYPES and 1 <= r[4] <= 3 and r[0] == 1}
-    for t in ("matter_place", "matter_actor", "matter_key"):
+    codes = {"matter_place": lambda r: 1 <= r[2] <= 8 and 1 <= r[3] <= 4,
+             "matter_actor": lambda r: 1 <= r[2] <= 14 and r[3] in ACTOR_TYPES and r[6] >= 0 and 0 <= r[7] <= 10 and
+             0 <= r[10] <= 12 and r[13] >= 0,
+             "matter_key": lambda r: r[2] in KEY_TYPES and 1 <= r[4] <= 3 and r[0] == 1 and 1 <= r[7] <= 8,
+             "matter_side": lambda r: 1 <= r[2] <= 11 and 1 <= r[4] <= 12 and r[4] != 11 and r[9] in (0, 3, 6, 7) and
+             0 <= r[11] <= 7 and r[3] >= 1 and r[7] >= 1 and r[8] >= 0 and r[14] >= 0 and r[15] >= 0,
+             "matter_ending": lambda r: 1 <= r[2] <= 12 and 0 <= r[9] <= 2 and r[10] >= 0,
+             "matter_rumour": lambda r: r[2] >= 0 and 1 <= r[3] <= 3 and r[5] in POINT_TYPES and r[7] >= 0}
+    for t in ("matter_place", "matter_actor", "matter_key", "matter_side", "matter_ending", "matter_rumour"):
         last = {}
         for r in st[t]:
             if r[0] not in ids or r[1] != last.get(r[0], 0) + 1 or not codes[t](r):
@@ -1915,6 +3368,11 @@ def reader_problem(w):
     for r in st["matter_hook"]:
         if r[0] not in ids or not (1 <= r[2] <= 3):
             return "matter_hook: m%d is out of place" % r[0]
+    prev = None
+    for r in st["matter_link"]:
+        if (prev is not None and tuple(r) <= prev) or not (1 <= r[2] <= 5) or ((r[3] == 0) != (r[2] == 4)):
+            return "matter_link: m%d is out of place" % r[0]
+        prev = tuple(r)
     # GM4
     chron = {k["id"] for k in w.chronicles}
     for m in ms:
@@ -1938,11 +3396,20 @@ def reader_problem(w):
             return "matter_place: m%d names a missing structure" % r[0]
         if want is None or (site, town, region, x, y) != (want["site"], want["settlement"], want["region"], want["x"], want["y"]):
             return "matter_place: m%d names a missing %s" % (r[0], {1: "site", 2: "settlement", 3: "region", 4: "region"}[form])
+    count = lambda t, mid: sum(1 for q in st[t] if q[0] == mid)   # noqa: E731
     for r in st["matter_actor"]:
         if not exists(w, r[3], r[4]):
             return "matter_actor: m%d names a missing ref" % r[0]
         if r[5] not in w.events:
             return "matter_actor: m%d names a missing event" % r[0]
+        if r[6] > count("matter_side", r[0]):
+            return "matter_actor: m%d names a missing side" % r[0]
+        if (r[8] or r[9]) and not resolves(w, r[8], r[9]):
+            return "matter_actor: m%d names a missing toward" % r[0]
+        if (r[11] or r[12]) and not resolves(w, r[11], r[12]):
+            return "matter_actor: m%d names a missing want_ref" % r[0]
+        if r[13] > count("matter_ending", r[0]):
+            return "matter_actor: m%d names a missing ending" % r[0]
     for r in st["matter_event"]:
         if r[1] not in w.events:
             return "matter_event: m%d names a missing event" % r[0]
@@ -1956,6 +3423,8 @@ def reader_problem(w):
             return "matter_key: m%d names a missing ref" % r[0]
         if not (1 <= r[5] <= nplaces.get(r[0], 0)):
             return "matter_key: m%d names a missing place" % r[0]
+        if (r[8] or r[9]) and not resolves(w, r[8], r[9]):
+            return "matter_key: m%d names a missing reason_ref" % r[0]
     greats = great_structures(w)
     stored_x = [r[0] for r in st["matter_dungeon"]]
     # [integration] 13.2: with `enabled` 0 the stage writes matter_kind only, so no great structure has a row
@@ -1969,6 +3438,106 @@ def reader_problem(w):
     for r in st["matter_hook"]:
         if r[1] not in hook_ids:
             return "matter_hook: m%d names a missing hook" % r[0]
+    for r in st["matter_side"]:
+        mid = r[0]
+        for col, v, n, zero in (("lead", r[3], count("matter_actor", mid), False), ("ending", r[7], count("matter_ending", mid), False),
+                                ("voice", r[8], count("matter_actor", mid), True), ("place", r[15], nplaces.get(mid, 0), True)):
+            if v > n or (v == 0 and not zero):
+                return "matter_side: m%d names a missing %s" % (mid, col)
+        if not resolves(w, r[5], r[6]):
+            return "matter_side: m%d names a missing want_ref" % mid
+        if (r[9] or r[10]) and not resolves(w, r[9], r[10]):
+            return "matter_side: m%d names a missing open_ref" % mid
+        if (r[12] or r[13]) and not resolves(w, r[12], r[13]):
+            return "matter_side: m%d names a missing service_ref" % mid
+        if r[14] and r[14] not in hook_ids:
+            return "matter_side: m%d names a missing service_hook" % mid
+    for r in st["matter_ending"]:
+        for col, t, i in (("object", r[3], r[4]), ("gainer", r[5], r[6]), ("loser", r[7], r[8])):
+            if (t or i or col == "object") and not resolves(w, t, i):
+                return "matter_ending: m%d names a missing %s" % (r[0], col)
+        if r[10] > count("matter_side", r[0]):
+            return "matter_ending: m%d names a missing side" % r[0]
+    for r in st["matter_link"]:
+        if not (r[4] in hook_ids if r[2] == 4 else resolves(w, r[3], r[4])):
+            return "matter_link: m%d names a missing ref" % r[0]
+    for r in st["matter_rumour"]:
+        if r[2] > count("matter_side", r[0]):
+            return "matter_rumour: m%d names a missing side" % r[0]
+        if r[4] not in w.towns:
+            return "matter_rumour: m%d names a missing settlement" % r[0]
+        if not resolves(w, r[5], r[6]):
+            return "matter_rumour: m%d names a missing point_ref" % r[0]
+        if r[7] > nplaces.get(r[0], 0):
+            return "matter_rumour: m%d names a missing place" % r[0]
+    # GM9 (09e 16): the clauses in the order of the spec's sentence, each over all rows (reading T-22)
+    of = lambda t, mid: [q for q in st[t] if q[0] == mid]   # noqa: E731
+    for m in ms:
+        if count("matter_ending", m[0]) < 2:
+            return "matter_ending: m%d breaks the sides" % m[0]
+    for r in st["matter_side"]:
+        e = of("matter_ending", r[0])[r[7] - 1]
+        ok = e[10] == r[1] or (0 < e[10] < r[1] and (e[2], e[3], e[4]) == (r[4], r[5], r[6]))
+        if r[2] == 10:   # the fallback side adds no ending of its own (10.2; reading T-14): an extra with its want
+            ok = e[10] == 0 and (e[2], e[3], e[4]) == (r[4], r[5], r[6])
+        if not ok:
+            return "matter_side: m%d breaks the sides" % r[0]
+    for m in ms:
+        places = of("matter_place", m[0])
+        hp = places[0]
+        HE = heart_entity(dict(form=hp[3], site=hp[4], settlement=hp[5], region=hp[6]))
+        okset = {(m[5], m[6]), HE} | {(a[3], a[4]) for a in of("matter_actor", m[0])} | {(k[2], k[3]) for k in of("matter_key", m[0])}
+        for a in of("matter_actor", m[0]):
+            if (a[7] or a[8] or a[9]) and (a[8], a[9]) not in okset:
+                return "matter_actor: m%d breaks the sides" % m[0]
+    for a in st["matter_actor"]:
+        if a[2] == VOICE and (a[3] != T_FIGURE or not alive(w, a[4]) or
+                              sum(1 for q in of("matter_side", a[0]) if q[8] == a[1]) != 1):
+            return "matter_actor: m%d breaks the sides" % a[0]
+    for m in ms:
+        leads = [q[3] for q in of("matter_side", m[0])]
+        if len(set(leads)) != len(leads):
+            return "matter_side: m%d breaks the sides" % m[0]
+    for r in st["matter_link"]:
+        if r[0] not in ids or r[1] not in ids or not r[0] < r[1]:
+            return "matter_link: m%d breaks the sides" % r[0]
+    # GM10 (09e 16): the rumours, then the dark side
+    per = int(w.meta["matter.rumours_per_side"])
+    for m in ms:
+        mid = m[0]
+        places, sides, seen, n = of("matter_place", mid), of("matter_side", mid), set(), {}
+        hp = places[0]
+        HE = heart_entity(dict(form=hp[3], site=hp[4], settlement=hp[5], region=hp[6]))
+        for r in of("matter_rumour", mid):
+            sd = sides[r[2] - 1] if r[2] else None
+            bad = not stands(w, r[4]) or (r[2], r[4]) in seen or (r[2] == 0 and r[3] != 3)
+            seen.add((r[2], r[4]))
+            n[r[2]] = n.get(r[2], 0) + 1
+            if sd is not None:
+                bad = bad or n[r[2]] > per or sd[9] == 0
+                bad = bad or (r[5], r[6]) != ((sd[5], sd[6]) if r[3] == 2 else (sd[9], sd[10]))
+            else:
+                bad = bad or (r[5], r[6]) != HE
+            if r[7]:
+                p = places[r[7] - 1]
+                bad = bad or p[5] != r[4] or p[3] not in (1, 2)
+            if bad:
+                return "matter_rumour: m%d breaks the rumours" % mid
+    for m in ms:
+        mid = m[0]
+        sides, actors = of("matter_side", mid), of("matter_actor", mid)
+        dark = [q for q in sides if q[2] == 11]
+        bad = len(dark) > 1 or (dark and m[1] not in (1, 2, 3, 5))
+        for q in dark:
+            t, i = actors[q[3] - 1][3], actors[q[3] - 1][4]
+            cult = t == T_FACTION and w.factions[i]["kind"] == 1 and evil_god(w, w.factions[i]["god"])
+            bad = bad or not (cult or (t == T_CIV and evil_realm(w, i)))
+        bad = bad or any(q[4] == W_UNLEASH and q[2] != 11 for q in sides)
+        dseq = dark[0][1] if dark else -1
+        bad = bad or any(a[10] == W_UNLEASH and a[6] != dseq for a in actors)
+        bad = bad or any(e[2] == W_UNLEASH and (e[10] != dseq or e[9] != 2) for e in of("matter_ending", mid))
+        if bad:
+            return "matter_side: m%d breaks the dark side" % mid
     # GM5
     shipped_c, _sk = candidates(w, tun, data)
     relaxed_c = None
@@ -1990,11 +3559,11 @@ def reader_problem(w):
     if ms and (not res.matters or res.floor != ms[0][3]):
         return "matter: m1 has floor %d" % ms[0][3]
     for m in ms[1:]:
-        if m[1] >= 12:
+        if m[1] in FLOOR_KINDS:
             return "matter: m%d has floor %d" % (m[0], m[3])
     # GM7
     want = tables_of(w, res, data)
-    for t in ("matter", "matter_place", "matter_actor", "matter_event", "matter_key", "matter_dungeon", "matter_hook"):
+    for t in TABLES[1:]:
         a, b = st[t], want[t]
         for i in range(max(len(a), len(b))):
             if i >= len(a) or i >= len(b) or tuple(a[i]) != tuple(b[i]):
@@ -2035,22 +3604,40 @@ def invariants(w, tun, data, tables, meta, cands=None):
     if (floor > 0) != (not elig):
         bad("4: floor %d with %d eligible candidates" % (floor, len(elig)))
     if floor == 0:
-        # L-B3: the great matter is the first eligible candidate that passes the floor test, or the first of all,
-        # widened, when none passes.
+        # 09e invariant 12 (replaces 4): with side_pass 0 the great matter is p0; with 1 it is two-sided, p0 is not, its
+        # score is within sides_margin of p0's and no two-sided candidate of P between p0 and it meets that bound;
+        # widened: the first eligible candidate, and none passes the floor test.
         me = (-m1[4], m1[1], m1[5], m1[6])
         if not any(order_key(c) == me for c in elig):
-            bad("4: the great matter is not an eligible candidate")
+            bad("12: the great matter is not an eligible candidate")
         else:
-            before = [c for c in elig if order_key(c) < me]
+            comp = [compose(w, tun, data, c, 1) for c in elig]
+            Pset = [M for M in comp if M.rich()]
             if meta["matter.widened"] == "1":
-                if before or any(compose(w, tun, data, c, 1).rich() for c in elig):
-                    bad("4: widened although a candidate passes the floor test, or not the first eligible candidate")
-            elif any(compose(w, tun, data, c, 1).rich() for c in before):
-                bad("4: an eligible candidate that passes the floor test precedes the great matter")
+                if Pset or order_key(elig[0]) != me:
+                    bad("12: widened although a candidate passes the floor test, or not the first eligible candidate")
+            elif not Pset:
+                bad("12: no eligible candidate passes the floor test and the matter is not widened")
+            else:
+                p0 = Pset[0]
+                mine = next((M for M in Pset if order_key(M.c) == me), None)
+                if mine is None:
+                    bad("12: the great matter fails the floor test")
+                elif meta["matter.side_pass"] == "0":
+                    if mine is not p0:
+                        bad("12: side_pass 0 and the great matter is not p0")
+                    later = [M for M in Pset[1:] if M.two_sided and M.c["S"] >= p0.c["S"] - tun["sides_margin"]]
+                    if not p0.two_sided and later:
+                        bad("12: p0 is one-sided and a two-sided candidate within the margin was passed over")
+                else:
+                    between = Pset[1:Pset.index(mine)]
+                    if p0.two_sided or not mine.two_sided or mine.c["S"] < p0.c["S"] - tun["sides_margin"] or \
+                            any(M.two_sided and M.c["S"] >= p0.c["S"] - tun["sides_margin"] for M in between):
+                        bad("12: side_pass 1 does not fit the candidates")
     if len(ms) - 1 > tun["lesser_max"]:
         bad("5: more lesser matters than lesser_max")
     kinds = [m[1] for m in ms]
-    if len(set(kinds)) != len(kinds) or any(k >= 12 for k in kinds[1:]):
+    if len(set(kinds)) != len(kinds) or any(k in FLOOR_KINDS for k in kinds[1:]):
         bad("5: kinds of the lesser matters")
     hearts = []
     for m in ms:
@@ -2124,8 +3711,8 @@ def invariants(w, tun, data, tables, meta, cands=None):
                 bad("8: x%d tie 3 out of reach" % x)
             if rank != 1 and near:
                 bad("8: x%d is within reach and not tied" % x)
-    p, r, a, k, e = (len(of("matter_place", 1)), len({q[6] for q in of("matter_place", 1)}), len(of("matter_actor", 1)),
-                     len(keys), len(of("matter_event", 1)))
+    p, r, a, k, e = (len(of("matter_place", 1)), len({q[6] for q in of("matter_place", 1)}),
+                     sum(1 for q in of("matter_actor", 1) if q[2] != VOICE), len(keys), len(of("matter_event", 1)))
     rich = p >= 3 and r >= 2 and a >= 2 and k >= 2 and e >= 3
     if (meta["matter.thin"] == "1") == rich:
         bad("9: matter.thin %s with counts %d/%d/%d/%d/%d" % (meta["matter.thin"], p, r, a, k, e))
@@ -2146,6 +3733,121 @@ def invariants(w, tun, data, tables, meta, cands=None):
         for h in w.hooks:
             if h["id"] not in linked and hook_tie(w, M, h):
                 bad("10: m%d hook %d is not linked" % (m[0], h["id"]))
+    out += invariants_09e(w, tun, tables, meta)
+    return out
+
+
+def invariants_09e(w, tun, tables, meta):
+    """09e 20, invariants 13 to 22, by a scan of the stored rows that does not call the rules that built them (the
+    exact rows of 9.6, 12.4 and 12.5 are GM7's recomputation; here: what the rows must satisfy)."""
+    out = []
+    bad = out.append
+    of = lambda t, mid: [r for r in tables[t] if r[0] == mid]   # noqa: E731
+    for m in tables["matter"]:
+        mid, kind, state = m[0], m[1], m[2]
+        actors, sides, endings, rumours, places = (of("matter_actor", mid), of("matter_side", mid), of("matter_ending", mid),
+                                                   of("matter_rumour", mid), of("matter_place", mid))
+        ent = lambda seq: (actors[seq - 1][3], actors[seq - 1][4])   # noqa: E731
+        hp = places[0]
+        HE = heart_entity(dict(form=hp[3], site=hp[4], settlement=hp[5], region=hp[6]))
+        G = {(m[5], m[6]), HE}
+        # 13
+        if not (2 <= len(endings) <= tun["endings_max"]):
+            bad("13: m%d has %d endings" % (mid, len(endings)))
+        trip = [(e[2], e[3], e[4], e[5], e[6]) for e in endings]
+        if len(set(trip)) != len(trip):
+            bad("13: m%d has two endings of one outcome, object and gainer" % mid)
+        # 14
+        nfall = sum(1 for q in sides if q[2] == 10)
+        if len(sides) - nfall > tun["sides_max"] or nfall > 1:
+            bad("14: m%d has %d sides" % (mid, len(sides)))
+        if len({q[3] for q in sides}) != len(sides):
+            bad("14: m%d two sides share a lead" % mid)
+        for q in sides:
+            if not ((1 <= q[4] <= 10 or q[4] == 12) and 1 <= q[7] <= len(endings)):
+                bad("14: m%d side %d want or ending" % (mid, q[1]))
+            elif (endings[q[7] - 1][2], endings[q[7] - 1][3], endings[q[7] - 1][4]) != (q[4], q[5], q[6]):
+                bad("14: m%d side %d: its ending is not its want" % (mid, q[1]))
+        if mid == 1 and meta["matter.sideless"] != ("0" if any(q[9] for q in sides) else "1"):
+            bad("14: matter.sideless %s" % meta["matter.sideless"])
+        # 15
+        for q in sides:
+            t, i = ent(q[3])
+            if q[8]:
+                vt, v = ent(q[8])
+                want_v = ruler_at_e(w, i) if t == T_CIV else (master(w, i) if w.factions[i]["kind"] == 3 else w.factions[i].get("founder", 0)) if t == T_FACTION else i
+                if vt != T_FIGURE or not alive(w, v) or v != want_v:
+                    bad("15: m%d side %d voice" % (mid, q[1]))
+            elif t == T_CIV and live(w, i) and alive(w, ruler_at_e(w, i)) and \
+                    not any(p[8] and ent(p[8]) == (T_FIGURE, ruler_at_e(w, i)) for p in sides):
+                bad("15: m%d side %d: a live realm with a ruler has no voice" % (mid, q[1]))
+            want_open = (t, i) if (t == T_CIV and live(w, i)) or (t == T_FACTION and w.factions[i]["kind"] in (1, 3)) or \
+                (t == T_FIGURE and alive(w, i)) else (0, 0)
+            if (q[9], q[10]) != want_open:
+                bad("15: m%d side %d opener" % (mid, q[1]))
+        # 16 (the part the rows decide): an actor of a side has its side's want and ending; an ending named is its want
+        for a in actors:
+            if a[6]:
+                q = sides[a[6] - 1]
+                if (a[10], a[11], a[12], a[13]) != (q[4], q[5], q[6], q[7]):
+                    bad("16: m%d actor %d has not its side's want" % (mid, a[1]))
+            elif a[13] and (endings[a[13] - 1][2], endings[a[13] - 1][3], endings[a[13] - 1][4]) != (a[10], a[11], a[12]):
+                bad("16: m%d actor %d: its ending is not its want" % (mid, a[1]))
+            if a[2] == VOICE and a[7] != ST_SPEAKS:
+                bad("16: m%d actor %d: a voice that does not speak for a lead" % (mid, a[1]))
+        # 17
+        if mid == 1:
+            eq = lambda x, y: x == y or (x in G and y in G)   # noqa: E731
+            op = [q for q in sides if q[9]]
+            two = any(eq((x[5], x[6]), (y[5], y[6])) and (frozenset((x[4], y[4])) in _OPPOSED or (x[4] == y[4] and x[4] in RIVAL_WANTS))
+                      for i, x in enumerate(op) for y in op[i + 1:])
+            if meta["matter.two_sided"] != ("1" if two else "0"):
+                bad("17: matter.two_sided %s" % meta["matter.two_sided"])
+        # 18
+        for k in of("matter_key", mid):
+            if not (1 <= k[7] <= 8) or ((k[7] == 8) != (k[8] == 0 and k[9] == 0)) or (k[7] == 7) != (k[4] == 2 and k[8] == T_STRUCTURE):
+                if not (k[4] == 2 and k[7] <= 6):
+                    bad("18: m%d key %d reason" % (mid, k[1]))
+        # 21
+        dark = [q for q in sides if q[2] == 11]
+        if len(dark) > 1 or (dark and kind not in (1, 2, 3, 5)):
+            bad("21: m%d dark sides" % mid)
+        for q in dark:
+            t, i = ent(q[3])
+            cult = t == T_FACTION and w.factions[i]["kind"] == 1 and not_ended(w, i) and evil_god(w, w.factions[i]["god"])
+            realm = t == T_CIV and live(w, i) and evil_realm(w, i)
+            if not (cult or realm) or q[9] not in (3, 7):
+                bad("21: m%d dark lead" % mid)
+            D = (m[5], m[6])
+            contained = kind == 2 or (kind == 3 and state == 2) or (kind == 5 and w.monsters[D[1]].get("status", 1) == 2)
+            want = (W_UNLEASH,) + D if contained else ((W_KEEP,) + D if D[0] == T_MONSTER else (W_POSSESS,) + D)
+            if (q[4], q[5], q[6]) != want:
+                bad("21: m%d dark want" % mid)
+        un = [e for e in endings if e[2] == W_UNLEASH]
+        if bool(un) != any(q[4] == W_UNLEASH for q in sides) or any(q[4] == W_UNLEASH and q[2] != 11 for q in sides):
+            bad("21: m%d unleash ending without a side that wants it" % mid)
+        for e in un:
+            if e[9] != 2 or not dark or (e[5], e[6]) != ent(dark[0][3]) or e[10] != dark[0][1]:
+                bad("21: m%d unleash ending" % mid)
+        # 22
+        seen = set()
+        approach = any(p[2] == P_APPROACH for p in places)
+        for r in rumours:
+            if not stands(w, r[4]) or (r[2], r[4]) in seen:
+                bad("22: m%d rumour %d" % (mid, r[1]))
+            seen.add((r[2], r[4]))
+        for q in sides:
+            n = sum(1 for r in rumours if r[2] == q[1])
+            if q[9] == 0 and n:
+                bad("22: m%d side %d has no opener and a rumour" % (mid, q[1]))
+            if q[9] and tun["rumours_per_side"] >= 1 and (q[15] or approach) and not (1 <= n <= tun["rumours_per_side"]):
+                bad("22: m%d side %d has %d rumour rows" % (mid, q[1], n))
+        if mid == 1 and any(stands(w, u) for u in w.towns) and int(meta["matter.rumour_towns"]) < 1 and tun["rumours_per_side"] >= 1:
+            bad("22: matter.rumour_towns 0 in a world with a standing settlement")
+    # 19 (shape): a < b, ascending, both stored
+    ids = {m[0] for m in tables["matter"]}
+    if tables["matter_link"] != sorted(set(tables["matter_link"])) or any(not (r[0] < r[1] and r[0] in ids and r[1] in ids) for r in tables["matter_link"]):
+        bad("19: matter_link order")
     return out
 
 
@@ -2205,6 +3907,32 @@ GRID_KINDS = {
     "order_founded": (136, "order:7,founder:6,civilization:3,site:9,god:2,guarded:9,artifact:10,foe:3,monster:8",
                       "charge,fit,record,telling,war"),
     "order_seat_lost": (138, "order:7,civilization:3,former:9,site:9,taker:3", "how,outcome,telling,ruin"),
+    # 09e: the kinds the new rules read (roles and values as the stored catalogue of 0.62.0 has them)
+    "allied_battle": (71, "winner:3,loser:3,winner_ally:3,loser_ally:3,order:7", "winner_dead,loser_dead,pass,ordered,landing,gate"),
+    "ally_aided_hold": (97, "ally:3,partner:3,monster:8,origin:4", "telling"),
+    "ally_joined_war": (68, "ally:3,partner:3,enemy:3", "side"),
+    "ally_refused": (69, "ally:3,partner:3,enemy:3", "motive,count"),
+    "ally_withdrew": (70, "ally:3,partner:3,enemy:3", ""),
+    "artifact_taken": (112, "artifact:10,taker:3,from:3,figure:6", "how"),
+    "battle_led": (85, "winner:3,loser:3,winner_ally:3,loser_ally:3,winner_general:6,loser_general:6,order:7",
+                   "winner_dead,loser_dead,pass,ordered,landing,gate"),
+    "civ_seceded": (15, "civilization:3,from:3", "settlements"),
+    "claim": (20, "claimant:3,holder:3", ""),
+    "claim_settlements": (39, "claimant:3,holder:3,settlement:4", ""),
+    "divine_bless": (100, "actor:2,civilization:3", "effect,years,telling,divine_script"),
+    "divine_curse": (101, "actor:2,civilization:3", "effect,dead,years,telling,divine_script"),
+    "divine_mark": (104, "actor:2,civilization:3,site:9", "profane,telling,divine_script"),
+    "exiled": (82, "figure:6,civilization:3,host:3", "hosted,driven"),
+    "faith_changed": (130, "civilization:3,faction:7,god:2,former:7,former_god:2,site:9", "overlord,telling"),
+    "famine": (11, "settlement:4,civilization:3", "dead,population"),
+    "hero_rose": (87, "figure:6,civilization:3,monster:8", "quiet"),
+    "order_master": (140, "order:7,figure:6,civilization:3,former:6", "fit,telling,vacancy"),
+    "settlement_abandoned_to": (31, "settlement:4,civilization:3,destination:4", "settled,lost"),
+    "settlement_captured": (26, "attacker:3,defender:3", "dead,fled"),
+    "settlement_dwindled": (10, "settlement:4,civilization:3", "population"),
+    "settlement_fled": (56, "monster:8,civilization:3", ""),
+    "settlements_ceded": (40, "from:3,to:3,settlement:4", ""),
+    "succession_disputed": (81, "civilization:3,ruler:6,claimant:6,new_realm:3", "outcome"),
 }
 
 
@@ -2323,23 +4051,27 @@ def grid_world(g):
         elif head == "town":
             w.towns[I(d, "id")] = dict(name=S(d, "name", "Town %s" % d["id"]), x=I(d, "x"), y=I(d, "y"), region=I(d, "region", 1),
                                        founder_civ=I(d, "founder", I(d, "owner")), owner_civ=I(d, "owner"),
+                                       founding_event=I(d, "founding_event"),
                                        population=I(d, "pop", 100), ruined=N(d, "ruined"), ruin_event=I(d, "ruin_event"))
         elif head == "figure":
-            w.figures[I(d, "id")] = dict(name=S(d, "name", "Figure %s" % d["id"]), civ=I(d, "civ"), died=N(d, "died"))
+            w.figures[I(d, "id")] = dict(name=S(d, "name", "Figure %s" % d["id"]), civ=I(d, "civ"), died=N(d, "died"),
+                                         status=I(d, "status", 1 if N(d, "died") is None else 3))
         elif head == "book":
             w.books[I(d, "id")] = dict(author=I(d, "author"))
         elif head == "faction":
             w.factions[I(d, "id")] = dict(name=S(d, "name", "Faction %s" % d["id"]), kind=I(d, "kind"), civ=I(d, "civ"),
                                           god=I(d, "god"), seat=I(d, "seat"), founding_event=I(d, "founding_event"),
-                                          ended=N(d, "ended"), status=I(d, "status", 1))
+                                          ended=N(d, "ended"), status=I(d, "status", 1), founder=I(d, "founder"))
         elif head == "monster":
             w.monsters[I(d, "id")] = dict(name=S(d, "name", "Monster %s" % d["id"]), kind=I(d, "kind", 1), lair_site=I(d, "lair"),
-                                          born_event=I(d, "born_event"), died=N(d, "died"))
+                                          born_event=I(d, "born_event"), died=N(d, "died"),
+                                          status=I(d, "status", 1 if N(d, "died") is None else 3))
         elif head == "mkind":
             w.mkinds[I(d, "id")] = dict(wake=I(d, "wake"), might=I(d, "might"))
         elif head == "artifact":
             w.artifacts[I(d, "id")] = dict(name=S(d, "name", "Artifact %s" % d["id"]), kind=I(d, "kind", 1), civ=I(d, "civ"),
-                                           maker_kind=I(d, "mkind"), maker=I(d, "maker"), god=I(d, "god"))
+                                           maker_kind=I(d, "mkind"), maker=I(d, "maker"), god=I(d, "god"),
+                                           occasion=I(d, "occasion"))
         elif head == "akind":
             w.akinds[I(d, "id")] = I(d, "class")
         elif head == "hold":
@@ -2390,7 +4122,8 @@ def grid_world(g):
         elif head == "dungeon":
             w.dungeons[I(d, "site")] = dict(itype=I(d, "itype"), inh=I(d, "inh"))
         elif head == "prize":
-            w.prizes.append(dict(id=I(d, "id"), site=I(d, "site"), kind=I(d, "kind"), ref=I(d, "ref"), worth=I(d, "worth")))
+            w.prizes.append(dict(id=I(d, "id"), site=I(d, "site"), kind=I(d, "kind"), ref=I(d, "ref"), worth=I(d, "worth"),
+                                 civ=I(d, "civ"), figure=I(d, "figure")))
         elif head == "copy":
             w.copies.append(dict(id=I(d, "id"), book=I(d, "book"), site=I(d, "site"), settlement=I(d, "settlement")))
         elif head == "chron":
@@ -2398,7 +4131,13 @@ def grid_world(g):
                                      from_year=I(d, "from"), state=I(d, "state", 1), site=I(d, "site"),
                                      settlement=I(d, "settlement")))
         elif head == "mark":
-            w.marks.append(dict(id=I(d, "id"), region=I(d, "region", 1), x=I(d, "x"), y=I(d, "y"), event=I(d, "event")))
+            w.marks.append(dict(id=I(d, "id"), region=I(d, "region", 1), x=I(d, "x"), y=I(d, "y"), event=I(d, "event"),
+                                radius=I(d, "radius")))
+        elif head == "racerel":    # 09e: race_relation (race_a < race_b, year, band)
+            a, b = sorted((I(d, "a"), I(d, "b")))
+            w.race_rel.setdefault((a, b), []).append((I(d, "year"), I(d, "band")))
+        elif head == "tkey":       # 09e: quest_template.key
+            w.template_keys[I(d, "template")] = d["key"]
         elif head == "hook":
             w.hooks.append(dict(id=I(d, "id"), template=I(d, "template", 1), giver_type=I(d, "gt"), giver_id=I(d, "g"),
                                 target_type=I(d, "tt"), target_id=I(d, "t"), site=I(d, "site"), settlement=I(d, "settlement")))
@@ -2431,6 +4170,8 @@ def grid_world(g):
         w.holdings[a].sort(key=lambda h: h["seq"])
     for R in w.region_names:
         w.region_names[R].sort()
+    for k in w.race_rel:
+        w.race_rel[k].sort()
     return w
 
 
@@ -2446,7 +4187,16 @@ def cand_line(w, c):
         span, ",".join("%d=%d:%d" % x for x in c["core"]) or "-")
 
 
+def candx_line(w, tun, c):
+    """09e 5: the two new terms of a candidate's score."""
+    n_d, age = score_terms_09e(w, c)
+    return "candx k%d %d:%d dead %d age %d" % (c["kind"], c["st"], c["sid"], n_d, age)
+
+
 def result_lines(tables, meta):
+    """The lines a grid's result is compared by. The lines of 09b keep their form (the first six columns of an actor
+    row, the first seven of a key row, the fifteen counts of 09b), so a hand-worked line of grids.txt stands where the
+    rule behind it stands; the columns and tables of 09e are lines of their own."""
     out = []
     for r in tables["matter"]:
         out.append("matter m%d kind %d state %d floor %d score %d subject %d:%d y%d e%d o%d k%d title %s" % (
@@ -2454,17 +4204,36 @@ def result_lines(tables, meta):
     for r in tables["matter_place"]:
         out.append("place m%d %d role %d form %d site %d town %d cell %d,%d,%d x%d ref %d:%d" % r)
     for r in tables["matter_actor"]:
-        out.append("actor m%d %d role %d %d:%d e%d" % r)
+        out.append("actor m%d %d role %d %d:%d e%d" % r[:6])
+    for r in tables["matter_actor"]:
+        out.append("stance m%d %d side %d stance %d toward %d:%d want %d %d:%d ending %d" % (r[:2] + r[6:]))
     for r in tables["matter_event"]:
         out.append("event m%d e%d role %d" % r)
     for r in tables["matter_key"]:
-        out.append("key m%d %d %d:%d class %d place %d holder %d" % r)
+        out.append("key m%d %d %d:%d class %d place %d holder %d" % r[:7])
+    for r in tables["matter_key"]:
+        out.append("reason m%d %d reason %d %d:%d" % (r[:2] + r[7:]))
     for r in tables["matter_dungeon"]:
         out.append("dungeon x%d m%d tie %d" % r)
     for r in tables["matter_hook"]:
         out.append("hook m%d h%d tie %d" % r)
-    out.append("counts " + " ".join("%s %s" % (k, meta["matter." + k]) for k in COUNT_KEYS))
+    for r in tables["matter_side"]:
+        out.append("side m%d %d rule %d lead %d want %d %d:%d ending %d voice %d open %d:%d service %d %d:%d hook %d place %d" % r)
+    for r in tables["matter_ending"]:
+        out.append("ending m%d %d outcome %d object %d:%d gainer %d:%d loser %d:%d seal %d side %d" % r)
+    for r in tables["matter_link"]:
+        out.append("link m%d m%d tie %d %d:%d" % r)
+    for r in tables["matter_rumour"]:
+        out.append("rumour m%d %d side %d source %d town %d point %d:%d place %d" % r)
+    out.append("counts " + " ".join("%s %s" % (k, meta["matter." + k]) for k in sorted(COUNT_KEYS_09B)))
+    out.append("counts2 " + " ".join("%s %s" % (k, meta["matter." + k]) for k in sorted(COUNT_KEYS_09E)))
     return out
+
+
+def dark_lines(res):
+    """09e 9.6: the DARK step that gave each matter's dark lead (not stored; for the fixtures and `sides`)."""
+    return ["dark m%d step %d contained %d lead %d:%d" % ((k + 1, M.dark["step"], M.dark["contained"]) + M.dark["lead"])
+            for k, M in enumerate(res.matters) if M.dark]
 
 
 def run_grid(g):
@@ -2480,15 +4249,21 @@ def grid_result_lines(g):
     lines = [cand_line(w, c) for c in res.cands]
     if any(e.startswith("relaxed ") for e in g.expects) or res.floor >= 2:
         lines += ["relaxed " + cand_line(w, c) for c in candidates(w, g.tuning, g.data, relaxed=True)[0]]
+    lines += [candx_line(w, g.tuning, c) for c in res.cands]
     lines += result_lines(tables, meta)
+    lines += dark_lines(res)
     return lines, (w, res, tables, meta)
+
+
+def all_grids():
+    return parse_grids(GRIDS) + (parse_grids(GRIDS_SIDES) if os.path.exists(GRIDS_SIDES) else [])
 
 
 def check_grids(grids=None):
     """Every hand-worked `expect` line of the grids must be a result line; every grid's result must pass the invariants
     and the reference's own reader. Returns the failures."""
     out = []
-    for g in grids or parse_grids():
+    for g in grids if grids is not None else all_grids():
         lines, (w, res, tables, meta) = grid_result_lines(g)
         for e in g.expects:
             if e.startswith("order "):
@@ -2496,8 +4271,14 @@ def check_grids(grids=None):
                 if have != e.split()[1:]:
                     out.append("%s: order: have %s" % (g.name, " ".join(have)))
             elif e.startswith("no "):
-                if any(l.startswith(e[3:]) for l in lines):
+                et = e.split()[1:]
+                if any(len(l.split()) >= len(et) and all(x == "*" or x == y for x, y in zip(et, l.split())) for l in lines):
                     out.append("%s: unexpected: %s" % (g.name, e[3:]))
+            elif "*" in e.split():   # 09e: a `*` token of an expect line stands for any one token
+                et = e.split()
+                if not any(len(l.split()) == len(et) and all(x == "*" or x == y for x, y in zip(et, l.split())) for l in lines):
+                    near = [l for l in lines if l.split()[:1] == et[:1]]
+                    out.append("%s: missing: %s%s" % (g.name, e, "".join("\n      have: " + l for l in near[:8])))
             elif e not in lines:
                 near = [l for l in lines if l.split()[:2] == e.split()[:2]]
                 out.append("%s: missing: %s%s" % (g.name, e, "".join("\n      have: " + l for l in near[:4])))
@@ -2558,6 +4339,12 @@ def stamped_copy(src, dst, tables, meta):
     shutil.copyfile(src, dst)
     conn = sqlite3.connect(dst)
     try:
+        # a 0.62.0 world (schema 37) holds the stage's old tables and keys: they go (09e 2)
+        for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'matter%'").fetchall():
+            conn.execute("DROP TABLE %s" % t)
+        conn.execute("DELETE FROM meta WHERE key LIKE 'matter.%'")
+        stages = conn.execute("SELECT value FROM meta WHERE key = 'stages'").fetchone()[0]
+        conn.execute("UPDATE meta SET value = ? WHERE key = 'stages'", (",".join(x for x in stages.split(",") if x != STAGE),))
         for ddl in DDL:
             conn.execute(ddl)
         for t in TABLES:
@@ -2591,7 +4378,7 @@ READER_CASES = (
     ("GM2-floor-only", "UPDATE matter_kind SET floor_only = 0 WHERE id = 12", "matter_kind: k12 does not match the catalogue", "", ""),
     ("GM2-base", "UPDATE matter_kind SET base = 5001 WHERE id = 7", "matter_kind: k7 does not match the catalogue", "", ""),
     ("GM2-forms", "UPDATE matter_kind SET forms = 'The {hart}' WHERE id = 11", "matter_kind: k11 does not match the catalogue", "", ""),
-    ("GM2-row", "DELETE FROM matter_kind WHERE id = 13", "matter_kind: k13 does not match the catalogue", "", ""),
+    ("GM2-row", "DELETE FROM matter_kind WHERE id = 15", "matter_kind: k15 does not match the catalogue", "", ""),
     ("GM3-state", "UPDATE matter SET state = 4 WHERE id = 1", "matter: m1 is out of place", "", ""),
     ("GM3-heart", "UPDATE matter_place SET role = 2 WHERE matter = 1 AND seq = 1", "matter_place: m1 is out of place", "", ""),
     ("GM3-seq", "UPDATE matter_actor SET seq = seq + 1 WHERE matter = 1 AND seq = (SELECT max(seq) FROM matter_actor WHERE matter = 1)",
@@ -2608,7 +4395,12 @@ READER_CASES = (
     ("GM4-key-place", "UPDATE matter_key SET place = 99 WHERE matter = 1 AND seq = 1", "matter_key: m1 names a missing place", "", ""),
     ("GM4-hook", "INSERT INTO matter_hook VALUES (1, 999999, 1)", "matter_hook: m1 names a missing hook", "", ""),
     ("GM5-live-realm", "UPDATE matter SET kind = 7, subject_type = 3, subject = (SELECT min(id) FROM civilization WHERE ended_year "
-     "IS NULL) WHERE id = 1", "matter: m1 does not hold at E", "", "SELECT count(*) FROM matter WHERE id = 1 AND kind <> 13"),
+     "IS NULL) WHERE id = 1", "matter: m1 does not hold at E", "", # 09e: GM9 and GM10 run before GM5, so the case fits only a world they do not stop first (no dark side, whose kind
+     # GM10 checks; no actor whose `toward` is a subject that is not itself an actor, which GM9 would report)
+     "SELECT count(*) FROM matter m WHERE m.id = 1 AND m.kind <> 13 AND NOT EXISTS (SELECT 1 FROM matter_side s WHERE s.matter = 1 "
+     "AND s.rule = 11) AND (NOT EXISTS (SELECT 1 FROM matter_actor a WHERE a.matter = 1 AND a.toward_type = m.subject_type AND "
+     "a.toward = m.subject) OR EXISTS (SELECT 1 FROM matter_actor a WHERE a.matter = 1 AND a.type = m.subject_type AND a.ref = "
+     "m.subject))"),
     ("GM6-floor", "UPDATE matter SET floor = 1 - floor WHERE id = 1", "matter: m1 has floor {q}",
      "SELECT floor FROM matter WHERE id = 1", "SELECT count(*) FROM matter WHERE id = 1 AND floor < 2"),
     ("GM7-title", "UPDATE matter SET title = title || 'x' WHERE id = 1", "matter: rows disagree at m1", "", ""),
@@ -2632,6 +4424,101 @@ READER_CASES = (
 )
 GM0_CASE = ("GM0-rows", "INSERT INTO matter_hook VALUES (1, 1, 1)", "matter: rows in a world without the stage")
 
+# 09e 16 and 24: the cases of the new tables and columns (the same form). `needs` keeps a case to the worlds it fits.
+_S1 = "matter = 1 AND seq = 1"
+_HAS_SIDE = "SELECT count(*) FROM matter_side WHERE matter = 1"
+_HAS_RUMOUR = "SELECT count(*) FROM matter_rumour WHERE matter = 1 AND side > 0"
+READER_CASES_09E = (
+    ("GM1-sides-key", "DELETE FROM meta WHERE key = 'matter.two_sided'", "meta: matter.two_sided is missing or not valid", "", ""),
+    ("GM1-rumours-range", "UPDATE meta SET value = '9' WHERE key = 'matter.rumours_per_side'",
+     "meta: matter.rumours_per_side is missing or not valid", "", ""),
+    ("GM2-key-14", "UPDATE matter_kind SET key = 'besieged' WHERE id = 14", "matter_kind: k14 does not match the catalogue", "", ""),
+    ("GM3-stance", "UPDATE matter_actor SET stance = 11 WHERE " + _S1, "matter_actor: m1 is out of place", "", ""),
+    ("GM3-want", "UPDATE matter_actor SET want = 13 WHERE " + _S1, "matter_actor: m1 is out of place", "", ""),
+    ("GM3-reason", "UPDATE matter_key SET reason = 9 WHERE " + _S1, "matter_key: m1 is out of place", "", ""),
+    ("GM3-side-rule", "UPDATE matter_side SET rule = 12 WHERE " + _S1, "matter_side: m1 is out of place", "", _HAS_SIDE),
+    ("GM3-side-seq", "UPDATE matter_side SET seq = seq + 1 WHERE matter = 1 AND seq = (SELECT max(seq) FROM matter_side WHERE "
+     "matter = 1)", "matter_side: m1 is out of place", "", _HAS_SIDE),
+    ("GM3-ending-outcome", "UPDATE matter_ending SET outcome = 0 WHERE " + _S1, "matter_ending: m1 is out of place", "", ""),
+    ("GM3-ending-seal", "UPDATE matter_ending SET seal = 3 WHERE " + _S1, "matter_ending: m1 is out of place", "", ""),
+    ("GM3-rumour-source", "UPDATE matter_rumour SET source = 4 WHERE " + _S1, "matter_rumour: m1 is out of place", "",
+     "SELECT count(*) FROM matter_rumour WHERE matter = 1"),
+    ("GM3-link-tie", "INSERT INTO matter_link VALUES (1, 2, 6, 3, 1)", "matter_link: m1 is out of place", "", ""),
+    ("GM4-actor-side", "UPDATE matter_actor SET side = 9 WHERE " + _S1, "matter_actor: m1 names a missing side", "", ""),
+    ("GM4-actor-toward", "UPDATE matter_actor SET toward_type = 3, toward = 999999 WHERE " + _S1,
+     "matter_actor: m1 names a missing toward", "", ""),
+    ("GM4-actor-ending", "UPDATE matter_actor SET ending = 9 WHERE " + _S1, "matter_actor: m1 names a missing ending", "", ""),
+    ("GM4-key-reason", "UPDATE matter_key SET reason_type = 3, reason_ref = 999999 WHERE " + _S1,
+     "matter_key: m1 names a missing reason_ref", "", ""),
+    ("GM4-side-lead", "UPDATE matter_side SET lead = 99 WHERE " + _S1, "matter_side: m1 names a missing lead", "", _HAS_SIDE),
+    ("GM4-side-voice", "UPDATE matter_side SET voice = 99 WHERE " + _S1, "matter_side: m1 names a missing voice", "", _HAS_SIDE),
+    ("GM4-side-place", "UPDATE matter_side SET place = 99 WHERE " + _S1, "matter_side: m1 names a missing place", "", _HAS_SIDE),
+    ("GM4-side-hook", "UPDATE matter_side SET service_hook = 999999 WHERE " + _S1, "matter_side: m1 names a missing service_hook",
+     "", _HAS_SIDE),
+    ("GM4-ending-object", "UPDATE matter_ending SET object = 999999 WHERE " + _S1, "matter_ending: m1 names a missing object", "", ""),
+    ("GM4-rumour-town", "UPDATE matter_rumour SET settlement = 999999 WHERE " + _S1, "matter_rumour: m1 names a missing settlement",
+     "", "SELECT count(*) FROM matter_rumour WHERE matter = 1"),
+    ("GM9-endings", "DELETE FROM matter_ending WHERE matter = 1 AND seq > 1; UPDATE matter_side SET ending = 1 WHERE matter = 1; "
+     "UPDATE matter_actor SET ending = min(ending, 1) WHERE matter = 1", "matter_ending: m1 breaks the sides", "", ""),
+    ("GM9-side-ending", "UPDATE matter_ending SET side = 0 WHERE matter = 1 AND side = 1", "matter_side: m1 breaks the sides", "",
+     "SELECT count(*) FROM matter_side WHERE matter = 1 AND seq = 1 AND rule <> 10"),
+    ("GM9-toward", "UPDATE matter_actor SET toward_type = 3, toward = (SELECT min(id) FROM civilization WHERE id NOT IN (SELECT ref "
+     "FROM matter_actor WHERE matter = 1 AND type = 3) AND NOT (3 = (SELECT subject_type FROM matter WHERE id = 1) AND id = (SELECT "
+     "subject FROM matter WHERE id = 1))) WHERE " + _S1, "matter_actor: m1 breaks the sides", "",
+     "SELECT count(*) FROM civilization WHERE id NOT IN (SELECT ref FROM matter_actor WHERE matter = 1 AND type = 3) AND NOT (3 = "
+     "(SELECT subject_type FROM matter WHERE id = 1) AND id = (SELECT subject FROM matter WHERE id = 1))"),
+    ("GM9-voice", "UPDATE matter_side SET voice = 0 WHERE matter = 1 AND seq = (SELECT min(seq) FROM matter_side WHERE matter = 1 AND "
+     "voice > 0 AND voice <> lead)", "matter_actor: m1 breaks the sides", "",
+     "SELECT count(*) FROM matter_side WHERE matter = 1 AND voice > 0 AND voice <> lead"),
+    ("GM9-lead", "UPDATE matter_side SET lead = (SELECT lead FROM matter_side WHERE " + _S1 + ") WHERE matter = 1 AND seq = 2",
+     "matter_side: m1 breaks the sides", "", "SELECT count(*) FROM matter_side WHERE matter = 1 AND seq = 2"),
+    ("GM9-link", "INSERT INTO matter_link VALUES (1, 9, 1, 3, (SELECT min(id) FROM civilization))",
+     "matter_link: m1 breaks the sides", "", ""),
+    ("GM10-ruined", "UPDATE matter_rumour SET settlement = (SELECT min(id) FROM settlement WHERE ruined_year IS NOT NULL), place = 0 "
+     "WHERE " + _S1, "matter_rumour: m1 breaks the rumours", "",
+     "SELECT (SELECT count(*) FROM matter_rumour WHERE matter = 1) * (SELECT count(*) FROM settlement WHERE ruined_year IS NOT NULL)"),
+    ("GM10-repeat", "UPDATE matter_rumour SET settlement = (SELECT r.settlement FROM matter_rumour r WHERE r.matter = 1 AND r.side = "
+     "matter_rumour.side AND r.seq = matter_rumour.seq - 1), place = 0 WHERE matter = 1 AND seq = (SELECT min(a.seq) FROM "
+     "matter_rumour a JOIN matter_rumour b ON b.matter = 1 AND b.side = a.side AND b.seq = a.seq - 1 WHERE a.matter = 1)",
+     "matter_rumour: m1 breaks the rumours", "",
+     "SELECT count(*) FROM matter_rumour a JOIN matter_rumour b ON b.matter = 1 AND b.side = a.side AND b.seq = a.seq - 1 WHERE "
+     "a.matter = 1"),
+    ("GM10-no-opener", "UPDATE matter_actor SET role = 5 WHERE matter = 1 AND seq = (SELECT voice FROM matter_side WHERE matter = 1 "
+     "AND seq = 2); UPDATE matter_side SET open_type = 0, open_ref = 0, voice = 0 WHERE matter = 1 AND seq = 2",
+     "matter_rumour: m1 breaks the rumours", "", "SELECT count(*) FROM matter_rumour WHERE matter = 1 AND side = 2"),
+    ("GM10-pointer", "UPDATE matter_rumour SET point_type = 5, point_ref = (SELECT min(id) FROM region) WHERE matter = 1 AND seq = "
+     "(SELECT min(seq) FROM matter_rumour WHERE matter = 1 AND side > 0 AND source = 1)", "matter_rumour: m1 breaks the rumours", "",
+     "SELECT count(*) FROM matter_rumour WHERE matter = 1 AND side > 0 AND source = 1"),
+    ("GM10-place", "UPDATE matter_rumour SET place = (SELECT min(seq) FROM matter_place p WHERE p.matter = 1 AND p.settlement <> "
+     "matter_rumour.settlement) WHERE " + _S1, "matter_rumour: m1 breaks the rumours", "",
+     "SELECT count(*) FROM matter_place p, matter_rumour r WHERE p.matter = 1 AND r.matter = 1 AND r.seq = 1 AND p.settlement <> "
+     "r.settlement"),
+    ("GM10-second-dark", "UPDATE matter_side SET rule = 11 WHERE matter = 1 AND rule <> 11", "matter_side: m1 breaks the dark side",
+     "", "SELECT count(*) FROM matter_side WHERE matter = 1 AND rule <> 11"),
+    ("GM10-good-god", "UPDATE matter_side SET rule = 11 WHERE matter = 1 AND seq = (SELECT min(s.seq) FROM matter_side s JOIN "
+     "matter_actor a ON a.matter = 1 AND a.seq = s.lead JOIN civilization c ON a.type = 3 AND c.id = a.ref JOIN race r ON r.id = "
+     "c.race WHERE s.matter = 1 AND r.camp <> 2)", "matter_side: m1 breaks the dark side", "",
+     "SELECT count(*) FROM matter_side s JOIN matter_actor a ON a.matter = 1 AND a.seq = s.lead JOIN civilization c ON a.type = 3 "
+     "AND c.id = a.ref JOIN race r ON r.id = c.race WHERE s.matter = 1 AND r.camp <> 2"),
+    ("GM10-want-12", "UPDATE matter_side SET want = 12 WHERE matter = 1 AND seq = (SELECT min(seq) FROM matter_side WHERE matter = 1 "
+     "AND rule <> 11)", "matter_side: m1 breaks the dark side", "",
+     "SELECT count(*) FROM matter_side WHERE matter = 1 AND rule <> 11"),
+    ("GM7-side-want", "UPDATE matter_side SET service = CASE service WHEN 0 THEN 2 ELSE 0 END, service_type = 0, service_ref = 0, "
+     "service_hook = 0 WHERE " + _S1, "matter_side: rows disagree at m1", "", _HAS_SIDE),
+    ("GM7-ending-seal", "UPDATE matter_ending SET seal = (seal + 1) % 3 WHERE matter = 1 AND outcome <> 12 AND seq = (SELECT "
+     "min(seq) FROM matter_ending WHERE matter = 1 AND outcome <> 12)", "matter_ending: rows disagree at m1", "",
+     "SELECT count(*) FROM matter_ending WHERE matter = 1 AND outcome <> 12"),
+    ("GM7-key-reason", "UPDATE matter_key SET reason = CASE reason WHEN 8 THEN 6 ELSE 8 END, reason_type = CASE reason WHEN 8 THEN "
+     "5 ELSE 0 END, reason_ref = CASE reason WHEN 8 THEN (SELECT min(id) FROM region) ELSE 0 END WHERE " + _S1,
+     "matter_key: rows disagree at m1", "", ""),
+    ("GM7-rumour", "DELETE FROM matter_rumour WHERE matter = 1 AND seq = (SELECT max(seq) FROM matter_rumour WHERE matter = 1)",
+     "matter_rumour: rows disagree at m1", "", "SELECT count(*) FROM matter_rumour WHERE matter = 1"),
+    ("GM8-sides", "UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.voices'",
+     "meta: matter.voices is {q} and does not fit the matters", "SELECT value FROM meta WHERE key = 'matter.voices'", ""),
+    ("GM8-rumour-towns", "UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'matter.rumour_towns'",
+     "meta: matter.rumour_towns is {q} and does not fit the matters", "SELECT value FROM meta WHERE key = 'matter.rumour_towns'", ""),
+)
+
 
 def run_reader_case(base, d, case):
     """Applies a case to a stamped copy; returns (message of the reference's reader, expected message) or None when the
@@ -2643,7 +4530,7 @@ def run_reader_case(base, d, case):
     try:
         if needs and conn.execute(needs).fetchone()[0] == 0:
             return None
-        conn.execute(sql)
+        conn.executescript(sql)
         conn.commit()
         if query:
             message = message.replace("{q}", str(conn.execute(query).fetchone()[0]))
@@ -2663,7 +4550,7 @@ def reader_check(src, d):
     p = reader_problem(load_world(base))
     if p:
         out.append("clean copy: %s" % p)
-    for case in READER_CASES:
+    for case in READER_CASES + READER_CASES_09E:
         got = run_reader_case(base, d, case)
         if got is not None and got[0] != got[1]:
             out.append("%s: reader says %r, the case %r" % (case[0], got[0], got[1]))
@@ -2709,17 +4596,18 @@ def data_lines():
     del defs["hidden_faith"]
     out.append("data missing | hidden_faith |  | %s" % kind_data_problems(defs)[0])
     defs = {k: dict(v) for k, v in base.items()}
-    defs["lost_cause"] = dict(defs["scourge"], number=14)
+    defs["lost_cause"] = dict(defs["scourge"], number=16)
     out.append("data unknown | lost_cause | %s | %s" % (toml_of("lost_cause", defs["lost_cause"]).replace("\n", "\\n"),
                                                          kind_data_problems(defs)[0]))
     return out
 
 
 def golden_text(inputs=INPUTS):
-    L = ["# P6-09b the great matter: golden values (docs/specs/p6-09b-great-matter.md r2, section 23).",
-         "# Written by worldgen/tests/reference/p6_09b_matter_reference.py golden, the test writer's reference, from the spec",
-         "# alone and from 0.61.0 worlds of game/data (the stage changes no earlier byte, section 20). Never regenerate this",
-         "# file from the C++ engine to make a test pass. Lines `... PENDING-VALIDATION` are recorded by validation.",
+    L = ["# P6-09b the great matter: golden values (docs/specs/p6-09b-great-matter.md r3, section 23), re-recorded for",
+         "# P6-09e (docs/specs/p6-09e-matter-sides.md r2, section 24: the stage at 0.63.0, schema 38).",
+         "# Written by worldgen/tests/reference/p6_09b_matter_reference.py golden, the test writer's reference, from the specs",
+         "# alone and from 0.61.0 worlds of game/data (the stage changes no earlier byte). Never regenerate this file from",
+         "# the C++ engine to make a test pass. Lines `... PENDING-VALIDATION` are recorded by validation.",
          "constant version " + VERSION, "constant schema %d" % SCHEMA, "constant report_header " + REPORT_HEADER,
          "constant streams %d" % STREAM_COUNT, "constant stage %s %d" % (STAGE, STAGE_INDEX),
          "constant title_max %d" % TITLE_MAX, "constant fallback_form " + FALLBACK_FORM]
@@ -2736,14 +4624,7 @@ def golden_text(inputs=INPUTS):
     L.append("words place " + "|".join(PLACE_WORDS))
     L.append("words tie " + "|".join(TIE_WORDS))
     L += data_lines()
-    grids = parse_grids()
-    bad = check_grids(grids)
-    if bad:
-        fatal("grids:\n  " + "\n  ".join(bad))
-    for g in grids:
-        lines, _r = grid_result_lines(g)
-        L.append("grid %s lines %d" % (g.name, len(lines)))
-        L += ["grid %s %s" % (g.name, l) for l in lines]
+    L += grid_golden_lines(parse_grids(GRIDS))
     # 15: the reader cases, resolved on the reader base (a stamped copy of the 0.61.0 world: the stage changes no earlier
     # byte, so the SQL and the messages fit the engine's world of the same seed). Every case must apply there and the
     # reference's own reader must give the case's message.
@@ -2754,11 +4635,7 @@ def golden_text(inputs=INPUTS):
     base = os.path.join(d, "base.db")
     _w, _res, tables, meta = world_result(os.path.join(inputs, READER_BASE + ".db"))
     stamped_copy(os.path.join(inputs, READER_BASE + ".db"), base, tables, meta)
-    for case in READER_CASES:
-        got = run_reader_case(base, d, case)
-        if got is None or got[0] != got[1]:
-            fatal("reader case %s on %s: %r" % (case[0], READER_BASE, got))
-        L.append("reader %s | %s | %s" % (case[0], case[1], got[1]))
+    L += reader_golden_lines(base, d, READER_CASES)
     # 23 (slow entry): one witness world per regular kind that is a great matter in the calibration's 200 worlds
     # (lowest seed), and a ladder world; each a default world at 1024.
     for seed in WITNESS_SEEDS + LADDER_SEEDS:
@@ -2783,6 +4660,117 @@ def golden_text(inputs=INPUTS):
         if not os.path.exists(path):
             fatal("no input world %s" % path)
         L += world_lines(name, path)
+    return "\n".join(L) + "\n"
+
+
+def grid_golden_lines(grids):
+    bad = check_grids(grids)
+    if bad:
+        fatal("grids:\n  " + "\n  ".join(bad))
+    L = []
+    for g in grids:
+        lines, _r = grid_result_lines(g)
+        L.append("grid %s lines %d" % (g.name, len(lines)))
+        L += ["grid %s %s" % (g.name, l) for l in lines]
+    return L
+
+
+def reader_golden_lines(base, d, cases):
+    """Every case must apply to the reader base and the reference's own reader must give the case's message."""
+    L = []
+    for case in cases:
+        got = run_reader_case(base, d, case)
+        if got is None or got[0] != got[1]:
+            fatal("reader case %s on %s: %r" % (case[0], READER_BASE, got))
+        L.append("reader %s | %s | %s" % (case[0], case[1], got[1]))
+    return L
+
+
+def sides_lines(w, res):
+    """`sides`: the sides, endings, stances and rumours of every matter of a world, the dark side with its DARK step."""
+    out = []
+    name = lambda t, i: "%d:%d" % (t, i)   # noqa: E731
+    for k, M in enumerate(res.matters):
+        out.append("m%d %s \"%s\" two_sided %d sideless %d" % (k + 1, KIND_KEY[M.c["kind"]], M.title, 1 if is_two_sided(M) else 0,
+                                                           M.sideless))
+        for j, sd in enumerate(M.sides):
+            out.append("  side %d rule %d lead %s wants %s %s voice %s opener %s service %s; opposed to side %d%s" % (
+                j + 1, sd["rule"], name(*sd["lead"]), WANT_WORDS[sd["want"]], name(sd["wt"], sd["wr"]),
+                name(T_FIGURE, sd["voice"]) if sd["voice"] else "-", name(sd["ot"], sd["oref"]), SERVICE_WORDS[sd["service"]],
+                first_opposed(M, j + 1), "; DARK step %d, %s" % (M.dark["step"], "contained" if M.dark["contained"] else "at large")
+                if sd["rule"] == 11 else ""))
+        for j, x in enumerate(M.endings):
+            out.append("  ending %d %s %s gainer %s loser %s seal %d side %d" % (
+                j + 1, WANT_WORDS[x["outcome"]], name(x["ot"], x["o"]), name(x["gt"], x["g"]), name(x["lt"], x["l"]), x["seal"],
+                x["side"]))
+        for j, a in enumerate(M.actors):
+            out.append("  actor %d %s %s side %d%s%s" % (
+                j + 1, ACTOR_WORDS[a["role"]], name(a["type"], a["ref"]), a["side"],
+                " %s %s" % (STANCE_WORDS[a["stance"]], name(a["tt"], a["toward"])) if a["stance"] else "",
+                " wants %s %s" % (WANT_WORDS[a["want"]], name(a["wt"], a["wr"])) if a["want"] else ""))
+        for j, r in enumerate(M.rumours):
+            out.append("  rumour %d side %d %s at settlement %d points to %s place %d" % (
+                j + 1, r["side"], RUMOUR_WORDS[r["source"]], r["town"], name(r["pt"], r["pr"]), r["place"]))
+    for r in res.links:
+        out.append("link m%d m%d tie %d %d:%d" % r)
+    return out
+
+
+def sides_golden_text(inputs=INPUTS):
+    """worldgen/tests/golden/p6-09e-sides.txt (09e 24)."""
+    L = ["# P6-09e matter, sides and choice: golden values (docs/specs/p6-09e-matter-sides.md r2, section 24).",
+         "# Written by worldgen/tests/reference/p6_09b_matter_reference.py golden, the test writer's reference, from the spec",
+         "# alone and from 0.61.0 worlds of game/data (the stage reads no matter table and changes no earlier byte). Never",
+         "# regenerate this file from the C++ engine to make a test pass.",
+         "constant version " + VERSION, "constant schema %d" % SCHEMA, "constant report_header " + REPORT_HEADER,
+         "constant kinds %d" % KIND_COUNT, "constant fields %d" % len(FIELDS), "constant counts %d" % len(COUNT_KEYS),
+         "constant meta_keys %d" % len(META_KEYS), "constant tables %d" % len(TABLES)]
+    for n, key, fo, base, label, forms in KINDS:
+        L.append("kind %d %s floor_only %d base %d label %s | %s" % (n, key, fo, base, label, "|".join(forms)))
+    for name, lo, hi, shipped in FIELDS:
+        L.append("field %s %d %d %d" % (name, lo, hi, shipped))
+    L.append("load_message " + TUNING_LOAD_MESSAGE)
+    for k in META_KEYS:
+        L.append("meta_key " + k)
+    for a in range(1, 13):
+        for b in range(a, 13):
+            if opposed_wants(a, b):
+                L.append("opposed %d %d" % (a, b))
+    L.append("words actor " + "|".join(ACTOR_WORDS))
+    L.append("words place " + "|".join(PLACE_WORDS))
+    L.append("words stance " + "|".join(STANCE_WORDS))
+    L.append("words want " + "|".join(WANT_WORDS))
+    L.append("words reason " + "|".join(REASON_WORDS))
+    L.append("words service " + "|".join(SERVICE_WORDS))
+    L.append("words rumour " + "|".join(RUMOUR_WORDS))
+    L.append("tables " + " ".join(TABLES))
+    for t in TABLES_09E:
+        L.append("columns %s %s" % (t, " ".join(TABLE_COLUMNS[t])))
+    L += grid_golden_lines(parse_grids(GRIDS_SIDES))
+    L.append("reader_base " + READER_BASE)
+    d = os.path.join(OUT, "reader-sides", READER_BASE)
+    os.makedirs(d, exist_ok=True)
+    base = os.path.join(d, "base.db")
+    _w, _res, tables, meta = world_result(os.path.join(inputs, READER_BASE + ".db"))
+    stamped_copy(os.path.join(inputs, READER_BASE + ".db"), base, tables, meta)
+    L += reader_golden_lines(base, d, READER_CASES_09E)
+    for name, seed, size in GOLDEN_CASES:
+        w, res, tables, meta = world_result(os.path.join(inputs, "%s.db" % name))
+        for t in TABLES:
+            L.append("world %s table %s %d %s" % (name, t, len(tables[t]), table_hash(tables[t])))
+        blk = block_lines(tables, meta)
+        L.append("world %s block %d %s" % (name, len(blk), lines_hash(blk)))
+        sk = dossier_skeleton(tables)
+        L.append("world %s dossier_skeleton %d %s" % (name, len(sk), lines_hash(sk)))
+        for k in sorted(COUNT_KEYS_09E):
+            L.append("world %s meta matter.%s %s" % (name, k, meta["matter." + k]))
+        sl = sides_lines(w, res)
+        L.append("world %s sides %d %s" % (name, len(sl), lines_hash(sl)))
+        for l in sl:
+            if l.startswith("  side "):
+                L.append("world %s %s" % (name, l.strip()))
+            elif not l.startswith(" "):
+                L.append("world %s %s" % (name, l))
     return "\n".join(L) + "\n"
 
 
@@ -2829,7 +4817,7 @@ def check_world(path, cli=None, out_dir=None):
     for dline in diffs:
         print(dline)
     print("%s: %d differences (%s world; great matter %s, floor %d, %d lesser)" % (
-        path, len(diffs), "0.62.0" if w.ran() else "0.61.0", KIND_KEY.get(counts_of(res)["kind"], "none"), res.floor,
+        path, len(diffs), VERSION if w.ran() else "earlier", KIND_KEY.get(counts_of(res)["kind"], "none"), res.floor,
         max(0, len(res.matters) - 1)))
     return len(diffs)
 
@@ -2837,6 +4825,151 @@ def check_world(path, cli=None, out_dir=None):
 def pq(xs, q):
     xs = sorted(xs)
     return xs[min(len(xs) - 1, len(xs) * q // 100)] if xs else 0
+
+
+def old_kinds(directory, pattern, seeds):
+    """The kind of the stored great matter of each world (a 0.62.0 world of schema 37 holds the tables of 09b)."""
+    out = {}
+    for s in seeds:
+        conn = sqlite3.connect("file:%s?mode=ro" % os.path.join(directory, pattern % s), uri=True)
+        try:
+            row = conn.execute("SELECT kind FROM matter WHERE id = 1").fetchone()
+            if row:
+                out[s] = row[0]
+        except sqlite3.Error:
+            pass
+        finally:
+            conn.close()
+    return out
+
+
+def side_richness(M):
+    return len(M.sides) + len(M.endings) + sum(1 for sd in M.sides if sd["voice"]) + sum(1 for a in M.actors if a["stance"])
+
+
+def census_09e(rows, share):
+    """09e 23: the rows MS1 to MS16 (MS13 and MS14 are validation's)."""
+    n = len(rows)
+    G = [(r[0], r[1], r[2], r[2].matters[0]) for r in rows if r[2].matters]
+    desc = lambda s, M: "seed %d \"%s\" (%s, %s)" % (s, M.title, KIND_KEY[M.c["kind"]], STATE_WORDS[M.c["state"]])   # noqa: E731
+    fails = {}
+
+    def fail(ms, cond):
+        if cond:
+            fails[ms] = True
+    two = [g for g in G if g[3].two_sided]
+    one = [g for g in G if not g[3].two_sided]
+    only_dark = [g for g in two if not is_two_sided(g[3], without_rule=11)]
+    sp = sum(r[2].side_pass for r in rows)
+    print("MS1 two-sided: %s; side_pass 1: %s; two-sided only through the dark side: %s%s" % (
+        share(len(two)), share(sp), share(len(only_dark)), "".join("\n  one-sided: " + desc(g[0], g[3]) for g in one)))
+    fail("MS1", 100 * len(two) < 95 * n or len(one) > 10)
+    en = [len(g[3].endings) for g in G]
+    print("MS2 endings of matter 1: median %d, min %d, max %d; by count %s" % (
+        pq(en, 50), min(en), max(en), ", ".join("%d: %d" % (k, en.count(k)) for k in sorted(set(en)))))
+    fail("MS2", pq(en, 50) < 3 or min(en) < 2)
+    v2 = [g for g in G if len(g[3].sides) >= 2 and all(sd["voice"] for sd in g[3].sides[:2])]
+    nov = [g for g in G if not any(sd["voice"] for sd in g[3].sides)]
+    sl = [g for g in G if g[3].sideless or not any(sd["ot"] for sd in g[3].sides)]
+    print("MS3 voices: each of the first two sides has a voice: %s; no voice at all: %s%s; sideless: %d" % (
+        share(len(v2)), share(len(nov)), "".join("\n  no voice: " + desc(g[0], g[3]) for g in nov), len(sl)))
+    fail("MS3", 100 * len(v2) < 90 * n or sl)
+    wit = [a for g in G for a in g[3].actors if a["role"] == WITNESS]
+    w0 = sum(1 for a in wit if a["stance"] == 0)
+    unc = [g for g in G if any(a["side"] == 0 and (a["type"] == T_CIV or (a["type"] == T_FACTION and g[1].factions[a["ref"]]["kind"] == 3))
+                               for a in g[3].actors)]
+    print("MS4 stances: witness rows with stance 0: %d of %d (%d%%); an uncommitted realm or order: %s" % (
+        w0, len(wit), 100 * w0 // max(1, len(wit)), share(len(unc))))
+    fail("MS4", 4 * w0 > len(wit) or 2 * len(unc) < n)
+    first = [g[3].c["kind"] for g in G]
+    reg = [k for k in range(1, KIND_COUNT + 1) if k not in FLOOR_KINDS]
+    horrors = [g for g in G if g[3].c["kind"] in (1, 2, 5)]
+    print("MS5 kinds: the largest share %s (%s); regular kinds in at least 2%%: %d of 13; realm_besieged %s, old_enmity %s; "
+          "blighted_land %s; scourge + horror_awake + horror_sealed %s, two-sided of them %d" % (
+              share(max(first.count(k) for k in reg)), KIND_KEY[max(reg, key=lambda k: first.count(k))],
+              sum(1 for k in reg if 100 * first.count(k) >= 2 * n), share(first.count(14)), share(first.count(15)),
+              share(first.count(11)), share(len(horrors)), sum(1 for g in horrors if g[3].two_sided)))
+    fail("MS5", any(100 * first.count(k) > 30 * n for k in reg) or sum(1 for k in reg if 100 * first.count(k) >= 2 * n) < 10 or
+         100 * first.count(14) < 2 * n or 100 * first.count(15) < 2 * n or first.count(11) < 1)
+    newest = [(max(g[1].events[e]["year"] for e, _r in g[3].events), g[0]) for g in G]
+    oldw = [x for x, g in zip(newest, G) if x[0] < g[1].E - 500]
+    om = min(newest)
+    print("MS6 recency: newest stored event older than E - 500: %s; the oldest: seed %d (year %d of %d)" % (
+        share(len(oldw)), om[1], om[0], next(g[1].E for g in G if g[0] == om[1])))
+    fail("MS6", 100 * len(oldw) > 10 * n)
+    nd = [(score_terms_09e(g[1], g[3].c)[0], g[0]) for g in G]
+    sc5 = [(d, s) for (d, s), g in zip(nd, G) if g[3].c["kind"] == 5 and d < 500]
+    print("MS7 deaths: n_d of matter 1 median %d; scourge great matters with under 500 dead: %d; the fewest dead: %d (seed %d)" % (
+        pq([d for d, _s in nd], 50), len(sc5), min(nd)[0], min(nd)[1]))
+    fail("MS7", len(sc5) > 5)
+    keys = [k for g in G for k in g[3].keys]
+    no15 = [g for g in G if not any(k["reason"] <= 5 for k in g[3].keys)]
+    r8 = sum(1 for k in keys if k["reason"] == 8)
+    print("MS8 keys: worlds with no key of reason 1 to 5: %s; keys of reason 8: %d of %d (%d%%); by reason %s" % (
+        share(len(no15)), r8, len(keys), 100 * r8 // max(1, len(keys)),
+        "/".join(str(sum(1 for k in keys if k["reason"] == j)) for j in range(1, 9))))
+    fail("MS8", 100 * len(no15) > 10 * n or 100 * r8 > 15 * len(keys))
+    full = [sum(1 for M in r[2].matters[1:] if len(M.events) >= 3) for r in rows]
+    withfull = [r for r, f in zip(rows, full) if f]
+    linked = [r for r in withfull if any(l[0] == 1 and len(r[2].matters[l[1] - 1].events) >= 3 for l in r[2].links)]
+    bare = [r for r, f in zip(rows, full) if not f and not r[2].matters[0].two_sided]
+    print("MS9 full lesser matters: median %d; at least one: %s; of those with a link to matter 1: %d of %d (%d%%); none and "
+          "one-sided: %s" % (pq(full, 50), share(len(withfull)), len(linked), len(withfull),
+                             100 * len(linked) // max(1, len(withfull)), [r[0] for r in bare]))
+    fail("MS9", pq(full, 50) < 2 or 100 * len(withfull) < 90 * n or 100 * len(linked) < 80 * len(withfull) or bare)
+    st = [g[3].c["state"] for g in G]
+    print("MS10 state: at large %s, contained %s, unredressed %s" % tuple(share(st.count(k)) for k in (1, 2, 3)))
+    fail("MS10", any(100 * st.count(k) < 15 * n for k in (1, 2, 3)))
+    titles = [g[3].title for g in G]
+    dup = sorted({t for t in titles if titles.count(t) > 1})
+    print("MS11 titles: repeated %s; title_fallback worlds %d" % (dup, sum(1 for r in rows if int(r[4]["matter.title_fallback"]))))
+    fail("MS11", dup or any(int(r[4]["matter.title_fallback"]) for r in rows))
+    sr = [(side_richness(g[3]), g[0]) for g in G]
+    p = min(sr)
+    g = next(g for g in G if g[0] == p[1])
+    M = g[3]
+    print("MS12 side richness: median %d; poorest %d: %s: sides %d (%s), voices %d, endings %d (%s), actors with a stance %d" % (
+        pq([x for x, _s in sr], 50), p[0], desc(g[0], M), len(M.sides),
+        ", ".join("%d:%s" % (sd["rule"], WANT_WORDS[sd["want"]]) for sd in M.sides), sum(1 for sd in M.sides if sd["voice"]),
+        len(M.endings), ", ".join(WANT_WORDS[x["outcome"]] for x in M.endings), sum(1 for a in M.actors if a["stance"])))
+    fail("MS12", min(en) < 2 or sl)
+    for s in (124, 13, 34, 160, 14, 125, 123):
+        g = next((g for g in G if g[0] == s), None)
+        if g:
+            print("MS13 %s S %d sides %s" % (desc(s, g[3]), g[3].c["S"],
+                                             ", ".join("%d:%s" % (sd["rule"], WANT_WORDS[sd["want"]]) for sd in g[3].sides)))
+    k4 = [g for g in G if g[3].c["kind"] in (1, 2, 3, 5)]
+    dk = [g for g in k4 if g[3].dark]
+    steps = [g[3].dark["step"] for g in dk]
+    cult = sum(1 for g in dk if g[3].dark["lead"][0] == T_FACTION)
+    un1 = [g for g in G if any(x["outcome"] == W_UNLEASH for x in g[3].endings)]
+    unany = [r for r in rows if any(x["outcome"] == W_UNLEASH for M in r[2].matters for x in M.endings)]
+    dkany = [r for r in rows if any(M.dark for M in r[2].matters)]
+    dvoice = sum(1 for g in dk for sd in g[3].sides if sd["rule"] == 11 and sd["voice"])
+    print("MS15 the dark line: great matters of kind 1, 2, 3 or 5: %s; with a dark side: %d (%d%% of them); by step 1/2/3/4: %s; "
+          "lead a cult %d, an evil realm %d; resting on step 4 alone (L-E3): %d; with a voice: %d; unleash ending in matter 1: %s; "
+          "in any matter: %s; a dark side in any matter: %s" % (
+              share(len(k4)), len(dk), 100 * len(dk) // max(1, len(k4)), "/".join(str(steps.count(j)) for j in (1, 2, 3, 4)),
+              cult, len(dk) - cult, steps.count(4), dvoice, share(len(un1)), share(len(unany)), share(len(dkany))))
+    print("  dark sides (matter 1): %s" % ", ".join("%d:s%d:%s" % (g[0], g[3].dark["step"], WANT_WORDS[g[3].dark["want"][0]]) for g in dk))
+    print("  unleash in matter 1: seeds %s" % [g[0] for g in un1])
+    lesser_steps = [M.dark["step"] for r in rows for M in r[2].matters[1:] if M.dark]
+    print("  dark sides of lesser matters by step 1/2/3/4: %s" % "/".join(str(lesser_steps.count(j)) for j in (1, 2, 3, 4)))
+    rt = [(len({x["town"] for x in g[3].rumours}), g[0]) for g in G]
+    norum = [(g[0], j + 1) for g in G for j, sd in enumerate(g[3].sides)
+             if sd["ot"] and not any(x["side"] == j + 1 for x in g[3].rumours)]
+    per_side = [sum(1 for x in g[3].rumours if x["side"] == j + 1) for g in G for j, sd in enumerate(g[3].sides) if sd["ot"]]
+    src = [x["source"] for g in G for x in g[3].rumours]
+    low = [(c, s) for c, s in rt if c < 2]
+    print("MS16 rumours: sides with an opener and no rumour settlement: %s; rumour_towns >= 2: %s; median %d, min %d (seed %d); "
+          "rows per side with an opener 0/1/2/3: %s; rows by source 1/2/3: %s" % (
+              norum, share(sum(1 for c, _s in rt if c >= 2)), pq([c for c, _s in rt], 50), min(rt)[0], min(rt)[1],
+              "/".join(str(per_side.count(j)) for j in range(4)), "/".join(str(src.count(j)) for j in (1, 2, 3))))
+    for c, s in low:
+        g = next(g for g in G if g[0] == s)
+        print("  rumour_towns %d: %s; standing settlements %d" % (c, desc(s, g[3]), sum(1 for u in g[1].towns if stands(g[1], u))))
+    fail("MS16", norum or 100 * sum(1 for c, _s in rt if c >= 2) < 99 * n or len(low) > 2)
+    print("targets missed: %s" % (", ".join(sorted(fails, key=lambda m: int(m[2:]))) or "none"))
 
 
 def census(directory, pattern, seeds):
@@ -2855,7 +4988,7 @@ def census(directory, pattern, seeds):
         return 1
     share = lambda k: "%d (%d%%)" % (k, 100 * k // n)   # noqa: E731
     inv = [(s, b) for s, _w, _r, _t, _m, b in rows if b]
-    print("invariants 2 to 10: %d worlds with a failure%s" % (len(inv), "".join("\n  seed %d: %s" % (s, "; ".join(b)) for s, b in inv)))
+    print("invariants 2 to 22: %d worlds with a failure%s" % (len(inv), "".join("\n  seed %d: %s" % (s, "; ".join(b)) for s, b in inv)))
     print("GM1 a great matter: %s" % share(sum(1 for r in rows if r[2].matters)))
     fl = [r[2].floor for r in rows]
     print("GM2 floor: " + ", ".join("%d: %s" % (k, share(fl.count(k))) for k in range(5)) +
@@ -2867,9 +5000,14 @@ def census(directory, pattern, seeds):
     first = [r[2].matters[0].c["kind"] for r in rows if r[2].matters]
     anyk = [{M.c["kind"] for M in r[2].matters} for r in rows]
     print("GM3 kinds (great; great or lesser; worlds with a candidate):")
-    for k in range(1, 14):
-        print("  %-14s %-10s %-10s %s" % (KIND_KEY[k], share(first.count(k)), share(sum(1 for a in anyk if k in a)),
-                                         share(sum(1 for r in rows if any(c["kind"] == k for c in r[2].cands)))))
+    old = old_kinds(directory, pattern, [r[0] for r in rows])
+    print("  %-15s %-10s %-10s %-10s %s" % ("kind", "great", "any", "candidate", "great at 0.62.0 (stored)"))
+    for k in range(1, KIND_COUNT + 1):
+        print("  %-15s %-10s %-10s %-10s %s" % (KIND_KEY[k], share(first.count(k)), share(sum(1 for a in anyk if k in a)),
+                                              share(sum(1 for r in rows if any(c["kind"] == k for c in r[2].cands))),
+                                              share(sum(1 for v in old.values() if v == k)) if old else "-"))
+    moved = [(r[0], old[r[0]], r[2].matters[0].c["kind"]) for r in rows if old.get(r[0]) and old[r[0]] != r[2].matters[0].c["kind"]]
+    print("  great matter of another kind than at 0.62.0: %s" % share(len(moved)))
     sc = [r[2].matters[0].c["S"] for r in rows if r[2].matters]
     low = min(rows, key=lambda r: (r[2].matters[0].c["S"], r[0]))
     tie0 = sum(1 for r in rows if r[2].floor == 0 and r[2].margin == 0 and len(r[2].cands) > 1)
@@ -2931,6 +5069,7 @@ def census(directory, pattern, seeds):
         "seed %d (%s, counts %s)" % (r[0], KIND_KEY[r[2].matters[0].c["kind"]], "/".join(map(str, r[2].matters[0].counts())))
         for r in rows if int(r[4]["matter.thin"])))
     print("GM13 titles: title_fallback worlds %d; repeated titles %s" % (sum(1 for r in rows if int(r[4]["matter.title_fallback"])), dup))
+    census_09e(rows, share)
     for s, w, res, tables, meta, _b in rows:
         M = res.matters[0]
         print("  seed %3d  %-14s %-11s S %4d f%d  p%d r%d a%d k%d e%d  g %s  l %s  \"%s\"" % (
@@ -2947,15 +5086,21 @@ def main(argv):
     cmd = argv[1]
     opt = lambda name, dflt=None: argv[argv.index(name) + 1] if name in argv else dflt   # noqa: E731
     if cmd == "golden":
-        text = golden_text(opt("--inputs", INPUTS))
-        if "--check" in argv:
-            with open(GOLDEN, encoding="utf-8") as f:
-                same = f.read() == text
-            print("golden: %s" % ("identical" if same else "DIFFERS"))
-            return 0 if same else 1
-        with open(GOLDEN, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
-        print("wrote %s (%d lines)" % (GOLDEN, text.count("\n")))
+        rc = 0
+        for path, text in ((GOLDEN, golden_text(opt("--inputs", INPUTS))), (GOLDEN_SIDES, sides_golden_text(opt("--inputs", INPUTS)))):
+            if "--check" in argv:
+                with open(path, encoding="utf-8") as f:
+                    same = f.read() == text
+                print("golden %s: %s" % (os.path.basename(path), "identical" if same else "DIFFERS"))
+                rc |= 0 if same else 1
+            else:
+                with open(path, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(text)
+                print("wrote %s (%d lines)" % (path, text.count("\n")))
+        return rc
+    if cmd == "sides":
+        w, res, tables, meta = world_result(argv[2])
+        print("\n".join(sides_lines(w, res)))
         return 0
     if cmd == "check-world":
         return 1 if check_world(argv[2], opt("--cli"), opt("--out")) else 0
@@ -2964,6 +5109,12 @@ def main(argv):
         cands, skipped = candidates(w, shipped_tuning(), shipped_kind_data(), relaxed="--relaxed" in argv)
         for c in cands:
             print(cand_line(w, c))
+            print(candx_line(w, shipped_tuning(), c))
+            if "--compose" in argv:
+                M = compose(w, shipped_tuning(), shipped_kind_data(), c, 1)
+                print("  composed: counts %s rich %d two_sided %d sides %s" % (
+                    "/".join(map(str, M.counts())), 1 if M.rich() else 0, M.two_sided,
+                    ",".join("%d:%s" % (sd["rule"], WANT_WORDS[sd["want"]]) for sd in M.sides) or "-"))
         for c in finish(w, shipped_tuning(), shipped_kind_data(), k12(w) + k13(w))[0]:
             print("floor " + cand_line(w, c))
         print("candidates %d skipped %d" % (len(cands), skipped))
@@ -2983,7 +5134,7 @@ def main(argv):
         bad = check_grids()
         for b in bad:
             print(b)
-        grids = parse_grids()
+        grids = all_grids()
         print("grids: %d grids, %d expect lines, %d failures" % (len(grids), sum(len(g.expects) for g in grids), len(bad)))
         if "--print" in argv:
             for g in grids:

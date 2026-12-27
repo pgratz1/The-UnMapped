@@ -801,6 +801,11 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_matter_p609b_unit_test.cpp
     derive/derive_matter_p609b_golden_test.cpp
     derive/derive_matter_p609b_property_test.cpp
+    derive/derive_matter_p609e_test.cpp
+    derive/derive_matter_p609e_dark_unit_test.cpp
+    derive/derive_matter_p609e_unit_test.cpp
+    derive/derive_matter_p609e_golden_test.cpp
+    derive/derive_matter_p609e_property_test.cpp
     derive/derive_structures_p609_test.cpp
     derive/derive_structures_p609_unit_test.cpp
     derive/derive_structures_p609_golden_test.cpp
@@ -1149,6 +1154,11 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD matter-unit 20 "*derive_matter_p609b_unit_test.cpp"
     SHARD matter-golden 40 "*derive_matter_p609b_golden_test.cpp"
     SHARD matter-property 80 "*derive_matter_p609b_property_test.cpp"
+    SHARD matter-sides 60 "*derive_matter_p609e_test.cpp"
+    SHARD matter-dark-rumours-unit 20 "*derive_matter_p609e_dark_unit_test.cpp"
+    SHARD matter-sides-unit 20 "*derive_matter_p609e_unit_test.cpp"
+    SHARD matter-sides-golden 40 "*derive_matter_p609e_golden_test.cpp"
+    SHARD matter-sides-property 80 "*derive_matter_p609e_property_test.cpp"
     SHARD structures 80 "*derive_structures_p609_test.cpp"
     SHARD structures-unit 20 "*derive_structures_p609_unit_test.cpp"
     SHARD structures-golden 80 "*derive_structures_p609_golden_test.cpp"
@@ -1224,5 +1234,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-structures-p609d 1800 "structures-p609d-slow" "*derive_structures_p609d_golden_test.cpp"
     SLOW slow-named-monsters 1800 "named-monsters-slow" "*history_monsters_p609a_golden_test.cpp,*history_monsters_p609a_control_test.cpp"
     SLOW slow-matter 1800 "matter-slow" "*derive_matter_p609b_golden_test.cpp,*derive_matter_p609b_property_test.cpp"
+    SLOW slow-matter-sides 1800 "matter-sides-slow" "*derive_matter_p609e_golden_test.cpp,*derive_matter_p609e_property_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )

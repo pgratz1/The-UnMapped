@@ -1,0 +1,156 @@
+# P6-09e matter, sides and choice: tests notes (part 1)
+
+Test writer, 2026-12-26, from spec `docs/specs/p6-09e-matter-sides.md` r2 and `docs/reviews/p6-09e-lead-rulings.md` (L-E1 to L-E5) alone, on branch `p6/09e-matter-sides`. No engine code under `worldgen/src/derive/matter*` was read. **Part 1 is Python only: no C++ was compiled or run and `ctest` was not run** (another agent held the build slot). Every C++ file listed below is marked `NOT COMPILED` in its head.
+
+## 1. Files
+
+| File | What it is |
+| --- | --- |
+| `worldgen/tests/reference/p6_09b_matter_reference.py` | The independent reference, extended in place to the stage at 0.63.0 (spec 24, D-15): K14, K15, the wider event sets, the two score terms, the choice with its margin and the ladder's step-2 order, actors of roles 10 to 14, stances, sides with the dark side, wants, endings, voices, openers, services, courts, key reasons, links, rumours, titles, the twelve tables and 72 meta keys, reader checks GM0 to GM10, report v23 block, dossier skeleton, invariants 12 to 22, census rows MS1 to MS16. Commands: `golden`, `check-world`, `candidates [--compose]`, `sides`, `census`, `dump`, `grids`, `selfcheck` |
+| `worldgen/tests/data/matter/grids.txt` | The 55 grids of 09b. Grid `base` now sets `sides_margin=0 deaths_cap=0 recent_cap=0` and both new kinds `enabled=0` (spec 24). the `expect` lines of section 4 were worked again by hand; 252 lines now |
+| `worldgen/tests/data/matter/grids-sides.txt` | New: 45 grids, 156 `expect` lines, each worked by hand before the reference ran (the working is in the comments) |
+| `worldgen/tests/data/matter/derive/matter.toml`, `matters/*.toml` | The fixture overlay at the spec's shipped values: 47 fields, 15 kinds (`realm_besieged.toml`, `old_enmity.toml` new; `last_refuge.toml`, `hidden_faith.toml` with the forms of 13) |
+| `worldgen/tests/golden/p6-09b-matter.txt` | Re-recorded from the reference (2501 lines) |
+| `worldgen/tests/golden/p6-09e-sides.txt` | New, from the reference only (2491 lines): the constants, 15 kinds, 47 fields, 72 meta keys, `MATTER_OPPOSED`, the word lists, every result line of the 45 grids, 42 reader cases, and for the nine shipped worlds the hash of each of the twelve tables, of the block and of the dossier skeleton, the ten new counts and the sides of every matter |
+| `worldgen/tests/golden/p6-09e-identity.txt` | Placeholder (comments only): validation records it from 0.62.0 |
+| `worldgen/tests/derive/p6_09e_checks.hpp` | C++, not compiled: constants, golden and grid access, a world's twelve tables, `stored_problems` (invariants 13 to 18, 21, 22 and the shape of 19 by an independent scan), the report lines of 18, the dossier's block headers |
+| `worldgen/tests/derive/p6_09e_api.hpp` | C++, not compiled: the seam. Switch `UNMAPPED_P609E_API` is **off**; stubs; `P609E_REQUIRE_INTEGRATED()`. Part 2 writes `p6_09e_api_impl.hpp` |
+| `worldgen/tests/derive/p6_09e_grid_checks.hpp` | C++, not compiled: the grid comparison and the score recomputed from a candidate's printed terms, shared by the two unit suites |
+| `worldgen/tests/derive/derive_matter_p609e_test.cpp`, `_dark_unit_test.cpp`, `_unit_test.cpp`, `_golden_test.cpp`, `_property_test.cpp` | C++, not compiled: the five entries of spec 24 (suites `matter-sides`, `matter-dark-rumours-unit`, `matter-sides-unit`, `matter-sides-golden`, `matter-sides-property`, slow `matter-sides-slow`) |
+| `tools/worldgen-cli/tests/cli_matter_p609e_test.cpp` | C++, not compiled: report v23, the dossier's new blocks, the `hash --detail` lines |
+| `worldgen/tests/CMakeLists.txt`, `tools/worldgen-cli/tests/CMakeLists.txt` | The six sources, `SHARD` lines `matter-sides` 60, `matter-dark-rumours-unit` 20, `matter-sides-unit` 20, `matter-sides-golden` 40, `matter-sides-property` 80, `SLOW slow-matter-sides`, CLI `matter-sides` 20 |
+
+## 2. What was run
+
+- `grids`: 100 grids, 408 `expect` lines, 0 failures; every grid's result passes the reference's own invariants 2 to 22 and its own reader GM0 to GM10.
+- The first run of `grids-sides.txt` against the reference: the hand-worked lines matched but one; the miss was a fault of the fixture (a `*` used for a title, which holds spaces), not of either reading.
+- `golden --check`: both files identical on a second run. All 42 + 34 reader cases give their message on the reader base `shipped-0-512` through the reference's own reader.
+- `census` on the 200 stored worlds (section 3): 0 worlds with an invariant failure (2 to 22).
+- `check-world` on stored worlds 0 to 39 (reader cases on a stamped copy, invariants): see section 3, last line.
+- A Python copy of the score recomputation that `p6_09e_grid_checks.hpp` does in C++: 45 candidates, 0 differences.
+- The determinism lint: clean.
+
+The stored worlds are 0.62.0 worlds of schema 37; the reference reads their history and earlier derived tables and ignores their matter tables, so its "0 differences" is against itself. The gate of spec 24 (`check-world --cli` with 0 differences against the engine on 30 worlds at 1024 and 10 at 512) is part 2's.
+
+## 3. Census, 200 stored worlds at 1024, the spec's starting values
+
+`python3 -B worldgen/tests/reference/p6_09b_matter_reference.py census` (output kept in `~/.cache/the-unmapped/out/p6-09e/tests/census1.txt`).
+
+**Kinds of the great matter** (new; at 0.62.0 as stored):
+
+| Kind | 0.63.0 start | 0.62.0 | | Kind | 0.63.0 start | 0.62.0 |
+| --- | --- | --- | --- | --- | --- | --- |
+| old_enmity | 148 (74%) | — | | horror_sealed | 6 | 4 |
+| realm_besieged | 13 (6.5%) | — | | long_war | 5 | 7 |
+| scourge | 11 | 50 | | dominion | 4 | 15 |
+| last_refuge | 7 | 45 | | horror_awake | 3 | 12 |
+| dark_relic | 2 | 25 | | fallen_realm | 1 | 33 |
+| hoard_regalia | 0 | 4 | | hidden_faith | 0 | 5 |
+| blighted_land | 0 | 0 | | | | |
+
+173 of 200 worlds change kind. `old_enmity` has a candidate in 159 worlds and wins in 148: at base 400 it breaks MS5's 30% bound by a wide margin, and only 7 of 13 regular kinds reach 2%. This is the first knob of the calibration (base of K15), not a rule fault.
+
+| Row | Measured | Bound | |
+| --- | --- | --- | --- |
+| MS1 two-sided | 200 of 200; `side_pass` 1 in 5 (2.5%); two-sided only through the dark side: 1 | 95% | met |
+| MS2 endings | median 3, min 2, max 4 (2: 20 worlds, 3: 165, 4: 15) | median 3, min 2 | met |
+| MS3 voices | first two sides each with a voice: 194 (97%); no voice: 0; sideless: 0 | 90% | met |
+| MS4 stances | witness rows with stance 0: 51 of 668 (7%); an uncommitted realm or order: 145 (72%) | 25%, 50% | met |
+| MS5 kinds | see above | | **missed** |
+| MS6 recency | newest stored event older than E − 500: 7 (3.5%); oldest: seed 32 | 10% | met |
+| MS7 deaths | median `n_d` 13952; scourges under 500 dead: 5; fewest: 0 (seed 21) | 5 | met, at the bound |
+| MS8 keys | no key of reason 1 to 5: 0 worlds; reason 8: 171 of 830 keys (20%); by reason 561/4/0/26/27/10/31/171 | 10%, 15% | **missed** (reason 8) |
+| MS9 lesser | full ones: median 2; at least one: 188 (94%); linked to matter 1: 188 of 188 | 2, 90%, 80% | met |
+| MS10 state | at large 18 (9%), contained 151 (75%), unredressed 31 (15%) | each 15% | **missed** (follows from K15 at peace) |
+| MS11 titles | three titles repeated ("The Marches of the Fallen Downs", "… the Forsaken Wood", "… the Grim Wood"); `title_fallback` 0 | none | **missed** (K15's third form names only a region, and region names repeat across worlds) |
+| MS12 poorest | side richness median 17; poorest 10: seed 81 "Clan Kraal at Bay" (realm_besieged, unredressed; 2 sides restore/possess, 2 voices, 2 endings, 4 actors with a stance). GM12 richness poorest 16: seed 122 "Esmi the Black, Scourge of the Warrens of Nitch" (scourge, unredressed; 5 places, 7 actors, 2 keys, 5 events) | 2 endings, 1 opener | met |
+| MS15 dark | great matters of kind 1, 2, 3, 5: 22; with a dark side: 13 (59%); by DARK step 1/2/3/4: 2/4/6/1; lead a cult 7, an evil realm 6; **resting on step 4 alone (L-E3): 1 (seed 133)**; with a voice 6; `unleash` in matter 1: 13 worlds (6.5%); in any matter: 106 (53%); a dark side in any matter: 130 (65%); lesser matters' dark sides by step: 22/20/107/3 | none | reported |
+| MS16 rumours | no side with an opener lacks a rumour settlement; `rumour_towns` ≥ 2 in 200; median 4, min 2 (seed 5); rows per side: one 118, two 310; by source 426/310/202 | 99% | met |
+
+Ladder: one world (seed 123, step 2, "The War for Sprayholt"). No world thin, widened or sideless. Score: median 1587, lowest 609 (seed 41). Places median 10 (min 5), actors median 8 (min 3), keys median 4 (min 2, max 6). No great dungeon tied in seeds 122, 132, 157, 160; no hook linked in seed 60.
+
+MS13, the critic's evidence seeds: 124 "The Narrowing of Zuugh" (realm_besieged, 1362); 13 "The Old Hatred of the Keeg Mob and Clan Thrairn" (old_enmity, 1448, both sides possess); 34 "The Marches of Giant's Step" (old_enmity); 160 "The Narrowing of Ghul Camp" (realm_besieged); 14 and 125 old_enmity; 123 "The War for Sprayholt" (long_war).
+
+`check-world` on stored worlds 0 to 39: 0 differences in all 40 (the invariants, and every reader case of both sets that fits the world gives its message through the reference's own reader on a stamped copy).
+
+## 4. Hand expects of `grids.txt` worked again
+
+| Grid | Line | Why (spec) |
+| --- | --- | --- |
+| `k06-last-refuge`, `ladder-2` | title "The Last Hearth of Cragfast" (was "The Last Days …") | 13: the forms of `last_refuge` changed; i₀ = (2 + 31·3) mod 3 = 2 |
+| `lesser`, `choice-floor-next`, `choice-floor-blight` | title "The Silence of the Ashen Hand" (3 lines) | 13: form 2 of `hidden_faith` |
+| `choice-floor-next`, `choice-floor-blight` | `counts … margin 30` (was 90) | 4.3: X of the K2 candidate 8:8 gains an event at its lair: n 2/2/0/100, 470 → 530 |
+| `ladder-1` | `actor m1 2 role 9 3:2 e14` (was role 5) | 7.2 step 4: the lead of side 1 (VICTIM) joins before the witnesses |
+| `ladder-floor-actors` | the leader is taken (was the next candidate); new lines for its fallback lead and side | 9.3: finding F-3 |
+| `ladder-floor-next` | K5, floor 1 (was K13, floor 4) | the same |
+| `keys` | key 4 is the bound 10:4, the great key is key 5 | 14.2: `keys_bound_max` 4 |
+
+Spec 24 says the three settings of grid `base` make "every hand-worked `expect` line on score and choice" stand. Two lines on the margin did not, because 4.3 widens the event set of a K2 candidate whatever the tuning (F-4).
+
+## 5. Findings
+
+| # | Finding | Kind |
+| --- | --- | --- |
+| F-1 | **The fallback side's ending.** 10.2 says the fallback side "adds no ending of its own", while GM9 asks that every side's `ending` has `side` = that side (or an earlier one with the same outcome, object and gainer) and the gainer column of 10.2 gives the lead. The reference stores the side's `ending` as the kind's first extra ending (its want; `side` 0, gainer 0) and exempts a side of rule 10 from that GM9 clause (T-14). The engine will differ if it reads either sentence the other way. | spec fault, lead to rule |
+| F-2 | **Stance 8 of an order sworn to the heart's settlement** when the heart is a site: the sworn object is no actor, key, subject or heart entity, so GM9's `toward` clause would fail. The reference stores `toward` as the heart entity (T-12). | spec fault, minor |
+| F-3 | **The actors term of the floor test can no longer fail in a world with a live realm**: rule 10 gives every matter without an opener a live realm as lead, which is an actor. Two grids of 09b lost their premise (section 4); step 4 of the ladder stays covered by `ladder-floor-delve` and `ladder-4`. | consequence, for the record |
+| F-4 | Spec 24's claim about grid `base` (section 4) is not exact: 4.3 moves two margin lines. | spec text |
+| F-5 | **`monster.status` 2 (asleep) is the usual state of a living monster at E** (spec 28 item 11 asked): the status codes are read as 1 awake, 2 asleep, 3 slain, 4 died from the order of the words in P6-09a 18 (T-29); the 200 worlds store 91 monsters of status 1 and 749 of status 2. So a K5 dark side wants `unleash` in 9 of 9 great matters of kind `scourge` that have one, also where the matter's state is "at large" or "unredressed"; `keep` for an awake scourge is the rare case, the reverse of what 28.11 expects. `unleash` is in some matter of 53% of worlds. | fact, lead and critic to judge |
+| F-6 | **`sides_margin` 0 does not give the 0.62.0 choice on a score tie**: 6.2's S(p) ≥ S(p₀) − 0 lets a two-sided candidate of equal score pass a one-sided p₀. The reference follows the formula (T-4). | spec text, minor |
+| F-7 | Calibration misses at the starting values: MS5, MS8, MS10, MS11 (section 3). | validation |
+| F-8 | **A lead can be the "ally of" the lead it opposes.** Stance (8) and side (9.2) are computed apart for a lead: seed 21, "The Shut Gate of Nammdou's Delving": realm 5 leads the side that would reopen and its stance is `ally of` realm 1, which leads the side that would keep the seal. True to the record on both counts, but the dossier line reads oddly. | for the lead and the critic |
+| F-9 | GM9 and GM10 run before GM5, so a corruption meant for GM5 that changes the subject or the kind is reported by GM9 (`toward`) or GM10 (kind of a dark side) in a world with such rows. The reader case `GM5-live-realm` fits the reader base; elsewhere it is skipped by its `needs` query. | test note |
+| F-10 | The reader case `GM2-row` of 09b deleted kind 13; with fifteen rows the first row out of place is then k14 and the message is not determined by the spec (the missing id or the found one). The case now deletes kind 15. | test note |
+| F-11 | The DARK step is not stored (L-E3 asks for the step-4 count): the grids' `dark m<id> step …` lines can be compared with the engine only if the candidate seam exposes the step; otherwise only the reference's census can count step 4. | for the engineer |
+
+**Facts not stored as the spec says:** none that blocks a rule; every rule of 4 to 13 was computable from the stored tables of a 0.62.0 world. Spec 28 item 6: the giver types of `quest_hook` stored in the 200 worlds are 3 (1425 hooks), 4 (3343), 6 (47) and 7 (724). Item 11: see F-5. The DARK step is not stored (F-11). Item 13: a form-1 place is matched to a rumour settlement through its site's `settlement`.
+
+## 6. Readings
+
+Where the spec is open the reference takes these; **bold** ones change stored rows in default worlds and want the lead's ruling.
+
+| # | Section | Reading |
+| --- | --- | --- |
+| T-1 | 4.1 | A loss event counts for X, the defining event and the threat even when its town was retaken; only U filters by the town's state at E |
+| T-3 | 4.2 | K15 is excluded by a K8 candidate built under the thresholds in use (shipped or relaxed), and only when kind 8 is enabled |
+| T-2 | 6.2 | P is the eligible candidates that pass the floor test, in the total order; a two-sided candidate that fails the floor test is never taken; with no candidate passing, the first eligible one is widened (L-B3) and `side_pass` is 0 |
+| T-4 | 6.2 | The margin test is S(p) ≥ S(p₀) − `sides_margin`, also at margin 0 (F-6) |
+| T-5 | 6.3 | On ladder step 2 the candidates with events of two distinct years come first, each group in the total order |
+| **T-6** | 9.1, 9.2 | "X; else Y" in a line of 9.2 and "the first of" in SUCCESSOR and CLAIM: an alternative that gives no usable lead (none, not live, ended, dead, already a lead, in Z) is passed over and the next is tried. (K2 line 2: the realm that sealed is already the keeper's lead, so K2's heir is tried.) |
+| T-7 | 9.2 | K1: "in state 3" binds CLAIM only, SHIELD runs in both states. K5 with a hold and no live heir: the line is skipped (no fall to VICTIM) |
+| T-8 | 9.1 | SUCCESSOR's third alternative needs at least one standing settlement owned |
+| **T-9** | 7.2 step 7 | The holder is the live owner of the heart's standing settlement, else the live realm of the open control row of the heart's region. When it is a side lead it has role 9 (step 4 comes first); stance test 8 still sees it as the holder |
+| T-10 | 9.5 | The side of q for stances 9, 10, 1 and 5 is q's side as evaluated so far (leads first, then actor order); 0 when q has none yet |
+| T-11 | 8 | Targets are the side leads in side order, then the role-1 actors; the tests run 1 to 7 in table order, each over all targets, then test 8 |
+| T-12 | 8 | Stance 8 of an order sworn to the heart's settlement or site: `toward` is the heart entity (F-2) |
+| T-13 | 11.1 | The voice of a figure lead is the lead's own actor row (no stance 9 toward itself); an existing actor that is the voice of another lead gets stance 9; a figure that already speaks for an earlier side is not a voice again |
+| **T-14** | 9.3, 10.2 | The fallback side's `ending` is the kind's first extra ending (F-1) |
+| T-15 | 10.2 | recover and possess: the loser is H(X) when it is non-zero and not the lead, else Opp |
+| T-16 | 10.2 | `unleash` with no opposed side: the loser is the first live realm of V in ascending id, else none |
+| **T-17** | 12.5 | A source-2 (border) settlement equal to the side's source-1 settlement is not stored a second time and no next-nearest is taken; so 118 of 428 sides have one row |
+| T-18 | 12.2 | Key reason 2: the latest `artifact_taken` whose `from` is an actor of steps 1 to 7. Reason 6: the item's site equals the site of a place of a listed role, else its settlement equals such a place's settlement |
+| T-19 | 12.2 | A great key near the heart (tie 3) is taken only while the keys are below `keys_floor`; among a structure's items those with a reason 1 to 6 come first |
+| T-20 | 9.3, 7 | Widened actors (09b 7.2) get stance 0, side 0, want 0; sides, endings and rumours are those computed before the widening |
+| T-21 | 12.4 | Tie 3 is not stored for an artifact that tie 1 already links; tie 5 names the lead of the earlier side whose pair test (1 to 5) holds |
+| T-22 | 16 | GM9 and GM10 report the first failing clause in the order of the spec's sentence, each clause over all rows; a side of rule 10 is exempt from the ending clause (F-1) |
+| T-23 | 17 | Want 0 reads "none", stance 0 reads "" |
+| T-28 | 17 | The words of side rules and link ties are not fixed by the spec; the reference prints codes and the golden holds no word list for them |
+| T-25 | 18 | Every block header of the dossier is printed, also with no row (`crosses:` for matter 1 with no link) |
+| T-26 | 13 | The genitive rule counts the occurrences of " of " in the filled text; the second walk drops only that rule |
+| T-27 | 9.4 | `matter_opposed(a, b)` is the table of twenty pairs plus recover, restore and possess each against itself; objects are compared by the equivalence of 0 |
+| **T-29** | 0, 9.6 | Asleep is `monster.status` 2 (F-5); the engineer confirms the code |
+| T-24 | 12.5 | The court of a figure lead is the seat of its realm when live; a cult's court is its open seat, else its hidden town of the largest population |
+
+## 7. What waits for part 2 (compile and run)
+
+1. Compile the eight new C++ files; write `p6_09e_api_impl.hpp` against the real API; define `UNMAPPED_P609E_API` in `p6_09e_api.hpp` and in `cli_matter_p609e_test.cpp`.
+2. **The 09b tests need their pass.** `p6_09b_checks.hpp` still holds 0.62.0's constants (13 kinds, 31 fields, 8 tables, 15 counts, version, schema, report header) and its grid parser does not know the new tuning fields that `grids.txt`'s `base` now sets, nor the new result lines (`candx`, `stance`, `reason`, `side`, `ending`, `rumour`, `counts2`) and world lines of the re-recorded `p6-09b-matter.txt` (11 witnesses become 10 great + 1 ladder + 3 lesser). **Until that pass the six 09b entries fail on this branch**; the branch must not be merged into a tree that builds before part 2.
+3. A reader case may hold several SQL statements separated by `"; "` (`copy_of` in `derive_matter_p609e_test.cpp` splits them): check against `execute_on_file`.
+4. The gate of spec 24: `check-world --cli` with 0 differences on 30 worlds at 1024 and 10 at 512, then `golden --check`.
+5. After calibration, validation re-derives the witness seeds with `census`, re-records both goldens with `golden`, adds the `sides_witness <what> <seed>` lines the slow case reads, and records `p6-09e-identity.txt`.
+
+## 8. Not covered
+
+- Fixture families of spec 24 not written: `ladder-2-years`, `x-wider` per line of 4.3 (K2 is covered through `grids.txt`, K8 through `k15-k8`), `actors-new` caps, stances 2 (sheltering) and the three clauses of an aggrieved vassal apart (one clause is in `sides-k09`), `sides-k03`, `-k04`, `-k06`, `-k07`, `-k10` to `-k13` as grids of their own (their lines run in the old grids and in 200 worlds but have no hand-worked expect), `sideless`, `sides_max`, `dark-k05` awake and asleep, the tie-breaks of DARK, the loser of `unleash` by its second clause, a region court, a ruined seat, `endings_max`, `keys-reason` 2 to 7, link ties 3 to 5, voices of a figure lead and of a god. The `opposed` table is checked as a whole in the golden and in `derive_matter_p609e_test.cpp`, not by grids.
+- Invariants 12, 19 and 20 in full are the reference's `check-world` and the reader's GM6 and GM7, not the C++ scan.
+- MS13 and MS14 beyond the lines above, the cost bounds of 23 and the two hash cases are validation's.

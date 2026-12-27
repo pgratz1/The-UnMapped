@@ -1,0 +1,7 @@
+# P6-09e 14.1: kind K14 (the spec's shipped values; test writer's fixture copy).
+[matter.realm_besieged]
+number = 14
+label = "A realm besieged"
+base = 420
+enabled = 1
+forms = ["The Long Defeat of {subject}", "{subject} at Bay", "The Narrowing of {heart}"]

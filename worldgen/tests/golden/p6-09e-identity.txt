@@ -1,0 +1,9 @@
+# P6-09e matter, sides and choice: identity golden (docs/specs/p6-09e-matter-sides.md r2, section 21).
+# PENDING-VALIDATION: this file holds no line yet. Validation records it from 0.62.0 worlds of game/data, before the
+# stage changes anything: every `hash --detail` line of seeds 0, 1 and 42 at 512 and of seeds 0 and 7 at 1024, one line
+# per hash line in the form
+#   shipped-<seed>-<size> <hash --detail line>
+# (for example `shipped-0-512 table event <sha256>`). The tests (derive_matter_p609e_property_test.cpp) leave out the
+# lines section 21 lets move (`file`, `schema`, `table meta` and the twelve matter tables) and compare every other
+# line; a case with no line here is reported by a MESSAGE and not compared. This file records a past version and is
+# never re-recorded from a later engine.
