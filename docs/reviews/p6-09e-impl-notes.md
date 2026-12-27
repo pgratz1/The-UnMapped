@@ -66,3 +66,46 @@ Generator engineer, 2026-12-27. Spec `docs/specs/p6-09e-matter-sides.md` r2, lea
 - The fallback side, a figure opener on a great matter and stance 7 (`hunting`) did not occur in 20 worlds.
 - Viewer (`gdext/`), CHANGELOG, README, CLAUDE.md, proposals and `questions-for-paul.md` are untouched. `MatterIndex` grew; `from_rows` has a third, defaulted parameter.
 - For the auditor: `matter_sides.cpp` (every "most, then the smaller id" is a strict comparison over an ascending scan or an ordered map), `matter_links.cpp` (rows leave an ordered set), the `pick` template in `matter.cpp`, and the score's new products (bounded by the ranges of 14.2).
+
+## Integration
+
+Generator engineer, 2026-12-27, after lead rulings L-E13 to L-E18. Preset `linux-gcc-release` only. Logs and scripts in `~/.cache/the-unmapped/out/p6-09e/integ/`.
+
+### Engine (commit fd04c0e0)
+
+- **L-E13** (`matter_sides.cpp`, `compose_endings`): the loser of `recover X` and `possess X` is H(X) only when H(X) is not 0 and not the lead, else the opposing lead.
+- **L-E14** (`matter_sides.cpp`, `stance_of`): any actor that is the stored voice of a side and not that side's lead takes stance 9 toward the lead, whatever its role; 9.5 then gives it that side, want and ending. Reading I-5 is withdrawn in that part. A figure that leads a side is its own voice and keeps the stance of its tests.
+- **L-E15** (`matter_compose.cpp`, `lies_at`): reason 6 by the item's site against any place row of role 1, 3, 6, 7 or 8, else by its settlement against the settlement of any such row, whatever the form. Reading I-11 is withdrawn in that part.
+- **L-E17**: `matter_want_word(0)` is `none` (`matter_index.cpp`); GM3 checks the want code of a side in range only (`matter_checks.cpp`), so a want 12 off the dark side is GM10's `matter_side: m<id> breaks the dark side`.
+- **L-E16**: no change.
+
+Result: `ctest -R 'matter|partition' -LE slow`: 13 of 13 green. `check-world --cli` on worlds regenerated with the rebuilt CLI: 0 differences in 50 of 50 (seeds 0 to 39 at 1024, 0 to 9 at 512). The lint: 0 findings. No reference, fixture or golden of the stage was edited.
+
+### Older suites at 0.63.0, schema 38, report v23 (commit fb826b37)
+
+- **Constants** in 100 test files: `GENERATOR_SPEC` and `VERSION` 0.63.0, version gates widened to accept 0.63.0, schema 38 and `reads 38` (the "above this build" probes are now 39), `# worldgen report v23`, 88 tables (lists, the 89, 91, 92, 93 and 112-line forms, the shifted indexes of `meta`, `pass` and the layers), 103 schema rows, the empty world at 112 pages (458752 bytes, observed with `generate --until none`; the four root pages of spec 15.1).
+- **`p0_04_reference.hpp`**: the DDL of `matter_actor`, `matter_key` and the four new tables, copied from `p6_09b_matter_reference.py` (`DDL`), which equals the spec's 15.1 and the built schema; the empty-table hashes by column count (14, 10, 16, 11, 5, 8).
+- **Goldens by L-M1**, the gate being that no line differs but version, schema, header, `table meta` and `table matter*`:
+  - constant lines only, by substitution, with the reference's constants changed in step: `p6-02-roads` (also `EMPTY_WORLD_PAGES` 112), `p6-04a-prizes`, `p6-06a-ferries`, `p6-07-hooks`, `p6-07a-rock`, `p6-07b-floor`, `p6-08a-creatures`, `p6-08c-plans`, `p6-08d-sky`, `p6-09-structures`, `p6-09d-holds`. `golden --check` agrees for rock, creatures, ferries, structures, sky and plans; roads, floor, prizes and hooks cannot be checked (they failed the same way at 0.62.0 and before).
+  - re-recorded from the reference stamped 0.63.0 (`p3_report_reference.py` gained `STAMP_063`, `use_version("0.63.0")` and the DDL of spec 15.1; inputs are the 0.62.0 report inputs stamped by `stamp-inputs`): `p3-07-report.txt` (header, 35 `table meta`, 70 changed and 140 new `table matter*` lines, 47 full and 48 summary hashes), `p4-04-markers.txt`, `p4-01-timeline.txt`, `p4-05-browser.txt` (the five `details` lines the reference moves with these inputs were put back as at 0.62.0, where the same five moved to the same values and the C++ output equals the old ones).
+  - `history_report_v3_test.cpp`: the two h12-v3 hashes from the reference at `--version 0.63.0`; the 0.62.0 values reproduce first.
+- The test writer's two identity filters (`p6_04_property_common.hpp`, `derive_sky_p608d_property_test.cpp`) were left as written.
+
+### The full default suite
+
+`ctest -LE slow -j 3`, 245 entries, two full runs of three allowed. Run 1 (after the changes above): 235 passed. Run 2, on commit fb826b37: **241 passed, 4 failed**, every failing check a pin that only validation records:
+
+| Entry | Checks | Pin |
+| --- | --- | --- |
+| `worldgen-tests-alliances` | `history_alliances_data_test.cpp:342` | content hash of `game/data` |
+| `worldgen-tests-other` | `db_determinism_test.cpp:385`, `stages_pipeline_test.cpp:498, 511`, `data_history_golden_test.cpp:46, 53` | world-file pins, the content hash of no data, `p3-01-data.txt` |
+| `worldgen-cli-tests-history-settings` | `cli_history_settings_test.cpp:528, 542, 554` | rows that carry the pinned content hash |
+| `worldgen-cli-tests-other` | `cli_golden_test.cpp:132, 135`, `cli_p1_generate_test.cpp:92 to 95, 116, 154, 171, 174, 175` | `p0-worlds.txt` (empty and test-pattern worlds) |
+
+Also validation's and not touched: `p1-worlds.txt`, `p3-worlds.txt`, `p3_data_reference.py` (`CURRENT` 0.62.0), the cases of `tools/ci/world-hashes.sh`, and the placeholder `p6-09e-identity.txt` (its case compares nothing until recorded).
+
+### Unresolved and not run
+
+- Only `linux-gcc-release` was built and run; no other preset, no slow suite, no MSVC.
+- Not seen in the 50 worlds: the fallback side (I-9), the object of a K7 extra without a conqueror (I-10), a figure that leads one side and would be the voice of another.
+- For the as-built spec: 10.2 (the loser rule as L-E13), 8 (a voice of any role), 12.2 reason 6 (L-E15), 14.2's message (L-E16), 16 (GM3 and GM10 as L-E17).
