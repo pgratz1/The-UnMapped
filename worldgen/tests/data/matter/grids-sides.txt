@@ -1,4 +1,5 @@
-# P6-09e matter, sides and choice: hand-made grids (docs/specs/p6-09e-matter-sides.md r2, section 24 "Hand fixtures").
+# P6-09e matter, sides and choice: hand-made grids (docs/specs/p6-09e-matter-sides.md r3, section 24 "Hand fixtures";
+# the grids of round 2, spec r3 24.1, follow the grids of round 1 under their own head).
 # The format is that of grids.txt (see its head), with the records and result lines this stage adds. Every `expect`
 # line was worked out by hand from the spec before the reference ran (the working is in the comments); the reference
 # (p6_09b_matter_reference.py grids) requires each to be one of its result lines, and the golden file p6-09e-sides.txt
@@ -414,9 +415,13 @@ expect ending m1 1 outcome 4 object 9:100 gainer 3:2 loser 8:1 seal 0 side 1
 expect ending m1 2 outcome 6 object 8:1 gainer 3:3 loser 3:2 seal 0 side 2
 expect ending m1 3 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 0 side 0
 # 8: realm 2: test 4 (enmity with the lead 3) before test 7. Realm 1 (a witness: it drove the monster off): test 6,
-# hunting the threat; 9.5: the first side that wants to destroy or recover the thing or the heart: side 1.
+# hunting the threat. Round 2 (r3 9.5): a hunter's route is the sides that want to destroy the thing; a side that
+# would recover the heart is none of them (round 1 sent it to side 1): no side, and by 10.1 row 6 it wants the thing
+# destroyed, which is the starred ending 3. The line of round 1 was
+#   stance m1 * side 1 stance 7 toward 8:1 want 4 9:100 ending 1
+# and grid hunter-destroy has the hunter on a side that does want the horror dead.
 expect stance m1 2 side 1 stance 2 toward 3:3 want 4 9:100 ending 1
-expect stance m1 * side 1 stance 7 toward 8:1 want 4 9:100 ending 1
+expect stance m1 * side 0 stance 7 toward 8:1 want 1 8:1 ending 3
 expect counts2 dark 1 endings 3 links 0 rumour_towns * rumours * side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
 
 grid dark-k03 from=sb   # a relic of the evil god, twice corrupted, held by realm 1: Zul's cult would possess it
@@ -559,3 +564,667 @@ expect matter m1 kind 15 state 2 floor 0 score 750 subject 20:10 y600 e13 o10 k0
 grid titles-sides-second from=titles-sides   # the heart's name too: no form passes; the second walk takes form 0
 set head=region id=2 name=Land~of~Sons~of~Bry
 expect matter m1 kind 15 state 2 floor 0 score 750 subject 20:10 y600 e13 o10 k0 title The Old Hatred of Kingdom of Bry and Realm of Ald
+
+# ======================================================================================================================
+# Round 2 (spec r3, section 24.1). Added result lines (as the `dark` lines they show what a rule decided and no stored
+# column holds; the engine's rows are not compared with them):
+#   colead m<id> side <s> <t>:<id> actor <seq>        (9.2.2: a lead merged into side s)
+#   guard m<id> <t>:<id> apart from <t>:<id>          (9.2.2: a pair that only the guard kept apart)
+#   borrow m<id> side <s> row <n> realm <c>           (11.1.1: the row that gave the voice; the realm of rows 2 to 4)
+#   bar m<id> actor <seq> B<n> route <s,...> side <s> (9.5.1: the first bar that moved the actor, its route, its side)
+#   advocate m<id> actor <seq> ending <e> added <0|1> (10.3: 1 when step 10 added the row)
+#   k6step m<id> e<event> step <1|2>                  (4.3.1: the step that took a stored event)
+# Added event kinds: battle_at_pass, siege, peace, truce, region_ceded, war_won, refuge_held, cult_adopted,
+# artifact_recovered, tyranny (roles and values of the catalogue at 0.63.0).
+# ======================================================================================================================
+
+# ---- 9.5.1 B1: the loser --------------------------------------------------------------------------------------------
+grid bar-loser from=k15-enmity   # the heart region is held by realm 3, an ally of the first party
+set head=control id=c1 civ=3
+rel id=a1 a=3 b=2 kind=alliance since=800
+# K15 as k15-enmity (the wars are unchanged). Neither party holds region 1: both -> possess (5, 1) [1, 2]: rival
+# claimants, opposed (9.4), not allied (no tie): no merge. 10.2: possess: H(region 1) = realm 3, not the lead: the
+# loser of both. 7.2 step 7: realm 3 is the holder (role 11). 8: test 5, an alliance row with the lead 3:2: ally of it.
+# 9.5: route {side 1}. 9.5.1 B1: the loser of side 1's ending is realm 3 itself: barred; a one-candidate route of
+# stance 1: uncommitted. 10.1 row 5: the holder of step 7 wants to keep the heart (5, 1); no ending has that: 0.
+expect side m1 1 rule 1 lead * want 8 5:1 ending 1 voice * open 3:2 service * * hook * place *
+expect side m1 2 rule 2 lead * want 8 5:1 ending 2 voice * open 3:1 service * * hook * place *
+expect ending m1 1 outcome 8 object 5:1 gainer 3:2 loser 3:3 seal 0 side 1
+expect ending m1 2 outcome 8 object 5:1 gainer 3:1 loser 3:3 seal 0 side 2
+expect actor m1 * role 11 3:3 *
+expect stance m1 * side 0 stance 1 toward 3:2 want 6 5:1 ending 0
+expect bar m1 actor * B1 route 1 side 0
+# the leads and their voices are placed by rule, not by route
+expect stance m1 1 side 1 stance 0 toward 0:0 want 8 5:1 ending 1
+expect stance m1 * side 1 stance 9 toward 3:2 want 8 5:1 ending 1
+
+grid bar-loser-not from=bar-loser   # the same ally where realm 1 holds its region: it loses nothing and stands with realm 2
+set head=control id=c1 civ=1
+# As k15-enmity: side 1 possess (loser the holder, realm 1), side 2 keep. Realm 3 is a non-actor here (no event of X
+# names it and it holds nothing): no row at all.
+expect no actor m1 * role * 3:3
+expect ending m1 1 outcome 8 object 5:1 gainer 3:2 loser 3:1 seal 0 side 1
+
+grid bar-loser-order from=bar-loser   # an order of realm 3, driven from its seat by realm 1: its realm is the loser
+drop head=rel id=a1
+figure id=5 civ=3 name=Hale
+faction id=5 kind=3 civ=3 god=0 seat=0 founding_event=0 name=The~Outcasts
+event id=14 kind=order_seat_lost year=610 r.order=5 r.civilization=2 r.taker=1
+# e14 names both parties after e10: it is in X (no region: the heart stays region 1; the defining event stays e13,
+# the largest war_declared). 7.2 step 5: the order is named in X: role 14. R(order) = its civ 3 (no `serves` row).
+# 8: test 4 for an order: the taker of its latest order_seat_lost is the lead 3:1: enemy of it. 9.5: the sides opposed
+# to side 2: side 1. B1: the loser of side 1's ending is (3, R(p)) = realm 3: barred; route exhausted: side 0, no want.
+expect actor m1 * role 14 7:5 e14
+expect stance m1 * side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+expect bar m1 actor * B1 route 1 side 0
+
+grid bar-route from=k14-secession   # realm 5 fought beside realm 3 and is at enmity with the leads 2 and 3
+civ id=5 race=1 home=1 capital=0 founded=800 founding_event=1 name=Fen
+event id=15 kind=ally_joined_war year=880 r.ally=5 r.partner=3 r.enemy=2
+rel id=n5 a=5 b=2 kind=enmity since=850
+rel id=n6 a=5 b=3 kind=enmity since=890
+# e15 names 2 and 3 in the window: in X; realm 5 is a witness. Sides as k14-secession: 1 restore (realm 2), 2 possess
+# (realm 3), 3 keep (realm 4). 8: test 4 comes before test 5; targets in side order: the enmity with 3:2 is the first
+# hit: enemy of 3:2. 9.5: the sides opposed to side 1, in seq order: 2 (possess-restore), 3 (keep-restore).
+# 9.5.1: side 2: B2a, an enmity row in force with its lead 3: barred. Side 3: lead 4, no tie: taken.
+expect stance m1 * side 3 stance 2 toward 3:2 want 6 3:2 ending 3
+expect bar m1 actor * B2 route 2,3 side 3
+
+grid bar-route-none from=bar-route   # and at enmity with realm 4 too: barred from both, uncommitted
+rel id=n7 a=5 b=4 kind=enmity since=895
+expect stance m1 * side 0 stance 2 toward 3:2 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2,3 side 0
+
+grid bar-route-free from=bar-route   # without the enmity with realm 3: the first candidate is taken
+drop head=rel id=n6
+expect stance m1 * side 2 stance 2 toward 3:2 want 8 3:2 ending 2
+expect no bar m1
+
+# ---- 9.5.1 B2: the wronged ------------------------------------------------------------------------------------------
+grid bar-war from=k15-enmity   # realm 3 fought beside realm 2 in a battle of the pair
+event id=14 kind=allied_battle year=610 r.winner=2 r.loser=1 r.winner_ally=3
+# e14 names both parties: in X (no region: heart and defining event as k15-enmity). Realm 3 is a witness.
+# 8: test 5, an allied_battle of X with 3 as winner_ally and the lead 2 as winner: ally of 3:2. No bar: side 1.
+expect stance m1 * side 1 stance 1 toward 3:2 want 8 5:1 ending 1
+expect no bar m1
+
+grid bar-war-both from=bar-war   # at war with both parties: test 4 first; the opposed side's lead is its enemy too
+rel id=w3 a=3 b=2 kind=war since=900
+rel id=w4 a=3 b=1 kind=war since=900
+# 8: test 4 toward the first target 3:2: enemy of it. 9.5: the side opposed to side 1: side 2. B2a: a war row in
+# force joins realm 3 and the lead 1 of side 2: barred: side 0.
+expect stance m1 * side 0 stance 2 toward 3:2 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid bar-enmity-both from=bar-war   # the same with an enmity row toward realm 1
+rel id=w3 a=3 b=2 kind=war since=900
+rel id=n4 a=3 b=1 kind=enmity since=900
+expect stance m1 * side 0 stance 2 toward 3:2 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid bar-war-one from=bar-war   # at war with realm 2 only: it stands with realm 1 (one row short of the bar)
+rel id=w3 a=3 b=2 kind=war since=900
+expect stance m1 * side 2 stance 2 toward 3:2 want 6 5:1 ending 2
+expect no bar m1
+
+grid bar-war-vassal from=bar-war   # a vassal of realm 2 that is at war with it: test 1 first, then the bar
+event id=5 kind=vassal_submitted year=200 r.vassal=3 r.overlord=2
+rel id=v3 a=3 b=2 kind=vassal since=200 se=5
+rel id=w3 a=3 b=2 kind=war since=900
+# 8: test 1, a vassal row in force: vassal of 3:2 (not aggrieved: no 124, no 125, no grievance hook). 9.5: the side
+# of its overlord, one candidate. B2a: a war row in force with that side's lead: barred: uncommitted at once.
+expect stance m1 * side 0 stance 3 toward 3:2 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 1 side 0
+
+# ---- 4.3.1 K6 and the sacks of X (B2a) -----------------------------------------------------------------------------
+grid k6 from=sb   # the orcs of grids.txt k06-last-refuge in the world of `sb`: one live realm with one town, five lost
+civ id=4 race=2 home=3 capital=31 founded=50 founding_event=4 ended=700 ending_event=30 name=Old~Crag
+event id=4 kind=civ_founded year=50 r.civilization=4 r.race=2
+town id=31 x=880 y=880 region=3 founder=4 owner=0 ruined=700 ruin_event=30 name=Gash
+town id=32 x=870 y=880 region=3 founder=4 owner=0 ruined=650 ruin_event=25 name=Hurk
+town id=33 x=860 y=880 region=3 founder=3 owner=0 ruined=600 ruin_event=24 name=Irg
+town id=34 x=850 y=880 region=3 founder=3 owner=2 name=Jask
+town id=35 x=840 y=880 region=3 founder=4 owner=2 name=Krod
+event id=24 kind=sacked year=600 region=3 r.attacker=2 r.defender=3 v.dead=100
+event id=25 kind=sacked year=650 region=3 r.attacker=1 r.defender=4
+event id=26 kind=people_expelled year=655 r.settlement=34 r.civilization=2 r.race=2
+event id=30 kind=civ_conquered year=700 r.civilization=4 r.conqueror=2
+# As grids.txt k06-last-refuge: X = {24, 25, 26, 30}; S = 480 + 40 + 160 + 180 + 10 + 200 = 1070 (deaths_cap 0 in `sb`).
+# Foe: realm 2 (it holds 34 and 35). 4.3.1: W = the war events naming 2 and a realm of the race (3 or 4): e24 and e30,
+# both in X already; no war_declared: steps 1 and 2 take nothing; all four events are stored as before.
+expect cand k6 1:2 state 3 score 1070 heart town:30 e30 B 200 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
+expect matter m1 kind 6 state 3 floor 0 score 1070 subject 1:2 y700 e30 o24 k0 title The Last Hearth of Cragfast
+expect event m1 e24 role 1
+expect event m1 e30 role 4
+expect no k6step m1
+# 9.2 K6: c -> restore (1, 2) [1]; the foe -> keep (no war row) [2]; the expeller of e26 is the foe: no third line.
+expect side m1 1 rule 1 lead * want 5 1:2 ending 1 voice * open 3:3 service * * hook * place *
+expect side m1 2 rule 2 lead * want 6 1:2 ending 2 voice * open 3:2 service * * hook * place *
+expect no side m1 3
+expect actor m1 * role 3 3:3 e24
+
+grid k6-wars from=k6   # two wars of the foe: with the dead realm 4 (peace) and with realm 3 (truce)
+tuning events_max=7
+event id=20 kind=war_declared year=590 r.attacker=2 r.defender=4
+event id=21 kind=battle year=595 r.winner=2 r.loser=4 v.winner_dead=10 v.loser_dead=50
+event id=22 kind=peace year=598 r.winner=2 r.loser=4
+event id=23 kind=war_declared year=599 r.attacker=2 r.defender=3
+event id=27 kind=settlement_captured year=660 r.attacker=2 r.defender=3 v.dead=30
+event id=28 kind=battle year=670 r.winner=3 r.loser=2 v.winner_dead=5 v.loser_dead=80
+event id=29 kind=truce year=680 r.parties=2,3
+# The score reads X alone: the candidate line is that of `k6`, to the last term.
+expect cand k6 1:2 state 3 score 1070 heart town:30 e30 B 200 n 4/4/3/100 core 8=1:2,3=3:3,1=3:2
+# W = {20, 21, 22, 23, 24, 27, 28, 29, 30}; X u W = {20, ..., 30} (eleven); events_max 7.
+# Held: origin e20 (the smallest of X u W), latest and defining e30: two.
+# Step 1: the last war_declared of W: e23 (3). Its end: the first of kinds 27, 28, 30, 34 above it: the truce e29 (4).
+#   Takings (25, 26, 40) above e23 by dead: e24 (100), e27 (30): both (6). Two takings: no battle is taken.
+# Step 2: the other declaration e20 is held already; its end below e23: the peace e22 (7). events_max is reached.
+# The matter row's origin event is the smallest of X u W (reading T-31).
+expect matter m1 kind 6 state 3 floor 0 score 1070 subject 1:2 y700 e30 o20 k0 title The Last Hearth of Cragfast
+expect event m1 e20 role 1
+expect event m1 e22 role 2
+expect event m1 e23 role 2
+expect event m1 e24 role 2
+expect event m1 e27 role 2
+expect event m1 e29 role 2
+expect event m1 e30 role 4
+expect no event m1 e21
+expect no event m1 e25
+expect no event m1 e26
+expect no event m1 e28
+expect k6step m1 e23 step 1
+expect k6step m1 e29 step 1
+expect k6step m1 e24 step 1
+expect k6step m1 e27 step 1
+expect k6step m1 e22 step 2
+# An actor's `event` is its latest event of X u W: realm 3 is named last by the truce.
+expect actor m1 * role 3 3:3 e29
+
+grid k6-wars-battle from=k6-wars   # one taking only: the battle with the most dead fills in
+drop head=event id=27
+# Step 1: e23, e29, the taking e24 (one, fewer than two): the battles above e23 by dead: e28 (85): takings and battles
+# are two, and no battle is left (e21 is below e23): held 2 + e23, e29, e24, e28 = 6. Step 2: e22 (7): events_max.
+# Nothing is left for the walk by salience: e21 is not stored.
+expect k6step m1 e28 step 1
+expect k6step m1 e22 step 2
+expect no event m1 e21
+expect no event m1 e25
+
+grid k6-wars-full from=k6-wars   # events_max 4 is reached inside step 1
+tuning events_max=4
+expect event m1 e23 role 2
+expect event m1 e29 role 2
+expect no event m1 e24
+expect no event m1 e22
+
+grid k6-wars-cap from=k6-wars   # four wars: step 2 takes four events and no more
+tuning events_max=10
+event id=10 kind=war_declared year=500 r.attacker=2 r.defender=4
+event id=11 kind=peace year=510 r.winner=2 r.loser=4
+event id=12 kind=war_declared year=520 r.attacker=4 r.defender=2
+event id=13 kind=war_won year=530 r.winner=2 r.loser=4
+# Held: e10 (origin), e30. Step 1: e23, e29, e24, e27 (6). Step 2, declarations in descending id: e20 and its end e22
+# (8), e12 and its end e13 (10): four events, the cap of the step and events_max at once. e10 is held; its end e11 is
+# not taken.
+expect event m1 e10 role 1
+expect k6step m1 e20 step 2
+expect k6step m1 e22 step 2
+expect k6step m1 e12 step 2
+expect k6step m1 e13 step 2
+expect no event m1 e11
+
+grid k6-wars-rest from=k6-wars-cap   # one more place: the cap of step 2 stands; the rest by salience
+tuning events_max=11
+set head=event id=28 sal=50
+expect event m1 e28 role 2
+expect no event m1 e11
+
+grid bar-sack from=k6   # a town of the dead realm was sacked by the foe while realm 1 held it; realm 1 hates the orcs
+town id=36 x=830 y=880 region=3 founder=4 owner=0 ruined=660 ruin_event=27 name=Lurg
+event id=27 kind=sacked year=660 region=3 r.attacker=2 r.defender=1
+rel id=n1 a=1 b=3 kind=enmity since=500
+# e27 is a ruin event of a lost town: in X. Realm 1 is a witness. 8: test 4 (enmity with the lead 3:3) before test 7
+# (victim of 3:2 by the sack): enemy of 3:3. 9.5: the side opposed to side 1: side 2 (keep-restore), led by realm 2.
+# B2a: a sack of X with attacker 2 = the lead's realm and defender 1; no newer bond: barred: side 0, no want.
+expect stance m1 * side 0 stance 2 toward 3:3 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid bar-sack-out from=bar-sack   # the same sack is no event of X (the town fell with the realm); an old war besides
+set head=town id=36 ruin_event=30
+event id=19 kind=war_declared year=500 r.attacker=2 r.defender=1
+# e27 names the foe and realm 1, no realm of the race: it is not in W either. e19 likewise. Realm 1 is still a
+# witness (e25 names it). A sack outside X and a bare war_declared of the past bar nobody: side 2.
+expect stance m1 * side 2 stance 2 toward 3:3 want 6 1:2 ending 2
+expect no bar m1
+
+grid bar-sack-alliance from=bar-sack   # a newer alliance in force sets the sack aside
+rel id=a1 a=1 b=2 kind=alliance since=800 se=40
+expect stance m1 * side 2 stance 2 toward 3:3 want 6 1:2 ending 2
+expect no bar m1
+
+grid bar-sack-older from=bar-sack   # an alliance older than the sack does not
+rel id=a1 a=1 b=2 kind=alliance since=500 se=20
+expect stance m1 * side 0 stance 2 toward 3:3 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid bar-sack-vassal from=bar-sack   # a newer vassal bond: realm 1 is realm 2's vassal now (test 1) and stands with it
+drop head=rel id=n1
+rel id=v1 a=1 b=2 kind=vassal since=800 se=40
+expect stance m1 * side 2 stance 3 toward 3:2 want 6 1:2 ending 2
+expect no bar m1
+
+# ---- 9.5.1 B2b: the victims of the dark thing ------------------------------------------------------------------------
+grid bar-dark from=dark-k01   # realm 1, raided by the horror, is at enmity with realm 2
+event id=8 kind=monster_raid year=440 r.monster=1 r.civilization=1
+rel id=n2 a=1 b=2 kind=enmity since=600
+# Sides as dark-k01: 1 recover (realm 2), 2 the dark side: realm 3 keeps the horror loose [11]. V = {2, 1} (e8 is a
+# 48 naming m). 8: test 4 before tests 6 and 7: enemy of 3:2. 9.5: the side opposed to side 1: the dark side.
+# B2b: the side has rule 11 in a matter of kind 1 and realm 1 is in V: barred: side 0. 10.1: stance 2, no row: 0.
+# 10.3: the starred destroy (8, 1), ending 3, is favoured by nobody; list 1: no order; list 2: the realm of the
+# monster_driven_off e7: realm 1, an actor with side 0 and want 0: it takes the ending's want (no row is added).
+expect stance m1 * side 0 stance 2 toward 3:2 want 1 8:1 ending 3
+expect bar m1 actor * B2 route 2 side 0
+expect advocate m1 actor * ending 3 added 0
+
+grid bar-dark-not from=bar-dark   # the same realm, never struck (it only drove the horror off): no victim, no bar
+drop head=event id=8
+expect stance m1 * side 2 stance 2 toward 3:2 want 6 8:1 ending 2
+expect no bar m1
+
+grid bar-dark-shield from=dark-k01   # no dark party; realm 1 shields the horror; realm 4, raided, hates realm 2
+drop head=rel id=n1
+rel id=n3 a=1 b=2 kind=enmity since=500
+civ id=4 race=1 home=1 capital=0 founded=300 founding_event=1 name=Fen
+event id=8 kind=monster_raid year=440 r.monster=1 r.civilization=4
+rel id=n4 a=4 b=2 kind=enmity since=600
+# 9.6: the evil realm 3 has no enmity with a victim: no dark lead. 9.2 K1, state 3: heir -> recover [1]; CLAIM: none
+# (as dark-k01); SHIELD: the realms struck are 2 (e6) and 4 (e8); realm 1, never struck, at enmity with 2 -> keep
+# (8, 1) [4]. Realm 4 (a witness, named by e8): test 4: enemy of 3:2; route: side 2. B2b: side 2 wants to keep D and
+# realm 4 is in V: barred.
+expect side m1 2 rule 4 lead * want 6 8:1 ending 2 voice * open 3:1 service * * hook * place *
+expect stance m1 * side 0 stance 2 toward 3:2 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid bar-dark-rule3 from=dark-k03   # no cult: the evil god itself would possess the relic [3]; realm 2 was sacked for it
+drop head=faction id=1
+event id=13 kind=sacked year=660 r.attacker=1 r.defender=2 c=11
+rel id=n1 a=2 b=1 kind=enmity since=670
+# X = the events naming the relic and the events a corruption caused: e13. 9.6: no cult, no evil realm at enmity with
+# a victim (V = {1}): no dark side. 9.2 K3: bearer -> keep [1]; FAITHFUL(Zul) = the god itself -> possess [3], no
+# opener. Realm 2 (witness): test 4: enemy of 3:1. Route: the side opposed to side 1: side 2 (possess-keep).
+# B2a does not hold (the god has no realm). B2b: rule 3, and realm 2 is in V+ as the defender of a sack of X: barred.
+expect side m1 2 rule 3 lead * want 8 10:1 ending 2 voice 0 open 0:0 service * * hook * place *
+expect stance m1 * side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid bar-dark-battle from=bar-dark-rule3   # V+ through the loser of a battle of X
+drop head=event id=13
+event id=13 kind=battle year=660 r.winner=1 r.loser=2 c=11
+expect stance m1 * side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid bar-dark-tyranny from=bar-dark-rule3   # V+ through a tyranny under the relic
+drop head=event id=13
+event id=13 kind=tyranny year=660 r.civilization=2 r.ruler=2 r.artifact=1
+expect stance m1 * side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid bar-dark-famine from=bar-dark-rule3   # an event of X of no listed kind: realm 2 is not in V+ and joins the god's side
+drop head=event id=13
+event id=13 kind=famine year=660 settlement=20 r.settlement=20 r.civilization=2 c=11
+expect stance m1 * side 2 stance 2 toward 3:1 want 8 10:1 ending 2
+expect no bar m1
+
+# ---- 9.5.1 B3 and test 5: a parted pair --------------------------------------------------------------------------------
+grid parted-freed from=stance-ally   # realm 1 joined realm 2's war as its vassal and was freed since
+event id=20 kind=vassal_freed year=950 r.vassal=1 r.overlord=2
+# z = e20; no vassal row, no alliance row: parted, realm 1 the freed one. 8: the event clause of test 5 is void for the
+# pair: no test holds, stance 0, no route. 10.1 row 2: R(p) is the freed realm of a pair with the lead 3:2: throw off
+# (3, 2); K14 stores no such ending: 0.
+expect stance m1 4 side 0 stance 0 toward 0:0 want 7 3:2 ending 0
+expect no bar m1
+
+grid parted-rebelled from=stance-ally   # a rebellion and the bond ended: the same
+event id=20 kind=vassal_rebelled year=950 r.rebel=1 r.overlord=2
+expect stance m1 4 side 0 stance 0 toward 0:0 want 7 3:2 ending 0
+
+grid parted-bond from=parted-rebelled   # the bond still holds: not parted; an aggrieved vassal
+rel id=v1 a=1 b=2 kind=vassal since=700 se=9
+# 8: test 1: vassal of 3:2; aggrieved (a 125 above the row's since_event). 9.5: no side wants to throw off (3, 2);
+# then the sides opposed to side 1: side 2 (possess-restore), led by realm 3: no bar.
+expect stance m1 4 side 2 stance 3 toward 3:2 want 8 3:2 ending 2
+
+grid parted-newer from=parted-freed   # an alliance made after the freeing: not parted
+rel id=a1 a=1 b=2 kind=alliance since=960 se=21
+expect stance m1 4 side 1 stance 1 toward 3:2 want 5 3:2 ending 1
+expect no bar m1
+
+grid parted-older from=parted-freed   # an alliance older than the freeing: test 5 holds by the row, and B3 bars
+rel id=a1 a=1 b=2 kind=alliance since=800 se=9
+# 8: the clause of the alliance row is unchanged: ally of 3:2. 9.5.1 B3: the pair is parted (the alliance is not
+# newer than z): barred, uncommitted at once; 10.1 row 2: throw off (3, 2).
+expect stance m1 4 side 0 stance 1 toward 3:2 want 7 3:2 ending 0
+expect bar m1 actor 4 B3 route 1 side 0
+
+grid parted-128 from=k14-besieged   # realm 1 defended realm 2 as its overlord; realm 2 broke free since
+event id=14 kind=overlord_defended year=875 r.overlord=1 r.vassal=2 r.enemy=3
+event id=20 kind=vassal_freed year=950 r.vassal=2 r.overlord=1
+# e14 is in X (it names 2 and 3). The 128 clause of test 5 (overlord p, vassal q) is void for the parted pair:
+# stance 0. Realm 1 is not the freed realm: no want.
+expect stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+
+grid parted-128-not from=parted-128   # without the freeing the clause holds
+drop head=event id=20
+expect stance m1 4 side 1 stance 1 toward 3:2 want 5 3:2 ending 1
+
+grid parted-k09 from=sides-k09   # a fourth realm was freed by the overlord: it wants the yoke thrown off
+civ id=4 race=1 home=2 capital=0 founded=300 founding_event=1 name=Fen
+event id=13 kind=vassal_submitted year=650 r.vassal=4 r.overlord=1
+event id=14 kind=vassal_freed year=750 r.vassal=4 r.overlord=1
+# e13 and e14 are vassal events naming the overlord: in X; realm 4 is a witness. Parted from the lead 3:1, the freed
+# one; no test of 8 holds. 10.1 row 2: throw off (3, 1); the ending of side 1 has that outcome and object: it favours it.
+expect stance m1 * side 0 stance 0 toward 0:0 want 7 3:1 ending 1
+
+# ---- 9.2.1 the caster-out, B4 -------------------------------------------------------------------------------------------
+grid cast-out from=sb   # realm 1 made the relic, was twice corrupted by it and cast it out; realm 2 bears it
+artifact id=1 kind=3 civ=1 mkind=4 god=0 name=The~Black~Crown
+hold id=h1 artifact=1 seq=1 state=1 htype=3 holder=2 region=2 settlement=20 x=500 y=500 event=13
+event id=10 kind=artifact_made year=100 r.artifact=1 r.civilization=1
+event id=11 kind=artifact_corrupted year=600 r.artifact=1 r.civilization=1
+event id=12 kind=artifact_corrupted year=650 r.artifact=1 r.civilization=1
+event id=13 kind=artifact_cast_out year=700 r.artifact=1 r.civilization=1
+# K(a) = realm 1: live, not the holder, no 112 or 115 after e13. 9.2 K3: the bearer realm 2 -> keep [1]; a.civ is K(a):
+# no recover line; K(a) -> destroy (10, 1) [8]. No god, no dark party. 10.2: keep: loser the lead of the first opposed
+# side (destroy-keep): realm 1; seal 0 (state 1). destroy: loser the object. The starred destroy is there; keep sealed
+# (no star) is not added at two: no recover ending anywhere.
+expect side m1 1 rule 1 lead * want 6 10:1 ending 1 voice * open 3:2 service * * hook * place *
+expect side m1 2 rule 8 lead * want 1 10:1 ending 2 voice * open 3:1 service * * hook * place *
+expect no side m1 3
+expect ending m1 1 outcome 6 object 10:1 gainer 3:2 loser 3:1 seal 0 side 1
+expect ending m1 2 outcome 1 object 10:1 gainer 3:1 loser 10:1 seal 0 side 2
+expect no ending m1 3
+expect no ending m1 * outcome 4
+
+grid cast-out-other from=cast-out   # the relic is realm 3's by making: realm 3 would recover it, realm 1 destroy it
+set head=artifact id=1 civ=3
+expect side m1 2 rule 2 lead * want 4 10:1 ending 2 voice * open 3:3 service * * hook * place *
+expect side m1 3 rule 8 lead * want 1 10:1 ending 3 voice * open 3:1 service * * hook * place *
+expect ending m1 2 outcome 4 object 10:1 gainer 3:3 loser 3:2 seal 0 side 2
+
+grid cast-out-115 from=cast-out   # realm 1 recovered it after the casting out: K(a) = 0, the lines of r2
+event id=14 kind=artifact_recovered year=710 r.artifact=1 r.civilization=1
+expect side m1 2 rule 2 lead * want 4 10:1 ending 2 voice * open 3:1 service * * hook * place *
+expect no side m1 3
+
+grid cast-out-112 from=cast-out   # or took it
+event id=14 kind=artifact_taken year=710 r.artifact=1 r.taker=1 r.from=2
+expect side m1 2 rule 2 lead * want 4 10:1 ending 2 voice * open 3:1 service * * hook * place *
+expect no side m1 3
+
+grid cast-out-holds from=cast-out   # or holds it again: it is the bearer
+set head=hold id=h1 holder=1
+expect side m1 1 rule 1 lead * want 6 10:1 ending 1 voice * open 3:1 service * * hook * place *
+expect no side m1 2
+
+grid cast-out-barred from=cast-out-other   # two sides only: the caster-out is no lead; it is realm 3's ally
+tuning sides_max=2
+rel id=a1 a=1 b=3 kind=alliance since=800
+# Sides: 1 keep (realm 2), 2 recover (realm 3); the third line is cut by sides_max. Realm 1 (a witness: the events of
+# X name it): test 5: ally of 3:3; route: side 2. B4: the side would recover (10, 1) and R(p) = K(a): barred.
+# 10.1 row 3: destroy (10, 1). 10.2: the starred destroy is added as ending 3 (no side wants it): it favours it.
+expect no side m1 3
+expect ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+expect stance m1 * side 0 stance 1 toward 3:3 want 1 10:1 ending 3
+expect bar m1 actor * B4 route 2 side 0
+
+grid cast-out-barred-keep from=cast-out-barred   # the bearer's ally instead: kept off the side that would keep it
+drop head=rel id=a1
+rel id=a2 a=1 b=2 kind=alliance since=800
+# B4 holds (keep (10, 1), R(p) = K(a)), and so does B2b, which is tried first: the side keeps the dark thing of a
+# matter of kind 3, and the caster-out is in V (the civilization of a 119). In K3 a side that would keep, possess or
+# loose the relic always profits by it, so B4 alone decides only for `recover` (cast-out-barred) and in K4.
+expect stance m1 * side 0 stance 1 toward 3:2 want 1 10:1 ending 3
+expect bar m1 actor * B2 route 1 side 0
+
+grid cast-out-free from=cast-out-barred   # the relic was never cast out: the ally stands with realm 3
+drop head=event id=13
+expect stance m1 * side 2 stance 1 toward 3:3 want 4 10:1 ending 2
+expect no bar m1
+
+# ---- 9.2.2 merged sides ------------------------------------------------------------------------------------------------
+grid merge from=k14-secession   # a second seceded realm, allied with the first
+civ id=5 race=1 home=2 capital=0 founded=905 founding_event=15 name=Far~Bry
+event id=15 kind=civ_seceded year=905 r.civilization=5 r.from=2 v.settlements=1
+rel id=a1 a=4 b=5 kind=alliance since=910
+# The lines of 9.2 K14: 1 restore (realm 2), 2 possess (realm 3), 3 keep (realm 4), 4 keep (realm 5): four sides.
+# 9.2.2, t = 4: s = 3 has the same want and the equal object (3, 2); the leads are allied (test 5, an alliance row; no
+# war, no enmity, not parted); the want is keep (no holder clause); the guard: two-sided with side 4 removed (restore
+# against possess). Merged: realm 5 is a co-lead of side 3; one keep ending. 8: the co-lead: test 5 toward its lead.
+expect side m1 3 rule 8 lead * want 6 3:2 ending 3 voice 0 open 3:4 service * * hook * place *
+expect no side m1 4
+expect colead m1 side 3 3:5 actor *
+expect ending m1 3 outcome 6 object 3:2 gainer 3:4 loser 3:2 seal 0 side 3
+expect no ending m1 4
+expect actor m1 * role 9 3:5 e15
+expect stance m1 * side 3 stance 1 toward 3:4 want 6 3:2 ending 3
+expect counts2 dark 0 endings 3 links 0 rumour_towns * rumours * side_pass 0 sideless 0 sides 3 two_sided 1 voices 2
+
+grid merge-not from=merge   # no tie between the two: two sides with one want (one row short)
+drop head=rel id=a1
+expect side m1 4 rule 8 lead * want 6 3:2 ending 4 voice 0 open 3:5 service * * hook * place *
+expect no colead m1
+
+grid merge-vassal from=merge   # allied by a vassal bond: the co-lead is "vassal of" its lead (test 1)
+drop head=rel id=a1
+rel id=v1 a=5 b=4 kind=vassal since=910 se=15
+expect no side m1 4
+expect stance m1 * side 3 stance 3 toward 3:4 want 6 3:2 ending 3
+
+grid merge-default from=merge   # the lead is the co-lead's vassal: allied by the reverse pair; no test holds for the co-lead: ally of
+drop head=rel id=a1
+rel id=v1 a=4 b=5 kind=vassal since=910 se=15
+expect no side m1 4
+expect colead m1 side 3 3:5 actor *
+expect stance m1 * side 3 stance 1 toward 3:4 want 6 3:2 ending 3
+
+grid merge-enmity from=merge   # an alliance and an enmity row: not allied
+rel id=n1 a=4 b=5 kind=enmity since=920
+expect side m1 4 rule 8 lead * want 6 3:2 ending 4 voice 0 open 3:5 service * * hook * place *
+
+grid merge-parted from=merge   # an old alliance and a newer parting: not allied
+set head=rel id=a1 se=9
+event id=16 kind=vassal_freed year=930 r.vassal=5 r.overlord=4
+expect side m1 4 rule 8 lead * want 6 3:2 ending 4 voice 0 open 3:5 service * * hook * place *
+
+grid merge-want from=merge   # realm 5 is allied with realm 3 instead: different wants, no merge
+drop head=rel id=a1
+rel id=a2 a=5 b=3 kind=alliance since=910
+expect side m1 4 rule 8 lead * want 6 3:2 ending 4 voice 0 open 3:5 service * * hook * place *
+expect no colead m1
+
+grid merge-three from=merge   # three allied seceders and room for five sides: one side with two co-leads
+tuning sides_max=5 endings_max=5
+civ id=6 race=1 home=2 capital=0 founded=906 founding_event=16 name=Near~Bry
+event id=16 kind=civ_seceded year=906 r.civilization=6 r.from=2 v.settlements=1
+rel id=a3 a=4 b=6 kind=alliance since=910
+expect no side m1 4
+expect colead m1 side 3 3:5 actor *
+expect colead m1 side 3 3:6 actor *
+
+grid merge-actor from=merge   # realm 1, named in a truce of the war, is the co-lead's ally only
+event id=16 kind=truce year=895 r.parties=2,3,1
+rel id=a4 a=1 b=5 kind=alliance since=910
+# e16 names 2 and 3 in the window: in X; realm 1 is a witness. 8: targets: 3:2, 3:3, 3:4, then the co-lead 3:5:
+# test 5 holds for 3:5: ally of 3:5. 9.5: the side of q is the merged side 3.
+expect stance m1 * side 3 stance 1 toward 3:5 want 6 3:2 ending 3
+
+grid merge-bar from=merge-actor   # realm 4's vassal, at enmity with the co-lead: B2a reads the co-lead's realm too
+drop head=rel id=a4
+rel id=v9 a=1 b=4 kind=vassal since=800 se=9
+rel id=n9 a=1 b=5 kind=enmity since=920
+expect stance m1 * side 0 stance 3 toward 3:4 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 3 side 0
+
+grid merge-guard from=bar-loser   # the two rival claimants are allies: the guard keeps the only two sides apart
+drop head=rel id=a1
+rel id=a5 a=1 b=2 kind=alliance since=950
+# Both -> possess (5, 1), equal objects, allied leads (an alliance row; the four old wars are no row in force), the
+# holder H(region 1) = realm 3 is neither. The guard: the matter is two-sided and would not be with side 2 removed.
+expect side m1 2 rule 2 lead * want 8 5:1 ending 2 voice * open 3:1 service * * hook * place *
+expect guard m1 3:1 apart from 3:2
+expect no colead m1
+expect counts2 dark 0 endings 3 links 0 rumour_towns * rumours * side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+
+grid merge-event from=voices-order   # K2: the order keeps the seal; realm 2 and the claimant realm 1 would reopen; realm 1 aided the hold
+event id=22 kind=claim year=800 region=2 r.claimant=1 r.holder=2
+event id=23 kind=ally_aided_hold year=410 r.ally=1 r.partner=2 r.monster=1
+# 9.2 K2: the order sworn to the lair -> keep sealed [7]; the realm that sealed (2) -> reopen the heart [2]; CLAIM:
+# the region's holder 2 is a lead; the claimant of the latest claim on the region, realm 1 -> reopen the heart [5].
+# 9.2.2: sides 2 and 3: one want, one object; allied by test 5's event clause (e23 names the monster: in X; ally 1,
+# partner 2); the guard: keep sealed against reopen stays. One side, co-lead realm 1.
+expect side m1 1 rule 7 lead * want 2 8:1 ending 1 voice * open 7:5 service * * hook * place *
+expect side m1 2 rule 2 lead * want 3 9:100 ending 2 voice * open 3:2 service * * hook * place *
+expect no side m1 3
+expect colead m1 side 2 3:1 actor *
+
+grid merge-dark from=dark-k01   # the shielding realm 1 and the dark realm 3 both keep the horror loose and are allies: no merge with rule 11
+rel id=n3 a=1 b=2 kind=enmity since=500
+rel id=a6 a=1 b=3 kind=alliance since=700
+# SHIELD: realm 1 (never struck, at enmity with the struck realm 2; the dark lead 3 is in Z) -> keep (8, 1) [4]. The
+# dark side: keep (8, 1) [11]. Test 1 of 9.2.2 forbids the merge.
+expect side m1 2 rule 4 lead * want 6 8:1 ending 2 voice * open 3:1 service * * hook * place *
+expect side m1 3 rule 11 lead * want 6 8:1 ending 3 voice * open 3:3 service * * hook * place *
+expect no colead m1
+
+# ---- 10.3 advocates -------------------------------------------------------------------------------------------------------
+grid adv-actor from=k15-enmity   # realm 3 refused realm 2's call: an actor already, 10.1 row 7
+event id=14 kind=ally_refused year=610 r.ally=3 r.partner=2 r.enemy=1
+# e14 names both parties: in X; realm 3 is a witness. 8: test 3: refused 3:2. No side. 10.1 row 7: K15, stance 4
+# toward a party, no war or enmity with either: reconcile the heart (5, 1): ending 3. Nothing is left for 10.3.
+expect stance m1 * side 0 stance 4 toward 3:2 want 11 5:1 ending 3
+expect no advocate m1
+
+grid adv-added from=adv-actor   # witness_max 0: realm 3 is no actor; step 10 adds it
+tuning witness_max=0
+# The reconcile ending has no favouring actor. 10.3, list 1: realm 3 (ally of a 69 of X whose partner is a party; no
+# war or enmity with either). Evaluated: stance 4 (test 3), no route, side 0; its want by 10.1 row 7 is the ending's
+# own (reading T-36). Added after the voices with role 5.
+expect actor m1 5 role 5 3:3 e14
+expect stance m1 5 side 0 stance 4 toward 3:2 want 11 5:1 ending 3
+expect advocate m1 actor 5 ending 3 added 1
+
+grid adv-two from=adv-added   # realm 4 refused twice: it comes first; one advocate an ending
+civ id=4 race=1 home=2 capital=0 founded=300 founding_event=1 name=Fen
+event id=15 kind=ally_refused year=620 r.ally=4 r.partner=1 r.enemy=2
+event id=16 kind=ally_withdrew year=630 r.ally=4 r.partner=1 r.enemy=2
+expect actor m1 5 role 5 3:4 e16
+expect stance m1 5 side 0 stance 4 toward 3:1 want 11 5:1 ending 3
+expect no actor m1 * role * 3:3
+expect no actor m1 6
+
+grid adv-enmity from=adv-two   # realm 4 is at enmity with a party: passed over; realm 3 speaks
+rel id=n4 a=4 b=2 kind=enmity since=700
+expect actor m1 5 role 5 3:3 e14
+expect no actor m1 * role * 3:4
+
+grid adv-side from=adv-two   # realm 4 is realm 2's vassal: its stance gives it a side; passed over
+event id=5 kind=vassal_submitted year=200 r.vassal=4 r.overlord=2
+rel id=v4 a=4 b=2 kind=vassal since=200 se=5
+expect actor m1 5 role 5 3:3 e14
+expect no actor m1 * role * 3:4
+
+grid adv-favoured from=adv-two   # witness_max 1: realm 4 (named by two events) is a witness and favours the ending: nothing is added
+tuning witness_max=1
+expect actor m1 * role 5 3:4 e16
+expect no advocate m1
+expect no actor m1 * role * 3:3
+
+grid adv-trade from=k15-enmity   # nobody refused; realm 3 trades with both parties
+tuning witness_max=0
+rel id=t1 a=3 b=1 kind=trade since=700
+rel id=t2 a=3 b=2 kind=trade since=700
+# 10.3 list 2. Evaluated: no test of 8 (a trade row is no alliance): stance 0; 10.1 row 8: reconcile, the ending's own.
+expect actor m1 5 role 5 3:3 *
+expect stance m1 5 side 0 stance 0 toward 0:0 want 11 5:1 ending 3
+expect advocate m1 actor 5 ending 3 added 1
+
+grid adv-hunt-order from=dark-k02   # an order founded to hunt the sealed horror; no order and no witness among the actors
+tuning orders_max=0 witness_max=0
+figure id=5 civ=1 name=Hale
+faction id=6 kind=3 civ=1 god=0 seat=0 founding_event=9 name=The~Hunters
+event id=9 kind=order_founded year=450 r.order=6 r.founder=5 r.civilization=1 r.monster=1
+# Sides as dark-k02 (keep sealed, unleash); the starred destroy (8, 1) is ending 3 and nobody favours it. 10.3, destroy
+# of a monster: list 1, the orders whose 136 names it: order 6. Evaluated: test 6 for an order: hunting 8:1 (the
+# monster is a role-1 actor); route: no side wants to destroy it: side 0; 10.1 row 6: destroy (8, 1), the ending's own.
+expect ending m1 3 outcome 1 object 8:1 gainer 0:0 loser 8:1 seal 2 side 0
+expect actor m1 * role 5 7:6 e9
+expect stance m1 * side 0 stance 7 toward 8:1 want 1 8:1 ending 3
+expect advocate m1 actor * ending 3 added 1
+expect no actor m1 * role * 3:1
+
+grid adv-hunt-realm from=dark-k02   # no order: the realm that drove the horror off
+tuning witness_max=0
+event id=9 kind=monster_driven_off year=450 r.monster=1 r.civilization=1
+expect actor m1 * role 5 3:1 e9
+expect stance m1 * side 0 stance 7 toward 8:1 want 1 8:1 ending 3
+expect advocate m1 actor * ending 3 added 1
+
+grid adv-cast-out from=cast-out-other   # two sides and no witness: the caster-out speaks for the relic's destruction
+tuning sides_max=2 witness_max=0
+expect ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+expect actor m1 * role 5 3:1 e13
+expect stance m1 * side 0 stance 0 toward 0:0 want 1 10:1 ending 3
+expect advocate m1 actor * ending 3 added 1
+
+# ---- 11.1.1 a borrowed voice ---------------------------------------------------------------------------------------------
+grid voice-own from=voices-dead   # the order's realm leads the other side: its ruler speaks there and is not borrowed
+# Pass 1: side 1 (the order): M(o) is dead: none. Side 2 (realm 2 would reopen): its ruler, figure 2. Pass 2, side 1:
+# no co-lead; S(o) = 0; o.civ = 2 is live: its ruler is the voice of side 2 already: passed over.
+expect side m1 1 rule 7 lead * want 2 8:1 ending 1 voice 0 open 7:5 service * * hook * place *
+expect side m1 2 rule 2 lead * want 3 9:100 ending 2 voice * open 3:2 service * * hook * place *
+expect no borrow m1
+
+grid voice-host from=voices-dead   # the order serves realm 1: its ruler speaks for the order
+rel id=s2 at=7 a=5 bt=3 b=1 kind=serves since=800
+# Row 2: the ruler at E of S(o) = realm 1: figure 1, alive, no voice yet. 12.1: the court is the seat place of realm 1
+# (town 10); 12.5: the row of source 1 is there. 7.2 step 6: realm 1 is the host (role 13); 8 test 2: sheltering 7:5.
+# Step 9: figure 1 joins with role 10, speaks for 7:5.
+expect borrow m1 side 1 row 2 realm 1
+expect actor m1 * role 13 3:1 *
+expect actor m1 * role 10 6:1 *
+expect stance m1 * side 1 stance 5 toward 7:5 want 2 8:1 ending 1
+expect stance m1 * side 1 stance 9 toward 7:5 want 2 8:1 ending 1
+expect place m1 * role 8 form 2 site 0 town 10 cell * * ref 7:5
+expect rumour m1 * side 1 source 1 town 10 point 7:5 place *
+
+grid voice-civ from=voices-dead   # an order of realm 1 that serves nobody: row 3, the ruler of its own realm
+set head=faction id=5 civ=1
+expect borrow m1 side 1 row 3 realm 1
+expect actor m1 * role 10 6:1 *
+expect place m1 * role 8 form 2 site 0 town 10 cell * * ref 7:5
+
+grid voice-cult from=dark-k02   # the cult's founder is dead; realm 3 took the faith in
+set head=figure id=4 died=900
+event id=9 kind=cult_adopted year=500 r.faction=1 r.god=2 r.civilization=3
+# Side 2 (the dark party, a cult): f.founder is dead. Row 4: the live realm whose latest event about the cult is its
+# adoption: realm 3; its ruler, figure 3. The court moves from the town the cult hides in to realm 3's seat, town 30.
+expect borrow m1 side 2 row 4 realm 3
+expect actor m1 * role 10 6:3 *
+expect stance m1 * side 2 stance 9 toward 7:1 want 12 8:1 ending 2
+expect place m1 * role 8 form 2 site 0 town 30 cell * * ref 7:1
+
+grid voice-cult-turned from=voice-cult   # the realm suppressed the cult later: nobody speaks
+event id=10 kind=cult_suppressed year=600 r.faction=1 r.god=2 r.civilization=3
+expect no borrow m1
+expect no actor m1 * role 10 6:3
+
+grid voice-cult-hidden from=voice-cult   # no realm ever took it in
+drop head=event id=9
+expect no borrow m1
+expect side m1 2 rule 11 lead * want 12 8:1 ending 2 voice 0 open 7:1 service * * hook * place *
+
+# ---- 9.5 the route of a hunter ---------------------------------------------------------------------------------------------
+grid hunter-destroy from=dark-k01   # the hold was not lost: the heir would destroy the horror, and the hunter joins it
+drop head=event id=6
+expect side m1 1 rule 1 lead * want 1 8:1 ending 1 voice * open 3:2 service * * hook * place *
+expect stance m1 * side 1 stance 7 toward 8:1 want 1 8:1 ending 1

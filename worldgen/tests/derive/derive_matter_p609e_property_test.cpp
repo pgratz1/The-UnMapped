@@ -209,7 +209,7 @@ TEST_CASE("P6-09e 24: the golden's witness list after the calibration") {
     std::vector<std::string> got;
     for (const SidesWitness& x : ws) got.push_back(x.what + " " + std::to_string(x.seed));
     CHECK(got == std::vector<std::string>{"realm_besieged 55", "old_enmity 14", "rule_3 22", "rule_4 137", "rule_5 10", "rule_11 21", "unleash 21",
-                                          "dark_step_4 133", "side_pass 95", "rumour_rich 104", "ladder 123", "poorest 87"});
+                                          "dark_step_4 133", "side_pass 95", "rumour_rich 104", "ladder 123", "poorest 152"});
     for (const SidesWitness& x : ws) {
         CAPTURE(x.what);
         // Paul's floor (no boring worlds): every witness, the poorest world among them, is two-sided at least, with two
@@ -229,8 +229,9 @@ TEST_CASE("P6-09e 24: the golden's witness list after the calibration") {
         if (x.what == "rumour_rich") CHECK(x.n.at("rumour_towns") >= 8);
         if (x.what == "ladder") CHECK(x.n.at("floor") == 2);
         if (x.what == "poorest") {
-            // calibration 5.3: seed 87, the poorest of 200 by sides + voices + endings + places + keys + events (19)
-            CHECK(x.n.at("sides") + x.n.at("voices") + x.n.at("endings") + x.n.at("places") + x.n.at("keys") + x.n.at("events") == 19);
+            // calibration 5.3, measured again after round 2 (tests notes part 4): seed 152, the poorest of 200 by
+            // sides + voices + endings + places + keys + events (20; seed 87, 19 at round 1, gained the wars of 4.3.1)
+            CHECK(x.n.at("sides") + x.n.at("voices") + x.n.at("endings") + x.n.at("places") + x.n.at("keys") + x.n.at("events") == 20);
             CHECK(x.n.at("floor") == 0);
         }
     }

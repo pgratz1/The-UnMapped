@@ -306,3 +306,99 @@ Not witnessed, because no world of the 200 holds one: a one-sided great matter, 
 - The nine `dossier` lines stay `PENDING-VALIDATION`; the world pins, `p3-01-data.txt` and `p6-09e-identity.txt` are validation's.
 - Other presets, MSVC and the rest of the suite were not run (the brief).
 - The slow entries grew by about two minutes each; on `windows-msvc-debug` they should be watched at the phase close.
+
+# Part 4: round 2 (spec r3)
+
+Test writer, 2026-12-27, from spec `docs/specs/p6-09e-matter-sides.md` r3 (head c8b8d73c), `docs/reviews/p6-09e-lead-rulings.md` L-E26 to L-E30 and the critic's review alone. Python and test sources only: **no C++ was compiled and no test was run**; the engine's r3 code was not read. Generator 0.63.0, schema 38: neither changes.
+
+## 20. Files
+
+| File | What changed |
+| --- | --- |
+| `worldgen/tests/reference/p6_09b_matter_reference.py` | r3 in place: R(p), parted, K(a), allied, co-leads (0); W of a last refuge (4.3.1); caster-out (9.2.1); merge and guard (9.2.2); routes and bars (9.5, 9.5.1); wants as nine rows (10.1); advocates (10.3, step 10); borrowed voice and its court (11.1.1, 12.1); GM9's loser clause; W5 in the dossier skeleton; `invariants_r3` (23 to 27, a second implementation of R, parted, K and the clauses); census rows MS17 to MS22 and invariant 28 (`census --old <round 1 reference>`); `r3_witness` lines; reader case `GM9-loser` |
+| `worldgen/tests/data/matter/grids-sides.txt` | 75 new grids under the head "Round 2", each with hand-worked comments; one line of `dark-k01` worked again |
+| `worldgen/tests/golden/p6-09e-sides.txt`, `p6-09b-matter.txt` | re-derived by `golden`; `golden --check` identical |
+| `worldgen/tests/derive/derive_matter_p609e_r3_unit_test.cpp` | new, suite `matter-sides-r3-unit`: the round 2 grids (engine against golden), and seven cases that need no stage and hold the reference's `bar`, `colead`, `guard`, `advocate`, `borrow`, `k6step` lines against the stored lines of the same grid |
+| `worldgen/tests/derive/derive_matter_p609e_r3_property_test.cpp` | new, suites `matter-sides-r3-property` (seeds 0 to 9 at 512: invariants 23 to 27, `co_leads`, invariant 9 without step 10, the witness list) and `matter-sides-r3-slow` (the twelve witness worlds at 1024) |
+| `worldgen/tests/derive/p6_09e_r3_checks.hpp` | new: the independent scan (reads `event`, `event_participant`, `event_kind_role`, `relation`, `civilization`, `figure`, `faction`, `artifact_holding` and the stored matter rows; no stage code) |
+| `p6_09e_grid_checks.hpp`, `p6_09e_api.hpp`, `p6_09e_api_impl.hpp`, `derive_matter_p609e_unit_test.cpp`, `derive_matter_p609e_property_test.cpp` | `is_r3`, `r3_diagnostic` (the six diagnostic prefixes are left out of the engine comparison, as `dark` is); `p609eapi::co_leads(path)` from `MatterSide::co_leads`; the round 1 unit loop skips the round 2 grids; the `poorest` witness |
+| `worldgen/tests/CMakeLists.txt` | two sources; `SHARD matter-sides-r3-unit`, `SHARD matter-sides-r3-property`, `SLOW slow-matter-sides-r3` |
+
+## 21. Readings of r3 (the spec's own R3-1 to R3-9 first)
+
+Checked on the stored worlds (seed 70 and 40 sampled worlds):
+
+- **R3-1 holds.** Seed 70's 1,830 dead are `loser_dead` of event 1149, `battle_led` (85), year 5090: winner realm 7 (the Dreetgnazz Horde), loser realm 1 (the Court of Osmiell), `loser_allies` realms 5 and 8. It is an event of X, so the Court is in V+ as `loser`. Not in V+: the `loser_allies`; realm 8 still stands on the dark side.
+- **R3-6 holds.** Kind 130 `faith_changed` has roles civilization, faction, god, former, former_god, site; in 9 events of 40 worlds the `faction`'s god is the `god` role. Kind 107 has faction, god, civilization, site. For the lead: relation kinds `cult_in` and `faith_of` (faction to realm) are stored (48 rows in seed 70), while 11.1.1 says no host relation is stored for a cult; row 4 was written from the events as the spec says.
+- R3-3, R3-4, R3-5, R3-7, R3-8: the role names are those of the stored catalogue (125 rebel/overlord, 126 vassal/overlord, 112 artifact/taker/from, 115 artifact/civilization, 119 artifact/civilization, 120 civilization/ruler/artifact, 136 with artifact and monster, 28 `parties`). R3-2 and R3-9 need no check.
+
+New readings (the numbering continues part 3):
+
+- **T-30.** 4.3.1 says the score reads X alone and "every other rule" X u W. The order of candidates in the ladder's step 2 (6.3) is read on X too, like the score, so that no world changes its matter through W (D-30). The floor test reads X u W (seed 86, section 24).
+- **T-31.** The `matter` row's origin event is the smallest event of X u W.
+- **T-32.** In 4.3.1 a cap ("at most two", "at most four") counts events taken; an event already held is passed over and does not count.
+- **T-33.** 10.1 rows 2 and 3 use R(p) as written, so a dead figure of the freed or caster-out realm gets a want (seed 70: the fallen bearer 6:86 of realm 7 "wants destroy"). 7 rows in 200 worlds. If a dead figure should want nothing, row 2 and 3 need "a realm, or an order" in place of R(p).
+- **T-34.** Row 4 of 11.1.1 names one realm (the latest event about the cult decides); when its ruler is dead or already a voice no other realm is tried.
+- **T-35.** A co-lead that is also the stored voice of its side has the voice's stance (9): the voice rule of 8 comes first.
+- **T-36.** See F-12.
+
+## 22. Spec faults and points for the lead
+
+- **F-12 (10.3, blocks the rule as written).** "p is no actor, and evaluated as an actor ... it has side 0 and want 0" cannot hold for the candidates the table lists: 10.1 row 7 gives the refused realm `reconcile`, row 8 the realm trading with both, row 6 the hunter `destroy`, row 3 the caster-out `destroy`. Read literally step 10 adds no row in any world or fixture. **Reading T-36:** a non-actor qualifies when its side is 0 and its want by 10.1 is 0 or is the ending's outcome and object. The engine may have read it literally: compare `adv-added`, `adv-trade`, `adv-hunt-order`, `adv-hunt-realm`, `adv-cast-out` first.
+- **F-13 (9.5.1, seed 187).** The witness table of 24.1 wants "the realm the critic named is not on the bearer's or the dark side" in seed 187. Under 9.5.1 as written nobody in that matter is barred: realms 3 and 9 (enemies of the bearer realm 4) stay on the cult's `unleash` side. X holds a `claim` on realm 3 and a `war_declared` on realm 9, both caused by the corruption, and V+ counts only defenders of 24/25/26 and losers of 22/23/71/85. No `r3_witness` line for 187. To bar them V+ would need the `defender` of a 21 and the `holder` of a 31 of X.
+- **F-14 (10.3 with 8).** A realm with an alliance row to both parties (list 2) gets "ally of" the first party by target order, so it sits on side 1 and is never an advocate. 9 such candidates in 5 worlds (40, 95, 98, 150, 166).
+- **F-15 (24.1, fixtures that cannot be built as the spec lists them).** A figure barred by B1 (a figure never has a routed stance); "allied by an order and its realm" and "a co-lead's ruler before the host's" (no two lines of 9.2 give an order and a realm one want and equal object); the dark side "as s" of a merge (it is always the last side); the holder clause of merge test 3 (no pair of lines found that reaches it with allied leads); "one advocate not taken for two endings" (no kind has two unfavoured `reconcile` or `destroy` endings with one candidate); equivalent but unequal objects. B4 alone decides only for `recover`: where the side would keep, possess or loose the relic, B2b holds first (grid `cast-out-barred-keep`).
+- **Leads and voices are exempt by rule, and 12 rows in 12 worlds show it** (seeds 2, 6, 19, 22, 32, 78, 81, 90, 107, 144, 164, 196): a lead whose own realm is the loser of its side's ending, for instance the bearer Vilo keeping the axe his realm would recover (22), or an order of realm 3 restoring what realm 3 holds (2).
+- **Seed 56** is put right by test 5, not by a bar: the rebel realm 5 is now "victim of" the overlord on the `throw off` side.
+- `p6_09b_checks.hpp` counts the rows of step 10 in invariant 9 (it cannot tell them from witnesses when the matter has no voice row). No world of the census is thin, so nothing fails; a thin world with an advocate would.
+
+## 23. Fixtures (spec 24.1)
+
+`grids`: **175 grids, 634 expect lines, 0 failures**; no invariant (2 to 27) and no reader failure on any grid. 75 grids are new, each beside the grid one fact short of it: `bar-loser*`, `bar-route*` (B1 and routes); `bar-war*`, `bar-enmity-both`, `bar-sack*` (B2a: rows, sacks of X, outside X, a newer alliance or vassal bond, an older one); `bar-dark*` (B2b: V, a shielding side, rule 3, V+ by a sack, a battle, a tyranny, and a famine that is none); `parted-*` (B3 and test 5, kinds 125, 126, 128, K9's `throw off`); `cast-out*` (9.2.1, K(a) undone by a 115, a 112 or holding again, B4); `merge*` (alliance, vassal either way, an event of X, enmity, parted, another want, three leads, an actor allied to the co-lead, B2a against a co-lead, the guard, the dark side); `adv-*` (10.3: an actor already, added, order by count, enmity, a side, an ending already favoured, trade, hunters, the caster-out); `voice-*` (11.1.1 rows 2, 3, 4, pass 1 before pass 2, a 108 after the 107, a hidden cult; the court and the rumour of source 1 at the host's seat); `k6`, `k6-wars*` (4.3.1: steps 1 and 2, the caps, `events_max`, the score equal with and without W); `hunter-destroy`.
+
+**Round 1 lines that moved**, each worked by hand:
+
+| Grid | Round 1 | Round 2 | Why |
+| --- | --- | --- | --- |
+| `dark-k01` (an `expect` line) | `stance m1 * side 1 stance 7 toward 8:1 want 4 9:100 ending 1` | `... side 0 stance 7 toward 8:1 want 1 8:1 ending 3` | 9.5: a hunter's route holds only sides that would destroy the thing; 10.1 row 6 |
+| `grids.txt`: `k08-long-war`, `titles-skip`, `titles-wrap`, `titles-fallback` (golden lines, no `expect`) | `stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2` | `stance m1 3 side 0 stance 2 toward 3:3 want 0 0:0 ending 0` | realm 1 is at war with both parties (rows w2, w3 in force): enemy of 3:3, route side 2, B2a bars it |
+
+No other result line of a round 1 grid differs but for the added diagnostic lines.
+
+## 24. Census, 200 stored worlds at 1024 (`calib/final`), reference of round 2
+
+Output: `~/.cache/the-unmapped/out/p6-09e/tests-r3/census-final.txt`. **Invariants 2 to 27: 0 worlds with a failure. Invariant 28: 0 worlds differ** (every candidate's score, kind, subject, state, heart and defining event against the round 1 reference, which is `round1_reference.py` there).
+
+| # | Bound | Measured | |
+| --- | --- | --- | --- |
+| MS17 | 0 worlds | **0** (round 1: the great matter of 11 worlds, some matter of 39). Bars moved 199 actors: B1 30 (10 in great matters), B2 165 (57), B3 4 (2); 16 went to another side, 183 became uncommitted; B4 none (K(a) in 11 K3 matters, one of them great, seed 70; no K4 subject was cast out) | met |
+| MS18 | allied duplicates at most 2; all duplicates at most 20 | allied **0**; all duplicates **25** (rival claimants of an old enmity, 30 at round 1). Merged sides in 5 great matters (21, 29, 180, 183, 189) and 14 matters in all; the guard decided in none | allied met; **all duplicates 25 > 20** |
+| MS19 | `reconcile` unfavoured at most 50%; `destroy` at most 15 matters; all at most 45 | `reconcile` **44 of 64 (69%)**; `destroy` **28**; all **72** (88 at round 1). One advocate by 10.3 in the great matters, one row added | **missed, all three** |
+| MS20 | at most 6; MS3 at least 93% | first side without a voice in **11** (13); borrowed voices by row 1/2/3/4: 0/2/0/2; MS3 **185 (92%)** | **missed** |
+| MS21 | fewer than 6 events in at most 3; median at least 8 | 24 last refuges; fewer than 6: **0**; median **12**; W empty in seeds 35 and 100 (a foe, no war event with it) | met |
+| MS22 | at most 10 worlds | **1**: seed 86, `old_enmity` to `last_refuge` (same scores, 1272 against 1264; the refuge stored 2 events and failed the floor test at round 1, with W it stores 12) | met |
+
+Why MS19 misses: of the 44 unfavoured `reconcile` endings 34 have no candidate in the history at all, and the rest have candidates that sit on a side (F-14) or already want something else; of the 28 `destroy`, 14 monsters and 4 relics have no candidate, and the others' hunters stand on a side that would recover the hold. Why MS20 misses: in 6 of the 11 the host's ruler already speaks for another side (2, 65, 149, 165, 189, 194), in 3 no realm took the cult in (29, 167, 183), in 2 the order's realm is dead and it serves none (105, 169).
+
+Measured again: MS1 two-sided **200 of 200** (through the dark side alone: 5); MS2 endings 2/3/4 in 59/112/29 worlds; MS4 an uncommitted realm or order in 129 worlds (64%); MS5 kinds: `last_refuge` 24 (23), `old_enmity` 47 (48), all others equal; MS9 188 worlds with a full lesser matter, all linked; MS15 a dark side in 25 of 43; MS16 `rumour_towns` at least 2 in **199** (seed 189 has 1 after its merge: a co-lead has no rumour row; the bound of 99% holds), median 4; GM12 no thin world. `targets missed` of the round 1 rows: MS8 as before.
+
+The critic's worlds: 15 the Warrens of Zatchgreeg, home of the heart, uncommitted (B1), wants to keep it; 22 the Warrens of Nubab uncommitted (B2); 70 the Court of Osmiell uncommitted (B2), the Dreetgnazz Horde leads `destroy`, no `recover` side; 119 the Bat-Grub Mob uncommitted (B2); 56 realm 5 on the `throw off` side; 187 unchanged (F-13); the nine old enmities 0, 4, 15, 45, 47, 89, 109, 151, 195 each have the holder of the heart uncommitted by B1 and wanting to keep it; 183 "Clan Dorndark with the Flaeiash Ring" (3 sides to 2), 21 "the Hold of Dandgra with the Warrens of Sneezz" (4 to 3); 14 the `reconcile` ending is favoured by realm 8, which refused the call; 42 side 1 has the voice Fenlie (row 2); 60 and 87 store 12 events each (3 and 4 at round 1).
+
+**The poorest world** by sides + voices + endings + places + keys + events is now **seed 152, "The Blight on the Drowsing Reaches"** (`blighted_land`): 2 sides, 2 voices, 2 endings, 7 places, 4 keys, 3 events, sum 20, 3 rumour settlements. Then 122 "Esmi the Black, Scourge of the Warrens of Nitch" (22), 50, 160 and 187 (25). Seed 87 went from 19 to 27. Seeds 133, 122 and 160 gained nothing but one voice in 133, as the spec expected. The `poorest` line of `sides_witness` is seed 152.
+
+## 25. Goldens and witnesses
+
+`golden` then `golden --check`: both files identical; `selfcheck`: 0 failures. `p6-09e-sides.txt` has 5,661 lines (the round 2 grids, reader case `GM9-loser`, twelve `r3_witness` lines); `p6-09b-matter.txt` moved in 86 lines (the four grids of section 23 and worlds whose rows moved). The nine `dossier` lines stay `PENDING-VALIDATION`.
+
+`r3_witness <what> <seed> kind <key> actor <t>:<id> side stance want ending x y`: `bar_loser` 15; `bar_wronged` 22, 70, 119; `parted` 56; `cast_out` 70; `merged` 183, 21; `advocate` 14; `voice` 42; `k6_wars` 60, 87. The head of the slow case says what x and y are for each.
+
+## 26. For the agent that compiles
+
+1. Build `worldgen-tests`; expect compile errors in the three new files first (never compiled): `derive_matter_p609e_r3_unit_test.cpp`, `derive_matter_p609e_r3_property_test.cpp`, `p6_09e_r3_checks.hpp`. `p609eapi::co_leads` needs `MatterSide::co_leads` (17).
+2. New CTest entries: `worldgen-tests-matter-sides-r3-unit`, `-matter-sides-r3-property`, `worldgen-tests-slow-matter-sides-r3`; the two partition entries must still pass.
+3. The grid builder must accept the event kinds the new grids use (`truce` with two `parties`, `tyranny`, `cult_adopted`, `artifact_recovered`, `war_won`, `peace`, `order_seat_lost`, `ally_aided_hold`); it reads the compiled catalogue, so none should be missing.
+4. Compare reference and engine on the round 2 grids before any world. A difference in `adv-*` is F-12; in `k6-wars*` T-31 or T-32; in `voice-cult*` T-34.
+5. `check-world --cli` on the witness worlds, then the slow entry. Reader case `GM9-loser` runs with the others in `derive_matter_p609e_test.cpp`.
+6. The C++ scan covers invariants 23 to 27 only as far as stored rows show them: clause (c) and (d) of 23 over the stored events, 25 for leads allied by a row, 26 for matters with a voice row that were not widened, 27 with the foe read as the lead of the rule 2 side. The whole is the reference's `check-world`.
+
+Not covered: the items of F-15; W3, W4 and W6 of 18.1 (W1, W2, W5 and W7 have a slow case on the critic's worlds; the dossier skeleton covers W5); invariant 28 in C++ (the census, by the spec).

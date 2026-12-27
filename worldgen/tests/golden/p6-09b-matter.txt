@@ -487,7 +487,7 @@ grid k07-fallen-realm rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid k07-fallen-realm rumour m1 4 side 2 source 2 town 21 point 3:4 place 1
 grid k07-fallen-realm counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 7 lesser 0 margin 0 score 601 skipped 0 thin 0 title_fallback 0 widened 1
 grid k07-fallen-realm counts2 dark 0 endings 2 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
-grid k08-long-war lines 32
+grid k08-long-war lines 33
 grid k08-long-war cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
 grid k08-long-war candx k8 20:10 dead 0 age 100
 grid k08-long-war matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The War for the Red Marches
@@ -501,7 +501,7 @@ grid k08-long-war actor m1 2 role 9 3:2 e14
 grid k08-long-war actor m1 3 role 5 3:1 e14
 grid k08-long-war stance m1 1 side 1 stance 2 toward 3:2 want 8 5:3 ending 1
 grid k08-long-war stance m1 2 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
-grid k08-long-war stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
+grid k08-long-war stance m1 3 side 0 stance 2 toward 3:3 want 0 0:0 ending 0
 grid k08-long-war event m1 e10 role 4
 grid k08-long-war event m1 e11 role 2
 grid k08-long-war event m1 e12 role 2
@@ -520,6 +520,7 @@ grid k08-long-war rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid k08-long-war rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid k08-long-war counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 0 widened 0
 grid k08-long-war counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid k08-long-war bar m1 actor 3 B2 route 2 side 0
 grid k09-dominion lines 31
 grid k09-dominion cand k9 3:1 state 1 score 565 heart town:10 e11 B 160 n 3/3/0/150 core 1=3:1,3=3:2,3=3:3
 grid k09-dominion candx k9 3:1 dead 0 age 350
@@ -1964,7 +1965,7 @@ grid titles-all rumour m1 3 side 2 source 1 town 10 point 3:1 place 3
 grid titles-all rumour m1 4 side 2 source 2 town 11 point 10:1 place 2
 grid titles-all counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 856 skipped 0 thin 0 title_fallback 0 widened 0
 grid titles-all counts2 dark 0 endings 4 links 0 rumour_towns 3 rumours 4 side_pass 0 sideless 0 sides 3 two_sided 1 voices 1
-grid titles-skip lines 32
+grid titles-skip lines 33
 grid titles-skip cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
 grid titles-skip candx k8 20:10 dead 0 age 100
 grid titles-skip matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The War for the Red Marches
@@ -1978,7 +1979,7 @@ grid titles-skip actor m1 2 role 9 3:2 e14
 grid titles-skip actor m1 3 role 5 3:1 e14
 grid titles-skip stance m1 1 side 1 stance 2 toward 3:2 want 8 5:3 ending 1
 grid titles-skip stance m1 2 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
-grid titles-skip stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
+grid titles-skip stance m1 3 side 0 stance 2 toward 3:3 want 0 0:0 ending 0
 grid titles-skip event m1 e10 role 4
 grid titles-skip event m1 e11 role 2
 grid titles-skip event m1 e12 role 2
@@ -1997,7 +1998,8 @@ grid titles-skip rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid titles-skip rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid titles-skip counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 0 widened 0
 grid titles-skip counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
-grid titles-wrap lines 32
+grid titles-skip bar m1 actor 3 B2 route 2 side 0
+grid titles-wrap lines 33
 grid titles-wrap cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
 grid titles-wrap candx k8 20:10 dead 0 age 100
 grid titles-wrap matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The Long War of the Crag and Bry
@@ -2011,7 +2013,7 @@ grid titles-wrap actor m1 2 role 9 3:2 e14
 grid titles-wrap actor m1 3 role 5 3:1 e14
 grid titles-wrap stance m1 1 side 1 stance 2 toward 3:2 want 8 5:3 ending 1
 grid titles-wrap stance m1 2 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
-grid titles-wrap stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
+grid titles-wrap stance m1 3 side 0 stance 2 toward 3:3 want 0 0:0 ending 0
 grid titles-wrap event m1 e10 role 4
 grid titles-wrap event m1 e11 role 2
 grid titles-wrap event m1 e12 role 2
@@ -2030,7 +2032,8 @@ grid titles-wrap rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid titles-wrap rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid titles-wrap counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 0 widened 0
 grid titles-wrap counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
-grid titles-fallback lines 32
+grid titles-wrap bar m1 actor 3 B2 route 2 side 0
+grid titles-fallback lines 33
 grid titles-fallback cand k8 20:10 state 1 score 510 heart region:3 e10 B 40 n 4/3/0/100 core 9=3:3,9=3:2
 grid titles-fallback candx k8 20:10 dead 0 age 100
 grid titles-fallback matter m1 kind 8 state 1 floor 0 score 510 subject 20:10 y800 e10 o10 k0 title The Matter of Zéééééééééééééééééééééééééééééééééééééééé
@@ -2044,7 +2047,7 @@ grid titles-fallback actor m1 2 role 9 3:2 e14
 grid titles-fallback actor m1 3 role 5 3:1 e14
 grid titles-fallback stance m1 1 side 1 stance 2 toward 3:2 want 8 5:3 ending 1
 grid titles-fallback stance m1 2 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
-grid titles-fallback stance m1 3 side 2 stance 2 toward 3:3 want 8 5:3 ending 2
+grid titles-fallback stance m1 3 side 0 stance 2 toward 3:3 want 0 0:0 ending 0
 grid titles-fallback event m1 e10 role 4
 grid titles-fallback event m1 e11 role 2
 grid titles-fallback event m1 e12 role 2
@@ -2063,6 +2066,7 @@ grid titles-fallback rumour m1 2 side 1 source 1 town 30 point 3:3 place 2
 grid titles-fallback rumour m1 3 side 2 source 1 town 20 point 3:2 place 3
 grid titles-fallback counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 8 lesser 0 margin 0 score 510 skipped 0 thin 0 title_fallback 1 widened 0
 grid titles-fallback counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 0
+grid titles-fallback bar m1 actor 3 B2 route 2 side 0
 reader_base shipped-0-512
 reader GM0-rows | INSERT INTO matter_hook VALUES (1, 1, 1) | matter: rows in a world without the stage
 reader GM1-missing | DELETE FROM meta WHERE key = 'matter.floor' | meta: matter.floor is missing or not valid
@@ -2196,13 +2200,13 @@ world shipped-1-512 block 45 e698f02e1ad574233068200f1c28d3a54bb1eb71f3a676fe490
 world shipped-1-512 line kind = dominion
 world shipped-1-512 line title = The Bound Crowns of Osh'zukh Fort
 world shipped-1-512 line state = at large
-world shipped-1-512 dossier_skeleton 39 9ad2126df387e7075fcb7327b19b6bc3616d3945a8d5778903e408882aa4ba9d
+world shipped-1-512 dossier_skeleton 39 7f142563f5a92b2141ef51b4fab7a321984d85e54236f57337391234f3b45e34
 world shipped-1-512 dossier PENDING-VALIDATION
 world shipped-2-512 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-2-512 table matter 3 a64e14483ea76e1b36bbabd707d97d87aa05fa81eace0094fa4c0e416ab5200b
 world shipped-2-512 table matter_place 14 4390a895dd301614ffbe58fcd4c51541aee6f61d8d62040ca043d6d40c479b44
-world shipped-2-512 table matter_actor 14 310f6844dd27e18681c4b2a048c3b4b2f4c8b78b9d6acf052cfc1a7dbefc868e
-world shipped-2-512 table matter_event 29 12a620836d4eeec31cb275e4e81cd3c9e35c9993782c04f7436318df2b44cad1
+world shipped-2-512 table matter_actor 14 73ed05e93fdd9dccbef6eae42cc65ff63d142e80d9806af6fb97d73f094387c3
+world shipped-2-512 table matter_event 35 dfe48eab5b8df2fd2f4e91d8e555611e74d7ac59a20342d3a06fa1d18e2e7316
 world shipped-2-512 table matter_key 4 e73c77e6ced4d21049d11b2370411692bad65557d79e92f18351e9b306e6563c
 world shipped-2-512 table matter_dungeon 3 01a4e67bb4625cf686e66921629454a048e5b5748596318e13ffb758e3e7db4c
 world shipped-2-512 table matter_hook 10 4a8889e825f8aea3a5fe59e3e221e042cd92fb460c4944f1093b22b4946b52c6
@@ -2235,11 +2239,11 @@ world shipped-2-512 meta matter.title_fallback 0
 world shipped-2-512 meta matter.two_sided 1
 world shipped-2-512 meta matter.voices 2
 world shipped-2-512 meta matter.widened 0
-world shipped-2-512 block 45 f0464b29fea831eeb71a4db004feff205ede29a226428df18709351f704b4909
+world shipped-2-512 block 45 191807f2094f52d260e692bece98a9f2dd4a6812c6eb904ee38c8de924788099
 world shipped-2-512 line kind = last_refuge
 world shipped-2-512 line title = The Last Hearth of Skrunk-Grot
 world shipped-2-512 line state = unredressed
-world shipped-2-512 dossier_skeleton 30 89929eb14bc22f6d3d665ac8c0c8432bb02f6cb5ea73d6c812a84f3f51d07211
+world shipped-2-512 dossier_skeleton 30 ed56e1a7d806cdd1f798764144766d03360dd3a87d5ec2f16789eb09c1634a8c
 world shipped-2-512 dossier PENDING-VALIDATION
 world shipped-3-512 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-3-512 table matter 2 affd362380267cb8f11acbf0c85936d4295830e4b7a8078585aea32057a5fd0f
@@ -2286,16 +2290,16 @@ world shipped-3-512 dossier_skeleton 21 4c045580570bf2f19d77bb3ee2344ce0ba4c9829
 world shipped-3-512 dossier PENDING-VALIDATION
 world shipped-4-512 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-4-512 table matter 3 e559d069d515521abdae1151709a36f00d768a7b1d59e24a664aa3fb8dc625a5
-world shipped-4-512 table matter_place 20 3330e37bbdea45acee285be42db10b468311954106da8b69ea77c63d8f09c7b4
-world shipped-4-512 table matter_actor 30 c85ca615862be0202dc43812eea77f2b45e8380a9e30d5c166f5cd95af396996
+world shipped-4-512 table matter_place 22 682e60965f5ece69ea29ec563bbffbc13ba74de6d21220aed7ad20a9ee10f8d7
+world shipped-4-512 table matter_actor 33 d171e5d7e09ededc3113f9359199d6f613d62447d95f157d3cf8060a1e2e89ed
 world shipped-4-512 table matter_event 28 59b546d823fa9109a186199898376d098efd50fb66f53b6a5674d6a315d500a5
 world shipped-4-512 table matter_key 4 5561344663b3a1bcee6df12228349eeb16ba784745552e15b26f97cc3acc5a29
 world shipped-4-512 table matter_dungeon 3 3b498fd1b78273de60daaacd59d6827f6176a75455680b9cd2692f199049513e
-world shipped-4-512 table matter_hook 19 bf5d8b3681cf2af700c0ac47d663daba5449d4ba46737c42b63afa91809992ef
-world shipped-4-512 table matter_side 8 22da956da0b63181916ce40bfa2be85a9685fd04ec0833becbce581cdb8272a8
+world shipped-4-512 table matter_hook 21 5bed6061549cfca78c2b0ab3a37984dd176eebd9e1463c99a69450c59729d8d2
+world shipped-4-512 table matter_side 8 106fba2347fc443102f88626c02d755a812e3d1d9db7f64f71dd002cda7ee43e
 world shipped-4-512 table matter_ending 10 3e5ec2e8f446c475fdb20a8c07ccc04cd032b9c66696ea207a486ce954d2ea9f
-world shipped-4-512 table matter_link 34 e18b3a1e14b6307e5313660c0cd34fa8f364a061421f7381181acbe82206b569
-world shipped-4-512 table matter_rumour 17 cc2238ad142d893bd6c92162e5557d53c8936fe34427203c10e5d27bb4c41a24
+world shipped-4-512 table matter_link 38 11451e604955c0e8e55a3935f4b6d09caa448080f01d349ce39f74efc352e9d1
+world shipped-4-512 table matter_rumour 17 ac3397271709c33fef880a944c91e220fed835206b4d9b92fd6a084ecb15f186
 world shipped-4-512 meta matter.candidates 7
 world shipped-4-512 meta matter.dark 0
 world shipped-4-512 meta matter.endings 3
@@ -2307,7 +2311,7 @@ world shipped-4-512 meta matter.hooks 6
 world shipped-4-512 meta matter.keys_short 0
 world shipped-4-512 meta matter.kind 15
 world shipped-4-512 meta matter.lesser 2
-world shipped-4-512 meta matter.links 22
+world shipped-4-512 meta matter.links 23
 world shipped-4-512 meta matter.margin 4
 world shipped-4-512 meta matter.rumour_towns 4
 world shipped-4-512 meta matter.rumours 4
@@ -2321,16 +2325,16 @@ world shipped-4-512 meta matter.title_fallback 0
 world shipped-4-512 meta matter.two_sided 1
 world shipped-4-512 meta matter.voices 2
 world shipped-4-512 meta matter.widened 0
-world shipped-4-512 block 45 caa0047f26bcd72c2ff2bfd7c3c7099b94d83fbcf8dd8dbc1c7b1671745fa05f
+world shipped-4-512 block 45 79849b603ae378cda066b0f19e52cf7ea93613bbfe96fc4c7b9986778fe0777c
 world shipped-4-512 line kind = old_enmity
 world shipped-4-512 line title = The Old Hatred of the Realm of Sices and the Zuslit Horde
 world shipped-4-512 line state = contained
-world shipped-4-512 dossier_skeleton 30 21438593fe6d4c8bf1418a02a5f13c29d305055e973c846bb61130b77993b176
+world shipped-4-512 dossier_skeleton 30 b2472a5a34a6391c019c2b7a194163f5c7abdb3e7149ad0dfc36553ea33fcaf2
 world shipped-4-512 dossier PENDING-VALIDATION
 world shipped-0-1024 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-0-1024 table matter 4 d5a2b880e743390187704680b678163a822a5552573c4198cbcf8924e042fa2b
 world shipped-0-1024 table matter_place 24 b89ba43cf1c411797f8e3bc1b6d296273561de526f89a7586491f81c87cb42a3
-world shipped-0-1024 table matter_actor 34 361e453c52590b7e6a10d6db8cf9feba8955eb468654c50bc7f6bbe4326f7fa6
+world shipped-0-1024 table matter_actor 34 3a555f5e579a0f6be911f773eae028885cfdde68e4a6c1b0b74df7b46342ffec
 world shipped-0-1024 table matter_event 40 ab390e58d4fe67fe3b19b6cea39524836ac53bf5256e0c194309dbee2354c24b
 world shipped-0-1024 table matter_key 5 5f2a48128e46e3972e504e8e49969e1aa8ba8bcd4c4805de06bea0c3b25b3e08
 world shipped-0-1024 table matter_dungeon 3 c01a1919f550453c32ea86f09eb7775c58982b614297ffedd173bce8c091625b
@@ -2364,7 +2368,7 @@ world shipped-0-1024 meta matter.title_fallback 0
 world shipped-0-1024 meta matter.two_sided 1
 world shipped-0-1024 meta matter.voices 2
 world shipped-0-1024 meta matter.widened 0
-world shipped-0-1024 block 45 79affaf442a2e06e4dee50abf171a6ad2c9d56a4f4555e87382e3f0492f0ed5e
+world shipped-0-1024 block 45 5011e41f53b1731db4b08ce2270f401ddc7fb2927f4959e7c82933a68c298a52
 world shipped-0-1024 line kind = old_enmity
 world shipped-0-1024 line title = The Old Hatred of the Baskeeb Mob and the House of Nife
 world shipped-0-1024 line state = contained
@@ -2373,7 +2377,7 @@ world shipped-0-1024 dossier PENDING-VALIDATION
 world shipped-1-1024 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-1-1024 table matter 4 b5fb0a062214e9b857a1f25a55f916e646f32be7abcf16304c798458951fce9a
 world shipped-1-1024 table matter_place 26 743bca445db7f7cc7febcc3efd472953669353f662195f14064c03018d990d32
-world shipped-1-1024 table matter_actor 39 fcbc51848e9a4aecebf6f912749d84b644f48ea8c39d8f1430463dddca15c84d
+world shipped-1-1024 table matter_actor 39 0058f008db83ead2ed5e37847aff6b019b38086dc11acba4f206bddc1f9b870f
 world shipped-1-1024 table matter_event 48 d32bed77c7b9f792ea2768af05501600203caf6857f7bb8ddf85d387931d5879
 world shipped-1-1024 table matter_key 4 2485440ba77894491d48cdd9cd41b431e399485a2ead4c72e36e5d6103cf2bbe
 world shipped-1-1024 table matter_dungeon 3 a275d2e268659b08acb53c5989ae340c2a56cd75839de9516afd3364e2ac5fe5
@@ -2407,7 +2411,7 @@ world shipped-1-1024 meta matter.title_fallback 0
 world shipped-1-1024 meta matter.two_sided 1
 world shipped-1-1024 meta matter.voices 3
 world shipped-1-1024 meta matter.widened 0
-world shipped-1-1024 block 45 b30ad66bb7dfdc8314aacc454e2bbfaa970051acceedc9b94b8409c7b968262d
+world shipped-1-1024 block 45 b0262bed21ca7ef0de703694514f780145cd8299e5bb96eb8938be638a1ee5e3
 world shipped-1-1024 line kind = dominion
 world shipped-1-1024 line title = The Yoke of the Warrens of Zeez
 world shipped-1-1024 line state = at large
@@ -2416,13 +2420,13 @@ world shipped-1-1024 dossier PENDING-VALIDATION
 world shipped-7-1024 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-7-1024 table matter 4 981848dd6154afe3be57c3ae836981c05f5663b2de8daeca9b114bb6b6471ef4
 world shipped-7-1024 table matter_place 27 192c0758a4c0e746ffcf9223c76760756b918da28ad040d2232908c111255021
-world shipped-7-1024 table matter_actor 31 f1f5a4c78ca9d1ecbd24fa8f3f6cdfc94f0c053a62ba5eb5859f98ba2d5a518a
+world shipped-7-1024 table matter_actor 31 d8dca7b3c879528bd7b423d8e3a86d7d21a36bbc82c6c675b23b85bfdeeceb88
 world shipped-7-1024 table matter_event 43 4d4724c58c39f23e34e3aa8f25b30c8d30b6519921f64842c91dbee51d616d29
 world shipped-7-1024 table matter_key 4 eb49e0020a0ad6cd72943b3951b1873dd9de85eb08c2c0c42a16513ca501a3d5
 world shipped-7-1024 table matter_dungeon 3 0045e203f9b68c68fd12c9efc6dce4dbfec3996806d825e2c852ece85cd0d6ec
 world shipped-7-1024 table matter_hook 15 e30fc794d78e8dd186b3177f93d04640e3cc7693a7e8cb20fd7e0543e20eec2c
-world shipped-7-1024 table matter_side 11 ef1a340e730df733241327637428f94939ec0ff6f6fe579ebced8e59bbb016f0
-world shipped-7-1024 table matter_ending 13 e9c3437ec8b3505354ae59c51c2b8f8e0bd218994441a04211c8f4c4dcde394c
+world shipped-7-1024 table matter_side 11 be1aaef3b79cb6ac35bb5700c77c9006370e922e088b222899b106b12dec2d09
+world shipped-7-1024 table matter_ending 12 8d4c6b9689d4d30001c1057746d7bd6f8bd8785a3d3e5ca6ad5b70fa7c70ade9
 world shipped-7-1024 table matter_link 42 da0c741cfed423b13c067effde1a0c43b82921fc75a7cc9a6661108fa6adbdf1
 world shipped-7-1024 table matter_rumour 22 bf9633de60427bd14e04f8a8a7ab3b7ab493930c7c27e0039611b1636f1c373d
 world shipped-7-1024 meta matter.candidates 8
@@ -2454,20 +2458,20 @@ world shipped-7-1024 block 45 4f69918bce405efab207d4849f98ae76f28b5d12172f5bf09d
 world shipped-7-1024 line kind = realm_besieged
 world shipped-7-1024 line title = The Long Defeat of the Mirwon League
 world shipped-7-1024 line state = at large
-world shipped-7-1024 dossier_skeleton 39 4cb4cf3785b167dfbb28468b561860513b59364ea43009525b9cae2dc0239363
+world shipped-7-1024 dossier_skeleton 39 b5514f11d2bdd4b391beb016df71e103f18deb0b69758a1bd25955e60bd5ec40
 world shipped-7-1024 dossier PENDING-VALIDATION
 world shipped-42-1024 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-42-1024 table matter 4 c8d5697e5a32cff9990c58f9d30b666a2894d406307c1e541d02b89ebfa04ded
-world shipped-42-1024 table matter_place 27 50a7350a3b056de4d844d7ffc0fb3c9c75e74c5ae0ed28cb0d399e40f9fb7bad
-world shipped-42-1024 table matter_actor 33 e50b96757d61686a9d374a25e450d07379410f2269476e34de3a6841773322d2
+world shipped-42-1024 table matter_place 27 b64c32f80f2f3c33851ce2dde22c5173aa4f3f33d578be387f219d7d65df11a3
+world shipped-42-1024 table matter_actor 34 f72444e29f5039bc6b3617629f473907c9794a4aa66c33eb128a3e422f1c5a8c
 world shipped-42-1024 table matter_event 42 8c3570a86b73809c4b669043c07fa3d80e0bf199a94069ed2bab4309db0417c0
-world shipped-42-1024 table matter_key 4 c7b5adcdaa085a9f5261c49e63cf5ad761ceff41259d16b5e3bf18039d307d8c
+world shipped-42-1024 table matter_key 4 12b6d9c2a189837385764d0522bed544a8364eb2bb9d2d466f21e959fdcede05
 world shipped-42-1024 table matter_dungeon 3 d47a927d609793ffbb3fd2565b05df921181a2be4a0c5673d5cd7ad3b38676fd
 world shipped-42-1024 table matter_hook 30 44421fd421f6a7c085ceab0ac935c3e997db50a3d84a5c9ccba31b6b767365ba
-world shipped-42-1024 table matter_side 9 8fb43d3670175ffaa8a63558338b7619be6f500134fe984806c7896cd92f1d81
+world shipped-42-1024 table matter_side 9 dee8a035634318591c51ab5f545064cc78fabcec9cce3189509f47a6b014e112
 world shipped-42-1024 table matter_ending 10 ce10e83577ad33bd8d750a5e3f4546620e988a9a8cb31ee53b5fc582e1ed0a79
-world shipped-42-1024 table matter_link 64 c45c509d483ba7a50bf35e36188ce58ad1aa1f962f57d9f915e083b5cc87bc9e
-world shipped-42-1024 table matter_rumour 21 96630c2b722b4f10753a65aa70323caadbc2711cb2e8ab0cc89e8b8b56db3081
+world shipped-42-1024 table matter_link 66 b9320601cd5bbde0e685fe53ceea994acffd4522b30517fefa848605b08a0f0a
+world shipped-42-1024 table matter_rumour 21 2843c957c9cb53283aa1cf6bf6239dda3dca59402039936a53478b3d0b15e76d
 world shipped-42-1024 meta matter.candidates 7
 world shipped-42-1024 meta matter.dark 0
 world shipped-42-1024 meta matter.endings 2
@@ -2479,9 +2483,9 @@ world shipped-42-1024 meta matter.hooks 9
 world shipped-42-1024 meta matter.keys_short 0
 world shipped-42-1024 meta matter.kind 7
 world shipped-42-1024 meta matter.lesser 3
-world shipped-42-1024 meta matter.links 38
+world shipped-42-1024 meta matter.links 40
 world shipped-42-1024 meta matter.margin 182
-world shipped-42-1024 meta matter.rumour_towns 3
+world shipped-42-1024 meta matter.rumour_towns 4
 world shipped-42-1024 meta matter.rumours 5
 world shipped-42-1024 meta matter.score 1595
 world shipped-42-1024 meta matter.side_pass 0
@@ -2491,11 +2495,11 @@ world shipped-42-1024 meta matter.skipped 0
 world shipped-42-1024 meta matter.thin 0
 world shipped-42-1024 meta matter.title_fallback 0
 world shipped-42-1024 meta matter.two_sided 1
-world shipped-42-1024 meta matter.voices 1
+world shipped-42-1024 meta matter.voices 2
 world shipped-42-1024 meta matter.widened 0
-world shipped-42-1024 block 45 48b0d8265ecef1a3d7ad3b19ddf8749914fef0b3ec7ae41bf6d20fd844c2afed
+world shipped-42-1024 block 45 bbee81d7616fdbb5584d30737c0d4246c53e34c57fbf5f7f0da9742e2ceb994a
 world shipped-42-1024 line kind = fallen_realm
 world shipped-42-1024 line title = The Unavenged of Glalivedell
 world shipped-42-1024 line state = unredressed
-world shipped-42-1024 dossier_skeleton 39 b315aa231c58ac54c5d6611d0160beaf8ebf6d4341ca88c7a2a8d2e498beb7c8
+world shipped-42-1024 dossier_skeleton 39 70cc7b702199d68d69f465498ae3ed1241625ec637ccd89cd577db02efc74672
 world shipped-42-1024 dossier PENDING-VALIDATION

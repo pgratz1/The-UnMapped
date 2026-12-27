@@ -85,6 +85,8 @@ struct Index {
 //   `dark_side m<id> <side seq or 0>` from dark_side() and `heard_in m<id> <settlement> <rows>` for every settlement
 //   with a rumour row from heard_in().
 // world_report: the world report text; dossier: `report --matter` as (text, error message).
+// co_leads (round 2, spec r3 17): MatterSide::co_leads of every side MatterIndex::load gives, as
+//   (matter id, side seq) -> the actor seq of each co-lead in the order merged; a side without co-leads has no entry.
 inline std::vector<std::pair<std::string, I64>> engine_counts();
 inline std::vector<std::string> engine_fields();
 inline std::vector<std::string> engine_kind_data(const wd::ContentSet& content);
@@ -100,6 +102,7 @@ inline Index index(const std::string& path);
 inline std::vector<std::string> index_lines(const std::string& path);
 inline std::string world_report(const std::string& path);
 inline std::pair<std::string, std::string> dossier(const std::string& path);
+inline std::map<std::pair<I64, I64>, std::vector<I64>> co_leads(const std::string& path);
 
 }  // namespace p609eapi
 
@@ -119,6 +122,7 @@ inline Index index(const std::string&) { return {"not integrated", 3}; }
 inline std::vector<std::string> index_lines(const std::string&) { return {}; }
 inline std::string world_report(const std::string&) { return ""; }
 inline std::pair<std::string, std::string> dossier(const std::string&) { return {"", "not integrated"}; }
+inline std::map<std::pair<I64, I64>, std::vector<I64>> co_leads(const std::string&) { return {}; }
 }  // namespace p609eapi
 #endif
 

@@ -155,6 +155,18 @@ inline std::vector<std::string> index_lines(const std::string& path) {
     }
     return out;
 }
+// Round 2 (spec r3, 17): MatterSide::co_leads, which MatterIndex::load fills from the recomputation of GM7.
+inline std::map<std::pair<I64, I64>, std::vector<I64>> co_leads(const std::string& path) {
+    const p609bapi::detail::Loaded& l = p609bapi::detail::cached(path);
+    REQUIRE_MESSAGE(l.index.has_value(), "MatterIndex::load: " << l.error);
+    std::map<std::pair<I64, I64>, std::vector<I64>> out;
+    for (const wi::MatterEntry& m : l.index->rows()) {
+        for (const wi::MatterSide& s : m.sides) {
+            for (const int c : s.co_leads) out[{static_cast<I64>(m.id), static_cast<I64>(s.seq)}].push_back(static_cast<I64>(c));
+        }
+    }
+    return out;
+}
 inline std::string world_report(const std::string& path) { return p609bapi::world_report(path); }
 inline std::pair<std::string, std::string> dossier(const std::string& path) { return p609bapi::dossier(path); }
 

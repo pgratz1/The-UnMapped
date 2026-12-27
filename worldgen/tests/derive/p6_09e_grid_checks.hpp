@@ -29,6 +29,24 @@ inline std::string cut(const std::string& l) {
     if (l.rfind("cand ", 0) != 0 && l.rfind("relaxed cand ", 0) != 0) return l;
     return l.substr(0, l.find(" heart "));
 }
+// Round 2 (spec r3, 24.1). The grids of round 2 in grids-sides.txt, by name: they run in their own CTest entry
+// (derive_matter_p609e_r3_unit_test.cpp), not in the two unit suites of round 1.
+inline bool is_r3(const std::string& name) {
+    for (const char* p : {"bar-", "k6", "parted-", "cast-out", "merge", "adv-", "voice-", "hunter-"}) {
+        if (name.rfind(p, 0) == 0) return true;
+    }
+    return false;
+}
+// The result lines of round 2 that show what a rule decided and that no stored column holds (the head of the round 2
+// part of grids-sides.txt): as the `dark` lines they are the reference's own and are left out of the comparison with
+// the engine. What they say is held against the stored lines of the same grid in derive_matter_p609e_r3_unit_test.cpp.
+inline bool r3_diagnostic(const std::string& line) {
+    for (const char* p : {"colead ", "borrow ", "guard ", "bar ", "advocate ", "k6step "}) {
+        const std::string q(p);
+        if (line.rfind(q, 0) == 0 || line.rfind("no " + q, 0) == 0) return true;
+    }
+    return false;
+}
 inline void check_grid(const std::string& name) {
     CAPTURE(name);
     const auto gold = grid_results(name);
@@ -38,6 +56,7 @@ inline void check_grid(const std::string& name) {
     std::vector<std::string> want;
     for (const std::string& l : gold) {
         if (l.rfind("dark ", 0) == 0 && !got->dark) continue;   // the DARK step is not stored (see p6_09e_api.hpp)
+        if (r3_diagnostic(l)) continue;
         want.push_back(cut(l));
     }
     for (std::size_t k = 0; k < std::min(want.size(), got->lines.size()); ++k) {   // the first difference, readable
@@ -53,6 +72,7 @@ inline void check_grid(const std::string& name) {
         Grid h{g.name, {}};
         for (const std::string& e : g.expects) {
             if (!got->dark && (e.rfind("dark ", 0) == 0 || e.rfind("no dark ", 0) == 0)) continue;
+            if (r3_diagnostic(e)) continue;
             h.expects.push_back(cut(e));
         }
         const auto bad = expect_problems(h, got->lines);
