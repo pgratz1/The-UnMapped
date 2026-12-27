@@ -84,3 +84,13 @@ Engine: impl notes "Round 2" (771ccfef). Reference: tests notes Part 4 (352d8674
 - **L-E37.** Relation kinds `cult_in` and `faith_of` exist though spec 11.1.1 says no host relation is stored: not used in this round; the as-built spec corrects the sentence and P6-10 decides whether they give a cult its host.
 - **L-E38.** Readings T-30 to T-32, T-34, T-35 and I-20, I-21, I-24 to I-26: where reference and engine agree on the 200 worlds they stand as built; a difference found by the comparison comes to the lead with both readings. The fixtures of 24.1 that cannot be built (F-15) are dropped from the spec at the as-built revision.
 - **L-E39.** The poorest world after round 2 is seed 152, "The Blight on the Drowsing Reaches" (two sides, two voices, two endings, seven places, four keys, three events); it replaces seed 87 as the floor case.
+
+## Round 2 integrated (2026-12-27)
+
+Engine and reference agree on 200 of 200 worlds (impl notes "Round 2 integration"; tests notes Part 5).
+
+- **L-E40 (I-20 against T-32; spec 4.3.1).** The caps count events taken; the engineer's fix stands and I-20 is withdrawn.
+- **L-E41 (T-37, T-38).** L-E32 (a) is read by the cause alone (the caused war or claim need not itself be in X), and L-E33 applies to realms, at test 5. Both as built on both sides.
+- **L-E42 (MS19, restating L-E36).** The bound is: every ending of `reconcile` or `destroy` with a candidate that qualifies has an advocate, where a candidate that leads or sits on a side does not qualify, nor does a realm with only a trade tie to one party. Reported, not bounded: endings with no advocate (38 of 64 `reconcile`, 28 `destroy`). Advocates for those are quest generation's matter and the P6-10 list's (the critic's F2).
+- **L-E43 (D-1 to D-3).** All three are test-side: the 09b unit test's loop filters the diagnostic `bar` line as it filters the others; the C++ dossier skeleton prints `asleep` under W5; the CLI test expects no `; sealed` tail on a `keep` of a region under W3. The test writer changes them; the reference's skeleton follows if it differs.
+- **L-E44. Paul's answer to Q-P6-09e-9 (2026-12-27): "I do like a realm divided as a great matter".** The kind "a realm divided" is added in P6-10 and may be a world's great matter. Recorded in proposals and the questions file at the merge.
