@@ -150,7 +150,8 @@ std::optional<std::string> check_shape(const MatterTables& tb) {
     // P6-09e 15.2: the four new tables.
     if (auto bad = check_seq(tb.sides, "matter_side", matters)) return bad;
     for (const db::MatterSideRow& d : tb.sides) {
-        const bool want = in_range(d.want, 1, 10) || (d.want == MATTER_WANT_UNLEASH && d.rule == MATTER_SIDE_RULE_DARK);
+        // Lead ruling L-E17: the code in range only; a want 12 off the dark side is GM10's.
+        const bool want = in_range(d.want, 1, 10) || d.want == MATTER_WANT_UNLEASH;
         const bool open = d.open_type == 0 || d.open_type == matter_detail::T_CIV ||
                           d.open_type == matter_detail::T_FIGURE || d.open_type == matter_detail::T_FACTION;
         if (!in_range(d.rule, 1, 11) || !want || !open || !in_range(d.service, 0, 7) || d.lead < 1 || d.ending < 1 ||

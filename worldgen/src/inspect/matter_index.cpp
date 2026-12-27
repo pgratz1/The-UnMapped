@@ -468,7 +468,7 @@ std::string_view matter_stance_word(int stance) noexcept {
 
 std::string_view matter_want_word(int want) noexcept {
     static constexpr std::array<std::string_view, 13> WORDS = {
-        "",     "destroy",   "keep sealed", "reopen", "recover",     "restore",   "keep",
+        "none", "destroy",   "keep sealed", "reopen", "recover",     "restore",   "keep",
         "throw off", "possess", "expose", "keep hidden", "reconcile", "unleash"};
     return word_of(WORDS, want);
 }

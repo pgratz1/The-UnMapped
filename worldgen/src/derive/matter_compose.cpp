@@ -332,20 +332,21 @@ struct KeyState {
 };
 
 // P6-09e 12.2 reason 6: the item lies at a site or settlement that is a
-// place of the matter of role 1, 3, 6, 7 or 8; (0, 0) when not.
+// place of the matter of role 1, 3, 6, 7 or 8; (0, 0) when not. Lead ruling
+// L-E15: the item's site equals a place's site, else its settlement equals
+// the settlement of any such place row, whatever the place's form.
 Ref lies_at(const Composed& m, const Loc& loc) {
     const auto role_fits = [](int role) {
         return role == MATTER_PLACE_HEART || role == MATTER_PLACE_STRONGHOLD || role == MATTER_PLACE_SEAT ||
                role == MATTER_PLACE_SCAR || role == MATTER_PLACE_COURT;
     };
     for (const PlaceOut& p : m.places) {
-        if (role_fits(p.role) && loc.site != 0 && p.loc.form == MATTER_FORM_SITE && p.loc.site == loc.site) {
+        if (role_fits(p.role) && loc.site != 0 && p.loc.site == loc.site) {
             return {T_SITE, loc.site};
         }
     }
     for (const PlaceOut& p : m.places) {
-        if (role_fits(p.role) && loc.settlement != 0 && p.loc.form == MATTER_FORM_SETTLEMENT &&
-            p.loc.settlement == loc.settlement) {
+        if (role_fits(p.role) && loc.settlement != 0 && p.loc.settlement == loc.settlement) {
             return {T_SETTLEMENT, loc.settlement};
         }
     }

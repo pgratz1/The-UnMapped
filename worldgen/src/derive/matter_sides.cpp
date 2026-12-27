@@ -958,13 +958,15 @@ void stance_of(const MatterFacts& mf, const Composed& m, std::size_t i, const st
         out.toward = toward.second;
     };
     set(MATTER_STANCE_NONE, NONE);
-    if (p.role == MATTER_ROLE_VOICE) {
-        for (const SideOut& s : m.sides) {
-            if (s.voice == static_cast<int>(i) + 1) {
-                set(MATTER_STANCE_SPEAKS, {s.lead_type, s.lead});
-                return;
-            }
+    // A voice, whatever its role: 9, toward the lead it speaks for (lead ruling L-E14). A figure
+    // that leads a side is its own voice and keeps the stance of its tests.
+    for (const SideOut& s : m.sides) {
+        if (s.voice == static_cast<int>(i) + 1 && s.lead_seq != s.voice) {
+            set(MATTER_STANCE_SPEAKS, {s.lead_type, s.lead});
+            return;
         }
+    }
+    if (p.role == MATTER_ROLE_VOICE) {
         return;
     }
     if (p.type == T_GOD) {
@@ -1097,7 +1099,8 @@ void compose_endings(const MatterFacts& mf, const MatterTuning& t, Composed& m) 
             case MATTER_WANT_RECOVER:
             case MATTER_WANT_POSSESS: {
                 const Ref holder = mf.holder_of_object(object.first, object.second);
-                loser = holder != lead ? holder : opp;
+                // Lead ruling L-E13: an item nobody holds loses the opposing lead.
+                loser = holder.second != 0 && holder != lead ? holder : opp;
                 break;
             }
             case MATTER_WANT_RESTORE: loser = opp; break;
