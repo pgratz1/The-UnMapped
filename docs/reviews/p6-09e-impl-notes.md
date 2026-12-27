@@ -109,3 +109,78 @@ Also validation's and not touched: `p1-worlds.txt`, `p3-worlds.txt`, `p3_data_re
 - Only `linux-gcc-release` was built and run; no other preset, no slow suite, no MSVC.
 - Not seen in the 50 worlds: the fallback side (I-9), the object of a K7 extra without a conqueror (I-10), a figure that leads one side and would be the voice of another.
 - For the as-built spec: 10.2 (the loser rule as L-E13), 8 (a voice of any role), 12.2 reason 6 (L-E15), 14.2's message (L-E16), 16 (GM3 and GM10 as L-E17).
+
+## Round 2
+
+Generator engineer, 2026-12-27. Spec r3, lead rulings L-E26 to L-E30. Generator 0.63.0 and schema 38 unchanged; no tuning field, `meta` key, column or code added. Preset `linux-gcc-release`, targets `worldgen` and `worldgen-cli` only. The reference, fixtures, goldens and tests were not read or touched. Scripts, logs and worlds: `~/.cache/the-unmapped/out/p6-09e/r2/` (`sweep.sh`, `summary.py`, `summary.txt`, `sweep.sum`, `hash.sum`, `worlds/`).
+
+### What was built
+
+- **Facts** (`matter.cpp`, `matter_internal.hpp`): R(p) `realm_of`, parted and the freed realm (`freed_of`), K(a) `cast_out`, `bond_since` (the newest alliance or vassal row in force of a pair), dead(x), W of a last refuge (`refuge_wars`). The audit's A7: `in_force_` is a set of one key type and the lookup builds that key (no heterogeneous comparison).
+- **4.3.1** (`matter_compose.cpp`): `compose` replaces the composed candidate's X by X with W, so every rule but the score reads it; `compose_events` takes the last war, its end, takings and battles, then the earlier wars, then the salience walk.
+- **9.2.1**: K3's recover line is not built for the caster-out; the third line names K(a).
+- **9.2.2** (`merge_sides`): after the dark side, before the fallback; the guard uses the same two-sided test as 6.1. Co-leads are actors at step 4, targets after their lead, and take the stance of the co-lead rule.
+- **9.5 and 9.5.1** (`side_by_route`, `bar_of`): routes in `seq` order, bars B1 to B4, V+ computed in `build_sides`; test 5's event clause is void for a parted pair.
+- **10.1** rows 2, 3, 5 and 7; **10.3** advocates (`add_advocates`), rows appended at step 10 and left out of the floor test; `widen` drops them before it adds rows and `assign_stances` finds them again.
+- **11.1.1** (`find_voices`): two passes, computed with the sides; the court of a voice borrowed by rows 2 to 4 is the seat place of that realm.
+- **Reader**: GM9's new clause; GM7 recomputes everything else. `matter_tables_problem` has a fifth, defaulted parameter that returns the co-leads of the recomputation; `MatterResult::co_leads` (`MatterCoLead`), `MatterSide::co_leads` filled by `MatterIndex::load`.
+- **18.1** (`matter_index.*`, `matter_report.cpp`): `matter_state_text`, `matter_want_text`, `matter_object_entity`, `matter_object_phrase`, `matter_seal_text`; W1 to W7 in the dossier.
+
+### Readings R3-1 to R3-9
+
+- **R3-1 confirmed for seed 70, short for seed 187.** Seed 70's 1,830 dead are event 1149, kind 85 `battle_led`, year 5090, the Court of Osmiell (c1) as `loser`, an event of X: the Court is in V+ and is now uncommitted. The Circle of Iathshia (c8) fought there as `loser_ally` and is not in V+; it stays on the cult's side. In seed 187 the relic's corruption caused a claim on the Warrens of Gnuzdrink and a `war_declared` on the Glialia Ring; neither kind is in V+, so both still stand with the cult that would unleash the sword. Built as the spec defines V+; adding the `defender` of a `war_declared` of X (and the `loser_ally` of the battles) would be a one-line change for the lead to rule on.
+- **R3-2, R3-3, R3-4, R3-7, R3-8, R3-9**: built as read. Roles confirmed in the catalogue: 125 `rebel`, `overlord`; 126 `vassal`, `overlord`; 112 `taker`; 115 `civilization`; 119 `civilization`.
+- **R3-5 confirmed**: no K4 subject in 200 worlds has a 119.
+- **R3-6 confirmed**: role 2 `faction` of kind 130 is the faith taken up (with `god`), role 4 `former` the one left (with `former_god`).
+
+### Readings taken (for the spec and the reference)
+
+- **I-20** 4.3.1, "at most three" and "at most four": counted over the ordered lists, whether or not an event was already held (the first three takings of the list; battles fill the list to three; the first four of the sequence of earlier declarations and their ends). An event already held is passed over and not replaced.
+- **I-21** The parted amendment is inside test 5 itself, so it also binds the co-lead rule, allied(a, b) and tie 5 of `matter_link`.
+- **I-22** 10.3, a party that is no actor: by the letter it must have "want 0" when evaluated, but a realm that refused gets `reconcile` from 10.1 row 7 and a hunter `destroy` from row 6, so the letter would never add the parties the section says it adds. Built: it qualifies with want 0 **or with the want and object of that ending**.
+- **I-23** 10.1 rows 2 and 3 are given only to a party that can act (a live realm, a faction not ended, an alive figure). By the letter a dead figure of the caster-out realm "wants to destroy" the relic (seen in seed 70 before the change).
+- **I-24** W1 on an actor line is applied only to the realm itself; another actor of that side still prints `keep <realm>`. The ending line keeps its `; to <gainer>` after `<realm> keeps its vassals`.
+- **I-25** After a widening the advocates of the first pass are dropped before the widening adds rows, so that the rows of step 10 follow every other row (invariant 26). No widened matter has an advocate in 200 worlds.
+- **I-26** `matter_object_phrase` takes the party the phrase is said of and a naming function; `matter_tables_problem` gained a defaulted out-parameter (the spec says no other signature changes; `co_leads` cannot reach the index otherwise).
+- A positional `MatterSide{...}` with fifteen values no longer compiles under `-Werror=missing-field-initializers`; none exists in the tests today.
+
+### Measured, seeds 0 to 199 at 1024 (`summary.py`, an independent scan of the stored rows)
+
+| # | Round 1 | Round 2 | Bound | |
+| --- | --- | --- | --- | --- |
+| MS17 | 9 great, 28 some | 0 actors on a side whose ending names them or their realm the loser; 0 at odds with the lead's realm; 0 parted; 0 caster-out on a holding side (every matter of every world) | 0 | met; V+ is proved by GM7 only |
+| MS17, moved | | 66 actors of great matters went from a side to uncommitted, 10 to another side (renumbering by merges included), 28 actor rows are new | | reported |
+| MS18 | 30 | 25 great matters with two endings of one outcome and object; 0 where the gainers are joined by an alliance or vassal row in force | 2, 20 | allied met; all duplicates 25 against 20 |
+| MS19 | 60 of 65; 28; 88 | `reconcile` unfavoured 44 of 64 (69%); `destroy` unfavoured in 28 great matters; all outcomes 72 of 570 | 50%, 15, 45 | **missed, all three** |
+| MS20 | 13 | 11: seeds 2, 105, 169 (`fallen_realm`), 29, 167, 183 (`hidden_faith`), 65, 149, 165, 189, 194 (`horror_sealed`) | 6 | **missed**; MS3 185 of 200 (92.5%) |
+| MS21 | 3 to 6 events | 24 last refuges, 9 to 12 events, median 12, none below 6; seeds 60 and 87 store 12 with the declarations and the peace | 3, 8 | met |
+| MS22 | | 1 world: seed 86, `old_enmity` to `last_refuge` (the last refuge scored 1272 against 1264 at round 1 and failed the floor; with W it passes) | 10 | met |
+
+- **Why MS19 misses.** One row was added by step 10 in 200 worlds; 25 uncommitted actors favour an ending through 10.1. Of the 28 unfavoured `destroy` endings, 13 name a monster with no 51, 87 or 136, 4 a relic with no caster-out, and in the other 11 every hunter is a lead or sits on a side (seed 13: the realm of the hero leads "recover"; seed 19: both hunters lead sides). A `reconcile` advocate is missing where the realms that refused are at odds with a party or stand on a side.
+- **Why MS20 misses.** The order's realm already speaks for another side (seed 65 and 149: the hold whose order guards the seal leads "reopen"; seed 2: the order serves the conqueror), or a hidden cult was taken in by no realm (183). Seed 42 has its voice (the ruler of the House of Finen).
+- **Kind shares**: unchanged but `last_refuge` 24 (23) and `old_enmity` 47 (48). Two-sided 200 of 200, no one-sided world, `side_pass` 12, dark sides 25, MS4 129 worlds with an uncommitted realm or order (106), sides of great matters 478 (483), links to matter 1 4,696 (4,658).
+
+### The critic's seeds
+
+| Seed | Now |
+| --- | --- |
+| 15 | gone: the Warrens of Zatchgreeg are uncommitted and want to keep Warlord's Drop |
+| 22 | gone: the Warrens of Nubab are uncommitted |
+| 56 | gone: the Kingdom of Ashur is "victim of" the Mob on the rebels' side; the Mob "wants to keep its vassals" |
+| 70 | gone for the Court of Osmiell (uncommitted) and the Horde (leads "destroy"); the Circle of Iathshia still favours the unleashing (R3-1) |
+| 187 | **not gone**: Gnuzdrink and the Glialia Ring still favour the unleashing (R3-1) |
+| 119 | gone for the Bat-Grub Mob (uncommitted); the Bugrork Mob stays with the cult as an enemy of the lead, by the rule |
+| 183 | gone: Clan Dorndark with the Flaeiash Ring, one "expose" ending; the cult's side still has no voice |
+| 21 | gone: the Hold of Dandgra with the Warrens of Sneezz, one "reopen" ending |
+| 14 | partly: the Derd League favours `reconcile`; the Realm of Rathenn refused and stays without a want |
+| 42 | gone: voice Fenlie, court Iennmie |
+| 60 | gone: 12 events with the wars of 5724, 5813 and 5948 and the peace of 5984 |
+| 87 | gone: 12 events with the war of 5470, Brasbrinham and the peace of 5761. W2 as specified now prints "The Dald League wants to restore The Dald League" |
+
+### Checks
+
+- Build clean (`worldgen`, `worldgen-cli`). 200 worlds generate; `report` and `report --matter` succeed on all 200 with empty stderr, so every reader check passes.
+- Seed 3 twice: byte-identical.
+- `hash --detail` against the round-1 world on 20 seeds (0, 3, 7, 14, 15, 21, 22, 38, 42, 56, 60, 70, 87, 119, 123, 133, 160, 183, 187, 199): only `file`, `table meta` (8 seeds) and `table matter*` lines differ.
+- Lint: 0 findings.
+- Not done: no test executable built or run, no comparison with the reference (`check-world`), one preset only, the viewer's use of the wording functions.

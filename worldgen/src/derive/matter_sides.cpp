@@ -581,9 +581,13 @@ void Lines::by_kind() {
                 bearer = {T_FIGURE, h->holder};
             }
             add(bearer, MATTER_WANT_KEEP, subject, MATTER_SIDE_RULE_FIRST);
-            add(realm(a->civ), MATTER_WANT_RECOVER, subject, MATTER_SIDE_RULE_OPPONENT);
-            const db::EventRow* cast = latest_of("artifact_cast_out", T_ARTIFACT, a->id, "artifact");
-            const Ref caster = cast != nullptr ? realm(f.role_first(*cast, "civilization")) : NONE;
+            // r3 9.2.1: the realm that cast the relic out does not want it back; it
+            // leads the side that would destroy it. The recover line has no "else".
+            const Id k = mf.cast_out(a->id);
+            if (a->civ != k) {
+                add(realm(a->civ), MATTER_WANT_RECOVER, subject, MATTER_SIDE_RULE_OPPONENT);
+            }
+            const Ref caster = realm(k);
             if (free(caster)) {
                 add(caster, MATTER_WANT_DESTROY, subject, MATTER_SIDE_RULE_ENEMY);
             } else {
@@ -827,7 +831,8 @@ bool test_holds(const MatterFacts& mf, int test, const Ref& p, const Ref& q, std
         }
         case 5: {
             if (p_realm && q_realm) {
-                return mf.joined("alliance", a, b) || any_event_of(mf, x, T_CIV, a, [&](const db::EventRow& e) {
+                // r3 8: the event clause does not hold for a parted pair (F1).
+                return mf.joined("alliance", a, b) || (!mf.parted(a, b) && any_event_of(mf, x, T_CIV, a, [&](const db::EventRow& e) {
                            if (is_kind(f, e, {"ally_joined_war", "ally_aided_hold"})) {
                                return f.names(e, "ally", a) && f.names(e, "partner", b);
                            }
@@ -839,7 +844,7 @@ bool test_holds(const MatterFacts& mf, int test, const Ref& p, const Ref& q, std
                                       (f.names(e, "loser_ally", a) && f.names(e, "loser", b));
                            }
                            return false;
-                       });
+                       }));
             }
             if (p_order && q_realm) {
                 return mf.serves(a) == b;
@@ -945,12 +950,179 @@ int first_opposed(const Composed& m, int s) {
     return 0;
 }
 
-// 8: the stance of actor i and the entity it points at.
-void stance_of(const MatterFacts& mf, const Composed& m, std::size_t i, const std::vector<Ref>& targets,
+// r3 0: allied(a, b), two leads: test 1 (the vassal not aggrieved), test 2
+// or test 5 of 8 one way or the other; their realms not at odds, not parted.
+bool allied(const MatterFacts& mf, const Ref& a, const Ref& b, std::span<const Id> x) {
+    const auto one_way = [&](const Ref& p, const Ref& q) {
+        if (test_holds(mf, 1, p, q, x) && !mf.aggrieved(p.second, q.second)) {
+            return true;
+        }
+        return test_holds(mf, 2, p, q, x) || test_holds(mf, 5, p, q, x);
+    };
+    if (a == b || (!one_way(a, b) && !one_way(b, a))) {
+        return false;
+    }
+    const Id ra = mf.realm_of(a), rb = mf.realm_of(b);
+    return !(ra != 0 && rb != 0 && mf.at_odds(ra, rb)) && !mf.parted(ra, rb);
+}
+
+// 6.1 over a vector of sides, the side at `skip` left out (npos: none).
+bool two_sided_of(const MatterFacts& mf, const Composed& m, const std::vector<SideOut>& sides, std::size_t skip) {
+    for (std::size_t a = 0; a < sides.size(); ++a) {
+        for (std::size_t b = a + 1; b < sides.size(); ++b) {
+            if (a == skip || b == skip) {
+                continue;
+            }
+            if (opener_of(mf, {sides[a].lead_type, sides[a].lead}).second != 0 &&
+                opener_of(mf, {sides[b].lead_type, sides[b].lead}).second != 0 &&
+                sides_opposed(m, sides[a], sides[b])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// r3 9.2.2: allied leads that want the same thing are one side. t = 2, 3, ...
+// in seq order is merged into the smallest earlier kept side that passes the
+// four tests; the kept sides keep their order.
+void merge_sides(const MatterFacts& mf, Composed& m) {
+    std::vector<SideOut>& sides = m.sides;
+    for (std::size_t t = 1; t < sides.size();) {
+        bool merged = false;
+        for (std::size_t s = 0; s < t && !merged; ++s) {
+            const SideOut& a = sides[s];
+            const SideOut& b = sides[t];
+            if (a.rule == MATTER_SIDE_RULE_DARK || b.rule == MATTER_SIDE_RULE_DARK) {
+                continue;  // 1
+            }
+            if (a.want != b.want || a.want_type != b.want_type || a.want_ref != b.want_ref) {
+                continue;  // 2: equal objects, not equivalent ones
+            }
+            const Ref lead_s{a.lead_type, a.lead}, lead_t{b.lead_type, b.lead};
+            if (!allied(mf, lead_t, lead_s, m.cand.x)) {
+                continue;  // 3
+            }
+            if (b.want == MATTER_WANT_RECOVER || b.want == MATTER_WANT_POSSESS) {
+                const Ref holder = mf.holder_of_object(b.want_type, b.want_ref);
+                const Id realm = mf.realm_of(lead_t);
+                if (holder.second != 0 && (holder == lead_t || (realm != 0 && holder == Ref{T_CIV, realm}))) {
+                    continue;  // 3: a co-lead is never the loser of its own side's ending
+                }
+            }
+            if (two_sided_of(mf, m, sides, sides.size()) && !two_sided_of(mf, m, sides, t)) {
+                continue;  // 4: the guard
+            }
+            sides[s].co_leads.push_back(lead_t);
+            sides.erase(sides.begin() + static_cast<std::ptrdiff_t>(t));
+            merged = true;
+        }
+        if (!merged) {
+            ++t;
+        }
+    }
+}
+
+// 11.1: the voice of a lead by its own rule, as a figure; 0 none.
+Id own_voice(const MatterFacts& mf, const Ref& lead) {
+    const HookFacts& f = mf.f;
+    Id voice = 0;
+    if (lead.first == T_CIV) {
+        voice = f.ruler_at_end(lead.second);
+    } else if (lead.first == T_FACTION) {
+        const db::FactionRow* x = by_id(f.in.factions, lead.second);
+        voice = x == nullptr ? 0 : (x->kind == 3 ? mf.master(x->id) : x->founder);
+    } else if (lead.first == T_FIGURE) {
+        voice = lead.second;
+    }
+    return voice != 0 && f.alive(voice) ? voice : 0;
+}
+
+// r3 11.1.1 row 4: the live realm of the smallest id that took the faith of
+// cult x in and has not turned on it; 0 none.
+Id host_of_cult(const MatterFacts& mf, Id cult) {
+    const HookFacts& f = mf.f;
+    const Id k107 = HookFacts::kind("cult_adopted"), k108 = HookFacts::kind("cult_suppressed"),
+             k130 = HookFacts::kind("faith_changed"), k131 = HookFacts::kind("cult_uncovered");
+    std::map<Id, bool> took;  // realm -> its latest event about the cult is an adoption
+    for (const Id id : f.of_entity(T_FACTION, cult)) {  // ascending: the latest stays
+        const db::EventRow* e = f.event(id);
+        if (e == nullptr || (e->kind != k107 && e->kind != k108 && e->kind != k130 && e->kind != k131)) {
+            continue;
+        }
+        const Id civ = f.role_first(*e, "civilization");
+        if (civ != 0) {
+            took[civ] = e->kind == k107 || (e->kind == k130 && f.names(*e, "faction", cult));
+        }
+    }
+    for (const auto& [civ, good] : took) {  // ascending id
+        if (good && f.live(civ)) {
+            return civ;
+        }
+    }
+    return 0;
+}
+
+// 11.1 and r3 11.1.1: the voice of each side as a figure, and the realm of a borrowed court.
+void find_voices(const MatterFacts& mf, Composed& m) {
+    const HookFacts& f = mf.f;
+    std::vector<Id> voices;  // pass 1, in side order (a figure that leads is its own voice, I-5)
+    std::vector<Id> speaking;  // every figure that is the voice of a side
+    for (SideOut& s : m.sides) {
+        s.voice_figure = 0;
+        s.court_realm = 0;
+        if (s.lead_type == T_FIGURE) {
+            speaking.push_back(s.lead);
+            continue;
+        }
+        const Id voice = own_voice(mf, {s.lead_type, s.lead});
+        if (voice == 0 || std::find(voices.begin(), voices.end(), voice) != voices.end()) {
+            continue;
+        }
+        voices.push_back(voice);
+        speaking.push_back(voice);
+        s.voice_figure = voice;
+    }
+    for (SideOut& s : m.sides) {  // pass 2
+        if (s.lead_type != T_FACTION || s.voice_figure != 0 || opener_of(mf, {s.lead_type, s.lead}).second == 0) {
+            continue;
+        }
+        std::vector<std::pair<Id, Id>> candidates;  // (figure, the realm of its court; 0: the lead's own)
+        for (const Ref& co : s.co_leads) {
+            candidates.emplace_back(own_voice(mf, co), 0);
+        }
+        const db::FactionRow* x = by_id(f.in.factions, s.lead);
+        if (x != nullptr && x->kind == 3) {
+            const Id served = mf.serves(x->id);
+            if (served != 0 && f.live(served)) {
+                candidates.emplace_back(f.ruler_at_end(served), served);
+            }
+            if (x->civ != 0 && x->civ != served && f.live(x->civ)) {
+                candidates.emplace_back(f.ruler_at_end(x->civ), x->civ);
+            }
+        } else if (x != nullptr && x->kind == 1) {
+            const Id host = host_of_cult(mf, x->id);
+            if (host != 0) {
+                candidates.emplace_back(f.ruler_at_end(host), host);
+            }
+        }
+        for (const auto& [figure, realm] : candidates) {
+            if (figure != 0 && f.alive(figure) && std::find(speaking.begin(), speaking.end(), figure) == speaking.end()) {
+                s.voice_figure = figure;
+                s.court_realm = realm;
+                speaking.push_back(figure);
+                break;
+            }
+        }
+    }
+}
+
+// 8: the stance of an actor and the entity it points at. seq: its row (1-based); 0 for a
+// party that is no actor yet (10.3), which is no voice and no co-lead.
+void stance_of(const MatterFacts& mf, const Composed& m, const ActorOut& p, int seq, const std::vector<Ref>& targets,
                ActorOut& out) {
     const HookFacts& f = mf.f;
     const Cand& c = m.cand;
-    const ActorOut& p = m.actors[i];
     const Ref self{p.type, p.id};
     const auto set = [&out](int stance, const Ref& toward) {
         out.stance = stance;
@@ -961,12 +1133,28 @@ void stance_of(const MatterFacts& mf, const Composed& m, std::size_t i, const st
     // A voice, whatever its role: 9, toward the lead it speaks for (lead ruling L-E14). A figure
     // that leads a side is its own voice and keeps the stance of its tests.
     for (const SideOut& s : m.sides) {
-        if (s.voice == static_cast<int>(i) + 1 && s.lead_seq != s.voice) {
+        if (seq != 0 && s.voice == seq && s.lead_seq != s.voice) {
             set(MATTER_STANCE_SPEAKS, {s.lead_type, s.lead});
             return;
         }
     }
     if (p.role == MATTER_ROLE_VOICE) {
+        return;
+    }
+    // r3 8: a co-lead: the first of tests 1, 2 and 5 toward its side's lead, else ally of it.
+    for (const SideOut& s : m.sides) {
+        if (seq == 0 || std::find(s.co_lead_seqs.begin(), s.co_lead_seqs.end(), seq) == s.co_lead_seqs.end()) {
+            continue;
+        }
+        const Ref lead{s.lead_type, s.lead};
+        int stance = MATTER_STANCE_ALLY;
+        for (const int test : {1, 2, 5}) {
+            if (test_holds(mf, test, self, lead, c.x)) {
+                stance = STANCE_OF_TEST[static_cast<std::size_t>(test)];
+                break;
+            }
+        }
+        set(stance, lead);
         return;
     }
     if (p.type == T_GOD) {
@@ -1356,6 +1544,39 @@ void build_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
         s.want_ref = c.subject;
         m.sides.push_back(s);
     }
+    // r3 9.5.1: V+, the realms the dark thing or its bearers struck.
+    if (c.kind == MATTER_KIND_HORROR_AWAKE || c.kind == MATTER_KIND_HORROR_SEALED ||
+        c.kind == MATTER_KIND_DARK_RELIC || c.kind == MATTER_KIND_SCOURGE) {
+        std::set<Id> plus(m.victims.begin(), m.victims.end());
+        for (const Id id : c.x) {
+            const db::EventRow* e = f.event(id);
+            if (e == nullptr) {
+                continue;
+            }
+            Id realm = 0;
+            if (is_kind(f, *e, {"siege", "sacked", "settlement_captured"})) {
+                realm = f.role_first(*e, "defender");
+            } else if (is_kind(f, *e, {"battle", "battle_at_pass", "allied_battle", "battle_led"})) {
+                realm = f.role_first(*e, "loser");
+            }
+            if (realm != 0) {
+                plus.insert(realm);
+            }
+        }
+        if (c.kind == MATTER_KIND_DARK_RELIC) {
+            for (const Id id : f.of_entity(T_ARTIFACT, c.subject)) {
+                const db::EventRow* e = f.event(id);
+                if (e != nullptr && is_kind(f, *e, {"tyranny"}) && f.names(*e, "artifact", c.subject)) {
+                    const Id realm = f.role_first(*e, "civilization");
+                    if (realm != 0) {
+                        plus.insert(realm);
+                    }
+                }
+            }
+        }
+        m.victims_plus.assign(plus.begin(), plus.end());
+    }
+    merge_sides(mf, m);  // r3 9.2.2: after the lines and the dark side, before the fallback
     // 9.3: the fallback side when no side has an opener.
     const bool open = std::any_of(m.sides.begin(), m.sides.end(), [&mf](const SideOut& s) {
         return opener_of(mf, {s.lead_type, s.lead}).second != 0;
@@ -1386,16 +1607,18 @@ void build_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
             m.sideless = true;
         }
     }
+    find_voices(mf, m);  // r3 3 (c): the voices are a function of the sides; the courts of 12.1 read them
 }
 
-void assign_stances(const MatterFacts& mf, Composed& m) {
-    const HookFacts& f = mf.f;
-    const Cand& c = m.cand;
-    const Ref heart = MatterFacts::heart_entity(c.heart);
-    // 8: the targets: the side leads in side order, then the actors of role 1 in actor order.
+namespace {
+
+// 8: the targets: the leads of each side in side order, a side's co-leads
+// after its lead (r3), then the actors of role 1 in actor order.
+std::vector<Ref> targets_of(const Composed& m) {
     std::vector<Ref> targets;
     for (const SideOut& s : m.sides) {
         targets.emplace_back(s.lead_type, s.lead);
+        targets.insert(targets.end(), s.co_leads.begin(), s.co_leads.end());
     }
     for (const ActorOut& a : m.actors) {
         const Ref r{a.type, a.id};
@@ -1403,114 +1626,471 @@ void assign_stances(const MatterFacts& mf, Composed& m) {
             targets.push_back(r);
         }
     }
+    return targets;
+}
+
+// r3 0: RL(s), the realms of the leads of a side, ascending.
+std::vector<Id> realms_of_leads(const MatterFacts& mf, const SideOut& s) {
+    std::set<Id> out;
+    const auto add = [&](const Ref& lead) {
+        const Id realm = mf.realm_of(lead);
+        if (realm != 0) {
+            out.insert(realm);
+        }
+    };
+    add({s.lead_type, s.lead});
+    for (const Ref& co : s.co_leads) {
+        add(co);
+    }
+    return {out.begin(), out.end()};
+}
+
+// r3 9.5.1: the bar (1 to 4 for B1 to B4) that keeps p off side `side` (1-based); 0 none.
+int bar_of(const MatterFacts& mf, const Composed& m, const Ref& p, int side) {
+    const HookFacts& f = mf.f;
+    const Cand& c = m.cand;
+    const SideOut& s = m.sides[static_cast<std::size_t>(side - 1)];
+    const Id realm = mf.realm_of(p);
+    // B1: the loser of the side's ending.
+    if (s.ending >= 1 && s.ending <= static_cast<int>(m.endings.size())) {
+        const EndingOut& e = m.endings[static_cast<std::size_t>(s.ending - 1)];
+        const Ref loser{e.loser_type, e.loser};
+        if (e.loser != 0 && (loser == p || (realm != 0 && loser == Ref{T_CIV, realm}))) {
+            return 1;
+        }
+    }
+    if (realm == 0) {
+        return 0;
+    }
+    const std::vector<Id> leads = realms_of_leads(mf, s);
+    // B2 (a): at odds with a lead's realm, or sacked or taken by it in X with no newer bond.
+    for (const Id a : leads) {
+        if (a == realm) {
+            continue;
+        }
+        if (mf.at_odds(a, realm)) {
+            return 2;
+        }
+        const Id bond = std::max(mf.bond_since("alliance", a, realm), mf.bond_since("vassal", a, realm));
+        for (const Id id : f.of_entity(T_CIV, realm)) {  // ascending
+            if (id <= bond || !std::binary_search(c.x.begin(), c.x.end(), id)) {
+                continue;
+            }
+            const db::EventRow* e = f.event(id);
+            if (e != nullptr && is_kind(f, *e, {"sacked", "settlement_captured"}) && f.names(*e, "attacker", a) &&
+                f.names(*e, "defender", realm)) {
+                return 2;
+            }
+        }
+    }
+    // B2 (b): the side profits by the dark thing and the realm is one it struck.
+    const bool dark_kind = c.kind == MATTER_KIND_HORROR_AWAKE || c.kind == MATTER_KIND_HORROR_SEALED ||
+                           c.kind == MATTER_KIND_DARK_RELIC || c.kind == MATTER_KIND_SCOURGE;
+    const bool on_dark = s.want_type == c.subject_type && s.want_ref == c.subject;
+    const bool profits = dark_kind && (s.rule == MATTER_SIDE_RULE_DARK || s.rule == MATTER_SIDE_RULE_FAITHFUL ||
+                                       ((s.want == MATTER_WANT_KEEP || s.want == MATTER_WANT_UNLEASH) && on_dark));
+    if (profits && std::binary_search(m.victims_plus.begin(), m.victims_plus.end(), realm)) {
+        return 2;
+    }
+    // B3: parted from a lead's realm.
+    for (const Id a : leads) {
+        if (mf.parted(a, realm)) {
+            return 3;
+        }
+    }
+    // B4: the realm that cast the relic out, on a side that would hold or loose it.
+    if (s.want_type == T_ARTIFACT &&
+        (s.want == MATTER_WANT_RECOVER || s.want == MATTER_WANT_POSSESS || s.want == MATTER_WANT_KEEP ||
+         s.want == MATTER_WANT_UNLEASH) &&
+        mf.cast_out(s.want_ref) == realm) {
+        return 4;
+    }
+    return 0;
+}
+
+// 9.5, r3 9.5.1: the side of an actor that is no lead and no co-lead: the
+// first candidate of its route from which it is not barred; 0 none.
+int side_by_route(const MatterFacts& mf, const Composed& m, const ActorOut& a) {
+    const Cand& c = m.cand;
+    const Ref heart = MatterFacts::heart_entity(c.heart);
+    const Ref self{a.type, a.id};
+    const Ref q{a.toward_type, a.toward};
+    int q_side = 0;
+    if (a.stance != 0) {
+        const int seq = find_actor(m, q.first, q.second);
+        q_side = seq != 0 ? m.actors[static_cast<std::size_t>(seq - 1)].side : 0;
+    }
+    std::vector<int> route;
+    bool bars = true;
+    const auto opposed_to = [&](int side) {
+        if (side < 1 || side > static_cast<int>(m.sides.size())) {
+            return;
+        }
+        for (std::size_t i = 0; i < m.sides.size(); ++i) {  // seq order
+            if (static_cast<int>(i) + 1 != side && sides_opposed(m, m.sides[i], m.sides[static_cast<std::size_t>(side - 1)])) {
+                route.push_back(static_cast<int>(i) + 1);
+            }
+        }
+    };
+    switch (a.stance) {
+        case MATTER_STANCE_SPEAKS:
+        case MATTER_STANCE_PATRON: return q_side;  // never barred
+        case MATTER_STANCE_ALLY:
+        case MATTER_STANCE_SHELTERING:
+            if (q_side != 0) {
+                route.push_back(q_side);
+            }
+            break;
+        case MATTER_STANCE_VASSAL:
+            if (!mf.aggrieved(a.id, q.second)) {
+                if (q_side != 0) {
+                    route.push_back(q_side);
+                }
+                break;
+            }
+            for (std::size_t i = 0; i < m.sides.size(); ++i) {
+                if (m.sides[i].want == MATTER_WANT_THROW_OFF && m.sides[i].want_type == T_CIV &&
+                    m.sides[i].want_ref == q.second) {
+                    route.push_back(static_cast<int>(i) + 1);
+                }
+            }
+            opposed_to(q_side);
+            break;
+        case MATTER_STANCE_ENEMY:
+        case MATTER_STANCE_VICTIM:
+            if (q_side != 0) {
+                opposed_to(q_side);
+                break;
+            }
+            for (std::size_t i = 0; i < m.sides.size(); ++i) {
+                const Ref object{m.sides[i].want_type, m.sides[i].want_ref};
+                if ((m.sides[i].want == MATTER_WANT_DESTROY || m.sides[i].want == MATTER_WANT_RECOVER) &&
+                    (equivalent(c, object, q) || equivalent(c, object, heart))) {
+                    route.push_back(static_cast<int>(i) + 1);
+                }
+            }
+            break;
+        case MATTER_STANCE_HUNTING:  // r3: a hunter joins a side that would destroy the monster, no other
+            for (std::size_t i = 0; i < m.sides.size(); ++i) {
+                if (m.sides[i].want == MATTER_WANT_DESTROY && Ref{m.sides[i].want_type, m.sides[i].want_ref} == q) {
+                    route.push_back(static_cast<int>(i) + 1);
+                }
+            }
+            break;
+        default: return 0;  // refused, holding, none: uncommitted
+    }
+    for (const int side : route) {
+        if (!bars || bar_of(mf, m, self, side) == 0) {
+            return side;
+        }
+    }
+    return 0;
+}
+
+// 10.1: the want of an actor of side 0 (the first row that holds), into a.
+void want_uncommitted(const MatterFacts& mf, const Composed& m, const std::vector<Ref>& targets, ActorOut& a) {
+    const HookFacts& f = mf.f;
+    const Cand& c = m.cand;
+    const Ref heart = MatterFacts::heart_entity(c.heart);
+    const Ref self{a.type, a.id};
+    const Ref q{a.toward_type, a.toward};
+    const Id realm = mf.realm_of(self);
+    const auto want = [&a](int w, const Ref& object) {
+        a.want = w;
+        a.want_type = object.first;
+        a.want_ref = object.second;
+    };
+    want(MATTER_WANT_NONE, NONE);
+    if (a.stance == MATTER_STANCE_VASSAL && mf.aggrieved(a.id, q.second)) {  // 1
+        want(MATTER_WANT_THROW_OFF, q);
+        return;
+    }
+    // Reading I-23: rows 2 and 3 are for a party that can act: a live realm, a faction not
+    // ended, an alive figure (a dead figure of the realm is given no want).
+    const bool acts = (a.type == T_CIV && f.live(a.id)) || (a.type == T_FACTION && f.not_ended(a.id)) ||
+                      (a.type == T_FIGURE && f.alive(a.id));
+    if (realm != 0 && acts) {  // 2: the freed realm of a parted pair, toward the first such lead in target order
+        for (const Ref& o : targets) {
+            const bool leads = std::any_of(m.sides.begin(), m.sides.end(), [&o](const SideOut& s) {
+                return Ref{s.lead_type, s.lead} == o || std::find(s.co_leads.begin(), s.co_leads.end(), o) != s.co_leads.end();
+            });
+            if (leads && o.first == T_CIV && mf.freed_of(realm, o.second) == realm) {
+                want(MATTER_WANT_THROW_OFF, o);
+                return;
+            }
+        }
+        if (c.subject_type == T_ARTIFACT && mf.cast_out(c.subject) == realm) {  // 3
+            want(MATTER_WANT_DESTROY, {T_ARTIFACT, c.subject});
+            return;
+        }
+    }
+    if (a.stance == MATTER_STANCE_HOLDING) {  // 4
+        want(MATTER_WANT_KEEP, q);
+        return;
+    }
+    const Id holder = mf.heart_holder(c.heart);
+    if (a.type == T_CIV && holder != 0 && a.id == holder) {  // 5
+        want(MATTER_WANT_KEEP, heart);
+        return;
+    }
+    if ((a.stance == MATTER_STANCE_HUNTING || a.stance == MATTER_STANCE_VICTIM) && q.first == T_MONSTER) {  // 6
+        want(MATTER_WANT_DESTROY, q);
+        return;
+    }
+    const bool war_kind = c.kind == MATTER_KIND_LONG_WAR || c.kind == MATTER_KIND_OLD_ENMITY;
+    std::vector<Id> parties;
+    for (const CoreActor& core : c.core) {
+        if (core.role == MATTER_ROLE_PARTY && core.type == T_CIV) {
+            parties.push_back(core.id);
+        }
+    }
+    if (!war_kind || parties.size() != 2) {
+        return;
+    }
+    if (a.stance == MATTER_STANCE_REFUSED && q.first == T_CIV && (q.second == parties[0] || q.second == parties[1]) &&
+        realm != 0 && !mf.at_odds(realm, parties[0]) && !mf.at_odds(realm, parties[1])) {  // 7
+        want(MATTER_WANT_RECONCILE, heart);
+        return;
+    }
+    if (a.type == T_CIV && f.live(a.id) &&
+        (mf.joined("alliance", a.id, parties[0]) || mf.joined("trade", a.id, parties[0])) &&
+        (mf.joined("alliance", a.id, parties[1]) || mf.joined("trade", a.id, parties[1]))) {  // 8
+        want(MATTER_WANT_RECONCILE, heart);
+    }
+}
+
+// 10.2: the first ending with the actor's want and object; 0 none.
+int ending_wanted(const Composed& m, const ActorOut& a) {
+    if (a.want == 0) {
+        return 0;
+    }
+    for (std::size_t e = 0; e < m.endings.size(); ++e) {
+        if (m.endings[e].outcome == a.want && m.endings[e].object_type == a.want_type &&
+            m.endings[e].object == a.want_ref) {
+            return static_cast<int>(e) + 1;
+        }
+    }
+    return 0;
+}
+
+// r3 10.3: the candidates for the advocate of an ending of side 0, in order.
+std::vector<Ref> advocate_candidates(const MatterFacts& mf, const Composed& m, const EndingOut& e) {
+    const HookFacts& f = mf.f;
+    const Cand& c = m.cand;
+    std::vector<Ref> out;
+    if (e.outcome == MATTER_WANT_RECONCILE) {
+        std::vector<Id> parties;
+        for (const CoreActor& core : c.core) {
+            if (core.role == MATTER_ROLE_PARTY && core.type == T_CIV) {
+                parties.push_back(core.id);
+            }
+        }
+        if ((c.kind != MATTER_KIND_LONG_WAR && c.kind != MATTER_KIND_OLD_ENMITY) || parties.size() != 2) {
+            return out;
+        }
+        const auto party = [&parties](Id civ) { return civ == parties[0] || civ == parties[1]; };
+        // 1: the realms that refused or left a party's call, by the number of such events.
+        std::map<Id, std::int64_t> refused;
+        for (const Id id : c.x) {
+            const db::EventRow* row = f.event(id);
+            if (row == nullptr || !is_kind(f, *row, {"ally_refused", "ally_withdrew"}) ||
+                !party(f.role_first(*row, "partner"))) {
+                continue;
+            }
+            const Id ally = f.role_first(*row, "ally");
+            if (ally != 0 && !party(ally) && f.live(ally) && !mf.at_odds(ally, parties[0]) && !mf.at_odds(ally, parties[1])) {
+                ++refused[ally];
+            }
+        }
+        std::vector<std::pair<std::int64_t, Id>> order;
+        for (const auto& [civ, n] : refused) {
+            order.emplace_back(-n, civ);
+        }
+        std::stable_sort(order.begin(), order.end());
+        for (const auto& [n, civ] : order) {
+            out.emplace_back(T_CIV, civ);
+        }
+        // 2: the realms tied to both parties.
+        for (const db::CivilizationRow& row : f.in.civilizations) {  // ascending id
+            if (!row.ended_year && !party(row.id) &&
+                (mf.joined("alliance", row.id, parties[0]) || mf.joined("trade", row.id, parties[0])) &&
+                (mf.joined("alliance", row.id, parties[1]) || mf.joined("trade", row.id, parties[1]))) {
+                out.emplace_back(T_CIV, row.id);
+            }
+        }
+        return out;
+    }
+    if (e.outcome != MATTER_WANT_DESTROY) {
+        return out;
+    }
+    if (e.object_type == T_ARTIFACT) {
+        const Id k = mf.cast_out(e.object);
+        if (k != 0) {
+            out.emplace_back(T_CIV, k);
+        }
+        return out;
+    }
+    if (e.object_type != T_MONSTER) {
+        return out;
+    }
+    const Id monster = e.object;
+    const Id k136 = HookFacts::kind("order_founded");
+    // 1: the orders founded against the monster, ascending id.
+    for (const db::FactionRow& o : f.in.factions) {
+        const db::EventRow* row = o.kind == 3 && !o.ended_year && o.founding_event != 0 ? f.event(o.founding_event) : nullptr;
+        if (row != nullptr && row->kind == k136 && f.names(*row, "monster", monster)) {
+            out.emplace_back(T_FACTION, o.id);
+        }
+    }
+    // 2: the realms that drove it off, raised a hero against it or founded an order against it,
+    // by the latest such event descending.
+    std::map<Id, Id> latest;  // realm -> event
+    for (const Id id : f.of_entity(T_MONSTER, monster)) {  // ascending: the latest stays
+        const db::EventRow* row = f.event(id);
+        if (row == nullptr || !is_kind(f, *row, {"monster_driven_off", "hero_rose", "order_founded"}) ||
+            !f.names(*row, "monster", monster)) {
+            continue;
+        }
+        const Id civ = f.role_first(*row, "civilization");
+        if (civ != 0 && f.live(civ)) {
+            latest[civ] = id;
+        }
+    }
+    std::vector<std::pair<Id, Id>> order;
+    for (const auto& [civ, event] : latest) {
+        order.emplace_back(-event, civ);
+    }
+    std::stable_sort(order.begin(), order.end());
+    for (const auto& [event, civ] : order) {
+        out.emplace_back(T_CIV, civ);
+    }
+    return out;
+}
+
+// r3 10.3, 7.2 step 10: an advocate for each ending of side 0 with outcome
+// reconcile or destroy that no actor favours.
+void add_advocates(const MatterFacts& mf, Composed& m, const std::vector<Ref>& targets) {
+    std::vector<Ref> taken;
+    const auto leads_or_speaks = [&m](const Ref& p, int seq) {
+        for (const SideOut& s : m.sides) {
+            if (Ref{s.lead_type, s.lead} == p || std::find(s.co_leads.begin(), s.co_leads.end(), p) != s.co_leads.end() ||
+                (seq != 0 && s.voice == seq) || (p.first == T_FIGURE && s.voice_figure == p.second)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    for (std::size_t i = 0; i < m.endings.size(); ++i) {
+        const EndingOut& e = m.endings[i];
+        const int seq_e = static_cast<int>(i) + 1;
+        if (e.side != 0 || (e.outcome != MATTER_WANT_RECONCILE && e.outcome != MATTER_WANT_DESTROY) ||
+            std::any_of(m.actors.begin(), m.actors.end(), [seq_e](const ActorOut& a) { return a.ending == seq_e; })) {
+            continue;
+        }
+        for (const Ref& p : advocate_candidates(mf, m, e)) {
+            if (std::find(taken.begin(), taken.end(), p) != taken.end()) {
+                continue;
+            }
+            const int seq = find_actor(m, p.first, p.second);
+            if (leads_or_speaks(p, seq)) {
+                continue;
+            }
+            if (seq != 0) {
+                ActorOut& a = m.actors[static_cast<std::size_t>(seq - 1)];
+                if (a.side != 0 || a.want != 0) {
+                    continue;
+                }
+                a.want = e.outcome;
+                a.want_type = e.object_type;
+                a.want_ref = e.object;
+                a.ending = seq_e;
+                taken.push_back(p);
+                break;
+            }
+            if (!mf.entity_exists(p.first, p.second)) {
+                continue;
+            }
+            // A party that is no actor: evaluated as one (stance by 8, side by 9.5 and 9.5.1, want by 10.1).
+            ActorOut a;
+            a.role = MATTER_ROLE_WITNESS;
+            a.type = p.first;
+            a.id = p.second;
+            const Id named = mf.latest_naming(m.cand.x, p.first, p.second);
+            a.event = named != 0 ? named : m.cand.event;
+            ActorOut stance = a;
+            stance_of(mf, m, a, 0, targets, stance);
+            a = stance;
+            if (side_by_route(mf, m, a) != 0) {
+                continue;
+            }
+            want_uncommitted(mf, m, targets, a);
+            // Reading I-22: it qualifies with no want of its own, or with the want of this ending.
+            const bool same = a.want == e.outcome && a.want_type == e.object_type && a.want_ref == e.object;
+            if (a.want != 0 && !same) {
+                continue;
+            }
+            a.side = 0;
+            a.want = e.outcome;
+            a.want_type = e.object_type;
+            a.want_ref = e.object;
+            a.ending = seq_e;
+            m.actors.push_back(a);
+            ++m.advocates;
+            taken.push_back(p);
+            break;
+        }
+    }
+}
+
+}  // namespace
+
+void assign_stances(const MatterFacts& mf, Composed& m) {
+    // The advocates of an earlier pass go; they are found again below.
+    m.actors.resize(m.actors.size() - m.advocates);
+    m.advocates = 0;
+    const std::vector<Ref> targets = targets_of(m);
     for (std::size_t i = 0; i < m.actors.size(); ++i) {
         ActorOut out = m.actors[i];
-        stance_of(mf, m, i, targets, out);
+        stance_of(mf, m, m.actors[i], static_cast<int>(i) + 1, targets, out);
         out.side = 0;
         out.want = 0;
         out.want_type = out.want_ref = 0;
         out.ending = 0;
         m.actors[i] = out;
     }
-    // 9.5: the side of each actor: the leads first, then in actor order.
+    // 9.5: the side of each actor: the leads and co-leads first, then in actor order.
     std::vector<std::uint8_t> lead(m.actors.size(), 0);
     for (std::size_t s = 0; s < m.sides.size(); ++s) {
-        const int seq = m.sides[s].lead_seq;
-        if (seq != 0) {
-            m.actors[static_cast<std::size_t>(seq - 1)].side = static_cast<int>(s) + 1;
-            lead[static_cast<std::size_t>(seq - 1)] = 1;
+        const auto place = [&](int seq) {
+            if (seq != 0) {
+                m.actors[static_cast<std::size_t>(seq - 1)].side = static_cast<int>(s) + 1;
+                lead[static_cast<std::size_t>(seq - 1)] = 1;
+            }
+        };
+        place(m.sides[s].lead_seq);
+        for (const int seq : m.sides[s].co_lead_seqs) {
+            place(seq);
         }
     }
-    const auto side_of = [&m](Id type, Id id) {
-        const int seq = find_actor(m, type, id);
-        return seq != 0 ? m.actors[static_cast<std::size_t>(seq - 1)].side : 0;
-    };
     for (std::size_t i = 0; i < m.actors.size(); ++i) {
-        ActorOut& a = m.actors[i];
-        if (lead[i] != 0) {
-            continue;
-        }
-        const Ref q{a.toward_type, a.toward};
-        const int q_side = a.stance != 0 ? side_of(q.first, q.second) : 0;
-        switch (a.stance) {
-            case MATTER_STANCE_SPEAKS:
-            case MATTER_STANCE_PATRON:
-            case MATTER_STANCE_ALLY:
-            case MATTER_STANCE_SHELTERING: a.side = q_side; break;
-            case MATTER_STANCE_VASSAL:
-                if (!mf.aggrieved(a.id, q.second)) {
-                    a.side = q_side;
-                    break;
-                }
-                for (std::size_t s = 0; s < m.sides.size() && a.side == 0; ++s) {
-                    if (m.sides[s].want == MATTER_WANT_THROW_OFF && m.sides[s].want_type == T_CIV &&
-                        m.sides[s].want_ref == q.second) {
-                        a.side = static_cast<int>(s) + 1;
-                    }
-                }
-                if (a.side == 0) {
-                    a.side = first_opposed(m, q_side);
-                }
-                break;
-            case MATTER_STANCE_ENEMY:
-            case MATTER_STANCE_HUNTING:
-            case MATTER_STANCE_VICTIM:
-                if (q_side != 0) {
-                    a.side = first_opposed(m, q_side);
-                    break;
-                }
-                for (std::size_t s = 0; s < m.sides.size() && a.side == 0; ++s) {
-                    const Ref object{m.sides[s].want_type, m.sides[s].want_ref};
-                    if ((m.sides[s].want == MATTER_WANT_DESTROY || m.sides[s].want == MATTER_WANT_RECOVER) &&
-                        (equivalent(c, object, q) || equivalent(c, object, heart))) {
-                        a.side = static_cast<int>(s) + 1;
-                    }
-                }
-                break;
-            default: break;  // refused, holding, none: uncommitted
+        if (lead[i] == 0) {
+            m.actors[i].side = side_by_route(mf, m, m.actors[i]);
         }
     }
     // 10.1: the want of each actor; 10.2: the ending it favours.
-    const bool war_kind = c.kind == MATTER_KIND_LONG_WAR || c.kind == MATTER_KIND_OLD_ENMITY;
-    std::vector<Id> parties;
-    for (const CoreActor& a : c.core) {
-        if (a.role == MATTER_ROLE_PARTY && a.type == T_CIV) {
-            parties.push_back(a.id);
-        }
-    }
     for (ActorOut& a : m.actors) {
-        const auto want = [&a](int w, const Ref& object) {
-            a.want = w;
-            a.want_type = object.first;
-            a.want_ref = object.second;
-        };
         if (a.side != 0) {
             const SideOut& s = m.sides[static_cast<std::size_t>(a.side - 1)];
-            want(s.want, {s.want_type, s.want_ref});
+            a.want = s.want;
+            a.want_type = s.want_type;
+            a.want_ref = s.want_ref;
             a.ending = s.ending;
             continue;
         }
-        const Ref q{a.toward_type, a.toward};
-        if (a.stance == MATTER_STANCE_VASSAL && mf.aggrieved(a.id, q.second)) {
-            want(MATTER_WANT_THROW_OFF, q);
-        } else if (a.stance == MATTER_STANCE_HOLDING) {
-            want(MATTER_WANT_KEEP, q);
-        } else if ((a.stance == MATTER_STANCE_HUNTING || a.stance == MATTER_STANCE_VICTIM) && q.first == T_MONSTER) {
-            want(MATTER_WANT_DESTROY, q);
-        } else if (war_kind && parties.size() == 2 && a.type == T_CIV && f.live(a.id) &&
-                   (mf.joined("alliance", a.id, parties[0]) || mf.joined("trade", a.id, parties[0])) &&
-                   (mf.joined("alliance", a.id, parties[1]) || mf.joined("trade", a.id, parties[1]))) {
-            want(MATTER_WANT_RECONCILE, heart);
-        }
-        if (a.want != 0) {
-            for (std::size_t e = 0; e < m.endings.size() && a.ending == 0; ++e) {
-                if (m.endings[e].outcome == a.want && m.endings[e].object_type == a.want_type &&
-                    m.endings[e].object == a.want_ref) {
-                    a.ending = static_cast<int>(e) + 1;
-                }
-            }
-        }
+        want_uncommitted(mf, m, targets, a);
+        a.ending = ending_wanted(m, a);
     }
+    add_advocates(mf, m, targets);  // 10.3
 }
 
 void finish_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m, bool great) {
@@ -1536,6 +2116,14 @@ void finish_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m, boo
         if (s.lead_seq == 0) {
             fail("a side lead is no actor");
         }
+        s.co_lead_seqs.clear();
+        for (const Ref& co : s.co_leads) {
+            const int seq = find_actor(m, co.first, co.second);
+            if (seq == 0) {
+                fail("a co-lead is no actor");
+            }
+            s.co_lead_seqs.push_back(seq);
+        }
         const Ref open = opener_of(mf, {s.lead_type, s.lead});
         s.open_type = open.second != 0 ? open.first : 0;
         s.open_ref = open.second;
@@ -1550,25 +2138,17 @@ void finish_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m, boo
             }
         }
     }
-    // 7.2 step 9, 11.1: the voices, in side order.
-    std::vector<Id> voices;
+    // 7.2 step 9, 11.1, 11.1.1: the voices found with the sides, in side order.
     for (SideOut& s : m.sides) {
-        Id voice = 0;
-        if (s.lead_type == T_CIV) {
-            voice = f.ruler_at_end(s.lead);
-        } else if (s.lead_type == T_FACTION) {
-            const db::FactionRow* x = by_id(f.in.factions, s.lead);
-            voice = x == nullptr ? 0 : (x->kind == 3 ? mf.master(x->id) : x->founder);
-        } else if (s.lead_type == T_FIGURE) {
+        if (s.lead_type == T_FIGURE) {
             s.voice = s.lead_seq;  // the figure itself; no row is added
             continue;
         }
-        if (voice == 0 || !f.alive(voice) || std::find(voices.begin(), voices.end(), voice) != voices.end()) {
+        if (s.voice_figure == 0) {
             continue;
         }
-        voices.push_back(voice);
-        add_actor(MATTER_ROLE_VOICE, T_FIGURE, voice, m.actors[static_cast<std::size_t>(s.lead_seq - 1)].event);
-        s.voice = find_actor(m, T_FIGURE, voice);
+        add_actor(MATTER_ROLE_VOICE, T_FIGURE, s.voice_figure, m.actors[static_cast<std::size_t>(s.lead_seq - 1)].event);
+        s.voice = find_actor(m, T_FIGURE, s.voice_figure);
     }
     compose_endings(mf, t, m);
     assign_stances(mf, m);

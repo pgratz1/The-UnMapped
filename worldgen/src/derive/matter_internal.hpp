@@ -180,6 +180,24 @@ public:
     // The latest race_relation band of two races; -1 none.
     [[nodiscard]] std::int64_t race_band(Id a, Id b) const;
 
+    // --- P6-09e r3 (round 2) ---
+    // 0: R(p), the realm of an entity: a realm itself, a figure's civ, an
+    // order's S(o) else its civ; 0 for any other entity and for a result
+    // that is not a live realm.
+    [[nodiscard]] Id realm_of(const Ref& p) const;
+    // 0: parted(p, q), and the freed realm of the pair (0 when not parted).
+    [[nodiscard]] bool parted(Id p, Id q) const { return freed_of(p, q) != 0; }
+    [[nodiscard]] Id freed_of(Id p, Id q) const;
+    // 0: K(a), the realm that cast the artifact out and has not taken it back; 0 none.
+    [[nodiscard]] Id cast_out(Id artifact) const;
+    // The largest since_event of the rows of that kind in force at E joining
+    // the realms p and q in either order; 0 none.
+    [[nodiscard]] Id bond_since(std::string_view kind, Id p, Id q) const;
+    // 0: dead(x), the sum of the values dead, winner_dead and loser_dead.
+    [[nodiscard]] std::int64_t dead(Id event) const;
+    // 4.3.1: W of a K6 candidate with a foe, ascending; empty otherwise.
+    [[nodiscard]] std::vector<Id> refuge_wars(const Cand& c) const;
+
 private:
     std::map<Id, Id> covering_;
     std::map<Id, Id> hold_of_;
@@ -191,7 +209,10 @@ private:
     std::vector<Id> empty_;
     std::map<std::pair<Id, Id>, std::vector<Id>> wars_;
     std::map<Id, std::vector<Id>> causes_;
-    std::set<std::tuple<std::string, Id, Id, Id, Id>, std::less<>> in_force_;
+    using ForceKey = std::tuple<std::string, Id, Id, Id, Id>;  // (kind, a_type, a, b_type, b)
+    std::set<ForceKey> in_force_;
+    std::map<std::tuple<std::string, Id, Id>, Id> bond_since_;  // (kind, smaller realm, larger realm)
+    std::map<std::pair<Id, Id>, std::pair<Id, Id>> parted_;     // (smaller, larger) -> (z, the freed realm)
     std::map<std::pair<std::string, Id>, std::vector<Id>, std::less<>> partners_;
     std::map<std::pair<Id, Id>, Id> vassal_since_;
     std::map<Id, Id> serves_;
@@ -240,6 +261,13 @@ struct SideOut {
     int service = 0;
     Id service_type = 0, service_ref = 0, service_hook = 0;
     int place = 0;  // the seq of its court, 0 none
+    // r3: 9.2.2 the co-leads in the order merged, and their actor seqs;
+    // 11.1, 11.1.1: the voice as a figure (0 none; a figure lead is its own
+    // voice and has 0 here) and, for a voice borrowed by rows 2 to 4, the
+    // realm at whose seat the court is.
+    std::vector<Ref> co_leads;
+    std::vector<int> co_lead_seqs;
+    Id voice_figure = 0, court_realm = 0;
 };
 // P6-09e 10.2: one ending.
 struct EndingOut {
@@ -272,6 +300,8 @@ struct Composed {
     std::vector<RumourOut> rumours;
     std::vector<std::pair<Id, int>> hooks;  // 12.3: (hook, tie), ascending hook
     std::vector<Id> victims;                // 9.6: V of the dark thing, ascending (empty outside kinds 1, 2, 3, 5)
+    std::vector<Id> victims_plus;           // 9.5.1: V+, ascending (empty outside kinds 1, 2, 3, 5)
+    std::size_t advocates = 0;              // 7.2 step 10: the rows it added, the last of `actors`
     int dark_step = 0;                      // 9.6: the step of DARK that gave the lead; 0 none
     bool two_sided = false, sideless = false;
 };
@@ -283,7 +313,8 @@ struct Composed {
 // those of the subject when it is a realm; another subject excludes no realm
 // and rule 3 then takes events in ascending id only.
 void widen(const MatterFacts& mf, Composed& m);
-// Invariant 9: the five counts and the floor test (P6-09e 6.2: actors other than voices).
+// Invariant 9: the five counts and the floor test (P6-09e 6.2: the actors of
+// steps 1 to 8, so neither voices nor the advocates of step 10).
 struct Richness {
     std::int64_t places = 0, regions = 0, actors = 0, keys = 0, events = 0;
     [[nodiscard]] bool ok() const noexcept {
@@ -306,7 +337,9 @@ void build_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m);
 // the side, want and ending of every actor, the endings, the hooks of 12.3,
 // the services, the rumours of 12.5, and two_sided of 6.1.
 void finish_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m, bool great);
-// 8, 9.5, 10.1: the stance, side, want and ending of every actor again (after the widening).
+// 8, 9.5, 9.5.1, 10.1, 10.3: the stance, side, want and ending of every
+// actor and the advocates of step 10 (again after the widening, which drops
+// the advocates of the first pass before it adds its rows).
 void assign_stances(const MatterFacts& mf, Composed& m);
 // 8: the first of the tests 1 to 7 that p passes against q, as its stance; 0 none. x: X, ascending.
 [[nodiscard]] int stance_between(const MatterFacts& mf, Ref p, Ref q, std::span<const Id> x, int last_test);

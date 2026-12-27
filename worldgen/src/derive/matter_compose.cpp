@@ -7,11 +7,14 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -122,6 +125,9 @@ void compose_actors(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
     // P6-09e 7.2 step 4: the side leads not yet actors, in side order.
     for (const SideOut& s : m.sides) {
         add_actor(mf, m, MATTER_ROLE_PARTY, s.lead_type, s.lead);
+        for (const Ref& co : s.co_leads) {  // r3 9.2.2: each side's co-leads after its lead
+            add_actor(mf, m, MATTER_ROLE_PARTY, co.first, co.second);
+        }
     }
     // Step 5: the orders named in X, by the number of events, then id.
     added = 0;
@@ -245,7 +251,9 @@ void compose_places(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
     }
     // P6-09e 12.1: the courts, one per side in order; one equal to an earlier place folds into it.
     for (SideOut& s : m.sides) {
-        s.place = add_place(m, MATTER_PLACE_COURT, mf.court_of(s.lead_type, s.lead), s.lead_type, s.lead);
+        // r3 11.1.1: a voice borrowed from a realm's ruler is found at that realm's seat.
+        const Loc court = s.court_realm != 0 ? mf.seat_place(s.court_realm) : mf.court_of(s.lead_type, s.lead);
+        s.place = add_place(m, MATTER_PLACE_COURT, court, s.lead_type, s.lead);
     }
 }
 
@@ -262,6 +270,78 @@ void compose_events(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
     const Id o = c.x.front(), l = c.x.back();
     m.origin_event = o;
     std::set<Id> held = {o, l, d};
+    // r3 4.3.1: a last refuge with a foe takes its wars first (c.x is X with W here).
+    const auto take = [&held, &t](Id e) {
+        if (e != 0 && static_cast<std::int64_t>(held.size()) < t.events_max) {
+            held.insert(e);  // an event already held is passed over
+        }
+    };
+    const std::vector<Id> w = mf.refuge_wars(c);
+    const Id k21 = HookFacts::kind("war_declared");
+    std::vector<Id> declared;  // ascending
+    for (const Id e : w) {
+        if (f.event_kind(e) == k21) {
+            declared.push_back(e);
+        }
+    }
+    if (!declared.empty()) {
+        const auto kind_in = [&f](Id e, std::initializer_list<std::string_view> keys) {
+            const Id k = f.event_kind(e);
+            for (const std::string_view key : keys) {
+                if (k == HookFacts::kind(key)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        // The end of the war declared by v: the first peace, truce, conquest or war_won after it, below `before`.
+        const auto end_of = [&](Id v, Id before) {
+            for (const Id e : w) {  // ascending
+                if (e > v && (before == 0 || e < before) && kind_in(e, {"peace", "truce", "civ_conquered", "war_won"})) {
+                    return e;
+                }
+            }
+            return Id{0};
+        };
+        // The events of W after v of those kinds, by (dead descending, id ascending).
+        const auto by_dead = [&](Id v, std::initializer_list<std::string_view> keys) {
+            std::vector<std::pair<std::int64_t, Id>> order;
+            for (const Id e : w) {
+                if (e > v && kind_in(e, keys)) {
+                    order.emplace_back(-mf.dead(e), e);
+                }
+            }
+            std::stable_sort(order.begin(), order.end());
+            return order;
+        };
+        // 1: the last war, its end, its takings, its battles.
+        const Id last = declared.back();
+        take(last);
+        take(end_of(last, 0));
+        const auto takings = by_dead(last, {"sacked", "settlement_captured", "settlements_ceded"});
+        const std::size_t n_takings = std::min<std::size_t>(3, takings.size());
+        for (std::size_t i = 0; i < n_takings; ++i) {
+            take(takings[i].second);
+        }
+        if (n_takings < 2) {
+            const auto battles = by_dead(last, {"battle", "battle_at_pass", "allied_battle", "battle_led"});
+            for (std::size_t i = 0; i < battles.size() && n_takings + i < 3; ++i) {
+                take(battles[i].second);
+            }
+        }
+        // 2: the earlier wars, at most four events.
+        std::vector<Id> earlier;
+        for (std::size_t i = declared.size() - 1; i-- > 0;) {  // descending id
+            earlier.push_back(declared[i]);
+            const Id end = end_of(declared[i], declared[i + 1]);
+            if (end != 0) {
+                earlier.push_back(end);
+            }
+        }
+        for (std::size_t i = 0; i < earlier.size() && i < 4; ++i) {
+            take(earlier[i]);
+        }
+    }
     std::vector<std::pair<std::int64_t, Id>> rest;  // (-salience, id)
     for (const Id e : c.x) {
         if (held.count(e) == 0) {
@@ -685,6 +765,12 @@ std::vector<Id> points_at(const MatterFacts& mf, const db::QuestHookRow& h, std:
 Composed compose(const MatterFacts& mf, const MatterTuning& t, const Cand& c, bool great) {
     Composed m;
     m.cand = c;
+    // r3 4.3.1: every rule but the score reads X with W for a last refuge with a foe.
+    if (const std::vector<Id> w = mf.refuge_wars(c); !w.empty()) {
+        std::vector<Id> x;
+        std::set_union(c.x.begin(), c.x.end(), w.begin(), w.end(), std::back_inserter(x));
+        m.cand.x = std::move(x);
+    }
     build_sides(mf, t, m);  // P6-09e 3: the leads first (7.2 step 4, 12.1)
     compose_actors(mf, t, m);
     compose_places(mf, t, m);
@@ -710,8 +796,10 @@ Richness richness(const Composed& m) {
     }
     r.places = static_cast<std::int64_t>(m.places.size());
     r.regions = static_cast<std::int64_t>(regions.size());
+    // 6.2: the actors of steps 1 to 8: no voices, and not the advocates (the last rows).
     r.actors = static_cast<std::int64_t>(std::count_if(
-        m.actors.begin(), m.actors.end(), [](const ActorOut& a) { return a.role != MATTER_ROLE_VOICE; }));
+                   m.actors.begin(), m.actors.end(), [](const ActorOut& a) { return a.role != MATTER_ROLE_VOICE; })) -
+               static_cast<std::int64_t>(m.advocates);
     r.keys = static_cast<std::int64_t>(m.keys.size());
     r.events = static_cast<std::int64_t>(m.events.size());
     return r;
@@ -720,6 +808,11 @@ Richness richness(const Composed& m) {
 void widen(const MatterFacts& mf, Composed& m) {
     const HookFacts& f = mf.f;
     m.widened = true;
+    // r3 7.2 step 10: the advocates follow every other actor row, so those of
+    // the first pass go before the widening adds its rows; assign_stances
+    // finds them again.
+    m.actors.resize(m.actors.size() - m.advocates);
+    m.advocates = 0;
     const auto in_region = [&m](Id region) {
         return std::any_of(m.places.begin(), m.places.end(),
                            [region](const PlaceOut& p) { return p.loc.region == region; });

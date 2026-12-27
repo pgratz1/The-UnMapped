@@ -179,9 +179,10 @@ db::Result<MatterIndex> MatterIndex::load(const db::WorldReader& world, const hi
                 }
             }
         }
+        std::vector<derive::MatterCoLead> co_leads;
         try {
             if (const std::optional<std::string> bad =
-                    derive::matter_tables_problem(tables, ran, meta, holder ? &holder->in : nullptr)) {
+                    derive::matter_tables_problem(tables, ran, meta, holder ? &holder->in : nullptr, &co_leads)) {
                 return db::Error{db::ErrorCode::corrupt_layer, *bad};
             }
         } catch (const FatalError& e) {  // P6-07 10.3: places: ... (and the input order checks)
@@ -242,7 +243,10 @@ db::Result<MatterIndex> MatterIndex::load(const db::WorldReader& world, const hi
                            static_cast<int>(d.want), static_cast<int>(d.want_type), d.want_ref,
                            static_cast<int>(d.ending), static_cast<int>(d.voice), static_cast<int>(d.open_type),
                            d.open_ref, static_cast<int>(d.service), static_cast<int>(d.service_type), d.service_ref,
-                           d.service_hook, static_cast<int>(d.place)});
+                           d.service_hook, static_cast<int>(d.place), {}});
+        }
+        for (const derive::MatterCoLead& c : co_leads) {  // r3 17: ascending (matter, side), in the order merged
+            entry(c.matter).sides[static_cast<std::size_t>(c.side - 1)].co_leads.push_back(static_cast<int>(c.actor));
         }
         for (const db::MatterEndingRow& d : endings) {
             entry(d.matter).endings.push_back(
@@ -416,6 +420,74 @@ std::string_view matter_state_word(int state) noexcept {
         case 3: return "unredressed";
         default: return "";
     }
+}
+
+std::string_view matter_state_text(const MatterEntry& m, bool subject_asleep) noexcept {
+    if (m.state == 1 && subject_asleep &&
+        (m.kind == derive::MATTER_KIND_HORROR_AWAKE || m.kind == derive::MATTER_KIND_SCOURGE)) {
+        return "asleep";
+    }
+    return matter_state_word(m.state);
+}
+
+std::string matter_want_text(const MatterEntry& m, int want) {
+    if (want == derive::MATTER_WANT_UNLEASH && m.kind == derive::MATTER_KIND_SCOURGE) {
+        return "wake";  // lead ruling L-E10
+    }
+    return std::string(matter_want_word(want));
+}
+
+std::pair<int, std::int64_t> matter_object_entity(const MatterEntry& m, int type, std::int64_t ref) {
+    if (type != 1 || m.kind != derive::MATTER_KIND_LAST_REFUGE) {
+        return {type, ref};
+    }
+    for (const MatterActor& a : m.actors) {  // the heir realm: the first realm in actor order
+        if (a.type == 3) {
+            return {3, a.ref};
+        }
+    }
+    if (!m.places.empty()) {
+        const MatterPlace& h = m.places.front();
+        if (h.site != 0) {
+            return {9, h.site};
+        }
+        if (h.settlement != 0) {
+            return {4, h.settlement};
+        }
+        return {5, h.region};
+    }
+    return {type, ref};
+}
+
+std::string matter_object_phrase(const MatterEntry& m, int want, int object_type, std::int64_t object, int who_type,
+                                 std::int64_t who, const std::function<std::string(int, std::int64_t)>& name,
+                                 bool as_ending) {
+    const bool keep = want == derive::MATTER_WANT_KEEP;
+    // W1: a realm that would keep itself.
+    if (keep && object_type == 3 && who_type == 3 && who == object && object != 0) {
+        const bool dominion = m.kind == derive::MATTER_KIND_DOMINION;
+        if (as_ending) {
+            return name(3, object) + (dominion ? " keeps its vassals" : " keeps what it holds");
+        }
+        return dominion ? "keep its vassals" : "keep what it holds";
+    }
+    // W2: a people as the object of a last refuge is printed as its realm.
+    const std::pair<int, std::int64_t> shown = matter_object_entity(m, object_type, object);
+    if (keep && object_type == 1 && m.kind == derive::MATTER_KIND_LAST_REFUGE) {
+        return "leave " + name(shown.first, shown.second) + " as it is";
+    }
+    return matter_want_text(m, want) + " " + name(shown.first, shown.second);
+}
+
+std::string_view matter_seal_text(int seal, int object_type) noexcept {
+    const bool thing = object_type == 8 || object_type == 9 || object_type == 10 || object_type == 24;
+    if (seal == derive::MATTER_SEAL_CONTAINED) {
+        return thing ? "; sealed" : (object_type == 7 ? "; hidden" : "");
+    }
+    if (seal == derive::MATTER_SEAL_LOOSED) {
+        return thing ? "; loosed" : (object_type == 7 ? "; exposed" : "");
+    }
+    return "";
 }
 
 std::string_view matter_actor_word(int role) noexcept {

@@ -378,6 +378,14 @@ struct MatterInput {
 
 // 7 to 12: the seven tables (matter_kind is matter_kind_rows) in their
 // writing order (14.2) and the counts of 14.3.
+// P6-09e r3 9.2.2: one co-lead of a side: the actor row `actor` of matter
+// `matter` is a co-lead of its side `side`. Not stored: no column marks a
+// co-lead; the reader recomputes the list (17). Ascending (matter, side), a
+// side's co-leads in the order merged.
+struct MatterCoLead {
+    std::int64_t matter = 0, side = 0, actor = 0;
+    friend bool operator==(const MatterCoLead&, const MatterCoLead&) = default;
+};
 struct MatterResult {
     std::vector<db::MatterRow> matters;
     std::vector<db::MatterPlaceRow> places;
@@ -391,6 +399,7 @@ struct MatterResult {
     std::vector<db::MatterEndingRow> endings;
     std::vector<db::MatterLinkRow> links;
     std::vector<db::MatterRumourRow> rumours;
+    std::vector<MatterCoLead> co_leads;  // r3: not stored
     MatterCounts counts;
     friend bool operator==(const MatterResult&, const MatterResult&) = default;
 };
@@ -436,7 +445,10 @@ struct MatterTables {
     std::span<const db::MatterLinkRow> links;
     std::span<const db::MatterRumourRow> rumours;
 };
+// co_leads (r3 17), when not null: filled with the co-leads of the
+// recomputation of GM7 when every check passed.
 [[nodiscard]] std::optional<std::string> matter_tables_problem(const MatterTables& tables, bool ran,
-                                                               const MatterMeta& meta, const MatterInput* input);
+                                                               const MatterMeta& meta, const MatterInput* input,
+                                                               std::vector<MatterCoLead>* co_leads = nullptr);
 
 }  // namespace worldgen::derive

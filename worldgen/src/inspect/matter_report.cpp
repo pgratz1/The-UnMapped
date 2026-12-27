@@ -34,7 +34,22 @@
 // side 0 only. ", opposed in this matter" follows "ally of" when the actor
 // and the lead it is an ally of lead two opposed sides (lead ruling L-E9).
 // Want and outcome 12 are written "wake" in a matter of kind scourge and
-// "unleash" otherwise (lead ruling L-E10). "sealed" is seal 1, "loosed" 2.
+// "unleash" otherwise (lead ruling L-E10).
+// The wording of P6-09e r3 18.1 (print only; matter_index.hpp holds it for
+// the viewer too): W1 a realm that would keep itself reads "keep its
+// vassals" (kind dominion) or "keep what it holds", and on an ending line
+// "<realm> keeps its vassals" / "<realm> keeps what it holds" in place of
+// "<outcome word> <object>"; on an actor line only for the realm itself.
+// W2 a people as an object or a rumour's pointer in a last refuge is printed
+// as its heir realm, and with the want keep as "leave <realm> as it is".
+// W3 the tail of an ending is by seal and object type: "; sealed" or
+// "; loosed" for a monster, site, artifact or structure, "; hidden" or
+// "; exposed" for a faction, none otherwise. W4 a key whose head carries
+// "held by <realm>" omits the reason "held by" of the same holder, and
+// writes "in the keeping of <entity>" for another. W5 the state word of
+// state 1 is "asleep" in a horror_awake or scourge matter whose monster
+// sleeps. W7 a side with co-leads prints "<lead> with <co-leads, ", "
+// between>" in place of the lead.
 // An entity is written as the history report writes it: "<name> (<tag>)" with
 // the tags ra, g, c, s, rg, f, fa, m, si, ar and the id, or the tag alone when
 // it has no name; a derived site is "<kind word> (si<id>)"; a chronicle is
@@ -45,6 +60,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <new>
 #include <set>
 #include <string>
@@ -235,14 +251,6 @@ struct Namer {
         return entity(5, p.region);
     }
 };
-
-// Lead ruling L-E10 (print only): want and outcome 12 of a scourge read "wake".
-std::string want_word(const MatterEntry& m, int want) {
-    if (want == derive::MATTER_WANT_UNLEASH && m.kind == derive::MATTER_KIND_SCOURGE) {
-        return "wake";
-    }
-    return std::string(matter_want_word(want));
-}
 
 // 9.4 over two stored sides.
 bool sides_opposed(const MatterEntry& m, const MatterSide& s, const MatterSide& t) {
@@ -462,7 +470,16 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
                     label = k.label;
                 }
             }
-            out += label + "; " + std::string(matter_state_word(m.state)) + "; score " + num(m.score) +
+            bool asleep = false;  // W5
+            if (m.subject_type == 8) {
+                for (const db::MonsterRow& mo : l.history.tables.monsters) {  // ascending id
+                    asleep = asleep || (mo.id == m.subject && mo.status == 2);
+                }
+            }
+            const std::function<std::string(int, std::int64_t)> named = [&name](int type, std::int64_t id) {
+                return name.entity(type, id);
+            };
+            out += label + "; " + std::string(matter_state_text(m, asleep)) + "; score " + num(m.score) +
                    (m.floor > 0 ? "; floor " + num(m.floor) : std::string()) + "\n";
             out += "sides:\n";
             for (const MatterSide& s : m.sides) {
@@ -478,8 +495,13 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
                     opening = std::string(s.open_type == 6 ? "by winning over " : "by standing with ") +
                               name.entity(s.open_type, s.open_ref) + " (" + service + ")";
                 }
-                out += "  " + num(s.seq) + ". " + name.entity(lead.type, lead.ref) + " wants to " + want_word(m, s.want) +
-                       " " + name.entity(s.want_type, s.want_ref) + "; voice: " +
+                std::string leads = name.entity(lead.type, lead.ref);
+                for (std::size_t i = 0; i < s.co_leads.size(); ++i) {  // W7
+                    const MatterActor& co = m.actors[static_cast<std::size_t>(s.co_leads[i] - 1)];
+                    leads += (i == 0 ? " with " : ", ") + name.entity(co.type, co.ref);
+                }
+                out += "  " + num(s.seq) + ". " + leads + " wants to " +
+                       matter_object_phrase(m, s.want, s.want_type, s.want_ref, lead.type, lead.ref, named) + "; voice: " +
                        (s.voice != 0 ? name.entity(6, m.actors[static_cast<std::size_t>(s.voice - 1)].ref)
                                      : std::string("none")) +
                        "; opens " + opening + "; court: " +
@@ -491,7 +513,9 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
                 out += "  " + name.entity(4, r.settlement) + ": " +
                        (r.side == 0 ? std::string("of the matter") : "of side " + num(r.side)) + ", " +
                        std::string(matter_rumour_word(r.source)) + "; points at " +
-                       name.entity(r.point_type, r.point_ref) + "\n";
+                       name.entity(matter_object_entity(m, r.point_type, r.point_ref).first,
+                                   matter_object_entity(m, r.point_type, r.point_ref).second) +
+                       "\n";
             }
             out += "actors:\n";
             for (const MatterActor& a : m.actors) {
@@ -521,7 +545,7 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
                     out += "; uncommitted";
                 }
                 if (a.want != 0) {
-                    out += "; wants to " + want_word(m, a.want) + " " + name.entity(a.want_type, a.want_ref);
+                    out += "; wants to " + matter_object_phrase(m, a.want, a.want_type, a.want_ref, a.type, a.ref, named);
                 }
                 out += "\n";
             }
@@ -539,15 +563,15 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
             }
             out += "endings:\n";
             for (const MatterEnding& e : m.endings) {
-                out += "  " + num(e.seq) + ". " + want_word(m, e.outcome) + " " + name.entity(e.object_type, e.object);
+                out += "  " + num(e.seq) + ". " +
+                       matter_object_phrase(m, e.outcome, e.object_type, e.object, e.gainer_type, e.gainer, named, true);
                 if (e.gainer != 0) {
                     out += "; to " + name.entity(e.gainer_type, e.gainer);
                 }
                 if (e.loser != 0) {
                     out += "; " + name.entity(e.loser_type, e.loser) + " loses";
                 }
-                out += e.seal == derive::MATTER_SEAL_CONTAINED ? "; sealed"
-                                                               : (e.seal == derive::MATTER_SEAL_LOOSED ? "; loosed" : "");
+                out += std::string(matter_seal_text(e.seal, e.object_type));  // W3
                 std::string favoured;
                 for (const MatterActor& a : m.actors) {
                     if (a.ending == e.seq) {
@@ -561,8 +585,15 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
                 for (const MatterKey& k : m.keys) {
                     const MatterPlace& p = m.places[static_cast<std::size_t>(k.place - 1)];
                     out += "  " + std::string(key_class_word(k.cls)) + ": " + name.entity(k.type, k.ref) + " at " +
-                           name.place(p) + (k.holder_civ != 0 ? "; held by " + name.entity(3, k.holder_civ) : std::string()) +
-                           "; " + std::string(matter_reason_word(k.reason)) +
+                           name.place(p) + (k.holder_civ != 0 ? "; held by " + name.entity(3, k.holder_civ) : std::string());
+                    // W4: the head already says who holds it.
+                    const bool held_reason = k.reason == derive::MATTER_REASON_HELD_BY && k.holder_civ != 0;
+                    if (held_reason && k.reason_type == 3 && k.reason_ref == k.holder_civ) {
+                        out += "\n";
+                        continue;
+                    }
+                    out += "; " + (held_reason ? std::string("in the keeping of")
+                                               : std::string(matter_reason_word(k.reason))) +
                            (k.reason_ref != 0 ? " " + name.entity(k.reason_type, k.reason_ref) : std::string()) + "\n";
                 }
                 out += "great dungeons:\n";

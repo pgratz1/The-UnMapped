@@ -194,6 +194,10 @@ MatterFacts::MatterFacts(const MatterInput& input) : in(input), f(input.world) {
             continue;
         }
         in_force_.emplace(r.kind, r.a_type, r.a_id, r.b_type, r.b_id);
+        if (r.a_type == T_CIV && r.b_type == T_CIV && (r.kind == "alliance" || r.kind == "vassal")) {
+            Id& since = bond_since_[std::make_tuple(r.kind, std::min(r.a_id, r.b_id), std::max(r.a_id, r.b_id))];
+            since = std::max(since, r.since_event);
+        }
         if (r.a_type == T_CIV && r.b_type == T_CIV &&
             (r.kind == "war" || r.kind == "enmity" || r.kind == "alliance" || r.kind == "trade")) {
             partners_[{r.kind, r.a_id}].push_back(r.b_id);
@@ -229,6 +233,22 @@ MatterFacts::MatterFacts(const MatterInput& input) : in(input), f(input.world) {
             masters_.emplace(o, g->id);
         }
     }
+    // 0 (r3): the latest parting of each pair of realms: the vassal_freed or
+    // vassal_rebelled of the largest id naming the two, and its freed realm.
+    const auto partings = [&](std::string_view kind, std::string_view freed_role) {
+        for (const Id e : f.of_kind(HookFacts::kind(kind))) {  // ascending
+            const Id v = f.role_first(e, freed_role), o = f.role_first(e, "overlord");
+            if (v == 0 || o == 0 || v == o) {
+                continue;
+            }
+            std::pair<Id, Id>& slot = parted_[{std::min(v, o), std::max(v, o)}];
+            if (e > slot.first) {
+                slot = {e, v};
+            }
+        }
+    };
+    partings("vassal_freed", "vassal");
+    partings("vassal_rebelled", "rebel");
     for (const db::QuestHookRow& h : in.quest_hooks) {
         if (h.templ == 19) {  // vassal_grievance (P6-07 5.1)
             if (h.giver_type == T_CIV) grievance_.insert(h.giver_id);
@@ -266,7 +286,130 @@ std::vector<Id> MatterFacts::naming_both(Id p, Id q) const {
 }
 
 bool MatterFacts::in_force(std::string_view kind, Id a_type, Id a, Id b_type, Id b) const {
-    return in_force_.find(std::make_tuple(kind, a_type, a, b_type, b)) != in_force_.end();
+    // The audit's A7: one key type, so the lookup has one meaning on every compiler.
+    return in_force_.find(ForceKey{std::string(kind), a_type, a, b_type, b}) != in_force_.end();
+}
+
+Id MatterFacts::bond_since(std::string_view kind, Id p, Id q) const {
+    const auto it = bond_since_.find(std::make_tuple(std::string(kind), std::min(p, q), std::max(p, q)));
+    return it == bond_since_.end() ? 0 : it->second;
+}
+
+Id MatterFacts::realm_of(const Ref& p) const {
+    Id realm = 0;
+    if (p.first == T_CIV) {
+        realm = p.second;
+    } else if (p.first == T_FIGURE) {
+        const db::FigureRow* g = by_id(in.world.figures, p.second);
+        realm = g != nullptr ? g->civ : 0;
+    } else if (p.first == T_FACTION) {
+        const db::FactionRow* o = by_id(in.world.factions, p.second);
+        if (o != nullptr && o->kind == 3) {
+            const Id served = serves(o->id);
+            realm = served != 0 ? served : o->civ;
+        }
+    }
+    return realm != 0 && f.live(realm) ? realm : 0;
+}
+
+Id MatterFacts::freed_of(Id p, Id q) const {
+    if (p == 0 || q == 0 || p == q) {
+        return 0;
+    }
+    const auto it = parted_.find({std::min(p, q), std::max(p, q)});
+    if (it == parted_.end()) {
+        return 0;
+    }
+    if (in_force("vassal", T_CIV, p, T_CIV, q) || in_force("vassal", T_CIV, q, T_CIV, p)) {
+        return 0;
+    }
+    if (joined("alliance", p, q) && bond_since("alliance", p, q) > it->second.first) {
+        return 0;
+    }
+    return it->second.second;
+}
+
+Id MatterFacts::cast_out(Id artifact) const {
+    if (artifact == 0 || by_id(in.world.artifacts, artifact) == nullptr) {
+        return 0;
+    }
+    const Id k119 = HookFacts::kind("artifact_cast_out"), k112 = HookFacts::kind("artifact_taken"),
+             k115 = HookFacts::kind("artifact_recovered");
+    const std::vector<Id>& events = f.of_entity(T_ARTIFACT, artifact);  // ascending
+    Id x = 0, k = 0;
+    for (auto it = events.rbegin(); it != events.rend(); ++it) {  // the latest first
+        const db::EventRow* e = f.event(*it);
+        if (e != nullptr && e->kind == k119 && f.names(*e, "artifact", artifact)) {
+            x = e->id;
+            k = f.role_first(*e, "civilization");
+            break;
+        }
+    }
+    if (k == 0 || !f.live(k)) {
+        return 0;
+    }
+    const db::ArtifactHoldingRow* h = f.open_holding(artifact);
+    if (h != nullptr && h->holder_type == T_CIV && h->holder == k) {
+        return 0;
+    }
+    for (auto it = std::upper_bound(events.begin(), events.end(), x); it != events.end(); ++it) {
+        const db::EventRow* e = f.event(*it);
+        if (e == nullptr || !f.names(*e, "artifact", artifact)) {
+            continue;
+        }
+        if ((e->kind == k112 && f.names(*e, "taker", k)) || (e->kind == k115 && f.names(*e, "civilization", k))) {
+            return 0;
+        }
+    }
+    return k;
+}
+
+std::int64_t MatterFacts::dead(Id event) const {
+    const db::EventRow* e = f.event(event);
+    if (e == nullptr) {
+        return 0;
+    }
+    return std::max<std::int64_t>(0, f.value(*e, "dead")) + std::max<std::int64_t>(0, f.value(*e, "winner_dead")) +
+           std::max<std::int64_t>(0, f.value(*e, "loser_dead"));
+}
+
+std::vector<Id> MatterFacts::refuge_wars(const Cand& c) const {
+    std::vector<Id> out;
+    if (c.kind != MATTER_KIND_LAST_REFUGE) {
+        return out;
+    }
+    Id foe = 0;
+    for (const CoreActor& a : c.core) {
+        if (a.role == MATTER_ROLE_THREAT && a.type == T_CIV && a.id != 0) {
+            foe = a.id;
+            break;
+        }
+    }
+    if (foe == 0) {
+        return out;
+    }
+    std::set<Id> kinds;
+    for (const std::string_view key :
+         {std::string_view("war_declared"), std::string_view("battle"), std::string_view("battle_at_pass"),
+          std::string_view("siege"), std::string_view("sacked"), std::string_view("settlement_captured"),
+          std::string_view("peace"), std::string_view("truce"), std::string_view("region_ceded"),
+          std::string_view("civ_conquered"), std::string_view("war_won"), std::string_view("refuge_held"),
+          std::string_view("settlements_ceded"), std::string_view("allied_battle"), std::string_view("battle_led")}) {
+        kinds.insert(HookFacts::kind(key));
+    }
+    for (const db::CivilizationRow& row : in.world.civilizations) {  // ascending id: C_r, ended realms included
+        if (row.race != c.subject || row.id == foe) {
+            continue;
+        }
+        for (const Id e : naming_both(foe, row.id)) {
+            if (kinds.count(f.event_kind(e)) != 0) {
+                out.push_back(e);
+            }
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
 }
 
 bool MatterFacts::joined(std::string_view kind, Id p, Id q) const {
@@ -681,6 +824,9 @@ void emit(MatterResult& r, const Composed& m, std::int64_t rank, std::int64_t fl
         r.sides.push_back(db::MatterSideRow{rank, static_cast<std::int64_t>(i) + 1, s.rule, s.lead_seq, s.want,
                                             s.want_type, s.want_ref, s.ending, s.voice, s.open_type, s.open_ref,
                                             s.service, s.service_type, s.service_ref, s.service_hook, s.place});
+        for (const int seq : s.co_lead_seqs) {
+            r.co_leads.push_back(MatterCoLead{rank, static_cast<std::int64_t>(i) + 1, seq});
+        }
     }
     for (std::size_t i = 0; i < m.endings.size(); ++i) {
         const EndingOut& e = m.endings[i];

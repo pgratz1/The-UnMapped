@@ -393,6 +393,15 @@ std::optional<std::string> check_sides(const MatterTables& tb, const MatterFacts
                 for (const db::MatterKeyRow& k : keys) known = known || q == Pair{k.type, k.ref};
                 if (!known) return bad("matter_actor", m.id);
             }
+            // r3: no actor of a side, but its lead and its voice, is the loser of that side's ending
+            // (the part of bar B1 that the stored rows show without history).
+            if (a.side != 0) {
+                const db::MatterSideRow& d = sides[static_cast<std::size_t>(a.side - 1)];
+                const db::MatterEndingRow& e = endings[static_cast<std::size_t>(d.ending - 1)];
+                if (d.lead != a.seq && d.voice != a.seq && e.loser != 0 && e.loser_type == a.type && e.loser == a.ref) {
+                    return bad("matter_actor", m.id);
+                }
+            }
             if (a.role == MATTER_ROLE_VOICE) {
                 const auto spoken = std::count_if(sides.begin(), sides.end(),
                                                   [&a](const db::MatterSideRow& d) { return d.voice == a.seq; });
@@ -480,7 +489,7 @@ std::optional<Id> first_difference(std::span<const Row> have, const std::vector<
 }  // namespace
 
 std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ran, const MatterMeta& meta,
-                                                 const MatterInput* input) {
+                                                 const MatterInput* input, std::vector<MatterCoLead>* co_leads) {
     if (!ran) {  // GM0
         const bool empty = tb.kinds.empty() && tb.matters.empty() && tb.places.empty() && tb.actors.empty() &&
                            tb.events.empty() && tb.keys.empty() && tb.dungeons.empty() && tb.hooks.empty() &&
@@ -578,6 +587,9 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
         if (have != matter_meta_value(recomputed, key)) {
             return "meta: " + key + " is " + num(have) + " and does not fit the matters";
         }
+    }
+    if (co_leads != nullptr) {  // r3 17: the co-leads of 9.2.2, which no column stores
+        *co_leads = want.co_leads;
     }
     return std::nullopt;
 }

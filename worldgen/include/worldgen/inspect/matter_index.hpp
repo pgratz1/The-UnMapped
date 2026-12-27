@@ -11,6 +11,7 @@
 // Sorted vectors with binary search; no unordered container. The index holds
 // no pointer to the indexes it was loaded with.
 
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -74,6 +75,10 @@ struct MatterSide {
     int service = 0, service_type = 0;
     std::int64_t service_ref = 0, service_hook = 0;
     int place = 0;
+    // r3 9.2.2: the actor seq of each co-lead, in the order merged. Not a
+    // stored column: MatterIndex::load fills it from the recomputation of
+    // GM7; from_rows leaves it as given (empty by default).
+    std::vector<int> co_leads;
     friend bool operator==(const MatterSide&, const MatterSide&) = default;
 };
 struct MatterEnding {
@@ -178,6 +183,30 @@ private:
 
 [[nodiscard]] std::string_view matter_kind_word(int kind) noexcept;   // the key; "" otherwise
 [[nodiscard]] std::string_view matter_state_word(int state) noexcept;  // "", "at large", "contained", "unredressed"
+// P6-09e r3 18.1, the wording the dossier and the viewer share (print only).
+// W5: the state word of a matter; "asleep" for state 1 of a matter of kind
+// horror_awake or scourge whose subject monster is asleep at E
+// (monster.status 2), which the caller reads and passes.
+[[nodiscard]] std::string_view matter_state_text(const MatterEntry& m, bool subject_asleep) noexcept;
+// W6: the word of a want or outcome in a matter: 12 is "wake" in a scourge.
+[[nodiscard]] std::string matter_want_text(const MatterEntry& m, int want);
+// W2: the entity printed for an object or a rumour's pointer: a race in a
+// last_refuge matter is its heir realm (the first realm in actor order),
+// else the heart's site, settlement or region; any other object is itself.
+[[nodiscard]] std::pair<int, std::int64_t> matter_object_entity(const MatterEntry& m, int type, std::int64_t ref);
+// W1, W2, W6: the phrase "<want word> <object name>" of a want or outcome
+// with its object. who: the party it is said of (the lead of the side, the
+// gainer of the ending, the actor of an actor line; (0, 0) none). name
+// gives the printed name of an entity. `as_ending`: the form of an ending
+// line, where a realm that keeps itself reads "<realm> keeps its vassals"
+// (kind dominion) or "<realm> keeps what it holds".
+[[nodiscard]] std::string matter_object_phrase(const MatterEntry& m, int want, int object_type, std::int64_t object,
+                                               int who_type, std::int64_t who,
+                                               const std::function<std::string(int, std::int64_t)>& name,
+                                               bool as_ending = false);
+// W3: the tail of an ending line by its seal and the type of its object:
+// "", "; sealed", "; hidden", "; loosed", "; exposed".
+[[nodiscard]] std::string_view matter_seal_text(int seal, int object_type) noexcept;
 // "", "threat", "bearer", "heir", "warden", "witness", "patron", "fallen", "people", "party", "voice",
 // "holder", "keeper", "host", "order"
 [[nodiscard]] std::string_view matter_actor_word(int role) noexcept;
