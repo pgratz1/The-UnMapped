@@ -32,7 +32,8 @@ inline std::string cut(const std::string& l) {
 // Round 2 (spec r3, 24.1). The grids of round 2 in grids-sides.txt, by name: they run in their own CTest entry
 // (derive_matter_p609e_r3_unit_test.cpp), not in the two unit suites of round 1.
 inline bool is_r3(const std::string& name) {
-    for (const char* p : {"bar-", "k6", "parted-", "cast-out", "merge", "adv-", "voice-", "hunter-"}) {
+    // "vplus-", "both-allied" and "dead-want" are the grids of lead rulings L-E32, L-E33 and L-E34 (tests notes part 5)
+    for (const char* p : {"bar-", "k6", "parted-", "cast-out", "merge", "adv-", "voice-", "hunter-", "vplus-", "both-allied", "dead-want"}) {
         if (name.rfind(p, 0) == 0) return true;
     }
     return false;

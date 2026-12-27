@@ -70,7 +70,7 @@ TEST_SUITE("matter-sides-r3-unit") {
 
 TEST_CASE("P6-09e r3 24.1: every rule of round 2 has its fixtures, each with the case one fact short of it") {
     const auto names = r3_grids();
-    CHECK(names.size() >= 75U);
+    CHECK(names.size() >= 86U);   // 75 of part 4 and the 11 of lead rulings L-E32 to L-E34 (part 5)
     const auto has = [&](const char* n) { return std::find(names.begin(), names.end(), std::string(n)) != names.end(); };
     // each pair: the rule holds / one row, one event or one year short of it
     for (const char* n : {"bar-loser", "bar-loser-not", "bar-loser-order", "bar-route", "bar-route-none", "bar-route-free",      // B1, routes
@@ -88,7 +88,11 @@ TEST_CASE("P6-09e r3 24.1: every rule of round 2 has its fixtures, each with the
                           "adv-hunt-order", "adv-hunt-realm", "adv-cast-out",                                                  // 10.3
                           "voice-own", "voice-host", "voice-civ", "voice-cult", "voice-cult-turned", "voice-cult-hidden",      // 11.1.1
                           "k6", "k6-wars", "k6-wars-battle", "k6-wars-full", "k6-wars-cap", "k6-wars-rest",                    // 4.3.1
-                          "hunter-destroy"}) {                                                                                 // 9.5
+                          "hunter-destroy",                                                                                    // 9.5
+                          "vplus-war", "vplus-war-not", "vplus-war-outside", "vplus-claim", "vplus-claimant", "vplus-loser-ally",
+                          "vplus-winner-ally",                                                                                 // L-E32
+                          "both-allied", "both-allied-one", "both-allied-added",                                               // L-E33
+                          "dead-want"}) {                                                                                      // L-E34
         CHECK_MESSAGE(has(n), n);
     }
     std::size_t expects = 0;

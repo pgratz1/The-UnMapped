@@ -1228,3 +1228,92 @@ grid hunter-destroy from=dark-k01   # the hold was not lost: the heir would dest
 drop head=event id=6
 expect side m1 1 rule 1 lead * want 1 8:1 ending 1 voice * open 3:2 service * * hook * place *
 expect stance m1 * side 1 stance 7 toward 8:1 want 1 8:1 ending 1
+
+# ======================================================================================================================
+# Lead rulings L-E32, L-E33, L-E34 (docs/reviews/p6-09e-lead-rulings.md, "Round 2 as first built"; tests notes part 5).
+# ======================================================================================================================
+
+# ---- L-E32: V+ gains the defender of a war and the holder of a claim that an event of X caused, and a battle's loser_ally
+grid vplus-war from=bar-dark-famine   # the corruption e11 caused a war on realm 2
+event id=14 kind=war_declared year=670 r.attacker=1 r.defender=2 c=11
+# bar-dark-famine: K3, sides 1 keep (the bearer, realm 1) and 2 possess (the god Zul, rule 3); realm 2, at enmity with
+# realm 1, is enemy of 3:1 and its route is side 2; the famine e13 makes it no victim. Here e14 is a war_declared that
+# cites the corruption e11 (an event of X) as a cause: L-E32 (a): its defender, realm 2, is in V+. B2b: side 2 has
+# rule 3 in a matter of kind 3: barred; the route is exhausted: side 0. 10.1: stance 2, no row holds: want 0.
+expect stance m1 * side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid vplus-war-not from=bar-dark-famine   # the same war with no cause in X: no victim of the relic, no bar
+event id=14 kind=war_declared year=670 r.attacker=1 r.defender=2
+# e14 names neither the relic nor a cause: it is not in X and no event of X caused it. Realm 2 stays on the god's side.
+expect stance m1 * side 2 stance 2 toward 3:1 want 8 10:1 ending 2
+expect no bar m1
+
+grid vplus-war-outside from=bar-dark-famine   # reading T-37: caused by an event of X (the making e10), itself outside X
+event id=14 kind=war_declared year=670 r.attacker=1 r.defender=2 c=10
+# K3's X holds the events naming the relic and the events its corruptions caused: e14 (caused by the making, naming no
+# relic) is not in X. "A war_declared that an event of X caused" is read by the cause alone: realm 2 is in V+: barred.
+# (Read as "a war_declared of X" this grid would leave realm 2 on side 2: the point is put to the lead, part 5.)
+expect stance m1 * side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid vplus-claim from=bar-dark-famine   # the corruption caused a claim on realm 2: the holder of the claim is in V+
+event id=14 kind=claim year=670 r.claimant=1 r.holder=2 c=11
+expect stance m1 * side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid vplus-claimant from=bar-dark-famine   # realm 2 is the claimant, not the holder: no victim (the holder is the bearer)
+event id=14 kind=claim year=670 r.claimant=2 r.holder=1 c=11
+expect stance m1 * side 2 stance 2 toward 3:1 want 8 10:1 ending 2
+expect no bar m1
+
+grid vplus-loser-ally from=bar-dark-famine   # a battle the corruption caused: realm 3 lost it, realm 2 stood with realm 3
+event id=14 kind=allied_battle year=670 r.winner=1 r.loser=3 r.loser_ally=2 c=11
+# L-E32 (b): the loser_ally of a battle of X is in V+ (the loser, realm 3, was there already). Realm 2: test 4 (the
+# enmity row with the lead 3:1) comes before test 5: enemy of 3:1, route side 2, B2b: barred.
+expect stance m1 * side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+expect bar m1 actor * B2 route 2 side 0
+
+grid vplus-winner-ally from=bar-dark-famine   # the winner's ally is no victim
+event id=14 kind=allied_battle year=670 r.winner=3 r.loser=1 r.winner_ally=2 c=11
+expect stance m1 * side 2 stance 2 toward 3:1 want 8 10:1 ending 2
+expect no bar m1
+
+# ---- L-E33: a realm allied to the leads of two opposed sides is uncommitted ------------------------------------------------
+grid both-allied from=k15-enmity   # realm 3 joined realm 2's war once and has an alliance with each party
+event id=14 kind=ally_joined_war year=610 r.ally=3 r.partner=2 r.enemy=1
+rel id=a1 a=3 b=2 kind=alliance since=700
+rel id=a2 a=3 b=1 kind=alliance since=700
+# e14 names both parties: in X; realm 3 is a witness. Sides as k15-enmity: 1 possess (realm 2), 2 keep (realm 1),
+# opposed. 8: test 5 holds toward 3:2 (the first target): ally of 3:2; the route is side 1. L-E33: test 5 holds toward
+# 3:1 too (the alliance row a2), the lead of the opposed side 2: not placed: side 0, and this is no bar of 9.5.1.
+# 10.1 row 8: K15, a live realm with an alliance row with both parties: reconcile the heart (5, 1), the starred
+# ending 3. It favours the ending as an actor: nothing is left for 10.3.
+expect stance m1 * side 0 stance 1 toward 3:2 want 11 5:1 ending 3
+expect no bar m1
+expect no advocate m1
+
+grid both-allied-one from=both-allied   # no alliance with realm 1: realm 3 stands with realm 2 (round 2 as first built)
+drop head=rel id=a2
+expect stance m1 * side 1 stance 1 toward 3:2 want 8 5:1 ending 1
+
+grid both-allied-added from=both-allied   # witness_max 0: realm 3 is no actor; it is the advocate of `reconcile`
+tuning witness_max=0
+# 10.3: the reconcile ending is favoured by no actor. List 1: no refusal. List 2: realm 3 (an alliance row with both
+# parties). Evaluated as an actor: ally of 3:2, side 0 by L-E33, want reconcile by 10.1 row 8, the ending's own
+# (L-E31): it qualifies and is added after the voices with role 5. (As first built it stood on side 1: F-14.)
+expect actor m1 5 role 5 3:3 *
+expect stance m1 5 side 0 stance 1 toward 3:2 want 11 5:1 ending 3
+expect advocate m1 actor 5 ending 3 added 1
+
+# ---- L-E34: a dead figure gets no want --------------------------------------------------------------------------------------
+grid dead-want from=cast-out   # a bearer of realm 1 whom the relic corrupted, long dead
+figure id=4 civ=1 died=645 name=Morn
+event id=14 kind=bearer_corrupted year=640 r.artifact=1 r.figure=4 r.civilization=1
+# Sides as cast-out: 1 keep (realm 2), 2 destroy (the caster-out, realm 1). The fallen bearer is an actor (role 7).
+# 8: a dead figure has stance 0 and no route: side 0. 10.1 row 3 would hold (R(p) reads the figure's realm, dead or
+# not: realm 1 = K(a); reading T-33 of part 4 gave it `destroy (10, 1)`, ending 2; 7 such rows in 200 worlds).
+# L-E34: no row of 10.1 is tried for a dead figure: want 0, and it favours no ending. It is the only actor of side 0.
+expect actor m1 * role 7 6:4 e14
+expect stance m1 * side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+expect no stance m1 * side 0 stance 0 toward 0:0 want 1

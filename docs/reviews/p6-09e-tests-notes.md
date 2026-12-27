@@ -402,3 +402,82 @@ The critic's worlds: 15 the Warrens of Zatchgreeg, home of the heart, uncommitte
 6. The C++ scan covers invariants 23 to 27 only as far as stored rows show them: clause (c) and (d) of 23 over the stored events, 25 for leads allied by a row, 26 for matters with a voice row that were not widened, 27 with the foe read as the lead of the rule 2 side. The whole is the reference's `check-world`.
 
 Not covered: the items of F-15; W3, W4 and W6 of 18.1 (W1, W2, W5 and W7 have a slow case on the critic's worlds; the dossier skeleton covers W5); invariant 28 in C++ (the census, by the spec).
+
+# Part 5: rulings L-E31 to L-E39
+
+Reference, fixtures, goldens and census after the lead rulings on round 2 as first built (`p6-09e-lead-rulings.md`). Python and test sources only; nothing was compiled or run in C++, and no engine file was read.
+
+## 27. What changed
+
+| File | Change |
+| --- | --- |
+| `worldgen/tests/reference/p6_09b_matter_reference.py` | L-E32 in `victims_plus`; L-E33 as `allied_to_both`, read by `place_on_route`; L-E34 at the head of `want_of`; `invariants_r3` holds both again (the route of an ally, a dead figure's want); witness `bar_wronged 187`; census rows for L-E32, L-E33 and MS19 as L-E36 restated it |
+| `worldgen/tests/data/matter/grids-sides.txt` | 11 grids under the head "Lead rulings L-E32, L-E33, L-E34" |
+| `worldgen/tests/golden/p6-09e-sides.txt`, `p6-09b-matter.txt` | re-derived by `golden`; `golden --check` identical |
+| `p6_09e_r3_checks.hpp` | reads `event_cause`; clause (d) of 23 with the `loser_ally` and with the war or claim a stored event caused; L-E33 for alliance rows; L-E34 |
+| `p6_09e_grid_checks.hpp`, `derive_matter_p609e_r3_unit_test.cpp` | `is_r3` and the fixture list know the 11 grids (at least 86) |
+| `derive_matter_p609e_r3_property_test.cpp` | the witness list ends with `bar_wronged 187`; W2 on seed 87 expects "wants to be restored" (L-E35) |
+
+L-E31 was the reference's reading already. L-E35 is print only: the dossier skeleton carries no wording, so the reference does not change; the slow case of 18.1 holds it.
+
+## 28. Readings
+
+- **T-37 (L-E32 a).** "A `war_declared` and a claim that an event of X caused" is read by the cause alone: an event of kind `war_declared` (21) or `claim` (20) that cites an event of X in `event_cause`, whether or not it is itself in X. Roles: `defender`, `holder`. `claim_settlements` (39) and `claim_dropped` (41) do not count. On 200 worlds the reading "the caused event is itself in X" gives the same V+ in every matter; counting `claim_settlements` changes one lesser matter (164:m3). Grid `vplus-war-outside` is the one fixture that tells the two readings apart.
+- **T-38 (L-E33).** A realm (type 3) whose stance is "ally of" a lead or co-lead q, and for which test 5 of section 8 also holds toward a lead or co-lead of a side opposed (9.4) to q's side. It gets side 0, its stance is stored unchanged, and no `bar` line is written (it is no bar of 9.5.1). An order is not covered. No list was added to 10.3: with an alliance row to both parties it is in list 2 already and 10.1 row 8 gives it `reconcile`.
+- **T-39 (L-E34).** No row of 10.1 is tried for a dead figure of side 0. A dead figure on a side (none exists: stance 0 has no route) would keep its side's want.
+
+## 29. Fixtures
+
+`grids`: **186 grids, 658 expect lines, 0 failures**; `selfcheck` 0 failures. New, each beside the case one fact short:
+
+- L-E32: `vplus-war` (a war the corruption caused: the defender is barred from the god's side, B2), `vplus-war-not` (no cause), `vplus-war-outside` (T-37), `vplus-claim` and `vplus-claimant`, `vplus-loser-ally` and `vplus-winner-ally`.
+- L-E33: `both-allied` (side 0, `reconcile` by row 8, no bar line), `both-allied-one` (one alliance: side 1), `both-allied-added` (no actor: added by step 10 as the advocate).
+- L-E34: `dead-want` (a fallen bearer of the caster-out realm: want 0). The case with the bearer alive cannot be built: a living corrupted bearer is no actor.
+
+No result line of an older grid moved. `p6-09e-sides.txt` has 6,059 lines; besides the new grids and the witness, the lines that differ from part 4 are those of the commit's diff (2 removed lines); `p6-09b-matter.txt` moved in 1 line.
+
+Witness: `r3_witness bar_wronged 187 kind dark_relic actor 3:3 side 0 stance 2 want 0 ending 0 x 2 y 0` (the last line, so the twelve of part 4 keep their order). The floor case stays seed 152 (L-E39); `POOREST` holds.
+
+## 30. Census, 200 stored worlds at 1024 (`calib/final`)
+
+Output: `~/.cache/the-unmapped/out/p6-09e/tests-r3b/census-final.txt` (script `run_all.sh`, checks in `checks.txt`). **Invariants 2 to 27: 0 worlds with a failure. Invariant 28: 0 worlds differ.**
+
+| # | Bound (L-E36) | Measured | |
+| --- | --- | --- | --- |
+| MS17 | 0 worlds | **0**. Bars moved 218 actors (B1 30, B2 184, B3 4; 15 to another side, 203 uncommitted). L-E32 widened V+ in 27 matters (4 great) and moved 20 actors, 4 of them in great matters (70 the Circle of Iathshia; 101 the Skrizgrub Horde; 187 the Warrens of Gnuzdrink and the Glialia Ring). Dead figures with a want: 0 (7) | met |
+| MS18 | allied at most 2; all at most 30 | allied **0**; all **25**; merged sides in 5 great matters (21, 29, 180, 183, 189), 14 in all | met |
+| MS19 | every `reconcile` or `destroy` ending with a stored candidate has an advocate (0) | `reconcile`: unfavoured 38 of 64 (44 at part 4); **with a stored candidate 4** (49, 106, 150, 166), with none 34. `destroy`: unfavoured 28; **with a stored candidate 10** (13, 19, 31, 41, 53, 108, 138, 140, 158, 164), with none 18. All outcomes 66 of 570 (72). Advocates 3, all rows added | **not 0: see 31** |
+| MS20 | at most 12 | **11**; MS3 185 (92%) | met |
+| MS21 | fewer than 6 in at most 3; median at least 8 | 24 last refuges, **0**, median **12** | met |
+| MS22 | at most 10 | **1** (seed 86) | met |
+
+L-E33: 34 realms in 200 worlds are allied to the leads of two opposed sides and are now uncommitted, 12 of them in great matters (seed 5 twice, 14, 21, 74, 76, 78, 98, 133, 139, 164, 197); every one in a K8 or K15 matter has a row to both parties.
+
+Kind shares: `old_enmity` 47 (23%), `realm_besieged` 25 (12%), `last_refuge` 24, scourge and the two horrors 37 (18%), `blighted_land` 2; 10 of 13 regular kinds at 2% or more. Two-sided: **200 of 200** (through the dark side alone 5). Endings 2/3/4 in 59/112/29 worlds. An uncommitted realm or order in 134 worlds (67%; 129 at part 4). MS9 188 with a full lesser matter, all linked. MS15 a dark side in 25 of 43. MS16 `rumour_towns` at least 2 in 199. `targets missed`: MS8 as before.
+
+**The poorest world** is still seed 152, "The Blight on the Drowsing Reaches": 2 sides, 2 voices, 2 endings, 7 places, 4 keys, 3 events, sum 20, 3 rumour settlements. Then 122 (22), 50, 160 and 187 (25).
+
+The twelve critic seeds, in the reference's rows:
+
+| Seed | Fault | Now |
+| --- | --- | --- |
+| 15 | home realm on the side of its own loss | gone: the Warrens of Zatchgreeg uncommitted (B1), wants to keep the heart |
+| 22 | victim with its tormentor | gone: the Warrens of Nubab uncommitted (B2) |
+| 56 | freed vassal upholds the yoke | gone: Clan Hurndra leads `throw off`; nobody barred |
+| 70 | victims with the dark side | gone: the Court of Osmiell and, by L-E32 (b), the Circle of Iathshia uncommitted (B2) |
+| 187 | victims with the cult | gone by L-E32 (a): the Warrens of Gnuzdrink and the Glialia Ring uncommitted (B2); both want nothing |
+| 119 | victim with the cult | gone: the Bat-Grub Mob uncommitted (B2) |
+| 183 | duplicate sides | gone: Clan Dorndark with the Flaeiash Ring, 3 sides to 2 |
+| 21 | duplicate sides | gone: the Hold of Dandgra with the Warrens of Sneezz, 4 to 3 |
+| 14 | `reconcile` favoured by no one | gone: favoured by 2 (Clan Kurin too, by L-E33) |
+| 42 | first side without a voice | gone: Fenlie speaks for side 1 |
+| 60 | 3 stored events | gone: 12 |
+| 87 | 4 stored events | gone: 12 |
+
+## 31. Points for the lead
+
+1. **MS19 in the form of L-E36 is not 0.** A candidate of 10.3 that leads a side, sits on one, or wants something else does not qualify, so "a stored candidate" and "an advocate" are not the same thing. `destroy`: in all 10 worlds the hunter realm leads a side (it would recover or keep the hold). `reconcile`: seeds 49 and 106 (the candidates sit on a side by another stance, or hold the heart and want to keep it); seeds 150 and 166 (a realm with an alliance to one party and only trade with the other: "ally of", side 1, and L-E33 as written does not reach it). Either the bound reads "every ending with a candidate that qualifies" (then 0 holds, invariant 26), or L-E33 is widened to "an alliance or trade row with both parties" (2 more endings), which the lead decides.
+2. **T-37**, the reading of L-E32 (a): no world of 200 tells the two readings apart; grid `vplus-war-outside` does. If the engine reads "of X", that grid is the difference.
+3. **T-38**: test 5 (rows and its event clauses) and realms only. If the engine reads "an alliance row" the 200 worlds may still agree; the comparison shows it.
+4. Seed 187's two realms are uncommitted with want 0 and its `destroy` ending has no candidate: the world stays among the poorest five (sum 25, one voice).
+5. The C++ sources of this part were not compiled: `p6_09e_r3_checks.hpp` now reads table `event_cause` (columns event, cause).

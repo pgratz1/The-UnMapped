@@ -174,7 +174,8 @@ TEST_CASE("P6-09e r3 24.1: the golden's witness list of round 2") {
     std::vector<std::string> got;
     for (const R3Witness& v : ws) got.push_back(v.what + " " + std::to_string(v.seed));
     CHECK(got == std::vector<std::string>{"bar_loser 15", "bar_wronged 22", "bar_wronged 70", "bar_wronged 119", "parted 56", "cast_out 70",
-                                          "merged 183", "merged 21", "advocate 14", "voice 42", "k6_wars 60", "k6_wars 87"});
+                                          "merged 183", "merged 21", "advocate 14", "voice 42", "k6_wars 60", "k6_wars 87",
+                                          "bar_wronged 187"});   // seed 187 since lead ruling L-E32 (tests notes part 5)
     for (const R3Witness& v : ws) {
         CAPTURE(v.what);
         CAPTURE(v.seed);
@@ -353,6 +354,9 @@ TEST_CASE("P6-09e r3 18.1: the dossier's wording on the worlds the critic quoted
         const std::string t = text_of(87);
         CHECK_FALSE(has(t, "restore Human"));
         CHECK_FALSE(has(t, "keep Human"));
+        // lead ruling L-E35: side 1 is led by the heir realm itself (realm 10, the first realm in actor order), so its
+        // `restore` has the side's own realm for its printed object: "wants to be restored", not "wants to restore <itself>"
+        CHECK(has(t, "wants to be restored"));
     }
     {   // W5: a scourge whose monster sleeps is `asleep`, not at large (the stored state stays 1)
         const std::string path = p609eapi::shipped_world(133, 1024);

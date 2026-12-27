@@ -4922,6 +4922,403 @@ grid hunter-destroy rumour m1 3 side 2 source 1 town 30 point 3:3 place 3
 grid hunter-destroy counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 1 lesser 0 margin 0 score 623 skipped 0 thin 0 title_fallback 0 widened 1
 grid hunter-destroy counts2 dark 1 endings 2 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
 grid hunter-destroy dark m1 step 3 contained 0 lead 3:3
+grid vplus-war lines 34
+grid vplus-war cand k3 10:1 state 1 score 827 heart town:10 e12 B 220 n 5/2/0/570 core 2=3:1,2=6:1,6=2:2
+grid vplus-war candx k3 10:1 dead 0 age 330
+grid vplus-war matter m1 kind 3 state 1 floor 0 score 827 subject 10:1 y650 e12 o10 k0 title The Bane of Alda
+grid vplus-war place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid vplus-war place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid vplus-war place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid vplus-war place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid vplus-war actor m1 1 role 2 3:1 e14
+grid vplus-war actor m1 2 role 2 6:1 e12
+grid vplus-war actor m1 3 role 6 2:2 e12
+grid vplus-war actor m1 4 role 5 3:2 e14
+grid vplus-war stance m1 1 side 1 stance 6 toward 4:10 want 6 10:1 ending 1
+grid vplus-war stance m1 2 side 1 stance 9 toward 3:1 want 6 10:1 ending 1
+grid vplus-war stance m1 3 side 2 stance 10 toward 10:1 want 8 10:1 ending 2
+grid vplus-war stance m1 4 side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+grid vplus-war event m1 e10 role 1
+grid vplus-war event m1 e11 role 2
+grid vplus-war event m1 e12 role 4
+grid vplus-war event m1 e13 role 2
+grid vplus-war event m1 e14 role 3
+grid vplus-war key m1 1 21:1 class 3 place 3 holder 0
+grid vplus-war key m1 2 21:2 class 3 place 4 holder 0
+grid vplus-war reason m1 1 reason 8 0:0
+grid vplus-war reason m1 2 reason 8 0:0
+grid vplus-war side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:1 service 2 3:2 hook 0 place 1
+grid vplus-war side m1 2 rule 3 lead 3 want 8 10:1 ending 2 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid vplus-war ending m1 1 outcome 6 object 10:1 gainer 3:1 loser 2:2 seal 0 side 1
+grid vplus-war ending m1 2 outcome 8 object 10:1 gainer 2:2 loser 3:1 seal 0 side 2
+grid vplus-war ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid vplus-war rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid vplus-war rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
+grid vplus-war counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 827 skipped 0 thin 0 title_fallback 0 widened 0
+grid vplus-war counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 2 two_sided 0 voices 1
+grid vplus-war bar m1 actor 4 B2 route 2 side 0
+grid vplus-war-not lines 32
+grid vplus-war-not cand k3 10:1 state 1 score 816 heart town:10 e12 B 220 n 4/2/0/560 core 2=3:1,2=6:1,6=2:2
+grid vplus-war-not candx k3 10:1 dead 0 age 340
+grid vplus-war-not matter m1 kind 3 state 1 floor 0 score 816 subject 10:1 y650 e12 o10 k0 title The Bane of Alda
+grid vplus-war-not place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid vplus-war-not place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid vplus-war-not place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid vplus-war-not place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid vplus-war-not actor m1 1 role 2 3:1 e12
+grid vplus-war-not actor m1 2 role 2 6:1 e12
+grid vplus-war-not actor m1 3 role 6 2:2 e12
+grid vplus-war-not actor m1 4 role 5 3:2 e13
+grid vplus-war-not stance m1 1 side 1 stance 6 toward 4:10 want 6 10:1 ending 1
+grid vplus-war-not stance m1 2 side 1 stance 9 toward 3:1 want 6 10:1 ending 1
+grid vplus-war-not stance m1 3 side 2 stance 10 toward 10:1 want 8 10:1 ending 2
+grid vplus-war-not stance m1 4 side 2 stance 2 toward 3:1 want 8 10:1 ending 2
+grid vplus-war-not event m1 e10 role 1
+grid vplus-war-not event m1 e11 role 2
+grid vplus-war-not event m1 e12 role 4
+grid vplus-war-not event m1 e13 role 3
+grid vplus-war-not key m1 1 21:1 class 3 place 3 holder 0
+grid vplus-war-not key m1 2 21:2 class 3 place 4 holder 0
+grid vplus-war-not reason m1 1 reason 8 0:0
+grid vplus-war-not reason m1 2 reason 8 0:0
+grid vplus-war-not side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:1 service 2 3:2 hook 0 place 1
+grid vplus-war-not side m1 2 rule 3 lead 3 want 8 10:1 ending 2 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid vplus-war-not ending m1 1 outcome 6 object 10:1 gainer 3:1 loser 2:2 seal 0 side 1
+grid vplus-war-not ending m1 2 outcome 8 object 10:1 gainer 2:2 loser 3:1 seal 0 side 2
+grid vplus-war-not ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid vplus-war-not rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid vplus-war-not rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
+grid vplus-war-not counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 816 skipped 0 thin 0 title_fallback 0 widened 0
+grid vplus-war-not counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 2 two_sided 0 voices 1
+grid vplus-war-outside lines 33
+grid vplus-war-outside cand k3 10:1 state 1 score 816 heart town:10 e12 B 220 n 4/2/0/560 core 2=3:1,2=6:1,6=2:2
+grid vplus-war-outside candx k3 10:1 dead 0 age 340
+grid vplus-war-outside matter m1 kind 3 state 1 floor 0 score 816 subject 10:1 y650 e12 o10 k0 title The Bane of Alda
+grid vplus-war-outside place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid vplus-war-outside place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid vplus-war-outside place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid vplus-war-outside place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid vplus-war-outside actor m1 1 role 2 3:1 e12
+grid vplus-war-outside actor m1 2 role 2 6:1 e12
+grid vplus-war-outside actor m1 3 role 6 2:2 e12
+grid vplus-war-outside actor m1 4 role 5 3:2 e13
+grid vplus-war-outside stance m1 1 side 1 stance 6 toward 4:10 want 6 10:1 ending 1
+grid vplus-war-outside stance m1 2 side 1 stance 9 toward 3:1 want 6 10:1 ending 1
+grid vplus-war-outside stance m1 3 side 2 stance 10 toward 10:1 want 8 10:1 ending 2
+grid vplus-war-outside stance m1 4 side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+grid vplus-war-outside event m1 e10 role 1
+grid vplus-war-outside event m1 e11 role 2
+grid vplus-war-outside event m1 e12 role 4
+grid vplus-war-outside event m1 e13 role 3
+grid vplus-war-outside key m1 1 21:1 class 3 place 3 holder 0
+grid vplus-war-outside key m1 2 21:2 class 3 place 4 holder 0
+grid vplus-war-outside reason m1 1 reason 8 0:0
+grid vplus-war-outside reason m1 2 reason 8 0:0
+grid vplus-war-outside side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:1 service 2 3:2 hook 0 place 1
+grid vplus-war-outside side m1 2 rule 3 lead 3 want 8 10:1 ending 2 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid vplus-war-outside ending m1 1 outcome 6 object 10:1 gainer 3:1 loser 2:2 seal 0 side 1
+grid vplus-war-outside ending m1 2 outcome 8 object 10:1 gainer 2:2 loser 3:1 seal 0 side 2
+grid vplus-war-outside ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid vplus-war-outside rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid vplus-war-outside rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
+grid vplus-war-outside counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 816 skipped 0 thin 0 title_fallback 0 widened 0
+grid vplus-war-outside counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 2 two_sided 0 voices 1
+grid vplus-war-outside bar m1 actor 4 B2 route 2 side 0
+grid vplus-claim lines 34
+grid vplus-claim cand k3 10:1 state 1 score 827 heart town:10 e12 B 220 n 5/2/0/570 core 2=3:1,2=6:1,6=2:2
+grid vplus-claim candx k3 10:1 dead 0 age 330
+grid vplus-claim matter m1 kind 3 state 1 floor 0 score 827 subject 10:1 y650 e12 o10 k0 title The Bane of Alda
+grid vplus-claim place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid vplus-claim place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid vplus-claim place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid vplus-claim place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid vplus-claim actor m1 1 role 2 3:1 e14
+grid vplus-claim actor m1 2 role 2 6:1 e12
+grid vplus-claim actor m1 3 role 6 2:2 e12
+grid vplus-claim actor m1 4 role 5 3:2 e14
+grid vplus-claim stance m1 1 side 1 stance 6 toward 4:10 want 6 10:1 ending 1
+grid vplus-claim stance m1 2 side 1 stance 9 toward 3:1 want 6 10:1 ending 1
+grid vplus-claim stance m1 3 side 2 stance 10 toward 10:1 want 8 10:1 ending 2
+grid vplus-claim stance m1 4 side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+grid vplus-claim event m1 e10 role 1
+grid vplus-claim event m1 e11 role 2
+grid vplus-claim event m1 e12 role 4
+grid vplus-claim event m1 e13 role 2
+grid vplus-claim event m1 e14 role 3
+grid vplus-claim key m1 1 21:1 class 3 place 3 holder 0
+grid vplus-claim key m1 2 21:2 class 3 place 4 holder 0
+grid vplus-claim reason m1 1 reason 8 0:0
+grid vplus-claim reason m1 2 reason 8 0:0
+grid vplus-claim side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:1 service 2 3:2 hook 0 place 1
+grid vplus-claim side m1 2 rule 3 lead 3 want 8 10:1 ending 2 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid vplus-claim ending m1 1 outcome 6 object 10:1 gainer 3:1 loser 2:2 seal 0 side 1
+grid vplus-claim ending m1 2 outcome 8 object 10:1 gainer 2:2 loser 3:1 seal 0 side 2
+grid vplus-claim ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid vplus-claim rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid vplus-claim rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
+grid vplus-claim counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 827 skipped 0 thin 0 title_fallback 0 widened 0
+grid vplus-claim counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 2 two_sided 0 voices 1
+grid vplus-claim bar m1 actor 4 B2 route 2 side 0
+grid vplus-claimant lines 33
+grid vplus-claimant cand k3 10:1 state 1 score 827 heart town:10 e12 B 220 n 5/2/0/570 core 2=3:1,2=6:1,6=2:2
+grid vplus-claimant candx k3 10:1 dead 0 age 330
+grid vplus-claimant matter m1 kind 3 state 1 floor 0 score 827 subject 10:1 y650 e12 o10 k0 title The Bane of Alda
+grid vplus-claimant place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid vplus-claimant place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid vplus-claimant place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid vplus-claimant place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid vplus-claimant actor m1 1 role 2 3:1 e14
+grid vplus-claimant actor m1 2 role 2 6:1 e12
+grid vplus-claimant actor m1 3 role 6 2:2 e12
+grid vplus-claimant actor m1 4 role 5 3:2 e14
+grid vplus-claimant stance m1 1 side 1 stance 6 toward 4:10 want 6 10:1 ending 1
+grid vplus-claimant stance m1 2 side 1 stance 9 toward 3:1 want 6 10:1 ending 1
+grid vplus-claimant stance m1 3 side 2 stance 10 toward 10:1 want 8 10:1 ending 2
+grid vplus-claimant stance m1 4 side 2 stance 2 toward 3:1 want 8 10:1 ending 2
+grid vplus-claimant event m1 e10 role 1
+grid vplus-claimant event m1 e11 role 2
+grid vplus-claimant event m1 e12 role 4
+grid vplus-claimant event m1 e13 role 2
+grid vplus-claimant event m1 e14 role 3
+grid vplus-claimant key m1 1 21:1 class 3 place 3 holder 0
+grid vplus-claimant key m1 2 21:2 class 3 place 4 holder 0
+grid vplus-claimant reason m1 1 reason 8 0:0
+grid vplus-claimant reason m1 2 reason 8 0:0
+grid vplus-claimant side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:1 service 2 3:2 hook 0 place 1
+grid vplus-claimant side m1 2 rule 3 lead 3 want 8 10:1 ending 2 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid vplus-claimant ending m1 1 outcome 6 object 10:1 gainer 3:1 loser 2:2 seal 0 side 1
+grid vplus-claimant ending m1 2 outcome 8 object 10:1 gainer 2:2 loser 3:1 seal 0 side 2
+grid vplus-claimant ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid vplus-claimant rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid vplus-claimant rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
+grid vplus-claimant counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 827 skipped 0 thin 0 title_fallback 0 widened 0
+grid vplus-claimant counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 2 two_sided 0 voices 1
+grid vplus-loser-ally lines 36
+grid vplus-loser-ally cand k3 10:1 state 1 score 867 heart town:10 e12 B 220 n 5/3/0/570 core 2=3:1,2=6:1,6=2:2
+grid vplus-loser-ally candx k3 10:1 dead 0 age 330
+grid vplus-loser-ally matter m1 kind 3 state 1 floor 0 score 867 subject 10:1 y650 e12 o10 k0 title The Bane of Alda
+grid vplus-loser-ally place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid vplus-loser-ally place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid vplus-loser-ally place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid vplus-loser-ally place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid vplus-loser-ally actor m1 1 role 2 3:1 e14
+grid vplus-loser-ally actor m1 2 role 2 6:1 e12
+grid vplus-loser-ally actor m1 3 role 6 2:2 e12
+grid vplus-loser-ally actor m1 4 role 5 3:2 e14
+grid vplus-loser-ally actor m1 5 role 5 3:3 e14
+grid vplus-loser-ally stance m1 1 side 1 stance 6 toward 4:10 want 6 10:1 ending 1
+grid vplus-loser-ally stance m1 2 side 1 stance 9 toward 3:1 want 6 10:1 ending 1
+grid vplus-loser-ally stance m1 3 side 2 stance 10 toward 10:1 want 8 10:1 ending 2
+grid vplus-loser-ally stance m1 4 side 0 stance 2 toward 3:1 want 0 0:0 ending 0
+grid vplus-loser-ally stance m1 5 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid vplus-loser-ally event m1 e10 role 1
+grid vplus-loser-ally event m1 e11 role 2
+grid vplus-loser-ally event m1 e12 role 4
+grid vplus-loser-ally event m1 e13 role 2
+grid vplus-loser-ally event m1 e14 role 3
+grid vplus-loser-ally key m1 1 21:1 class 3 place 3 holder 0
+grid vplus-loser-ally key m1 2 21:2 class 3 place 4 holder 0
+grid vplus-loser-ally reason m1 1 reason 8 0:0
+grid vplus-loser-ally reason m1 2 reason 8 0:0
+grid vplus-loser-ally side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:1 service 2 3:2 hook 0 place 1
+grid vplus-loser-ally side m1 2 rule 3 lead 3 want 8 10:1 ending 2 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid vplus-loser-ally ending m1 1 outcome 6 object 10:1 gainer 3:1 loser 2:2 seal 0 side 1
+grid vplus-loser-ally ending m1 2 outcome 8 object 10:1 gainer 2:2 loser 3:1 seal 0 side 2
+grid vplus-loser-ally ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid vplus-loser-ally rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid vplus-loser-ally rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
+grid vplus-loser-ally counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 867 skipped 0 thin 0 title_fallback 0 widened 0
+grid vplus-loser-ally counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 2 two_sided 0 voices 1
+grid vplus-loser-ally bar m1 actor 4 B2 route 2 side 0
+grid vplus-winner-ally lines 35
+grid vplus-winner-ally cand k3 10:1 state 1 score 867 heart town:10 e12 B 220 n 5/3/0/570 core 2=3:1,2=6:1,6=2:2
+grid vplus-winner-ally candx k3 10:1 dead 0 age 330
+grid vplus-winner-ally matter m1 kind 3 state 1 floor 0 score 867 subject 10:1 y650 e12 o10 k0 title The Bane of Alda
+grid vplus-winner-ally place m1 1 role 1 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid vplus-winner-ally place m1 2 role 2 form 2 site 0 town 11 cell 1,140,100 x0 ref 0:0
+grid vplus-winner-ally place m1 3 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid vplus-winner-ally place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid vplus-winner-ally actor m1 1 role 2 3:1 e14
+grid vplus-winner-ally actor m1 2 role 2 6:1 e12
+grid vplus-winner-ally actor m1 3 role 6 2:2 e12
+grid vplus-winner-ally actor m1 4 role 5 3:2 e14
+grid vplus-winner-ally actor m1 5 role 5 3:3 e14
+grid vplus-winner-ally stance m1 1 side 1 stance 6 toward 4:10 want 6 10:1 ending 1
+grid vplus-winner-ally stance m1 2 side 1 stance 9 toward 3:1 want 6 10:1 ending 1
+grid vplus-winner-ally stance m1 3 side 2 stance 10 toward 10:1 want 8 10:1 ending 2
+grid vplus-winner-ally stance m1 4 side 2 stance 2 toward 3:1 want 8 10:1 ending 2
+grid vplus-winner-ally stance m1 5 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid vplus-winner-ally event m1 e10 role 1
+grid vplus-winner-ally event m1 e11 role 2
+grid vplus-winner-ally event m1 e12 role 4
+grid vplus-winner-ally event m1 e13 role 2
+grid vplus-winner-ally event m1 e14 role 3
+grid vplus-winner-ally key m1 1 21:1 class 3 place 3 holder 0
+grid vplus-winner-ally key m1 2 21:2 class 3 place 4 holder 0
+grid vplus-winner-ally reason m1 1 reason 8 0:0
+grid vplus-winner-ally reason m1 2 reason 8 0:0
+grid vplus-winner-ally side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:1 service 2 3:2 hook 0 place 1
+grid vplus-winner-ally side m1 2 rule 3 lead 3 want 8 10:1 ending 2 voice 0 open 0:0 service 0 0:0 hook 0 place 0
+grid vplus-winner-ally ending m1 1 outcome 6 object 10:1 gainer 3:1 loser 2:2 seal 0 side 1
+grid vplus-winner-ally ending m1 2 outcome 8 object 10:1 gainer 2:2 loser 3:1 seal 0 side 2
+grid vplus-winner-ally ending m1 3 outcome 1 object 10:1 gainer 0:0 loser 10:1 seal 0 side 0
+grid vplus-winner-ally rumour m1 1 side 0 source 3 town 11 point 4:10 place 2
+grid vplus-winner-ally rumour m1 2 side 1 source 1 town 10 point 3:1 place 1
+grid vplus-winner-ally counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 867 skipped 0 thin 0 title_fallback 0 widened 0
+grid vplus-winner-ally counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 2 side_pass 0 sideless 0 sides 2 two_sided 0 voices 1
+grid both-allied lines 37
+grid both-allied cand k15 20:10 state 2 score 801 heart region:1 e13 B 200 n 5/3/0/310 core 9=3:2,9=3:1
+grid both-allied candx k15 20:10 dead 0 age 390
+grid both-allied matter m1 kind 15 state 2 floor 0 score 801 subject 20:10 y600 e13 o10 k0 title The Marches of Northmark
+grid both-allied place m1 1 role 1 form 3 site 0 town 0 cell 1,100,100 x0 ref 0:0
+grid both-allied place m1 2 role 2 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid both-allied place m1 3 role 3 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
+grid both-allied place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid both-allied place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid both-allied actor m1 1 role 9 3:2 e14
+grid both-allied actor m1 2 role 9 3:1 e14
+grid both-allied actor m1 3 role 5 3:3 e14
+grid both-allied actor m1 4 role 10 6:2 e14
+grid both-allied actor m1 5 role 10 6:1 e14
+grid both-allied stance m1 1 side 1 stance 0 toward 0:0 want 8 5:1 ending 1
+grid both-allied stance m1 2 side 2 stance 6 toward 5:1 want 6 5:1 ending 2
+grid both-allied stance m1 3 side 0 stance 1 toward 3:2 want 11 5:1 ending 3
+grid both-allied stance m1 4 side 1 stance 9 toward 3:2 want 8 5:1 ending 1
+grid both-allied stance m1 5 side 2 stance 9 toward 3:1 want 6 5:1 ending 2
+grid both-allied event m1 e10 role 1
+grid both-allied event m1 e11 role 2
+grid both-allied event m1 e12 role 2
+grid both-allied event m1 e13 role 4
+grid both-allied event m1 e14 role 3
+grid both-allied key m1 1 21:1 class 3 place 4 holder 0
+grid both-allied key m1 2 21:2 class 3 place 5 holder 0
+grid both-allied reason m1 1 reason 8 0:0
+grid both-allied reason m1 2 reason 8 0:0
+grid both-allied side m1 1 rule 1 lead 1 want 8 5:1 ending 1 voice 4 open 3:2 service 0 0:0 hook 0 place 3
+grid both-allied side m1 2 rule 2 lead 2 want 6 5:1 ending 2 voice 5 open 3:1 service 0 0:0 hook 0 place 2
+grid both-allied ending m1 1 outcome 8 object 5:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid both-allied ending m1 2 outcome 6 object 5:1 gainer 3:1 loser 3:2 seal 1 side 2
+grid both-allied ending m1 3 outcome 11 object 5:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid both-allied rumour m1 1 side 0 source 3 town 10 point 5:1 place 2
+grid both-allied rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid both-allied rumour m1 3 side 2 source 1 town 10 point 3:1 place 2
+grid both-allied counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 15 lesser 0 margin 0 score 801 skipped 0 thin 0 title_fallback 0 widened 0
+grid both-allied counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+grid both-allied-one lines 37
+grid both-allied-one cand k15 20:10 state 2 score 801 heart region:1 e13 B 200 n 5/3/0/310 core 9=3:2,9=3:1
+grid both-allied-one candx k15 20:10 dead 0 age 390
+grid both-allied-one matter m1 kind 15 state 2 floor 0 score 801 subject 20:10 y600 e13 o10 k0 title The Marches of Northmark
+grid both-allied-one place m1 1 role 1 form 3 site 0 town 0 cell 1,100,100 x0 ref 0:0
+grid both-allied-one place m1 2 role 2 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid both-allied-one place m1 3 role 3 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
+grid both-allied-one place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid both-allied-one place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid both-allied-one actor m1 1 role 9 3:2 e14
+grid both-allied-one actor m1 2 role 9 3:1 e14
+grid both-allied-one actor m1 3 role 5 3:3 e14
+grid both-allied-one actor m1 4 role 10 6:2 e14
+grid both-allied-one actor m1 5 role 10 6:1 e14
+grid both-allied-one stance m1 1 side 1 stance 0 toward 0:0 want 8 5:1 ending 1
+grid both-allied-one stance m1 2 side 2 stance 6 toward 5:1 want 6 5:1 ending 2
+grid both-allied-one stance m1 3 side 1 stance 1 toward 3:2 want 8 5:1 ending 1
+grid both-allied-one stance m1 4 side 1 stance 9 toward 3:2 want 8 5:1 ending 1
+grid both-allied-one stance m1 5 side 2 stance 9 toward 3:1 want 6 5:1 ending 2
+grid both-allied-one event m1 e10 role 1
+grid both-allied-one event m1 e11 role 2
+grid both-allied-one event m1 e12 role 2
+grid both-allied-one event m1 e13 role 4
+grid both-allied-one event m1 e14 role 3
+grid both-allied-one key m1 1 21:1 class 3 place 4 holder 0
+grid both-allied-one key m1 2 21:2 class 3 place 5 holder 0
+grid both-allied-one reason m1 1 reason 8 0:0
+grid both-allied-one reason m1 2 reason 8 0:0
+grid both-allied-one side m1 1 rule 1 lead 1 want 8 5:1 ending 1 voice 4 open 3:2 service 0 0:0 hook 0 place 3
+grid both-allied-one side m1 2 rule 2 lead 2 want 6 5:1 ending 2 voice 5 open 3:1 service 0 0:0 hook 0 place 2
+grid both-allied-one ending m1 1 outcome 8 object 5:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid both-allied-one ending m1 2 outcome 6 object 5:1 gainer 3:1 loser 3:2 seal 1 side 2
+grid both-allied-one ending m1 3 outcome 11 object 5:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid both-allied-one rumour m1 1 side 0 source 3 town 10 point 5:1 place 2
+grid both-allied-one rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid both-allied-one rumour m1 3 side 2 source 1 town 10 point 3:1 place 2
+grid both-allied-one counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 15 lesser 0 margin 0 score 801 skipped 0 thin 0 title_fallback 0 widened 0
+grid both-allied-one counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+grid both-allied-added lines 38
+grid both-allied-added cand k15 20:10 state 2 score 801 heart region:1 e13 B 200 n 5/3/0/310 core 9=3:2,9=3:1
+grid both-allied-added candx k15 20:10 dead 0 age 390
+grid both-allied-added matter m1 kind 15 state 2 floor 0 score 801 subject 20:10 y600 e13 o10 k0 title The Marches of Northmark
+grid both-allied-added place m1 1 role 1 form 3 site 0 town 0 cell 1,100,100 x0 ref 0:0
+grid both-allied-added place m1 2 role 2 form 2 site 0 town 10 cell 1,100,100 x0 ref 0:0
+grid both-allied-added place m1 3 role 3 form 2 site 0 town 20 cell 2,500,500 x0 ref 3:2
+grid both-allied-added place m1 4 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid both-allied-added place m1 5 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid both-allied-added actor m1 1 role 9 3:2 e14
+grid both-allied-added actor m1 2 role 9 3:1 e14
+grid both-allied-added actor m1 3 role 10 6:2 e14
+grid both-allied-added actor m1 4 role 10 6:1 e14
+grid both-allied-added actor m1 5 role 5 3:3 e14
+grid both-allied-added stance m1 1 side 1 stance 0 toward 0:0 want 8 5:1 ending 1
+grid both-allied-added stance m1 2 side 2 stance 6 toward 5:1 want 6 5:1 ending 2
+grid both-allied-added stance m1 3 side 1 stance 9 toward 3:2 want 8 5:1 ending 1
+grid both-allied-added stance m1 4 side 2 stance 9 toward 3:1 want 6 5:1 ending 2
+grid both-allied-added stance m1 5 side 0 stance 1 toward 3:2 want 11 5:1 ending 3
+grid both-allied-added event m1 e10 role 1
+grid both-allied-added event m1 e11 role 2
+grid both-allied-added event m1 e12 role 2
+grid both-allied-added event m1 e13 role 4
+grid both-allied-added event m1 e14 role 3
+grid both-allied-added key m1 1 21:1 class 3 place 4 holder 0
+grid both-allied-added key m1 2 21:2 class 3 place 5 holder 0
+grid both-allied-added reason m1 1 reason 8 0:0
+grid both-allied-added reason m1 2 reason 8 0:0
+grid both-allied-added side m1 1 rule 1 lead 1 want 8 5:1 ending 1 voice 3 open 3:2 service 0 0:0 hook 0 place 3
+grid both-allied-added side m1 2 rule 2 lead 2 want 6 5:1 ending 2 voice 4 open 3:1 service 0 0:0 hook 0 place 2
+grid both-allied-added ending m1 1 outcome 8 object 5:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid both-allied-added ending m1 2 outcome 6 object 5:1 gainer 3:1 loser 3:2 seal 1 side 2
+grid both-allied-added ending m1 3 outcome 11 object 5:1 gainer 0:0 loser 0:0 seal 0 side 0
+grid both-allied-added rumour m1 1 side 0 source 3 town 10 point 5:1 place 2
+grid both-allied-added rumour m1 2 side 1 source 1 town 20 point 3:2 place 3
+grid both-allied-added rumour m1 3 side 2 source 1 town 10 point 3:1 place 2
+grid both-allied-added counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 15 lesser 0 margin 0 score 801 skipped 0 thin 0 title_fallback 0 widened 0
+grid both-allied-added counts2 dark 0 endings 3 links 0 rumour_towns 2 rumours 3 side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
+grid both-allied-added advocate m1 actor 5 ending 3 added 1
+grid dead-want lines 37
+grid dead-want cand k3 10:1 state 1 score 870 heart town:20 e14 B 300 n 5/1/0/600 core 2=3:2,2=6:2,3=3:1,7=6:4
+grid dead-want candx k3 10:1 dead 0 age 300
+grid dead-want matter m1 kind 3 state 1 floor 0 score 870 subject 10:1 y640 e14 o10 k0 title The Shadow of the Black Crown
+grid dead-want place m1 1 role 1 form 2 site 0 town 20 cell 2,500,500 x0 ref 0:0
+grid dead-want place m1 2 role 2 form 2 site 0 town 21 cell 2,540,500 x0 ref 0:0
+grid dead-want place m1 3 role 6 form 2 site 0 town 10 cell 1,100,100 x0 ref 3:1
+grid dead-want place m1 4 role 4 form 1 site 51 town 0 cell 3,880,900 x0 ref 0:0
+grid dead-want place m1 5 role 4 form 1 site 50 town 0 cell 2,520,500 x0 ref 0:0
+grid dead-want actor m1 1 role 2 3:2 e14
+grid dead-want actor m1 2 role 2 6:2 e14
+grid dead-want actor m1 3 role 3 3:1 e14
+grid dead-want actor m1 4 role 7 6:4 e14
+grid dead-want actor m1 5 role 10 6:1 e14
+grid dead-want stance m1 1 side 1 stance 6 toward 4:20 want 6 10:1 ending 1
+grid dead-want stance m1 2 side 1 stance 9 toward 3:2 want 6 10:1 ending 1
+grid dead-want stance m1 3 side 2 stance 0 toward 0:0 want 1 10:1 ending 2
+grid dead-want stance m1 4 side 0 stance 0 toward 0:0 want 0 0:0 ending 0
+grid dead-want stance m1 5 side 2 stance 9 toward 3:1 want 1 10:1 ending 2
+grid dead-want event m1 e10 role 1
+grid dead-want event m1 e11 role 2
+grid dead-want event m1 e12 role 2
+grid dead-want event m1 e13 role 2
+grid dead-want event m1 e14 role 4
+grid dead-want key m1 1 21:2 class 3 place 4 holder 0
+grid dead-want key m1 2 21:1 class 3 place 5 holder 0
+grid dead-want reason m1 1 reason 8 0:0
+grid dead-want reason m1 2 reason 8 0:0
+grid dead-want side m1 1 rule 1 lead 1 want 6 10:1 ending 1 voice 2 open 3:2 service 0 0:0 hook 0 place 1
+grid dead-want side m1 2 rule 8 lead 3 want 1 10:1 ending 2 voice 5 open 3:1 service 0 0:0 hook 0 place 3
+grid dead-want ending m1 1 outcome 6 object 10:1 gainer 3:2 loser 3:1 seal 0 side 1
+grid dead-want ending m1 2 outcome 1 object 10:1 gainer 3:1 loser 10:1 seal 0 side 2
+grid dead-want rumour m1 1 side 0 source 3 town 21 point 4:20 place 2
+grid dead-want rumour m1 2 side 1 source 1 town 20 point 3:2 place 1
+grid dead-want rumour m1 3 side 2 source 1 town 10 point 3:1 place 3
+grid dead-want rumour m1 4 side 2 source 2 town 11 point 10:1 place 0
+grid dead-want counts candidates 1 floor 0 great_free 0 great_keyless 0 great_tied 0 hooks 0 keys_short 0 kind 3 lesser 0 margin 0 score 870 skipped 0 thin 0 title_fallback 0 widened 0
+grid dead-want counts2 dark 0 endings 2 links 0 rumour_towns 4 rumours 4 side_pass 0 sideless 0 sides 2 two_sided 1 voices 2
 reader_base shipped-0-512
 reader GM1-sides-key | DELETE FROM meta WHERE key = 'matter.two_sided' | meta: matter.two_sided is missing or not valid
 reader GM1-rumours-range | UPDATE meta SET value = '9' WHERE key = 'matter.rumours_per_side' | meta: matter.rumours_per_side is missing or not valid
@@ -5191,7 +5588,7 @@ world shipped-3-512 link m1 m2 tie 5 3:7
 world shipped-4-512 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-4-512 table matter 3 e559d069d515521abdae1151709a36f00d768a7b1d59e24a664aa3fb8dc625a5
 world shipped-4-512 table matter_place 22 682e60965f5ece69ea29ec563bbffbc13ba74de6d21220aed7ad20a9ee10f8d7
-world shipped-4-512 table matter_actor 33 d171e5d7e09ededc3113f9359199d6f613d62447d95f157d3cf8060a1e2e89ed
+world shipped-4-512 table matter_actor 33 107a764a1ea36fc1e5b954e82b1036a9b2e1cbd585f54b7e8fd50c8f69cd379d
 world shipped-4-512 table matter_event 28 59b546d823fa9109a186199898376d098efd50fb66f53b6a5674d6a315d500a5
 world shipped-4-512 table matter_key 4 5561344663b3a1bcee6df12228349eeb16ba784745552e15b26f97cc3acc5a29
 world shipped-4-512 table matter_dungeon 3 3b498fd1b78273de60daaacd59d6827f6176a75455680b9cd2692f199049513e
@@ -5212,7 +5609,7 @@ world shipped-4-512 meta matter.sideless 0
 world shipped-4-512 meta matter.sides 2
 world shipped-4-512 meta matter.two_sided 1
 world shipped-4-512 meta matter.voices 2
-world shipped-4-512 sides 109 ebe7d0ce91a9dcb4da1bf8ac5926283b0a6303cc3abe476326bbd6db628f48b7
+world shipped-4-512 sides 109 72e90ff2c5987ed60992290cb7b15d480d480c183451723ec5e7db61acc2ddb7
 world shipped-4-512 m1 old_enmity "The Old Hatred of the Realm of Sices and the Zuslit Horde" two_sided 1 sideless 0
 world shipped-4-512 side 1 rule 1 lead 3:2 wants possess 5:9 voice 6:167 opener 3:2 service its own work; opposed to side 2
 world shipped-4-512 side 2 rule 2 lead 3:3 wants possess 5:9 voice 6:168 opener 3:3 service its own work; opposed to side 1
@@ -5659,3 +6056,4 @@ r3_witness advocate 14 kind old_enmity actor 3:8 side 0 stance 4 want 11 ending 
 r3_witness voice 42 kind fallen_realm actor 6:189 side 1 stance 9 want 5 ending 1 x 1 y 2
 r3_witness k6_wars 60 kind last_refuge actor 3:7 side 1 stance 2 want 5 ending 1 x 1343 y 1429
 r3_witness k6_wars 87 kind last_refuge actor 3:10 side 1 stance 8 want 5 ending 1 x 1877 y 1936
+r3_witness bar_wronged 187 kind dark_relic actor 3:3 side 0 stance 2 want 0 ending 0 x 2 y 0

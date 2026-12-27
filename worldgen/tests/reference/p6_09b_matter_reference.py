@@ -2803,17 +2803,34 @@ def stance_context(w, M):
     return dict(leads=leads, lead_side=lead_side, colead_of=colead_of, targets=targets, voice_of=voice_of, parties=parties)
 
 
-def victims_plus(w, M):
+def victims_plus(w, M, reading=None):
     """09e 9.5.1 V+: V of 9.6; the defender of every siege, sack and capture of X and the loser of every battle of X;
-    for a relic the civilization of every tyranny naming it."""
+    for a relic the civilization of every tyranny naming it. Lead ruling L-E32 adds (a) the `defender` of every
+    `war_declared` and the `holder` of every `claim` that cites an event of X as a cause (reading T-37: the event
+    caused need not be in X itself; `reading` "inX", "claims" and "r3" are other readings, for the census only),
+    and (b) every `loser_ally` of a battle of X."""
     c = M.c
     out = set(M.V or ())
+    X = set(c["X"])
     for e in c["X"]:
         k = w.kind(e)
         if k in ("siege", "sacked", "settlement_captured"):
             out.add(w.first(e, "defender"))
         elif k in WAR_BATTLES:
             out.add(w.first(e, "loser"))
+            if reading != "r3":
+                out |= {i for _s, r, t, i in w.parts.get(e, ()) if r == "loser_ally" and t == T_CIV}      # L-E32 (b)
+    caused = sorted(X) if reading == "inX" else sorted({e for x in X for e in w.kids.get(x, ())})
+    if reading == "r3":
+        caused = []
+    for e in caused:                                                                                      # L-E32 (a)
+        if reading == "inX" and not any(x in X for x in w.causes.get(e, ())):
+            continue
+        k = w.kind(e)
+        if k == "war_declared":
+            out.add(w.first(e, "defender"))
+        elif k == "claim" or (reading == "claims" and k == "claim_settlements"):
+            out.add(w.first(e, "holder"))
     if c["kind"] == 3:
         out |= {w.first(e, "civilization") for e in w.naming(("tyranny",), "artifact", c["info"]["a"])}
     return {v for v in out if v in w.civs}
@@ -2890,9 +2907,29 @@ def route_of(w, M, e, st, q, side_of):
     return [], False
 
 
+def allied_to_both(w, M, e, st, q, side_of):
+    """Lead ruling L-E33 (reading T-38): a realm whose stance is 5 toward q, a lead or co-lead, and for which test 5
+    of section 8 also holds toward a lead or co-lead of a side opposed to q's side. It is not placed by target order:
+    it is uncommitted. Returns the first such other lead, else None."""
+    if st != ST_ALLY or e[0] != T_CIV:
+        return None
+    lead_side = M.ctx["lead_side"]
+    sq = lead_side.get(q, 0)
+    if not sq:
+        return None
+    X = set(M.c["X"])
+    opp = opposed_sides(M, sq)
+    for q2 in M.ctx["leads"]:
+        if q2 != q and q2 != e and lead_side[q2] in opp and pair_test(w, 5, e, q2, X):
+            return q2
+    return None
+
+
 def place_on_route(w, M, e, st, q, side_of):
     """(side, route, the bar that moved it): the first candidate of the route from which e is not barred."""
     route, bars = route_of(w, M, e, st, q, side_of)
+    if allied_to_both(w, M, e, st, q, side_of):
+        return 0, route, 0
     moved = 0
     for j in route:
         b = bar_of(w, M, e, j) if bars else 0
@@ -2909,6 +2946,8 @@ def want_of(w, M, a, ctx):
     e = (a["type"], a["ref"])
     rp = realm_of(w, e)
     parties = ctx["parties"]
+    if a["type"] == T_FIGURE and not alive(w, a["ref"]):   # lead ruling L-E34: a dead figure gets no want
+        return (0, 0, 0)
     if a["stance"] == ST_VASSAL and aggrieved(w, a["ref"], a["toward"]):                      # 1
         return (W_THROW_OFF, a["tt"], a["toward"])
     if rp:                                                                                  # 2 (r3)
@@ -2953,6 +2992,7 @@ def compose_stances(w, M):
             a["side"] = ctx["lead_side"][e]
             continue
         a["side"], a["route"], a["bar"] = place_on_route(w, M, e, a["stance"], (a["tt"], a["toward"]), side_of)
+        a["both"] = allied_to_both(w, M, e, a["stance"], (a["tt"], a["toward"]), side_of)   # L-E33
         side_of[e] = a["side"]
     M.side_of = side_of
     for a in M.actors:
@@ -4432,6 +4472,11 @@ def invariants_r3(w, tun, data, res, tables):
             sq = lead_side.get(qs, 0) if qs in lead_side else (actors[qs - 1][6] if qs and qs < a[1] else 0)
             opp = [t[1] for t in sides if sq and t[1] != sq and eqv((t[5], t[6]), (sides[sq - 1][5], sides[sq - 1][6])) and
                    opposed_wants(t[4], sides[sq - 1][4])]
+            if st == ST_ALLY and a[3] == T_CIV and qs in lead_side:      # L-E33: allied to the leads of two opposed sides
+                for sq2, s2 in sorted(lead_side.items()):
+                    o = (actors[sq2 - 1][3], actors[sq2 - 1][4])
+                    if s2 in opp and o != q and o != (a[3], a[4]) and pair_test(w, 5, (a[3], a[4]), o, Xs):
+                        return []
             if st in (ST_ALLY, ST_SHELTER):
                 return [sq] if sq else []
             if st == ST_VASSAL:
@@ -4461,6 +4506,9 @@ def invariants_r3(w, tun, data, res, tables):
                     bad("23: m%d actor %d has side %d, the first open candidate of its route %s is %d" % (mid, a[1], a[6], rt, first))
             elif a[6] and a[7] not in (ST_SPEAKS, ST_PATRON):
                 bad("23: m%d actor %d has side %d and no route" % (mid, a[1], a[6]))
+        for a in actors:                                                 # L-E34: a dead figure of side 0 wants nothing
+            if a[3] == T_FIGURE and a[6] == 0 and a[10] and w.figures[a[4]]["died"] is not None:
+                bad("L-E34: m%d the dead figure of actor row %d has want %d" % (mid, a[1], a[10]))
         if ka:                                                           # 24
             for q in sides:
                 if q[4] in (W_RECOVER, W_POSSESS, W_KEEP, W_UNLEASH) and (q[5], q[6]) == (T_ARTIFACT, c["sid"]) and \
@@ -5567,10 +5615,11 @@ def sides_witness_ok(what, res, tables, meta):
 
 
 # 09e 24.1 (r3), the witness worlds of round 2: the critic's seeds, each with the fact it shows. Seed 187 (F1, B2) has
-# no line: under 9.5.1 as written no actor of its great matter is barred (tests notes part 4, F-13).
+# its line since lead ruling L-E32: the holder of a claim the corruption caused is kept off the cult's side. It is
+# the last line, so that the twelve lines of part 4 keep their order.
 R3_WITNESSES = (("bar_loser", 15), ("bar_wronged", 22), ("bar_wronged", 70), ("bar_wronged", 119), ("parted", 56),
                 ("cast_out", 70), ("merged", 183), ("merged", 21), ("advocate", 14), ("voice", 42), ("k6_wars", 60),
-                ("k6_wars", 87))
+                ("k6_wars", 87), ("bar_wronged", 187))
 
 
 def r3_witness_fact(what, w, res, tables):
@@ -5941,7 +5990,36 @@ def census_r3(rows, share, old_mod):
               wl(lose_new, True), wl(lose_new, False), wl(lose_old, True), wl(lose_old, False), len(lose_special),
               len({x[0] for x in lose_special}), sorted({x[0] for x in lose_special})[:30]))
     print("  actors the bars moved, (bar, became, matter): %s" % ", ".join("B%d %s %s: %d" % (k + (v,)) for k, v in sorted(bars.items())))
-    print("  dead figures given a want by 10.1 (reading T-33): %d rows" % dead_wants)
+    print("  dead figures given a want by 10.1 (reading T-33; L-E34 wants 0): %d rows" % dead_wants)
+    # L-E32: what the wider V+ moved, and the two points of reading (T-37)
+    vp = dict(r3=[], inX=[], claims=[])
+    b2new = []
+    both, both_norow = [], []
+    for s, w, res, tables, meta, _b in rows:
+        for k, M in enumerate(res.matters):
+            if M.c["kind"] in (1, 2, 3, 5):
+                now = victims_plus(w, M)
+                for rd in vp:
+                    if victims_plus(w, M, rd) != now:
+                        vp[rd].append("%d:m%d" % (s, k + 1))
+                old = victims_plus(w, M, "r3")
+                for a in M.actors:
+                    r = realm_of(w, (a["type"], a["ref"]))
+                    if a.get("bar") == 2 and r in now and r not in old:
+                        b2new.append("%d:m%d %s" % (s, k + 1, ent_name(w, a["type"], a["ref"])))
+            for a in M.actors:
+                if a.get("both"):
+                    both.append("%d:m%d %s" % (s, k + 1, ent_name(w, a["type"], a["ref"])))
+                    ps = M.ctx["parties"]
+                    if len(ps) == 2 and not all(joined(w, "alliance", a["ref"], q) or joined(w, "trade", a["ref"], q) for q in ps):
+                        both_norow.append("%d:m%d" % (s, k + 1))
+    print("  L-E32: matters whose V+ is wider than spec r3's: %d (great: %d); actors of V+ only by L-E32 that B2 moved: %d %s" % (
+        len(vp["r3"]), sum(1 for x in vp["r3"] if x.endswith(":m1")), len(b2new), b2new))
+    print("    reading T-37: V+ differs when the caused event must itself be in X: %d matters %s; when a "
+          "claim_settlements counts as a claim: %d matters %s" % (len(vp["inX"]), vp["inX"], len(vp["claims"]), vp["claims"]))
+    print("  L-E33: realms allied to the leads of two opposed sides, uncommitted: %d %s; of them in a K8 or K15 matter "
+          "without an alliance or trade row to both parties (no candidate of 10.3 list 2): %d %s" % (
+              len(both), both, len(both_norow), both_norow))
     for s, w, res, tables, meta, _b in rows:
         if s in R3_NAMED[:14]:
             M = res.matters[0]
@@ -5987,6 +6065,40 @@ def census_r3(rows, share, old_mod):
             tot[x["outcome"]] = tot.get(x["outcome"], 0) + 1
             if not any(a["ending"] == j + 1 for a in M.actors):
                 unf.setdefault(x["outcome"], []).append(s)
+    # MS19 as lead ruling L-E36 restated it: of the unfavoured reconcile and destroy endings, those with a stored
+    # candidate of 10.3 (expected 0: every one has an advocate) and those with none
+    for oc in (W_RECONCILE, W_DESTROY):
+        none, some = [], []
+        for s, w, res, tables, meta, _b in rows:
+            M = res.matters[0]
+            voices = {(T_FIGURE, sd["voice"]) for sd in M.sides if sd["voice"]}
+            for j, x in enumerate(M.endings):
+                if x["outcome"] != oc or x["side"] or any(a["ending"] == j + 1 for a in M.actors):
+                    continue
+                cs = advocate_candidates(w, M, x, M.ctx["parties"])
+                if not cs:
+                    none.append(s)
+                    continue
+                why = []
+                for p in cs:
+                    a = next((b for b in M.actors if (b["type"], b["ref"]) == p), None)
+                    if p in M.ctx["lead_side"]:
+                        why.append("%s leads side %d" % (ent_name(w, *p), M.ctx["lead_side"][p]))
+                    elif p in voices:
+                        why.append("%s is a voice" % ent_name(w, *p))
+                    elif a is not None:
+                        why.append("%s is an actor, side %d, wants %s%s" % (ent_name(w, *p), a["side"], WANT_WORDS[a["want"]],
+                                                                         ", advocate of ending %d" % a["advocate"] if a.get("advocate") else ""))
+                    else:
+                        tmp = dict(role=WITNESS, type=p[0], ref=p[1])
+                        st = actor_stance(w, M, tmp, M.ctx["targets"], M.ctx["voice_of"], M.ctx["colead_of"])
+                        side, _r, bar = place_on_route(w, M, p, st[0], (st[1], st[2]), M.side_of)
+                        tmp.update(stance=st[0], tt=st[1], toward=st[2])
+                        why.append("%s is no actor: %s, side %d, wants %s" % (ent_name(w, *p), STANCE_WORDS[st[0]], side,
+                                                                           WANT_WORDS[want_of(w, M, tmp, M.ctx)[0]]))
+                some.append("seed %d ending %d: %s" % (s, j + 1, "; ".join(why)))
+        print("MS19 (L-E36) %s endings of great matters favoured by no one: with a stored candidate %d (expected 0), with "
+              "none %d %s%s" % (WANT_WORDS[oc], len(some), len(none), none, "".join("\n    " + x for x in some)))
     adv_rows = sum(1 for r in rows for a in r[2].matters[0].actors if a.get("advocate"))
     adv_added = sum(1 for r in rows for a in r[2].matters[0].actors if a.get("adv"))
     print("MS19 endings of great matters favoured by no one: %d of %d; by outcome %s; reconcile %d of %d; destroy in %d great "

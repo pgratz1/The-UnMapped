@@ -31,7 +31,7 @@ namespace p609e_r3 {
 
 using namespace p609e_f;
 
-inline constexpr I64 K_WAR_DECLARED = 21, K_BATTLE = 22, K_SIEGE = 23, K_RAZED = 24, K_SACKED = 25, K_CAPTURED = 26, K_PEACE = 27,
+inline constexpr I64 K_CLAIM = 20, K_WAR_DECLARED = 21, K_BATTLE = 22, K_SIEGE = 23, K_RAZED = 24, K_SACKED = 25, K_CAPTURED = 26, K_PEACE = 27,
                      K_TRUCE = 28, K_CIV_CONQUERED = 30, K_WAR_WON = 34, K_BATTLE_AT_PASS = 71, K_BATTLE_LED = 85,
                      K_ARTIFACT_TAKEN = 112, K_ARTIFACT_RECOVERED = 115, K_ARTIFACT_CAST_OUT = 119, K_VASSAL_REBELLED = 125,
                      K_VASSAL_FREED = 126;
@@ -51,6 +51,7 @@ struct Rel {
 struct Hist {
     std::map<I64, I64> kind_of;                 // event -> kind
     std::map<I64, std::vector<Part>> parts;     // event -> participants in seq order
+    std::map<I64, std::vector<I64>> caused_by;  // cause -> the events that cite it (`event_cause`), ascending
     std::vector<Rel> rels;
     std::set<I64> live;                         // realms with ended_year NULL
     std::map<I64, I64> civ_race;
@@ -184,6 +185,7 @@ inline Hist read_hist(const std::string& path) {
         const auto n = role_name.find({k->second, I(c, 2)});
         h.parts[event].push_back(Part{n != role_name.end() ? n->second : std::string(), I(c, 3), I(c, 4)});
     }
+    for (const Cells& c : rows(r, "event_cause")) h.caused_by[I(c, 1)].push_back(I(c, 0));   // event, cause
     for (const Cells& c : rows(r, "relation")) {   // a_type, a_id, b_type, b_id, kind, since, until, since_event, until_event
         h.rels.push_back(Rel{I(c, 0), I(c, 1), I(c, 2), I(c, 3), cell_text(c.at(4)), null_at(c, 6), null_at(c, 7) ? I64{0} : I(c, 7)});
     }
@@ -312,6 +314,38 @@ inline std::vector<std::string> r3_problems(const World& w, const Hist& h, const
                     if ((taking && h.names(x, "defender", T_CIV, R)) || (fight && h.names(x, "loser", T_CIV, R))) {
                         bad(who + "(d) the side profits by the dark thing and event " + d(x) + " names its realm the victim");
                     }
+                    // lead ruling L-E32 (b): the `loser_ally` of a battle of X
+                    if (fight && h.names(x, "loser_ally", T_CIV, R)) {
+                        bad(who + "(d, L-E32) the side profits by the dark thing and the battle " + d(x) + " names its realm a loser_ally");
+                    }
+                    // lead ruling L-E32 (a): the `defender` of a war_declared and the `holder` of a claim that an event
+                    // of X caused (reading T-37: by the cause alone, the event caused need not be stored or in X)
+                    const auto kids = h.caused_by.find(x);
+                    if (kids == h.caused_by.end()) continue;
+                    for (const I64 y : kids->second) {
+                        const auto ky = h.kind_of.find(y);
+                        if (ky == h.kind_of.end()) continue;
+                        if ((ky->second == K_WAR_DECLARED && h.names(y, "defender", T_CIV, R)) ||
+                            (ky->second == K_CLAIM && h.names(y, "holder", T_CIV, R))) {
+                            bad(who + "(d, L-E32) the side profits by the dark thing and event " + d(y) + ", caused by event " + d(x) +
+                                ", is a war or a claim on its realm");
+                        }
+                    }
+                }
+            }
+            // lead ruling L-E33: a realm allied to the leads of two opposed sides is uncommitted. Checked for alliance rows
+            // in force (the event clauses of test 5 need X) and for sides opposed over one equal object.
+            if (num(a, 3) == T_CIV && num(a, 7) == 1 && num(a, 8) == T_CIV && h.row_in_force("alliance", R, num(a, 9)) >= 0) {
+                for (const Row& t : sides) {
+                    if (num(t, 1) == s || !opposed_wants(num(*side, 4), num(t, 4))) continue;
+                    if (num(t, 5) != num(*side, 5) || num(t, 6) != num(*side, 6)) continue;
+                    for (const I64 lead_seq : leads[num(t, 1)]) {
+                        const Row* lead = actor(lead_seq);
+                        if (lead == nullptr || num(*lead, 3) != T_CIV || num(*lead, 4) == num(a, 4)) continue;
+                        if (h.row_in_force("alliance", R, num(*lead, 4)) >= 0) {
+                            bad(who + "(L-E33) it has an alliance with realm " + (*lead)[4] + ", a lead of the opposed side " + t[1]);
+                        }
+                    }
                 }
             }
             // (f) B4
@@ -319,6 +353,13 @@ inline std::vector<std::string> r3_problems(const World& w, const Hist& h, const
             if (K != 0 && R == K && num(*side, 5) == T_ARTIFACT && num(*side, 6) == relic &&
                 (want == WANT_RECOVER || want == WANT_POSSESS || want == WANT_KEEP || want == WANT_UNLEASH)) {
                 bad(who + "(f) its realm cast the relic out and the side would have, keep or loose it");
+            }
+        }
+
+        // --- lead ruling L-E34: a dead figure of no side wants nothing -------------------------------------------------
+        for (const Row& a : actors) {
+            if (num(a, 3) == T_FIGURE && num(a, 6) == 0 && num(a, 10) != 0 && w.alive.count(num(a, 4)) == 0U) {
+                bad("L-E34: the dead figure " + a[4] + " (actor " + a[1] + ") has want " + a[10]);
             }
         }
 
