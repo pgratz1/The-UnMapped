@@ -77,7 +77,10 @@ struct MatterSide {
     int place = 0;
     // r3 9.2.2: the actor seq of each co-lead, in the order merged. Not a
     // stored column: MatterIndex::load fills it from the recomputation of
-    // GM7; from_rows leaves it as given (empty by default).
+    // GM7; from_rows leaves it as given (empty by default). It is empty
+    // when the index is loaded without history, sites and hooks: such a
+    // load succeeds only for a world that did not run the stage, and
+    // nothing is recomputed in it.
     std::vector<int> co_leads;
     friend bool operator==(const MatterSide&, const MatterSide&) = default;
 };

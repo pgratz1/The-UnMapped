@@ -808,6 +808,7 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_matter_p609e_property_test.cpp
     derive/derive_matter_p609e_r3_unit_test.cpp
     derive/derive_matter_p609e_r3_property_test.cpp
+    derive/derive_matter_p609e_loser_test.cpp
     derive/derive_structures_p609_test.cpp
     derive/derive_structures_p609_unit_test.cpp
     derive/derive_structures_p609_golden_test.cpp
@@ -1163,6 +1164,7 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD matter-sides-property 80 "*derive_matter_p609e_property_test.cpp"
     SHARD matter-sides-r3-unit 20 "*derive_matter_p609e_r3_unit_test.cpp"
     SHARD matter-sides-r3-property 80 "*derive_matter_p609e_r3_property_test.cpp"
+    SHARD matter-sides-loser 20 "*derive_matter_p609e_loser_test.cpp"
     SHARD structures 80 "*derive_structures_p609_test.cpp"
     SHARD structures-unit 20 "*derive_structures_p609_unit_test.cpp"
     SHARD structures-golden 80 "*derive_structures_p609_golden_test.cpp"

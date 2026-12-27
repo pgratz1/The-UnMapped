@@ -362,7 +362,10 @@ Pair heart_of(std::span<const db::MatterPlaceRow> places) {
 }
 
 // GM9 (P6-09e 16): the sides, endings, stances and voices of each matter; the links.
-std::optional<std::string> check_sides(const MatterTables& tb, const MatterFacts& mf) {
+// `want` is the recomputation of GM6 and GM7. The loser clause fills it when it meets an actor only
+// a co-lead's place could excuse (lead ruling L-E46); the caller reuses it, so it is computed once.
+std::optional<std::string> check_sides(const MatterTables& tb, const MatterFacts& mf, const MatterTuning& t,
+                                       std::optional<MatterResult>& want) {
     const auto bad = [](std::string_view table, Id matter) {
         return std::string(table) + ": m" + num(matter) + " breaks the sides";
     };
@@ -393,13 +396,26 @@ std::optional<std::string> check_sides(const MatterTables& tb, const MatterFacts
                 for (const db::MatterKeyRow& k : keys) known = known || q == Pair{k.type, k.ref};
                 if (!known) return bad("matter_actor", m.id);
             }
-            // r3: no actor of a side, but its lead and its voice, is the loser of that side's ending
-            // (the part of bar B1 that the stored rows show without history).
+            // r3: no actor of a side, but its lead, its co-leads and its voice, is the loser of that
+            // side's ending (the part of bar B1 that the stored rows show without history). A co-lead
+            // is a lead of its side (lead ruling L-E46), but no column stores it (9.2.2): the list is
+            // that of the recomputation, which runs here, before its place at GM6, only for an actor
+            // that nothing else excuses; a world without one is checked in the order it always was.
+            // A stored row that differs from the recomputation is still refused by GM7. This check
+            // never runs without the recomputation's inputs: matter_tables_problem returns "the
+            // tables cannot be checked without the history" before GM4, so there is no load in which
+            // a co-lead cannot be told from a plain member.
             if (a.side != 0) {
                 const db::MatterSideRow& d = sides[static_cast<std::size_t>(a.side - 1)];
                 const db::MatterEndingRow& e = endings[static_cast<std::size_t>(d.ending - 1)];
                 if (d.lead != a.seq && d.voice != a.seq && e.loser != 0 && e.loser_type == a.type && e.loser == a.ref) {
-                    return bad("matter_actor", m.id);
+                    if (!want) {
+                        want = matter_detail::run_matters(mf, t).result;
+                    }
+                    const MatterCoLead self{m.id, a.side, a.seq};
+                    if (std::find(want->co_leads.begin(), want->co_leads.end(), self) == want->co_leads.end()) {
+                        return bad("matter_actor", m.id);
+                    }
                 }
             }
             if (a.role == MATTER_ROLE_VOICE) {
@@ -507,7 +523,8 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
     const MatterFacts mf(in);
     if (auto bad = check_refs(tb, mf, meta.tuning.enabled != 0)) return bad;  // GM4
     const MatterTuning& t = meta.tuning;
-    if (auto bad = check_sides(tb, mf)) return bad;       // GM9
+    std::optional<MatterResult> recomputed_early;  // filled by GM9 only where its loser clause needs the co-leads
+    if (auto bad = check_sides(tb, mf, t, recomputed_early)) return bad;  // GM9
     if (auto bad = check_rumours(tb, mf, t)) return bad;  // GM10
     // GM5: each matter's (kind, subject) holds at E, tested alone.
     std::int64_t skipped = 0;
@@ -534,7 +551,7 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
         }
     }
     // GM6: the ladder step; no lesser matter of a floor kind.
-    const MatterResult want = matter_detail::run_matters(mf, t).result;
+    const MatterResult want = recomputed_early ? std::move(*recomputed_early) : matter_detail::run_matters(mf, t).result;
     for (const db::MatterRow& m : tb.matters) {
         const bool floor_kind = m.kind == MATTER_KIND_GREAT_DELVE || m.kind == MATTER_KIND_ELDER_SEAT;
         if ((m.id == 1 && m.floor != want.counts.floor) || (m.id > 1 && floor_kind)) {

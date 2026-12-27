@@ -4005,12 +4005,18 @@ def reader_problem(w):
     for r in st["matter_link"]:
         if r[0] not in ids or r[1] not in ids or not r[0] < r[1]:
             return "matter_link: m%d breaks the sides" % r[0]
-    for a in st["matter_actor"]:   # r3: no actor of a side, but its lead and its voice, is the loser of that side's ending
-        if a[6]:
+    res = None   # the recomputation of GM6; the loser clause runs it early only for an actor a co-lead's place could excuse
+    for a in st["matter_actor"]:   # r3: no actor of a side, but its lead, its co-leads (L-E46) and its voice, is the loser
+        if a[6]:                   # of that side's ending
             q = of("matter_side", a[0])[a[6] - 1]
             e = of("matter_ending", a[0])[q[7] - 1]
             if a[1] not in (q[3], q[8]) and e[8] and (e[7], e[8]) == (a[3], a[4]):
-                return "matter_actor: m%d breaks the sides" % a[0]
+                if res is None:
+                    res = derive(w, tun, data)
+                M = res.matters[a[0] - 1] if a[0] <= len(res.matters) else None
+                sd = M.sides[a[6] - 1] if M is not None and a[6] <= len(M.sides) else None
+                if sd is None or a[1] not in [M.seq_of(c) for c in sd["co"]]:
+                    return "matter_actor: m%d breaks the sides" % a[0]
     # GM10 (09e 16): the rumours, then the dark side
     per = int(w.meta["matter.rumours_per_side"])
     for m in ms:
@@ -4065,7 +4071,8 @@ def reader_problem(w):
         if not any((c["kind"], c["st"], c["sid"]) == (m[1], m[5], m[6]) for c in pool):
             return "matter: m%d does not hold at E" % m[0]
     # GM6
-    res = derive(w, tun, data)
+    if res is None:
+        res = derive(w, tun, data)
     if ms and (not res.matters or res.floor != ms[0][3]):
         return "matter: m1 has floor %d" % ms[0][3]
     for m in ms[1:]:

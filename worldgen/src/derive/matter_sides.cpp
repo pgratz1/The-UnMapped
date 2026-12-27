@@ -1764,7 +1764,6 @@ int side_by_route(const MatterFacts& mf, const Composed& m, const ActorOut& a) {
         q_side = seq != 0 ? m.actors[static_cast<std::size_t>(seq - 1)].side : 0;
     }
     std::vector<int> route;
-    bool bars = true;
     const auto opposed_to = [&](int side) {
         if (side < 1 || side > static_cast<int>(m.sides.size())) {
             return;
@@ -1827,7 +1826,7 @@ int side_by_route(const MatterFacts& mf, const Composed& m, const ActorOut& a) {
         default: return 0;  // refused, holding, none: uncommitted
     }
     for (const int side : route) {
-        if (!bars || bar_of(mf, m, self, side) == 0) {
+        if (bar_of(mf, m, self, side) == 0) {
             return side;
         }
     }
