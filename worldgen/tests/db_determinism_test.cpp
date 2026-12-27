@@ -335,12 +335,12 @@ struct GoldenCase {
 };
 
 constexpr std::array<GoldenCase, 5> GOLDEN_CASES = {{
-    // P6-09a: re-recorded at 0.61.0, schema 36 (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 24 world-hash cases. Before: P6-09d: re-recorded at 0.60.0, schema 35 unchanged (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 23 world-hash cases. Before: P6-09: re-recorded at 0.59.0, schema 35 (bytes moved by meta and the nine structure tables), observed from the built library after GCC and Clang agreed on the 23 world-hash cases. Before: P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
-    {"empty-phrase", 0, "The Unmapped", "254fcf4dc63abd7c9ef599ebe3af441e5d5928d0523bb6b6e88ddb8e86095c2c"},
-    {"empty-seed-0", 0, nullptr, "1943d8d73ff41d620c406e5d69806683b9af41742890ca8ba51b140b1369b9e4"},
-    {"empty-seed-1", 1, nullptr, "2560d780babc9193eb9d1efd749969ede03339ef67578c298defe495c0175fff"},
-    {"empty-seed-42", 42, nullptr, "a1b6d104c040c5ada6366148a9d1140d18a0947ef3f07e204e4807d9ab372034"},
-    {"empty-seed-max", 18446744073709551615ULL, nullptr, "b20149325719e65f54bcc9704fb92f7b618ef34e4690096d83eb452d615c2c2a"},
+    // P6-09b: re-recorded at 0.62.0, schema 37 (bytes moved by meta and the eight matter tables), observed from the built library (linux-gcc-release and linux-clang-asan agree) after the five Linux presets agreed on the 25 world-hash cases. Before: P6-09a: re-recorded at 0.61.0, schema 36 (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 24 world-hash cases. Before: P6-09d: re-recorded at 0.60.0, schema 35 unchanged (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 23 world-hash cases. Before: P6-09: re-recorded at 0.59.0, schema 35 (bytes moved by meta and the nine structure tables), observed from the built library after GCC and Clang agreed on the 23 world-hash cases. Before: P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
+    {"empty-phrase", 0, "The Unmapped", "3381300e767cbc5f7958bbf88b1abc29f735b11e61e7af9b11b461939c1f5ff3"},
+    {"empty-seed-0", 0, nullptr, "64f80bca17fc2d7e21b5a5278fd2626fdd2bdea95a483ee33aa6dcc2d2d1b1d9"},
+    {"empty-seed-1", 1, nullptr, "ff4094ccfbca3f3f28bc264e82fe463e7c7e3067af531413127dcee0fe7dcaff"},
+    {"empty-seed-42", 42, nullptr, "6ed827ab215d1876895957993d81f5e3ba0c6a9906e2846c698fe42c5766fd94"},
+    {"empty-seed-max", 18446744073709551615ULL, nullptr, "dca55fac22a919338fd133c69dc01f0b620af1b66d45626262ac126cd37409c4"},
 }};
 
 constexpr bool golden_pending() {
