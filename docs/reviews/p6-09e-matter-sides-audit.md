@@ -152,19 +152,19 @@ None.
 | `bond_since_`, `matter.cpp:198` | `max` of `since_event` over the rows of a pair | a maximum of integers; no choice of row |
 | parted, `matter.cpp:238` | strict `e > slot.first` over two ascending scans (`vassal_freed`, then `vassal_rebelled`) | event ids are unique, so the two kinds cannot tie |
 | K(a), `matter.cpp:340` | reverse scan of `of_entity`, first `artifact_cast_out` | unique ids |
-| foe of a last refuge, `matter.cpp:382` | first threat realm in core order | core order is the candidate's stated order |
+| foe of a last refuge, `matter.cpp:383` | first threat realm in core order | core order is the candidate's stated order |
 | end of a war, `end_of`, `matter_compose.cpp:301` | first event of W above v of four kinds | W ascending |
-| the caps of 4.3.1, `:324` to `:347` | list order, counting events newly held | lists are totally ordered (above; `earlier` by descending declaration id) |
+| the caps of 4.3.1, `:321` to `:347` | list order, counting events newly held | lists are totally ordered (above; `earlier` by descending declaration id) |
 | merge target, `matter_sides.cpp:993` | the smallest earlier kept side passing the four tests | s ascending |
-| pass 1 voices, `:1071`; pass 2, `:1086` | side order; candidates in the order co-leads, served realm, the order's realm, the cult's host; first alive figure not yet speaking | vectors in stated order |
+| pass 1 voices, `:1069`; pass 2, `:1086` | side order; candidates in the order co-leads, served realm, the order's realm, the cult's host; first alive figure not yet speaking | vectors in stated order |
 | host of a cult, `:1043` | latest event per realm (ascending scan overwrites), then the smallest live realm id | ordered map |
-| co-lead stance, `:1148` | first of tests 1, 2, 5 | fixed list |
+| co-lead stance, `:1151` | first of tests 1, 2, 5 | fixed list |
 | side by route, `:1829` | first route entry with no bar | route in `seq` order |
 | L-E33, `allied_across`, `:1731` | a boolean over sides in `seq` order | no choice |
 | want of the uncommitted, `:1838` | rows 1 to 8 in order; row 2 takes the first lead in target order | targets vector |
 | ending wanted, `:1910` | first ending in `seq` order | vector |
-| advocate, `:2044` | first qualifying candidate not yet taken; orders ascending id, then the sorted realms; realms tied to both parties in ascending id | total (table above) |
-| heir realm in the dossier, `matter_index.cpp:613` | first realm in actor order | stored `seq` |
+| advocate, `:2037` | first qualifying candidate not yet taken; orders ascending id, then the sorted realms; realms tied to both parties in ascending id | total (table above) |
+| heir realm in the dossier, `matter_index.cpp:444` | first realm in actor order | stored `seq` |
 
 The side of a non-lead still reads the side of the actor it points at as assigned so far (leads and co-leads first, then actor order); that order is the stored `seq`, as in round 1.
 
@@ -180,7 +180,7 @@ The side of a non-lead still reads the side of the actor it points at as assigne
 
 ### New advisories
 
-- **A8. `MatterSide::co_leads` is empty when the index is loaded without its inputs.** `MatterIndex::load` fills it only from the recomputation, which runs only when `history`, `sites` and `hooks` are all given (`matter_index.cpp:176`); otherwise `matter_tables_problem` returns before `want` exists and every side reads as having no co-lead, with no error. The dossier always passes all three (`matter_report.cpp:140`), so no compared text is touched. The viewer passes `sites_` and `hooks_` only when it has them (`gdext/src/viewer/history_state_matter.cpp:31`). `from_rows` leaves the field as given. Suggest the header says so beside the field, and P6-10 considers a flag "co-leads known" or deriving the list from stored rows (a role 10 actor of a side that is neither its lead nor routed there cannot be told from the rows today).
+- **A8. `MatterSide::co_leads` is empty when the index is loaded without its inputs.** `MatterIndex::load` fills it only from the recomputation, which runs only when `history`, `sites` and `hooks` are all given (`matter_index.cpp:175`); otherwise `matter_tables_problem` returns before `want` exists and every side reads as having no co-lead, with no error. The dossier always passes all three (`matter_report.cpp:140`), so no compared text is touched. The viewer passes `sites_` and `hooks_` only when it has them (`gdext/src/viewer/history_state_matter.cpp:31`). `from_rows` leaves the field as given. Suggest the header says so beside the field, and P6-10 considers a flag "co-leads known" or deriving the list from stored rows (a role 10 actor of a side that is neither its lead nor routed there cannot be told from the rows today).
 - **A9. `side_by_route` carries a dead switch.** `bool bars = true` (`matter_sides.cpp:1767`) is never changed, so `!bars ||` (`:1830`) is constant. Harmless and the same on every compiler; an analyser may flag it. Suggest removing it, or making it the parameter it was meant to be.
 - **A10. GM9's loser clause and bar B1 are not the same rule.** The reader excuses a side's lead and voice; the engine also never bars a voice or a patron and keeps a co-lead from being the loser only for `recover` and `possess` through the holder test of the merge. A co-lead that an ending of another outcome names the loser would be written by the stage and refused by its own reader: a loud failure alike on every platform, never a different file. None in 200 worlds. Suggest the test writer pins it with a fixture, or the lead rules whether the clause excuses co-leads.
 
