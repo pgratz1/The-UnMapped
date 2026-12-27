@@ -34,3 +34,14 @@ The reference and the engine agree on 28 of 50 worlds; every difference is one o
 ## After integration (2026-12-27)
 
 - **L-E19.** Integration's two hand-made golden steps follow the precedent of P6-09b's integration and stand: the five `details` lines of `p4-05-browser.txt` keep their earlier values (the C++ output matches them; the older reference moves them with these inputs), and the empty-world size (112 pages) is taken from the built CLI. Both go on the P6-10 list with the four older references whose `golden --check` cannot confirm (roads, floor, prizes, hooks).
+
+## After calibration (2026-12-27)
+
+Report: `docs/reviews/p6-09e-calibration.md`.
+
+- **L-E20. The calibrated bases stand** (thirteen `base` values under `game/data/matters/`; no value of `derive/matter.toml` changed, `sides_margin` stays 400). No kind is the great matter in more than 24% of worlds, ten kinds reach 4 worlds of 200, every world is two-sided and none is one-sided.
+- **L-E21. MS8 is an accepted miss** (keys with reason 8 "near": 20% against a bound of 15%). Tuning reaches it only with twelve keys a matter; the rule of 12.2 stands in the way. Not forced; the as-built spec states the figure, and the P6-10 list takes "a reason for more keys" with the names work.
+- **L-E22. MS3 and MS4 are met narrowly** (91% and 53%; 86% and 48% on seeds 200 to 299). Accepted as measured; validation reports both sets, and the as-built spec restates the bounds as measured if the holdout stays under them. The matters without voices are the kinds with no realm in them, which the world critic judges.
+- **L-E23. The fallback side occurs in no world of 300.** It stays proved by fixtures only and joins the list of paths no default world reaches (P6-10).
+- **L-E24. `unleash`** is an ending of the great matter in 21 worlds of 200 and of some matter in 103. No change before the world critic has judged it (L-E10).
+- **L-E25. Witness seeds** for the tests are the calibration's (report section on witnesses); `hoard_regalia` and `blighted_land` have two each.
