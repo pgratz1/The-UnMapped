@@ -30,3 +30,7 @@ The reference and the engine agree on 28 of 50 worlds; every difference is one o
 - **L-E16 (P-4, spec 14.2).** The loader's own form of the message stands (`check 'matter_endings' failed for 'derive.matter': endings_max below sides_max`); the as-built spec takes that text.
 - **L-E17 (D-1, D-2).** Both are engine defects and are fixed: `matter_want_word(0)` is `none`; GM3 checks only that a want code is in range, so that a want 12 off the dark side is GM10's error (`matter_side: m1 breaks the dark side`).
 - **L-E18.** The fix outside the spec's list that the engineer made (reader checks GM5 and GM6 named `kind >= 12` and would have caught K14 and K15) and the copy of the four `matters/` files to the test data roots stand.
+
+## After integration (2026-12-27)
+
+- **L-E19.** Integration's two hand-made golden steps follow the precedent of P6-09b's integration and stand: the five `details` lines of `p4-05-browser.txt` keep their earlier values (the C++ output matches them; the older reference moves them with these inputs), and the empty-world size (112 pages) is taken from the built CLI. Both go on the P6-10 list with the four older references whose `golden --check` cannot confirm (roads, floor, prizes, hooks).
