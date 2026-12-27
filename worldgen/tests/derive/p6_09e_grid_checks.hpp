@@ -3,7 +3,7 @@
 // P6-09e: what the two unit suites share (docs/specs/p6-09e-matter-sides.md r2, 24): the comparison of the engine's
 // lines on a grid of grids-sides.txt with the golden's, and the score of a candidate recomputed from its printed terms.
 //
-// NOT COMPILED: written in part 1 with no build (docs/reviews/p6-09e-tests-notes.md).
+// Written in part 1 with no build; compiled and run in part 2 (docs/reviews/p6-09e-tests-notes.md).
 
 #include <algorithm>
 #include <cstdint>

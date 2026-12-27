@@ -3,8 +3,8 @@
 // their codes (15), the reader checks GM9 and GM10 and the widened GM1 to GM8 on corrupt copies of the golden's reader
 // base (16), the lines the world report v23 adds to [great_matter] and the dossier's new blocks (18).
 //
-// NOT COMPILED: written in part 1 with no build (docs/reviews/p6-09e-tests-notes.md). The first three cases need no
-// stage (the golden against the spec's constants); the rest start with P609E_REQUIRE_INTEGRATED().
+// Written in part 1 with no build; compiled and run in part 2 (docs/reviews/p6-09e-tests-notes.md). The first three
+// cases need no stage (the golden against the spec's constants); the rest start with P609E_REQUIRE_INTEGRATED().
 
 #include <algorithm>
 #include <cstdint>
@@ -16,6 +16,7 @@
 
 #include "../db_test_support.hpp"
 #include "p6_09e_api.hpp"
+#include "worldgen/db/testing.hpp"
 
 namespace {
 
@@ -137,7 +138,18 @@ TEST_CASE("P6-09e 14: the engine's kinds, fields, counts, words and MATTER_OPPOS
 
 TEST_CASE("P6-09e 14.2: endings_max below sides_max is refused at load with the spec's message") {
     P609E_REQUIRE_INTEGRATED();
-    CHECK(p609eapi::tuning_message("[derive.matter]\nsides_max = 5\nendings_max = 4\n") == golden_value("load_message "));
+    // 14.2 gives `data: derive.matter: endings_max below sides_max`. The loader prints every check failure in its own
+    // fixed form, `check '<check>' failed for '<definition>': <text>` (as built: check `matter_endings`), so the test
+    // holds the definition and the text and not the spec's prefix (tests notes part 2, P-4).
+    const std::string spec = golden_value("load_message ");
+    const std::string prefix = "data: derive.matter: ";
+    REQUIRE(spec.rfind(prefix, 0) == 0);
+    const std::string text = spec.substr(prefix.size());
+    const std::string got = p609eapi::tuning_message("[derive.matter]\nsides_max = 5\nendings_max = 4\n");
+    CAPTURE(got);
+    CHECK(got.find("derive.matter") != std::string::npos);
+    REQUIRE(got.size() >= text.size() + 2U);
+    CHECK(got.compare(got.size() - text.size() - 2U, text.size() + 2U, ": " + text) == 0);
     CHECK(p609eapi::tuning_message("[derive.matter]\nsides_max = 4\nendings_max = 4\n").empty());
     CHECK(p609eapi::tuning_message("[derive.matter]\n").empty());   // every field absent: the shipped values
 }

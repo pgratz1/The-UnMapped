@@ -76,10 +76,10 @@ TEST_CASE("P6-09b 23: the golden's constants, DDL, kinds, fields, meta keys and 
     CHECK(golden_value("constant stage ") == std::string(STAGE) + " " + d(STAGE_INDEX));
     CHECK(golden_value("constant title_max ") == d(TITLE_MAX));
     CHECK(golden_value("constant fallback_form ") == FALLBACK_FORM);
-    // 14.1: eight statements, created in this order, each STRICT
+    // 14.1, P6-09e 15.1: twelve statements, created in this order, each STRICT
     const auto ddl = with_prefix(golden(), "ddl ");
-    REQUIRE(ddl.size() == 8U);
-    for (std::size_t k = 0; k < 8U; ++k) {
+    REQUIRE(ddl.size() == 12U);
+    for (std::size_t k = 0; k < 12U; ++k) {
         const std::string head = "ddl " + d(static_cast<I64>(k + 1U)) + " CREATE TABLE " + tables()[k] + " (";
         CHECK_MESSAGE(ddl[k].rfind(head, 0) == 0, ddl[k]);
         CHECK(ddl[k].find(") STRICT") != std::string::npos);
@@ -97,9 +97,11 @@ TEST_CASE("P6-09b 23: the golden's constants, DDL, kinds, fields, meta keys and 
     for (const Field& f : fields()) want.push_back("field " + f.name + " " + d(f.lo) + " " + d(f.hi) + " " + d(f.shipped));
     CHECK(with_prefix(golden(), "field ") == want);
     // 7.2 step 2: the relaxed thresholds
-    CHECK(golden_value("relaxed ") == "blight_min_strength=1 dominion_min_vassals=1 faith_min_towns=1 fallen_min_towns=1 fallen_min_years=0 "
-                                      "refuge_min_lost=2 relic_min_corruptions=1 rho_min=0 scourge_min_raids=1 war_min_years=0");
-    CHECK(golden_value("meta_keys ") == "46 " + join(meta_keys(), " "));
+    // 7.2 step 2, P6-09e 4.4: the relaxed thresholds
+    CHECK(golden_value("relaxed ") == "besieged_min_lost=2 besieged_permille=334 blight_min_strength=1 dominion_min_vassals=1 enmity_min_wars=2 "
+                                      "faith_min_towns=1 fallen_min_towns=1 fallen_min_years=0 refuge_min_lost=2 relic_min_corruptions=1 rho_min=0 "
+                                      "scourge_min_raids=1 war_min_years=0");
+    CHECK(golden_value("meta_keys ") == "72 " + join(meta_keys(), " "));
     CHECK(golden_value("words state ") == join(state_words(), "|"));
     CHECK(golden_value("words actor ") == join(actor_words(), "|"));
     CHECK(golden_value("words place ") == join(place_words(), "|"));
@@ -140,8 +142,8 @@ TEST_CASE("P6-09b 23: the golden holds the data cases, the reader cases, the gri
     std::vector<std::string> have;
     for (const WorldCase& c : worlds) {
         have.push_back(c.name);
-        CHECK(with_prefix(golden(), "world " + c.name + " table ").size() == 8U);
-        CHECK(with_prefix(golden(), "world " + c.name + " meta ").size() == 15U);
+        CHECK(with_prefix(golden(), "world " + c.name + " table ").size() == 12U);
+        CHECK(with_prefix(golden(), "world " + c.name + " meta ").size() == 25U);
         CHECK(with_prefix(golden(), "world " + c.name + " dossier ").size() == 1U);
         CHECK(world_value(c.name, "meta matter.thin") == "0");     // invariant 9: no thin default world
         CHECK(world_value(c.name, "meta matter.widened") == "0");  // GM2, L-B13: no widened default world
@@ -149,8 +151,10 @@ TEST_CASE("P6-09b 23: the golden holds the data cases, the reader cases, the gri
     }
     CHECK(have == std::vector<std::string>{"shipped-0-512", "shipped-1-512", "shipped-2-512", "shipped-3-512", "shipped-4-512", "shipped-0-1024",
                                            "shipped-1-1024", "shipped-7-1024", "shipped-42-1024"});
-    // L-B14, L-B17: ten of the eleven regular kinds have a great-matter witness (the lowest seed of the calibration's
-    // 200 worlds), none of them thin, and one ladder world; `blighted_land` has a lesser-matter witness only
+    // L-B14, L-B17, P6-09e 24: at the STARTING values of P6-09e (before its calibration; validation re-derives these
+    // seeds with the reference's `census` and re-records the golden after it) ten of the thirteen regular kinds have a
+    // great-matter witness (the lowest seed of the 200 stored worlds), none of them thin, and one ladder world;
+    // `hoard_regalia`, `hidden_faith` and `blighted_land` have a lesser-matter witness only
     std::vector<std::string> seeds;
     std::set<std::string> great_kinds;
     for (const Witness& x : witnesses()) {
@@ -158,16 +162,21 @@ TEST_CASE("P6-09b 23: the golden holds the data cases, the reader cases, the gri
         CHECK(x.thin == 0);
         if (x.floor == 0) great_kinds.insert(x.kind);
     }
-    CHECK(seeds == std::vector<std::string>{"0", "6", "2", "4", "25", "9", "3", "21", "125", "19", "123"});
+    CHECK(seeds == std::vector<std::string>{"31", "21", "128", "41", "32", "168", "6", "25", "17", "0", "123"});
     std::set<std::string> regular;
-    for (int k = 1; k <= 11; ++k) regular.insert(kind(k).key);
-    regular.erase("blighted_land");
-    CHECK(great_kinds == regular);
+    for (const Kind& k : kinds()) {
+        if (k.floor_only == 0) regular.insert(k.key);
+    }
+    std::set<std::string> lesser_only;
     const auto ls = lesser_witnesses();
-    REQUIRE(ls.size() == 1U);
-    CHECK(ls[0].kind == "blighted_land");
-    CHECK(ls[0].rank >= 2);
-    CHECK(ls[0].events < 3);   // below the floor test's three events: why it is no great matter
+    REQUIRE(ls.size() == 3U);
+    for (const LesserWitness& x : ls) {
+        CHECK(x.rank >= 2);
+        CHECK(lesser_only.insert(x.kind).second);
+        regular.erase(x.kind);
+    }
+    CHECK(lesser_only == std::set<std::string>{"blighted_land", "hidden_faith", "hoard_regalia"});
+    CHECK(great_kinds == regular);
     CHECK(with_prefix(golden(), "grid ").size() > 500U);
 }
 

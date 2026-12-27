@@ -6,7 +6,7 @@
 // Every case needs generator 0.63.0 and the switch UNMAPPED_P609E_API (the same switch as
 // worldgen/tests/derive/p6_09e_api.hpp); before integration each returns with a MESSAGE.
 //
-// NOT COMPILED: written in part 1 with no build (docs/reviews/p6-09e-tests-notes.md).
+// Written in part 1 with no build; compiled and run in part 2 (docs/reviews/p6-09e-tests-notes.md).
 
 #include <doctest/doctest.h>
 
@@ -22,7 +22,7 @@
 #include "cli_test_support.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P609E_API 1   // (the same switch as worldgen/tests/derive/p6_09e_api.hpp)
+#define UNMAPPED_P609E_API 1   // (the same switch as worldgen/tests/derive/p6_09e_api.hpp)
 
 namespace {
 

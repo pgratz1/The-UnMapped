@@ -5,12 +5,11 @@
 // invariants 13 to 22 (section 20) over the stored rows. It needs no name the stage adds to the library (those go through
 // p6_09e_api.hpp).
 //
-// NOT COMPILED. Written in part 1 of the tests, when another agent held the one C++ build slot: nothing in this file has
-// been through a compiler. Part 2 compiles it and runs it (docs/reviews/p6-09e-tests-notes.md, "What waits for part 2").
+// Written in part 1 of the tests with no build; compiled and run in part 2 (docs/reviews/p6-09e-tests-notes.md).
 //
-// The helpers of p6_09b_checks.hpp that carry no constant of 0.62.0 are used as they are (split, join, bar_fields,
-// cell_text, Row, num, table_hash, lines_hash); its constants, kinds, fields, tables and golden are 0.62.0's until that
-// header has its own pass in part 2, so nothing here reads them.
+// The helpers of p6_09b_checks.hpp are used as they are (split, join, bar_fields, cell_text, Row, num, table_hash,
+// lines_hash); since part 2 that header holds the constants of 0.63.0 too, but nothing here reads them: this header
+// keeps its own copy of what P6-09e fixes.
 
 #include <algorithm>
 #include <array>

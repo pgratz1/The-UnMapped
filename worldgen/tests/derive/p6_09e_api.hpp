@@ -3,9 +3,9 @@
 // The one place of the P6-09e tests' worlds and integration seams (docs/specs/p6-09e-matter-sides.md r2) and the switch
 // that turns the cases needing the 0.63.0 stage on.
 //
-// NOT COMPILED. The P6-09e tests were written from the spec in part 1, with no build (another agent held the machine's
-// one C++ build slot): nothing in these files has been through a compiler. Every name the stage adds to the library
-// goes through p6_09e_api_impl.hpp, which part 2 writes against the real API; p6_09e_checks.hpp (p609e_f) needs none.
+// The P6-09e tests were written from the spec in part 1, with no build; part 2 compiled them against the engine of
+// 0.63.0 (docs/reviews/p6-09e-tests-notes.md). Every name the stage adds to the library goes through
+// p6_09e_api_impl.hpp; p6_09e_checks.hpp (p609e_f) needs none.
 //
 // INTEGRATION (part 2; also in docs/reviews/p6-09e-tests-notes.md):
 //   1. write p6_09e_api_impl.hpp with the functions declared below (the grid world of a grid of grids-sides.txt is built
@@ -31,7 +31,7 @@
 #include "p6_09e_checks.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P609E_API 1
+#define UNMAPPED_P609E_API 1
 
 namespace p609eapi {
 

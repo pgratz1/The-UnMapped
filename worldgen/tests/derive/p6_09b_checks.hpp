@@ -1,6 +1,8 @@
 #pragma once
 
-// P6-09b the great matter (docs/specs/p6-09b-great-matter.md r2): the test writer's own reading of the spec, with no call
+// P6-09b the great matter (docs/specs/p6-09b-great-matter.md r3), as P6-09e amends it (docs/specs/p6-09e-matter-sides.md
+// r2: generator 0.63.0, schema 38, report v23, fifteen kinds, forty-seven fields, twenty-five counts, twelve tables; the
+// rules of the sides themselves are p6_09e_checks.hpp's): the test writer's own reading of the spec, with no call
 // of the stage's API (that goes through p6_09b_api.hpp and p6_09b_api_impl.hpp). Here: the spec's constants (5, 13, 14,
 // 16), the golden file's lines (worldgen/tests/golden/p6-09b-matter.txt, written by the Python reference
 // worldgen/tests/reference/p6_09b_matter_reference.py), the hand grids (worldgen/tests/data/matter/grids.txt), a world
@@ -39,15 +41,16 @@ using p607_f::tokens;
 using p607_f::with_prefix;
 
 // --- the spec's constants ---------------------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.62.0";         // 0
+inline constexpr const char* VERSION = "0.63.0";         // P6-09e 0
 inline constexpr const char* VERSION_BEFORE = "0.61.0";  // 20
-inline constexpr I64 SCHEMA = 37;                        // 14.1
-inline constexpr const char* SCHEMA_REFUSAL = "world schema version 36, this build reads 37";
-inline constexpr const char* REPORT_HEADER = "# worldgen report v22";   // 17
+inline constexpr I64 SCHEMA = 38;                        // P6-09e 15
+inline constexpr const char* SCHEMA_REFUSAL = "world schema version 37, this build reads 38";
+inline constexpr const char* REPORT_HEADER = "# worldgen report v23";   // P6-09e 18
 inline constexpr I64 STREAMS = 185;                      // 0: no draw, no stream
 inline constexpr const char* STAGE = "matter";
 inline constexpr I64 STAGE_INDEX = 20;                   // 3: the twentieth and last stage
-inline constexpr int KIND_COUNT = 13;
+inline constexpr int KIND_COUNT = 15;                    // P6-09e 4: K14 and K15 are regular kinds
+inline constexpr int ROLE_VOICE = 10;                    // P6-09e 7.1
 inline constexpr I64 TITLE_MAX = 96;                     // 10.4
 inline constexpr const char* FALLBACK_FORM = "The Matter of {heart}";
 inline constexpr int TYPE_STRUCTURE = 24;                // 16
@@ -91,14 +94,18 @@ inline const std::vector<Kind>& kinds() {
         {3, "dark_relic", 0, 420, "A dark relic", {"The Shadow of {subject}", "The Curse on {realm}", "The Bane of {heart}"}},
         {4, "hoard_regalia", 0, 400, "Regalia in a hoard", {"{subject} in the Hoard of {heart}", "The Lost Crown of {realm}", "The Hoard of {heart}"}},
         {5, "scourge", 0, 180, "A scourge", {"{subject}, Scourge of {realm}", "The Terror of {heart}"}},
-        {6, "last_refuge", 0, 480, "A last refuge", {"The Last Hearth of {people}", "The Twilight of {people}", "The Last Days of {heart}"}},
+        {6, "last_refuge", 0, 480, "A last refuge", {"The Last Days of {heart}", "The Twilight of {realm}", "The Last Hearth of {heart}"}},
         {7, "fallen_realm", 0, 200, "A fallen realm", {"The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}"}},
         {8, "long_war", 0, 550, "An open war", {"The Long War of {realm} and {realm2}", "The War for {heart}"}},
         {9, "dominion", 0, 240, "A dominion", {"The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}"}},
-        {10, "hidden_faith", 0, 520, "A hidden faith", {"The Hidden Fire of {god}", "{subject} in the Dark", "The Whisper in {heart}"}},
+        {10, "hidden_faith", 0, 520, "A hidden faith", {"The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}"}},
         {11, "blighted_land", 0, 380, "A blighted land", {"The Blight on {heart}", "The Withering of {heart}"}},
         {12, "great_delve", 1, 0, "A great delve", {"The Depths of {heart}"}},
         {13, "elder_seat", 1, 0, "An elder seat", {"The First Seat of {people}", "The Old Seat at {heart}"}},
+        // P6-09e 4.1, 4.2, 13, 14.1
+        {14, "realm_besieged", 0, 420, "A realm besieged", {"The Long Defeat of {subject}", "{subject} at Bay", "The Narrowing of {heart}"}},
+        {15, "old_enmity", 0, 400, "An old enmity",
+         {"The Old Hatred of {realm} and {realm2}", "The Feud of {realm} and {realm2}", "The Marches of {heart}"}},
     };
     return k;
 }
@@ -126,7 +133,7 @@ inline std::map<int, KindData> shipped_kind_data() {
     return out;
 }
 
-// 13.2: the thirty-one tuning fields in file order.
+// 13.2, P6-09e 14.2: the forty-seven tuning fields in file order (sixteen appended; keys_bound_max 4).
 struct Field {
     std::string name;
     I64 lo, hi, shipped;
@@ -142,8 +149,14 @@ inline const std::vector<Field>& fields() {
         {"fallen_min_years", 0, 12000, 800}, {"fallen_window_years", 0, 12000, 300}, {"war_min_years", 0, 12000, 15},
         {"dominion_min_vassals", 1, 100, 2}, {"faith_min_towns", 1, 100, 1},     {"blight_min_strength", 1, 3, 3},
         {"witness_max", 0, 16, 4},           {"seats_max", 0, 16, 3},            {"scars_max", 0, 16, 3},
-        {"events_max", 1, 64, 12},           {"keys_bound_max", 0, 16, 3},       {"keys_floor", 0, 16, 2},
-        {"great_reach_permille", 0, 1000, 250}};
+        {"events_max", 1, 64, 12},           {"keys_bound_max", 0, 16, 4},       {"keys_floor", 0, 16, 2},
+        {"great_reach_permille", 0, 1000, 250},
+        {"deaths_div", 1, 100000, 20},       {"deaths_cap", 0, 5000, 200},       {"recent_window_years", 1, 12000, 600},
+        {"recent_cap", 0, 5000, 150},        {"sides_margin", 0, 10000, 400},    {"besieged_window_years", 1, 12000, 150},
+        {"besieged_min_lost", 1, 1000, 3},   {"besieged_permille", 1, 1000, 500}, {"enmity_min_wars", 1, 100, 4},
+        {"blight_after_years", 0, 12000, 50}, {"orders_max", 0, 16, 3},          {"keepers_max", 0, 16, 4},
+        {"sides_max", 2, 8, 4},              {"endings_max", 2, 8, 4},           {"dark_reach_cells", 0, 4096, 96},
+        {"rumours_per_side", 0, 3, 2}};
     return f;
 }
 using Tuning = std::map<std::string, I64>;
@@ -152,29 +165,46 @@ inline Tuning shipped_tuning() {
     for (const Field& f : fields()) t[f.name] = f.shipped;
     return t;
 }
-// 14.3: the fifteen counts, in key order.
-inline const std::vector<std::string>& count_names() {
+// 14.3: the fifteen counts of 09b, in key order (a grid's `counts` line), and the ten P6-09e 15.3 adds (`counts2`).
+inline const std::vector<std::string>& count_names_09b() {
     static const std::vector<std::string> n = {"candidates", "floor",  "great_free", "great_keyless", "great_tied",
                                                "hooks",      "keys_short", "kind",   "lesser",        "margin",
                                                "score",      "skipped", "thin",      "title_fallback", "widened"};
     return n;
 }
-inline std::vector<std::string> meta_keys() {   // 14.3: forty-six keys in key (byte) order
+inline const std::vector<std::string>& count_names_09e() {
+    static const std::vector<std::string> n = {"dark", "endings", "links", "rumour_towns", "rumours", "side_pass", "sideless", "sides",
+                                               "two_sided", "voices"};
+    return n;
+}
+// The twenty-five counts, in key order.
+inline const std::vector<std::string>& count_names() {
+    static const std::vector<std::string> n = [] {
+        std::vector<std::string> v = count_names_09b();
+        v.insert(v.end(), count_names_09e().begin(), count_names_09e().end());
+        std::sort(v.begin(), v.end());
+        return v;
+    }();
+    return n;
+}
+inline std::vector<std::string> meta_keys() {   // P6-09e 15.3: seventy-two keys in key (byte) order
     std::vector<std::string> out;
     for (const Field& f : fields()) out.push_back("matter." + f.name);
     for (const std::string& n : count_names()) out.push_back("matter." + n);
     std::sort(out.begin(), out.end());
     return out;
 }
-inline const std::vector<std::string>& tables() {   // 14.1, in creation order
-    static const std::vector<std::string> t = {"matter_kind", "matter", "matter_place", "matter_actor",
-                                               "matter_event", "matter_key", "matter_dungeon", "matter_hook"};
+inline const std::vector<std::string>& tables() {   // 14.1, P6-09e 15.1, in creation order
+    static const std::vector<std::string> t = {"matter_kind",  "matter",        "matter_place", "matter_actor",
+                                               "matter_event", "matter_key",    "matter_dungeon", "matter_hook",
+                                               "matter_side",  "matter_ending", "matter_link",  "matter_rumour"};
     return t;
 }
 inline std::size_t table_columns(const std::string& t) {
     static const std::map<std::string, std::size_t> n = {{"matter_kind", 7U},  {"matter", 12U},    {"matter_place", 12U},
-                                                         {"matter_actor", 6U}, {"matter_event", 3U}, {"matter_key", 7U},
-                                                         {"matter_dungeon", 3U}, {"matter_hook", 3U}};
+                                                         {"matter_actor", 14U}, {"matter_event", 3U}, {"matter_key", 10U},
+                                                         {"matter_dungeon", 3U}, {"matter_hook", 3U}, {"matter_side", 16U},
+                                                         {"matter_ending", 11U}, {"matter_link", 5U}, {"matter_rumour", 8U}};
     return n.at(t);
 }
 // 16: the word functions.
@@ -183,11 +213,12 @@ inline const std::vector<std::string>& state_words() {
     return w;
 }
 inline const std::vector<std::string>& actor_words() {
-    static const std::vector<std::string> w = {"", "threat", "bearer", "heir", "warden", "witness", "patron", "fallen", "people", "party"};
+    static const std::vector<std::string> w = {"", "threat", "bearer", "heir", "warden", "witness", "patron", "fallen", "people", "party",
+                                               "voice", "holder", "keeper", "host", "order"};   // P6-09e 7.1
     return w;
 }
 inline const std::vector<std::string>& place_words() {
-    static const std::vector<std::string> w = {"", "heart", "approach", "stronghold", "key place", "record", "seat", "scar"};
+    static const std::vector<std::string> w = {"", "heart", "approach", "stronghold", "key place", "record", "seat", "scar", "court"};   // P6-09e 12.1
     return w;
 }
 inline const std::vector<std::string>& tie_words() {
@@ -334,9 +365,9 @@ struct Grid {
     std::vector<GridRec> recs;
     std::vector<std::string> expects;
 };
-inline std::vector<Grid> parse_grids() {   // as the reference's parse_grids
+inline std::vector<Grid> parse_grids(const std::string& path = grids_path()) {   // as the reference's parse_grids
     std::vector<Grid> grids;
-    for (const std::string& raw : file_lines(grids_path())) {
+    for (const std::string& raw : file_lines(path)) {
         const auto t = tokens(raw.substr(0, raw.find('#')));
         if (t.empty()) continue;
         if (t[0] == "grid") {
@@ -609,7 +640,8 @@ inline std::vector<std::string> block_lines(const World& w) {
     const std::vector<Row>& ms = w.rows("matter");
     const Row* m1 = ms.empty() ? nullptr : &ms[0];
     const auto places = w.of("matter_place", 1), actors = w.of("matter_actor", 1), events = w.of("matter_event", 1),
-               keys = w.of("matter_key", 1), hooks = w.of("matter_hook", 1);
+               keys = w.of("matter_key", 1), hooks = w.of("matter_hook", 1), sides = w.of("matter_side", 1),
+               endings = w.of("matter_ending", 1), rumours = w.of("matter_rumour", 1);
     const auto by = [](const std::vector<Row>& rows, std::size_t col, I64 lo, I64 hi) {
         std::vector<I64> out;
         for (I64 k = lo; k <= hi; ++k) {
@@ -628,6 +660,13 @@ inline std::vector<std::string> block_lines(const World& w) {
     std::string ties, lesser_kinds;
     for (const Row& r : w.rows("matter_dungeon")) ties += (ties.empty() ? "" : ",") + r[0] + ":" + r[1] + ":" + r[2];
     for (std::size_t k = 1; k < ms.size(); ++k) lesser_kinds += (k > 1U ? "," : "") + kind(static_cast<int>(num(ms[k], 1))).key;
+    const auto n_open = [&](I64 type) {
+        return static_cast<I64>(std::count_if(sides.begin(), sides.end(), [&](const Row& r) { return num(r, 9) == type; }));
+    };
+    const I64 uncommitted = static_cast<I64>(
+        std::count_if(actors.begin(), actors.end(), [](const Row& r) { return num(r, 6) == 0 && (num(r, 3) == 3 || num(r, 3) == 7); }));
+    I64 lesser_full = 0;
+    for (std::size_t k = 1; k < ms.size(); ++k) lesser_full += w.of("matter_event", num(ms[k], 0)).size() >= 3U ? 1 : 0;
     // [integration] an empty value is printed `<key> =` with no trailing space (P0-04 7; replaces T-18's second half)
     std::vector<std::string> block = {"[great_matter]",
             "kind = " + (m1 != nullptr ? kind(static_cast<int>(num(*m1, 1))).key : std::string("none")),
@@ -639,9 +678,9 @@ inline std::vector<std::string> block_lines(const World& w) {
             "candidates = " + g("candidates"),
             "subject = " + (m1 != nullptr ? (*m1)[5] + "/" + (*m1)[6] : std::string("0/0")),
             "places = " + d(static_cast<I64>(places.size())) + "/" + d(static_cast<I64>(regions.size())),
-            "places_by_role = " + slashed(by(places, 2, 1, 7)),
+            "places_by_role = " + slashed(by(places, 2, 1, 8)),
             "actors = " + d(static_cast<I64>(actors.size())),
-            "actors_by_role = " + slashed(by(actors, 2, 1, 9)),
+            "actors_by_role = " + slashed(by(actors, 2, 1, 14)),
             "realms = " + d(static_cast<I64>(realms.size())),
             "events = " + d(static_cast<I64>(events.size())),
             "keys = " + d(static_cast<I64>(keys.size())),
@@ -655,7 +694,26 @@ inline std::vector<std::string> block_lines(const World& w) {
             "lesser = " + d(static_cast<I64>(ms.empty() ? 0U : ms.size() - 1U)),
             "lesser_kinds = " + lesser_kinds,
             "thin = " + g("thin"),
-            "widened = " + g("widened")};
+            "widened = " + g("widened"),
+            // P6-09e 18: world report v23
+            "sides = " + g("sides"),
+            "sides_by_rule = " + slashed(by(sides, 2, 1, 11)),
+            "two_sided = " + g("two_sided"),
+            "side_pass = " + g("side_pass"),
+            "dark = " + g("dark"),
+            "endings = " + g("endings"),
+            "endings_by_outcome = " + slashed(by(endings, 2, 1, 12)),
+            "voices = " + g("voices"),
+            "openers = " + slashed({n_open(3), n_open(7), n_open(6), n_open(0)}),
+            "services = " + slashed(by(sides, 11, 0, 7)),
+            "stances = " + slashed(by(actors, 7, 0, 10)),
+            "uncommitted = " + d(uncommitted),
+            "keys_by_reason = " + slashed(by(keys, 7, 1, 8)),
+            "links = " + g("links"),
+            "lesser_full = " + d(lesser_full),
+            "rumours = " + g("rumours"),
+            "rumour_towns = " + g("rumour_towns"),
+            "rumours_by_source = " + slashed(by(rumours, 3, 1, 3))};
     for (std::string& l : block) {
         while (!l.empty() && l.back() == ' ') l.pop_back();
     }
@@ -672,21 +730,28 @@ inline std::vector<std::string> dossier_skeleton(const World& w) {
         out.push_back(mid == 1 ? "great matter: " + m[7] : "lesser matter " + m[0] + ": " + m[7]);
         out.push_back(label[num(m, 1)] + "; " + state_words().at(static_cast<std::size_t>(num(m, 2))) + "; score " + m[4] +
                       (num(m, 3) != 0 ? "; floor " + m[3] : std::string()));
+        // P6-09e 18: `sides:` and `rumours:` after the label line, `endings:` after `events:`, `crosses:` after `hooks:`
+        // for matter 1 (reading T-25: every block header is printed, also with no row)
+        out.push_back("sides: " + d(static_cast<I64>(w.of("matter_side", mid).size())));
+        out.push_back("rumours: " + d(static_cast<I64>(w.of("matter_rumour", mid).size())));
         out.push_back("actors: " + d(static_cast<I64>(w.of("matter_actor", mid).size())));
         out.push_back("places: " + d(static_cast<I64>(w.of("matter_place", mid).size())));
         out.push_back("events: " + d(static_cast<I64>(w.of("matter_event", mid).size())));
+        out.push_back("endings: " + d(static_cast<I64>(w.of("matter_ending", mid).size())));
         if (mid == 1) {
             out.push_back("keys: " + d(static_cast<I64>(w.rows("matter_key").size())));
             out.push_back("great dungeons: " + d(static_cast<I64>(w.rows("matter_dungeon").size())));
         }
         out.push_back("hooks: " + d(static_cast<I64>(w.of("matter_hook", mid).size())));
+        if (mid == 1) out.push_back("crosses: " + d(static_cast<I64>(w.of("matter_link", 1).size())));
     }
     return out;
 }
 // The same skeleton read from the dossier's text: a block header is one of the six words with ':' at column 0, its rows
 // the indented lines after it; every other non-empty line at column 0 is kept.
 inline std::vector<std::string> skeleton_of_text(const std::string& text) {
-    static const std::set<std::string> heads = {"actors:", "places:", "events:", "keys:", "great dungeons:", "hooks:"};
+    static const std::set<std::string> heads = {"actors:", "places:", "events:", "keys:", "great dungeons:", "hooks:",
+                                              "sides:", "rumours:", "endings:", "crosses:"};
     std::vector<std::string> out, lines = split(text, '\n');
     lines.emplace_back();
     std::string head;
@@ -792,7 +857,7 @@ inline std::vector<std::string> stored_problems(const World& w) {
     if (floor == 1 && t.at("allow_unredressed") == 1 && num(m1, 4) >= t.at("worthy_score")) bad("4: floor 1 with a worthy score");
     if (floor == 3 && num(m1, 1) != 12) bad("4: floor 3 is not a great delve");
     if (floor == 4 && num(m1, 1) != 13) bad("4: floor 4 is not an elder seat");
-    if (floor < 3 && num(m1, 1) >= 12) bad("4: a floor kind off the ladder steps 3 and 4");
+    if (floor < 3 && (num(m1, 1) == 12 || num(m1, 1) == 13)) bad("4: a floor kind off the ladder steps 3 and 4");
     if (floor >= 2 && w.meta_int("matter.margin") != 0) bad("14.3: a margin on ladder steps 2 to 4");
     // 5
     if (static_cast<I64>(ms.size()) - 1 > t.at("lesser_max")) bad("5: more lesser matters than lesser_max");
@@ -803,7 +868,7 @@ inline std::vector<std::string> stored_problems(const World& w) {
         const I64 mid = num(m, 0);
         const std::string M = "m" + d(mid);
         if (!kinds_seen.insert(num(m, 1)).second) bad("5: " + M + " repeats a kind");
-        if (mid > 1 && num(m, 1) >= 12) bad("5: " + M + " is of a floor kind");
+        if (mid > 1 && (num(m, 1) == 12 || num(m, 1) == 13)) bad("5: " + M + " is of a floor kind");
         if (mid > 1 && num(m, 3) != 0) bad("14.2: " + M + " has a floor");
         if (mid > 1 && num(m, 4) < t.at("lesser_min_score")) bad("5: " + M + " is below lesser_min_score");
         if (num(m, 1) < 1 || num(m, 1) > KIND_COUNT || num(m, 2) < 1 || num(m, 2) > 3 || num(m, 3) < 0 || num(m, 3) > 4 ||
@@ -829,7 +894,7 @@ inline std::vector<std::string> stored_problems(const World& w) {
             const Row& p = places[k];
             const std::string P = M + " place " + p[1];
             if (num(p, 1) != static_cast<I64>(k + 1U)) bad("14.2: " + P + " seq");
-            if (num(p, 2) < 1 || num(p, 2) > 7 || num(p, 3) < 1 || num(p, 3) > 4) bad("14.2: " + P + " codes");
+            if (num(p, 2) < 1 || num(p, 2) > 8 || num(p, 3) < 1 || num(p, 3) > 4) bad("14.2: " + P + " codes");
             if (k > 0U && num(p, 2) == 1) bad("6: " + P + " is a second heart");
             if (!pk.insert(place_key(p)).second) bad("6: " + P + " equals an earlier place");
             // 3 (GM4): the cell is the entity's
@@ -846,7 +911,7 @@ inline std::vector<std::string> stored_problems(const World& w) {
             const Row& a = actors[k];
             const std::string A = M + " actor " + a[1];
             if (num(a, 1) != static_cast<I64>(k + 1U)) bad("14.2: " + A + " seq");
-            if (num(a, 2) < 1 || num(a, 2) > 9 || !in(num(a, 3), {1, 2, 3, 6, 7, 8})) bad("14.2: " + A + " codes");
+            if (num(a, 2) < 1 || num(a, 2) > 14 || !in(num(a, 3), {1, 2, 3, 6, 7, 8})) bad("14.2: " + A + " codes");
             if (!seen.insert({num(a, 3), num(a, 4)}).second) bad("6: " + A + " is an actor twice");
             if (!resolves(w, num(a, 3), num(a, 4))) bad("3: " + A + " does not resolve");
             if (num(a, 5) != 0 && !resolves(w, 20, num(a, 5))) bad("3: " + A + " event");
@@ -919,7 +984,10 @@ inline std::vector<std::string> stored_problems(const World& w) {
         const auto places = w.of("matter_place", 1);
         std::set<I64> regions;
         for (const Row& p : places) regions.insert(num(p, 6));
-        const bool rich = places.size() >= 3U && regions.size() >= 2U && w.of("matter_actor", 1).size() >= 2U && keys.size() >= 2U &&
+        // P6-09e 7.2: the floor test counts the actors without the voices (role 10)
+        const auto actors1 = w.of("matter_actor", 1);
+        const auto solid = std::count_if(actors1.begin(), actors1.end(), [](const Row& a) { return num(a, 2) != ROLE_VOICE; });
+        const bool rich = places.size() >= 3U && regions.size() >= 2U && solid >= 2 && keys.size() >= 2U &&
                           w.of("matter_event", 1).size() >= 3U;
         const I64 thin = w.meta_int("matter.thin"), widened = w.meta_int("matter.widened");
         if ((thin == 1) == rich || thin < 0 || thin > 1) bad("9: matter.thin " + d(thin) + " does not fit the rows");
@@ -944,7 +1012,9 @@ inline std::array<I64, 5> richness(const World& w) {
     std::set<I64> regions;
     const auto places = w.of("matter_place", 1);
     for (const Row& p : places) regions.insert(num(p, 6));
-    return {static_cast<I64>(places.size()), static_cast<I64>(regions.size()), static_cast<I64>(w.of("matter_actor", 1).size()),
+    const auto actors = w.of("matter_actor", 1);
+    const I64 solid = static_cast<I64>(std::count_if(actors.begin(), actors.end(), [](const Row& a) { return num(a, 2) != ROLE_VOICE; }));
+    return {static_cast<I64>(places.size()), static_cast<I64>(regions.size()), solid,
             static_cast<I64>(w.of("matter_key", 1).size()), static_cast<I64>(w.of("matter_event", 1).size())};
 }
 

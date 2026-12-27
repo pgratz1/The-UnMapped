@@ -40,7 +40,7 @@ namespace wd = worldgen::data;
 using p609b_f::I64;
 using p609b_f::Tuning;
 
-inline constexpr const char* GENERATOR_SPEC = "0.62.0";
+inline constexpr const char* GENERATOR_SPEC = p609b_f::VERSION;   // 0.63.0 since P6-09e
 
 #if defined(UNMAPPED_P609B_API)
 inline constexpr bool INTEGRATED = true;
@@ -151,11 +151,11 @@ inline std::string world_report(const std::string&) { return ""; }
 }  // namespace p609bapi
 #endif
 
-// Every test case that needs the 0.62.0 stage starts with this: before integration it returns (a MESSAGE, no check).
+// Every test case that needs the stage (0.63.0 since P6-09e) starts with this: before integration it returns (a MESSAGE, no check).
 #define P609B_REQUIRE_INTEGRATED()                                                                         \
     do {                                                                                                   \
         if (!p609bapi::live()) {                                                                           \
-            MESSAGE("P6-09b not integrated (define UNMAPPED_P609B_API, generator 0.62.0): case not run"); \
+            MESSAGE("P6-09b not integrated (define UNMAPPED_P609B_API, generator 0.63.0): case not run"); \
             return;                                                                                        \
         }                                                                                                  \
     } while (false)

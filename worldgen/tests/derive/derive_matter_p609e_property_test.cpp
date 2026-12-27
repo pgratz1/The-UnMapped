@@ -10,7 +10,7 @@
 // The part of invariants 12, 19 and 20 that needs the candidates and the history again is not recomputed here in C++:
 // the independent recomputation is the Python reference's `check-world`, which validation runs on these worlds (24).
 //
-// NOT COMPILED: written in part 1 with no build (docs/reviews/p6-09e-tests-notes.md).
+// Written in part 1 with no build; compiled and run in part 2 (docs/reviews/p6-09e-tests-notes.md).
 
 #include <algorithm>
 #include <cstdint>

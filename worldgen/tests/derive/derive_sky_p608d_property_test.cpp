@@ -190,7 +190,8 @@ TEST_CASE("P6-08d 19 invariant 5, 20 SY2 (slow): seeds 0 and 1 at 1024 keep ever
                                   "table sky_star ", "table sky_line ", "table structure_kit ", "table structure_style ",
                                   "table structure_digger ", "table structure ", "table structure_site ", "table structure_level ",
                                   "table structure_room ", "table structure_link ", "table structure_item ",
-                                  "table matter ", "table matter_actor ", "table matter_dungeon ", "table matter_event ", "table matter_hook ", "table matter_key ", "table matter_kind ", "table matter_place "})
+                                  "table matter ", "table matter_actor ", "table matter_dungeon ", "table matter_event ", "table matter_hook ", "table matter_key ", "table matter_kind ", "table matter_place ",
+                                  "table matter_side ", "table matter_ending ", "table matter_link ", "table matter_rumour "})   // P6-09e
                 drop = drop || l.rfind(p, 0) == 0;
             if (!drop) got.push_back(name + " " + l);
         }

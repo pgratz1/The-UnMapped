@@ -211,7 +211,7 @@ TEST_CASE("cli P6-09b 14.4, 3: hash --detail gains the eight table lines; --unti
         }
         CHECK(hf[k] == hu[k]);   // 20: the stage changes no earlier table and no layer
     }
-    CHECK(new_lines == 8U);
+    CHECK(new_lines == 12U);   // P6-09e 15.1: twelve tables
     // the eight lines are the eight tables of 14.1, each once (hash --detail lists tables by name)
     std::vector<std::string> have, want = pm::tables();
     for (const std::string& l : hf) {

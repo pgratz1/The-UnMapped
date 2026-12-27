@@ -42,11 +42,18 @@ using p609b_f::d;
     X(realms_cap) X(ruins_w) X(ruins_cap) X(span_cap) X(bonus_cap) X(relic_min_corruptions) X(scourge_min_raids)            \
     X(refuge_max_towns) X(refuge_min_lost) X(fallen_min_towns) X(fallen_min_years) X(fallen_window_years) X(war_min_years)  \
     X(dominion_min_vassals) X(faith_min_towns) X(blight_min_strength) X(witness_max) X(seats_max) X(scars_max) X(events_max) \
-    X(keys_bound_max) X(keys_floor) X(great_reach_permille)
+    X(keys_bound_max) X(keys_floor) X(great_reach_permille)                                                                  \
+    /* P6-09e 14.2 */                                                                                                        \
+    X(deaths_div) X(deaths_cap) X(recent_window_years) X(recent_cap) X(sides_margin) X(besieged_window_years)                \
+    X(besieged_min_lost) X(besieged_permille) X(enmity_min_wars) X(blight_after_years) X(orders_max) X(keepers_max)          \
+    X(sides_max) X(endings_max) X(dark_reach_cells) X(rumours_per_side)
 // GUESS: MatterResult::counts has one integer member per count of 14.3, named as the count.
 #define P609B_COUNTS(X)                                                                                                    \
     X(candidates) X(floor) X(great_free) X(great_keyless) X(great_tied) X(hooks) X(keys_short) X(kind) X(lesser) X(margin)  \
     X(score) X(skipped) X(thin) X(title_fallback) X(widened)
+// P6-09e 15.3: the ten counts of the grids' `counts2` line, in key order.
+#define P609E_COUNTS(X)                                                                                                    \
+    X(dark) X(endings) X(links) X(rumour_towns) X(rumours) X(side_pass) X(sideless) X(sides) X(two_sided) X(voices)
 
 inline Tuning from_tuning(const wdv::MatterTuning& r) {
     Tuning t;
@@ -113,10 +120,10 @@ inline std::vector<std::pair<std::string, I64>> engine_constants() {
 inline std::vector<std::string> words() {
     std::vector<std::string> out(5);
     for (int k = 0; k <= 3; ++k) out[0] += (k != 0 ? "|" : "") + std::string(wi::matter_state_word(k));
-    for (int k = 0; k <= 9; ++k) out[1] += (k != 0 ? "|" : "") + std::string(wi::matter_actor_word(k));
-    for (int k = 0; k <= 7; ++k) out[2] += (k != 0 ? "|" : "") + std::string(wi::matter_place_word(k));
+    for (int k = 0; k <= 14; ++k) out[1] += (k != 0 ? "|" : "") + std::string(wi::matter_actor_word(k));
+    for (int k = 0; k <= 8; ++k) out[2] += (k != 0 ? "|" : "") + std::string(wi::matter_place_word(k));
     for (int k = 0; k <= 5; ++k) out[3] += (k != 0 ? "|" : "") + std::string(wi::matter_tie_word(k));
-    for (int k = 1; k <= 13; ++k) out[4] += (k != 1 ? "|" : "") + std::string(wi::matter_kind_word(k));
+    for (int k = 1; k <= 15; ++k) out[4] += (k != 1 ? "|" : "") + std::string(wi::matter_kind_word(k));
     return out;
 }
 inline std::vector<std::string> data_messages(const std::string& root) {
@@ -166,6 +173,7 @@ struct Rows {
     std::vector<wdb::StructureTableRow> structures;
     std::vector<wdb::StructureSiteTableRow> structure_sites;
     std::vector<std::pair<std::int64_t, std::int64_t>> resting;   // (figure, rest(f))
+    std::vector<wdb::RaceRelationRow> race_relations;            // P6-09e 2
     std::vector<wdv::MatterKindData> kind_data;                  // kind order
     std::int64_t great_first = 0;                                // meta structures.great
 };
@@ -226,6 +234,7 @@ inline Rows rows_of(const p609b_f::Grid& g) {
             x.region = i("region", 1);
             x.owner_civ = i("owner");
             x.founder_civ = i("founder", x.owner_civ);
+            x.founding_event = i("founding_event");   // P6-09e (grids-sides.txt)
             x.population = i("pop", 100);
             x.ruined_year = r.opt("ruined");
             x.ruin_event = i("ruin_event");
@@ -237,7 +246,7 @@ inline Rows rows_of(const p609b_f::Grid& g) {
             x.race = i("race", 1);
             x.civ = i("civ");
             x.died = r.opt("died");
-            x.status = x.died ? 3 : 1;
+            x.status = i("status", x.died ? 3 : 1);   // P6-09e: 1 alive, 2 in exile, 3 dead
             o.figures.push_back(x);
         } else if (r.head == "book") {
             wdb::BookRow x{};
@@ -255,6 +264,7 @@ inline Rows rows_of(const p609b_f::Grid& g) {
             x.founding_event = i("founding_event");
             x.ended_year = r.opt("ended");
             x.status = i("status", 1);
+            x.founder = i("founder");   // P6-09e
             o.factions.push_back(x);
         } else if (r.head == "monster") {
             wdb::MonsterRow x{};
@@ -264,7 +274,7 @@ inline Rows rows_of(const p609b_f::Grid& g) {
             x.lair_site = i("lair");
             x.born_event = i("born_event");
             x.died = r.opt("died");
-            x.status = x.died ? 3 : 1;
+            x.status = i("status", x.died ? 3 : 1);   // P6-09e: 1 awake, 2 asleep, 3 slain
             o.monsters.push_back(x);
         } else if (r.head == "mkind") {
             wdb::MonsterKindRow x{};
@@ -282,6 +292,7 @@ inline Rows rows_of(const p609b_f::Grid& g) {
             x.maker_kind = i("mkind");
             x.maker = i("maker");
             x.god = i("god");
+            x.occasion_event = i("occasion");   // P6-09e
             o.artifacts.push_back(x);
         } else if (r.head == "akind") {
             wdb::ArtifactKindRow x{};
@@ -403,6 +414,8 @@ inline Rows rows_of(const p609b_f::Grid& g) {
             x.kind = i("kind");
             x.ref = i("ref");
             x.worth = i("worth");
+            x.civ = i("civ");   // P6-09e
+            x.figure = i("figure");
             o.prizes.push_back(x);
         } else if (r.head == "copy") {
             wdb::SpellbookTableRow x{};
@@ -430,7 +443,17 @@ inline Rows rows_of(const p609b_f::Grid& g) {
             x.x = i("x");
             x.y = i("y");
             x.event = i("event");
+            x.radius = i("radius");   // P6-09e
             o.marks.push_back(x);
+        } else if (r.head == "racerel") {   // P6-09e 2: race_relation (race_a < race_b)
+            wdb::RaceRelationRow x{};
+            x.race_a = std::min(i("a"), i("b"));
+            x.race_b = std::max(i("a"), i("b"));
+            x.year = i("year");
+            x.band = i("band");
+            o.race_relations.push_back(x);
+        } else if (r.head == "tkey") {
+            // quest_template.key: the stage reads no template key (the compiled templates are its own); nothing to build
         } else if (r.head == "hook") {
             wdb::QuestHookRow x{};
             x.id = i("id");
@@ -493,6 +516,9 @@ inline Rows rows_of(const p609b_f::Grid& g) {
         return std::tie(a.a_type, a.a_id, a.b_type, a.b_id, a.kind, a.since) < std::tie(b.a_type, b.a_id, b.b_type, b.b_id, b.kind, b.since);
     });
     std::sort(o.resting.begin(), o.resting.end());
+    std::sort(o.race_relations.begin(), o.race_relations.end(), [](const auto& a, const auto& b) {
+        return std::tie(a.race_a, a.race_b, a.year) < std::tie(b.race_a, b.race_b, b.year);
+    });
     for (const p609b_f::Kind& k : p609b_f::kinds()) {
         const p609b_f::KindData& x = g.data.at(k.number);
         wdv::MatterKindData kd{};   // MatterKindData {label, base, enabled, forms}
@@ -547,6 +573,7 @@ inline wdv::MatterInput input_of(const Rows& o, const p609b_f::Grid& g) {
     in.kinds = o.kind_data;
     in.great_first = o.great_first;
     in.map_size = g.size;
+    in.race_relations = o.race_relations;
     return in;
 }
 // `cand k<kind> <type>:<subject> state <s> score <S>`: the first six tokens of the golden's line. GUESS: the candidate's
@@ -558,19 +585,25 @@ inline std::string cand_line(const C& c) {
 }
 }  // namespace grid_detail
 
-inline std::optional<std::vector<std::string>> engine_grid_lines(const std::string& name, bool relaxed) {
+// The lines of a grid (of grids.txt or, P6-09e, of grids-sides.txt), in the order of the reference's grid_result_lines:
+// `cand`, `relaxed cand`, `candx`, then the rows (the lines of 09b keep their form: the first six columns of an actor
+// row, the first seven of a key row, the fifteen counts of 09b; the columns and tables of 09e are lines of their own).
+inline std::vector<std::string> grid_lines_of(const p609b_f::Grid& g, bool relaxed) {
     using namespace grid_detail;
-    const p609b_f::Grid& g = p609b_f::grid(name);
     const Rows o = rows_of(g);
     const wdv::MatterInput in = input_of(o, g);
     const wdv::MatterTuning t = to_tuning(g.tuning);
     std::vector<std::string> out;
-    for (const auto& c : wdv::matter_candidates(in, t, false)) out.push_back(cand_line(c));
+    const auto cands = wdv::matter_candidates(in, t, false);
+    for (const auto& c : cands) out.push_back(cand_line(c));
     if (relaxed) {
         for (const auto& c : wdv::matter_candidates(in, t, true)) out.push_back("relaxed " + cand_line(c));
     }
+    for (const auto& c : cands) {   // P6-09e 5: the two new terms
+        out.push_back("candx k" + d(static_cast<I64>(c.kind)) + " " + d(c.subject_type) + ":" + d(c.subject) + " dead " + d(c.n_dead) + " age " +
+                      d(c.age));
+    }
     const wdv::MatterResult res = wdv::derive_matters(in, t);
-    // GUESS: the members of the eight db row types are named as the columns of 14.1 (`cls` for `class`).
     for (const auto& r : res.matters) {
         out.push_back("matter m" + d(r.id) + " kind " + d(r.kind) + " state " + d(r.state) + " floor " + d(r.floor) + " score " + d(r.score) +
                       " subject " + d(r.subject_type) + ":" + d(r.subject) + " y" + d(r.year) + " e" + d(r.event) + " o" + d(r.origin_event) +
@@ -584,19 +617,51 @@ inline std::optional<std::vector<std::string>> engine_grid_lines(const std::stri
     for (const auto& r : res.actors) {
         out.push_back("actor m" + d(r.matter) + " " + d(r.seq) + " role " + d(r.role) + " " + d(r.type) + ":" + d(r.ref) + " e" + d(r.event));
     }
+    for (const auto& r : res.actors) {
+        out.push_back("stance m" + d(r.matter) + " " + d(r.seq) + " side " + d(r.side) + " stance " + d(r.stance) + " toward " + d(r.toward_type) +
+                      ":" + d(r.toward) + " want " + d(r.want) + " " + d(r.want_type) + ":" + d(r.want_ref) + " ending " + d(r.ending));
+    }
     for (const auto& r : res.events) out.push_back("event m" + d(r.matter) + " e" + d(r.event) + " role " + d(r.role));
     for (const auto& r : res.keys) {
         out.push_back("key m" + d(r.matter) + " " + d(r.seq) + " " + d(r.type) + ":" + d(r.ref) + " class " + d(r.cls) + " place " + d(r.place) +
                       " holder " + d(r.holder_civ));
     }
+    for (const auto& r : res.keys) {
+        out.push_back("reason m" + d(r.matter) + " " + d(r.seq) + " reason " + d(r.reason) + " " + d(r.reason_type) + ":" + d(r.reason_ref));
+    }
     for (const auto& r : res.dungeons) out.push_back("dungeon x" + d(r.structure) + " m" + d(r.matter) + " tie " + d(r.tie));
     for (const auto& r : res.hooks) out.push_back("hook m" + d(r.matter) + " h" + d(r.hook) + " tie " + d(r.tie));
-    std::string counts = "counts";
+    for (const auto& r : res.sides) {
+        out.push_back("side m" + d(r.matter) + " " + d(r.seq) + " rule " + d(r.rule) + " lead " + d(r.lead) + " want " + d(r.want) + " " +
+                      d(r.want_type) + ":" + d(r.want_ref) + " ending " + d(r.ending) + " voice " + d(r.voice) + " open " + d(r.open_type) + ":" +
+                      d(r.open_ref) + " service " + d(r.service) + " " + d(r.service_type) + ":" + d(r.service_ref) + " hook " +
+                      d(r.service_hook) + " place " + d(r.place));
+    }
+    for (const auto& r : res.endings) {
+        out.push_back("ending m" + d(r.matter) + " " + d(r.seq) + " outcome " + d(r.outcome) + " object " + d(r.object_type) + ":" + d(r.object) +
+                      " gainer " + d(r.gainer_type) + ":" + d(r.gainer) + " loser " + d(r.loser_type) + ":" + d(r.loser) + " seal " + d(r.seal) +
+                      " side " + d(r.side));
+    }
+    for (const auto& r : res.links) {
+        out.push_back("link m" + d(r.a) + " m" + d(r.b) + " tie " + d(r.tie) + " " + d(r.type) + ":" + d(r.ref));
+    }
+    for (const auto& r : res.rumours) {
+        out.push_back("rumour m" + d(r.matter) + " " + d(r.seq) + " side " + d(r.side) + " source " + d(r.source) + " town " + d(r.settlement) +
+                      " point " + d(r.point_type) + ":" + d(r.point_ref) + " place " + d(r.place));
+    }
+    std::string counts = "counts", counts2 = "counts2";
 #define P609B_COUNT(f) counts += std::string(" ") + #f + " " + d(static_cast<I64>(res.counts.f));
     P609B_COUNTS(P609B_COUNT)
 #undef P609B_COUNT
+#define P609E_COUNT(f) counts2 += std::string(" ") + #f + " " + d(static_cast<I64>(res.counts.f));
+    P609E_COUNTS(P609E_COUNT)
+#undef P609E_COUNT
     out.push_back(counts);
+    out.push_back(counts2);
     return out;
+}
+inline std::optional<std::vector<std::string>> engine_grid_lines(const std::string& name, bool relaxed) {
+    return grid_lines_of(p609b_f::grid(name), relaxed);
 }
 
 // --- MatterIndex on a world file, loaded once per file state ----------------------------------------------------------------
@@ -658,11 +723,15 @@ inline std::vector<std::string> lines_of(const wi::MatterIndex& x) {
                           d(p.region) + " " + d(p.x) + " " + d(p.y) + " " + d(p.structure) + " " + d(p.ref_type) + " " + d(p.ref_id));
         }
         for (const wi::MatterActor& a : m.actors) {
-            out.push_back("actor " + M + " " + d(a.seq) + " " + d(a.role) + " " + d(a.type) + " " + d(a.ref) + " " + d(a.event));
+            // P6-09e: the fourteen columns of matter_actor
+            out.push_back("actor " + M + " " + d(a.seq) + " " + d(a.role) + " " + d(a.type) + " " + d(a.ref) + " " + d(a.event) + " " + d(a.side) +
+                          " " + d(a.stance) + " " + d(a.toward_type) + " " + d(a.toward) + " " + d(a.want) + " " + d(a.want_type) + " " +
+                          d(a.want_ref) + " " + d(a.ending));
         }
         for (const wi::MatterEvent& e : m.events) out.push_back("event " + M + " " + d(e.event) + " " + d(e.role));
         for (const wi::MatterKey& k : m.keys) {
-            out.push_back("key " + M + " " + d(k.seq) + " " + d(k.type) + " " + d(k.ref) + " " + d(k.cls) + " " + d(k.place) + " " + d(k.holder_civ));
+            out.push_back("key " + M + " " + d(k.seq) + " " + d(k.type) + " " + d(k.ref) + " " + d(k.cls) + " " + d(k.place) + " " + d(k.holder_civ) +
+                          " " + d(k.reason) + " " + d(k.reason_type) + " " + d(k.reason_ref));
         }
         for (const auto& h : m.hooks) out.push_back("hook " + M + " " + d(h.first) + " " + d(h.second));
     }
@@ -721,9 +790,9 @@ inline std::vector<std::string> from_rows_lines() {
     a.title = "The Terror of Alda";
     a.year = 950, a.event = 30, a.origin_event = 12, a.chronicle = 0;
     a.places = {wi::MatterPlace{1, 1, 1, 60, 0, 2, 510, 500, 7, 8, 4}, wi::MatterPlace{2, 2, 2, 0, 10, 1, 100, 100, 0, 0, 0}};
-    a.actors = {wi::MatterActor{1, 1, 8, 4, 12}};
+    a.actors = {wi::MatterActor{1, 1, 8, 4, 12, 0, 0, 0, 0, 0, 0, 0, 0}};
     a.events = {wi::MatterEvent{30, 1}};
-    a.keys = {wi::MatterKey{1, 21, 2, 3, 2, 0}};
+    a.keys = {wi::MatterKey{1, 21, 2, 3, 2, 0, 0, 0, 0}};
     a.hooks = {{9, 2}};
     wi::MatterEntry b{};
     b.id = 2, b.kind = 10, b.state = 2, b.floor = 0;
@@ -733,7 +802,7 @@ inline std::vector<std::string> from_rows_lines() {
     b.title = "The Hidden Fire of Zul";
     b.year = 600, b.event = 32, b.origin_event = 30, b.chronicle = 0;
     b.places = {wi::MatterPlace{1, 1, 2, 0, 30, 3, 900, 900, 0, 0, 0}};
-    b.actors = {wi::MatterActor{1, 1, 7, 1, 32}};
+    b.actors = {wi::MatterActor{1, 1, 7, 1, 32, 0, 0, 0, 0, 0, 0, 0, 0}};
     b.events = {wi::MatterEvent{32, 1}};
     const wi::MatterIndex x = wi::MatterIndex::from_rows({a, b}, {wi::MatterDungeon{7, 1, 1}, wi::MatterDungeon{9, 0, 0}});
     std::vector<std::string> out = detail::lines_of(x);
@@ -768,5 +837,6 @@ inline std::string world_report(const std::string& path) {
 
 #undef P609B_FIELDS
 #undef P609B_COUNTS
+#undef P609E_COUNTS
 
 }  // namespace p609bapi

@@ -4317,20 +4317,10 @@ def world_result(path, tun=None, data=None):
 
 
 # The sha256 of the full dossier text (`worldgen-cli report --matter`) of each golden world. The reference has no event
-# renderer (reading T-21), so these nine values are not computed here: validation recorded them at 0.62.0 from the
-# engine's worlds after linux-gcc-release and linux-clang-release printed the same text (docs/reviews, P6-09b
-# validation). A world without a value is written as PENDING-VALIDATION and the test does not compare it.
-RECORDED_DOSSIER = {
-    "shipped-0-512": "958f6e39a747d93f8538dd5c24f24f39c5d78aba77654db8af1233760427bf2a",
-    "shipped-1-512": "9f80b5df0ea1c61ba4075cc53fefebd06dd60e16844072a2dccdaf806e9d49c6",
-    "shipped-2-512": "98e06e2ce9acf75dcfe7b6810261a930cd76be07b78d2370b2d97ae6b7e2dde4",
-    "shipped-3-512": "31e8087cb75f67905b661bef21f7df4ec5ff202325963c5fe5a5372a7e11118f",
-    "shipped-4-512": "f10f22ad6772e22e59d7b71082889d6ccaf342271c2bf1cfd4c1a47d52f6f89f",
-    "shipped-0-1024": "3da6977b15b7c4ada0c09d5bb2e5b70fce47bf96cfe98e771916054f9b57feda",
-    "shipped-1-1024": "c22eaa24b4f126bf445b2bc189cc2c8d27d4b8f7697aee82b702cd6121f9bdd6",
-    "shipped-7-1024": "e70cf47f7fa105fb6a895d69ed0c3ef2859349628b040214ab7f572f9e779578",
-    "shipped-42-1024": "695e2bfb841aabf4794f70d2e2e4f564a4a9be814598ac9959e60e0e0c18d0d3",
-}
+# renderer (reading T-21), so these nine values are not computed here: validation records them from the engine's worlds
+# after linux-gcc-release and linux-clang-release print the same text (at 0.62.0: docs/reviews, P6-09b validation). A
+# world without a value is written as PENDING-VALIDATION and the test does not compare it.
+RECORDED_DOSSIER = {}   # the nine values of 0.62.0 are stale at 0.63.0 (P6-09e): validation records them again
 
 def world_lines(name, path):
     w, res, tables, meta = world_result(path)

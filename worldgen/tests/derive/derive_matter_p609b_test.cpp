@@ -5,7 +5,11 @@
 // golden's `reader` lines, from the reference), MatterIndex's queries and the word functions (16), world report v22's
 // header and [great_matter] block and the dossier (17), `--until hooks` leaving the tables empty (3), and `enabled` 0.
 //
-// Every case here but the fixture files' and the golden's own needs the 0.62.0 stage (P609B_REQUIRE_INTEGRATED).
+// Every case here but the fixture files' and the golden's own needs the stage (P609B_REQUIRE_INTEGRATED).
+//
+// P6-09e (docs/specs/p6-09e-matter-sides.md r2) moved the stage to 0.63.0, schema 38 and report v23, with fifteen kinds,
+// forty-seven fields, seventy-two meta keys and twelve tables: the numbers below are those; the rules P6-09e adds are
+// tested in derive_matter_p609e_*_test.cpp.
 
 #include <algorithm>
 #include <cstdint>
@@ -134,16 +138,16 @@ TEST_SUITE("derive") {
 
 // --- 13, 23: data -------------------------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-09b 13, 23: the fixture overlay holds the thirteen kinds and the thirty-one fields with the spec's values") {
-    REQUIRE(kinds().size() == 13U);
-    REQUIRE(fields().size() == 31U);
+TEST_CASE("P6-09b 13, 23: the fixture overlay holds the fifteen kinds and the forty-seven fields with the spec's values") {
+    REQUIRE(kinds().size() == 15U);   // P6-09e 4, 14.2
+    REQUIRE(fields().size() == 47U);
     for (const Kind& k : kinds()) {
         CAPTURE(k.key);
         CHECK(without_comments(file_text(fixture_root() + "/matters/" + k.key + ".toml")) == kind_text(k));
         CHECK(k.forms.size() >= 1U);
         CHECK(k.forms.size() <= 8U);
         CHECK(k.label.size() <= 48U);
-        CHECK((k.floor_only == 1) == (k.number >= 12));
+        CHECK((k.floor_only == 1) == (k.number == 12 || k.number == 13));
         // 13.1: the last form may use only {heart}
         const std::string& last = k.forms.back();
         std::string rest = last;
@@ -160,9 +164,9 @@ TEST_CASE("P6-09b 13, 23: the fixture overlay holds the thirteen kinds and the t
         CHECK(f.lo <= f.shipped);
         CHECK(f.shipped <= f.hi);
     }
-    // 14.3: no field shares a name with a count; forty-six keys
+    // 14.3, P6-09e 15.3: no field shares a name with a count; seventy-two keys
     for (const std::string& c : count_names()) CHECK(shipped_tuning().count(c) == 0U);
-    CHECK(meta_keys().size() == 46U);
+    CHECK(meta_keys().size() == 72U);
 }
 
 TEST_CASE("P6-09b 13.1, 13.2, 16: the compiled kinds, the fields, MatterTuning{} and the shipped data equal the spec") {
@@ -179,7 +183,7 @@ TEST_CASE("P6-09b 13.1, 13.2, 16: the compiled kinds, the fields, MatterTuning{}
     CHECK(p609bapi::engine_kind_data(p609bapi::shipped()) == with_prefix(golden(), "kind "));
     std::map<std::string, I64> c;
     for (const auto& kv : p609bapi::engine_constants()) c[kv.first] = kv.second;
-    CHECK(c["kind_count"] == 13);
+    CHECK(c["kind_count"] == 15);
     CHECK(c["type_structure"] == 24);
     CHECK(c["state_at_large"] == 1);
     CHECK(c["state_contained"] == 2);
@@ -272,9 +276,9 @@ TEST_CASE("P6-09b 13.2: an absent field gives the shipped value; a value outside
 
 // --- 14: schema, tables, meta ---------------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-09b 14.1, 14.3, 3: schema 37 refuses 36; a world that ran the stage holds the 46 meta keys, canonical") {
+TEST_CASE("P6-09b 14.1, 14.3, 3: schema 38 refuses 37; a world that ran the stage holds the 72 meta keys, canonical") {
     P609B_REQUIRE_INTEGRATED();
-    const std::string old = copy_of("schema36", "UPDATE meta SET value = '36' WHERE key = 'schema_version'; PRAGMA user_version = 36");
+    const std::string old = copy_of("schema37", "UPDATE meta SET value = '37' WHERE key = 'schema_version'; PRAGMA user_version = 37");
     auto r = worldgen::db::WorldReader::open(old);
     REQUIRE_FALSE(r.ok());
     CHECK(r.error().message.find(SCHEMA_REFUSAL) != std::string::npos);
@@ -303,7 +307,7 @@ TEST_CASE("P6-09b 14.1, 14.3, 3: schema 37 refuses 36; a world that ran the stag
     CHECK_MESSAGE(bad.empty(), all(bad));
     // 14.2: matter_kind carries the data
     const auto& ks = w.rows("matter_kind");
-    REQUIRE(ks.size() == 13U);
+    REQUIRE(ks.size() == 15U);
     for (const Kind& k : kinds()) {
         const Row& row = ks[static_cast<std::size_t>(k.number - 1)];
         CHECK(row == Row{d(k.number), k.key, k.label, d(k.base), "1", d(k.floor_only), join(k.forms, "|")});
@@ -342,7 +346,7 @@ TEST_CASE("P6-09b 13.2: enabled 0 writes matter_kind only; the world still reads
     const std::string path = p609bapi::generated(0, 512, p609bapi::with_matter({{"enabled", 0}}), "disabled-0-512");
     const World w = read_world(path);
     REQUIRE(w.ran);
-    CHECK(w.rows("matter_kind").size() == 13U);
+    CHECK(w.rows("matter_kind").size() == 15U);
     for (const std::string& t : tables()) {
         if (t != "matter_kind") CHECK_MESSAGE(w.rows(t).empty(), t);
     }
@@ -352,7 +356,7 @@ TEST_CASE("P6-09b 13.2: enabled 0 writes matter_kind only; the world still reads
     CHECK(p609bapi::index(path).error.empty());
     const auto blk = report_block(p609bapi::world_report(path), "great_matter");
     CHECK(blk == block_lines(w));
-    REQUIRE(blk.size() == 27U);
+    REQUIRE(blk.size() == 45U);   // 27 lines of 09b and the 18 of P6-09e 18
     CHECK(blk[1] == "kind = none");
 }
 
@@ -443,13 +447,13 @@ TEST_CASE("P6-09b 16: MatterIndex::from_rows answers the queries on two hand ent
                                            "matter 1 5 1 0 700 8 4 950 30 12 0 The Terror of Alda",
                                            "place 1 1 1 1 60 0 2 510 500 7 8 4",
                                            "place 1 2 2 2 0 10 1 100 100 0 0 0",
-                                           "actor 1 1 1 8 4 12",
+                                           "actor 1 1 1 8 4 12 0 0 0 0 0 0 0 0",
                                            "event 1 30 1",
-                                           "key 1 1 21 2 3 2 0",
+                                           "key 1 1 21 2 3 2 0 0 0 0",
                                            "hook 1 9 2",
                                            "matter 2 10 2 0 560 7 1 600 32 30 0 The Hidden Fire of Zul",
                                            "place 2 1 1 2 0 30 3 900 900 0 0 0",
-                                           "actor 2 1 1 7 1 32",
+                                           "actor 2 1 1 7 1 32 0 0 0 0 0 0 0 0",
                                            "event 2 32 1",
                                            "dungeon 7 1 1",
                                            "dungeon_of 7 1 1",
@@ -485,7 +489,7 @@ TEST_CASE("P6-09b 17: report v22 heads the report and holds [great_matter] after
         const auto blk = report_block(rep, "great_matter");
         const auto want = block_lines(w);
         CHECK(blk == want);
-        REQUIRE(want.size() == 27U);
+        REQUIRE(want.size() == 45U);
         const auto sec = p609bapi::section_text(path);
         REQUIRE(sec.has_value());
         std::string text;

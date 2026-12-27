@@ -154,3 +154,83 @@ Where the spec is open the reference takes these; **bold** ones change stored ro
 - Fixture families of spec 24 not written: `ladder-2-years`, `x-wider` per line of 4.3 (K2 is covered through `grids.txt`, K8 through `k15-k8`), `actors-new` caps, stances 2 (sheltering) and the three clauses of an aggrieved vassal apart (one clause is in `sides-k09`), `sides-k03`, `-k04`, `-k06`, `-k07`, `-k10` to `-k13` as grids of their own (their lines run in the old grids and in 200 worlds but have no hand-worked expect), `sideless`, `sides_max`, `dark-k05` awake and asleep, the tie-breaks of DARK, the loser of `unleash` by its second clause, a region court, a ruined seat, `endings_max`, `keys-reason` 2 to 7, link ties 3 to 5, voices of a figure lead and of a god. The `opposed` table is checked as a whole in the golden and in `derive_matter_p609e_test.cpp`, not by grids.
 - Invariants 12, 19 and 20 in full are the reference's `check-world` and the reader's GM6 and GM7, not the C++ scan.
 - MS13 and MS14 beyond the lines above, the cost bounds of 23 and the two hash cases are validation's.
+
+---
+
+# Part 2: compile, run and the comparison with the engine
+
+Test writer, 2026-12-27, on the engine of commits e8b28324 and d87b7468 (generator 0.63.0, schema 38), preset `linux-gcc-release` only. Logs in `~/.cache/the-unmapped/out/p6-09e/tests2/`. No engine code, shipped data or world pin was changed; no golden was recorded from the engine.
+
+## 9. What was done
+
+| File | Change |
+| --- | --- |
+| `worldgen/tests/derive/p6_09e_api_impl.hpp` | New: the seam of `p6_09e_api.hpp` against the API as built. The grid world of `grids-sides.txt` is built by the 09b builder (one `MatterInput` builder for both grid files); `tables` is counted from `DDL_STATEMENTS`; the DARK step is not exposed by the stage, so the `dark` lines are left out of the comparison (F-11) |
+| `p6_09e_api.hpp`, `cli_matter_p609e_test.cpp` | `UNMAPPED_P609E_API` switched on |
+| `p6_09b_checks.hpp` | Brought to 0.63.0: version, schema 38 and its refusal, report v23, 15 kinds with the forms of 13, 47 fields, 25 counts (`count_names_09b`, `count_names_09e`), 72 meta keys, 12 tables with their columns, the words of roles 10 to 14 and place 8, the 45-line block of 18, the dossier's new headers, the code ranges, the floor test counting actors other than voices, `parse_grids(path)` |
+| `p6_09b_api.hpp`, `p6_09b_api_impl.hpp` | Version 0.63.0; the 47 fields; the added grid record fields (`founding_event`, `status`, `founder`, `occasion`, `civ`, `figure`, `radius`, `racerel`); `grid_lines_of` prints the lines in the reference's order (`candx`, `stance`, `reason`, `side`, `ending`, `link`, `rumour`, `counts2`); the index lines carry every column of `matter_actor` and `matter_key` |
+| The four `derive_matter_p609b_*_test.cpp`, `cli_matter_p609b_test.cpp` | The numbers of 0.63.0; the score recomputed with the two new terms from the `candx` lines; the witnesses of the re-recorded golden (ten great, one ladder, three lesser); role sets as subsets; `dark` lines not compared |
+| `derive_matter_p609e_test.cpp` | The load-check case holds the definition and the text, not the spec's prefix (P-4) |
+| `derive_sky_p608d_property_test.cpp`, `p6_04_property_common.hpp` | The only two older identity filters that list the matter tables by name instead of the prefix `table matter`: the four new tables added. Every other older filter uses the prefix and needs nothing |
+| `p6_09b_matter_reference.py` | `RECORDED_DOSSIER` emptied (the nine hashes of 0.62.0 are stale); `golden --check`: both files identical to the committed ones; `grids`: 100 grids, 408 expect lines, 0 failures |
+
+No `CMakeLists.txt` change was needed: part 1's `SHARD` lines stand and both partition checks pass. The part-1 C++ compiled without a change to its logic (`-Werror`, GCC 15).
+
+**Not done, outside the brief:** the older suites that pin the whole schema or the report header and so are red at 0.63.0 whatever this stage's tests say (`p0_04_reference.hpp` DDL and empty-table hashes, `inspect_hashes_test.cpp`, `db_writer_reader_test.cpp`, `stages_biomes_golden_test.cpp` table list, `history_chronology_schema_test.cpp`, the `# worldgen report v22` strings of the inspect tests, the pins of `stages_pipeline_test.cpp` and `db_determinism_test.cpp`, the world pins). The engineer's commits touched no test. They were not run here (the brief forbids the full suite); someone must bring them to schema 38 by L-M1 before the gate.
+
+## 10. `check-world --cli`, reference against engine
+
+50 worlds of the built CLI: seeds 0 to 39 at 1024 and seeds 0 to 9 at 512.
+
+| | 1024 (40) | 512 (10) |
+| --- | --- | --- |
+| 0 differences | 23 | 5 |
+| differ only by P-1 (loser of recover or possess) | 14 | 3 |
+| differ only by P-2 (stance of a voice that already was an actor) | 3 (seeds 5, 16, 37) | 1 (seed 8) |
+| differ only by P-3 (key reason 6) | 0 | 1 (seed 2) |
+
+Every difference line in the 50 worlds is one of those three; no other table, row, meta key, report line or dossier header differs (the `reader:` line and the report block line of a world follow from its row). So the engineer's readings I-2, I-4, I-6 to I-8 and I-11 to I-14 give the reference's rows in these worlds; I-9 and I-10 were not exercised (no side of rule 10 in 40 worlds).
+
+**The dark sides agree.** Part 1's "13 of 22 great matters of kinds 1, 2, 3, 5 have a dark side" and the engineer's "`dark` 0 in 20 worlds" do not conflict: in seeds 0 to 19 no great matter is of kind 1, 2, 3 or 5 (old_enmity 16, long_war 2, realm_besieged 2). In seeds 20 to 39 two are: seed 21 (horror_sealed) has `dark` 1 and four sides, seed 31 (horror_awake) has `dark` 0 and three sides, both as the reference computes. The 40 worlds store 38 sides of rule 11 over all matters, row for row the reference's. Kinds of the great matter in the 40: old_enmity 30, realm_besieged 3, last_refuge 2, long_war 2, horror_awake 1, horror_sealed 1, dominion 1.
+
+## 11. Points for the lead (the spec allows both readings; reference and engine differ)
+
+| # | Section | Reference | Engine | What each gives |
+| --- | --- | --- | --- | --- |
+| P-1 | 10.2, loser of `recover X` and `possess X`: "H(X) when it is not the lead, else Opp" | T-15: H(X) when it is non-zero and not the lead, else Opp | `matter_sides.cpp` `compose_endings`: H(X) when it differs from the lead, also when H(X) is 0 | When nobody holds X (a region with no open control row, an artifact whose holding is of state 4 to 6, and always when X is a realm, as in K14's `possess (3, c)`) the reference names the opposed lead as loser, the engine stores no loser. 28 ending rows in 14 of 40 worlds; 13 grids; one hand-worked `expect` line (`k14-besieged`). With the engine's reading K14's "possess the realm" never has a loser |
+| P-2 | 8, "A voice: 9, toward its lead" for a figure that is already an actor in another role (a bearer who rules the lead realm) | T-13: the defined term of 0 ("the living figure who speaks for a lead"): stance 9, and by 9.5 its lead's side, want and ending | I-5: only rows of role 10 get stance 9; the figure runs the pair tests, finds none and is stored with stance 0, side 0, want 0 | Seed 5 at 1024, matter 2: figure 135, bearer and ruler of realm 3, which leads side 1: reference `side 1, speaks for (3, 3), keep (10, 7)`; engine all 0, while `matter_side.voice` of side 1 names that same row. 4 of 50 worlds, 8 grids. My recommendation: the reference's reading, since the row is the side's stored voice |
+| P-3 | 12.2 reason 6, "its location's site or settlement is a place of the matter of role 1, 3, 6, 7 or 8" | T-18: the item's site equals a place's site, else its settlement equals the `settlement` of any such place row | I-11: a form-1 place is matched by site only, a form-2 place by settlement | Seed 2 at 512, key 3 (prize 7 at site 26 of settlement 23; place 5 is the scar site 74 of settlement 23): reference reason 6 → (4, 23), engine reason 8. 1 of 50 worlds |
+| P-4 | 14.2, the message `data: derive.matter: endings_max below sides_max` | the spec's text | `check 'matter_endings' failed for 'derive.matter': endings_max below sides_max` (the loader's form for every check; the CLI prints it after `derive/matter.toml:1:1: error: `) | Spec text to correct at the as-built revision; the test holds the definition and the text only |
+
+The goldens were left as the reference writes them. Once P-1 to P-3 are ruled, either the reference changes (one line each: `ending_row`, `actor_stance`, `key_reason`) and both goldens are re-derived with `golden`, or the engine changes; the red entries of section 13 then turn green with no other work that these runs show.
+
+## 12. Defects of the engine (not changed)
+
+| # | Where | Expected (spec) | Observed |
+| --- | --- | --- | --- |
+| D-1 | `matter_want_word(0)` (`inspect/matter_index.cpp`) | 10.1's table: want 0 reads `none` (golden `words want`) | `""` |
+| D-2 | Reader, corrupt copy of seed 0 at 512: `UPDATE matter_side SET want = 12` on the first side of matter 1 whose rule is not 11 (case `GM10-want-12`) | 16: GM3 checks codes in range (12 is a want code, invariant 14: "1 to 10 or 12"); "a want or outcome 12 occurs only on that side" is GM10's: `matter_side: m1 breaks the dark side` | `matter_side: m1 is out of place`: GM3 (`matter_checks.cpp` line 153) ties want 12 to rule 11, so GM10's clause on a side's want can never be the first error |
+
+## 13. CTest entries (`ctest -R 'matter|partition' -LE slow`, `linux-gcc-release`)
+
+Build round 2 of 6 (`linux-gcc-release`, `ctest -R 'matter|partition' -LE slow -j 3`), 13 entries, 7 green and 6 red. No golden was changed to reach this.
+
+| CTest entry | Result | What is red and why |
+|---|---|---|
+| `worldgen-tests-matter` | green (31.8 s) | |
+| `worldgen-tests-matter-property` | green (118.9 s) | |
+| `worldgen-tests-matter-sides-property` | green (111.2 s) | |
+| `worldgen-cli-tests-matter` | green (25.0 s) | |
+| `worldgen-cli-tests-matter-sides` | green (21.8 s) | |
+| `worldgen-tests-partition` | green | |
+| `worldgen-cli-tests-partition` | green | |
+| `worldgen-tests-matter-sides` | red | two cases: the want words (D-1) and the reader case GM10-want-12 (D-2) |
+| `worldgen-tests-matter-unit` | red | 11 grids, ending and stance lines only: `k03-dark-relic`, `k08-long-war`, `k09-bearer-117`, `k09-bearer-118`, `keys`, `keys-floor`, `keys-short`, `titles-all`, `titles-fallback`, `titles-skip`, `titles-wrap` (P-1, P-2) |
+| `worldgen-tests-matter-sides-unit` | red | 6 grids: `k14-besieged`, `k14-short`, `k14-share`, `k14-secession` (P-1), `stance-ally`, `stance-refused` (P-2) |
+| `worldgen-tests-matter-dark-rumours-unit` | red | 3 grids: `dark-k03` (P-2), `rumours-0`, `rumours-1` (P-1) |
+| `worldgen-tests-matter-golden` | red | shipped seed 1 at 512: `matter_ending` (P-1); seed 2 at 512: `matter_key` and the report block (P-3) |
+| `worldgen-tests-matter-sides-golden` | red | the same two worlds for the same reasons |
+
+Every red line is one of P-1, P-2, P-3, D-1 or D-2; an offline comparison of all grid lines of the engine and the two goldens shows no other class of difference. The six entries turn green when the lead rules on P-1 to P-3 (the side that loses a ruling is changed: the reference and its goldens by the test writer, the engine by the engineer) and D-1 and D-2 are fixed in the engine. Four build rounds were left unused.
+
+Slow suites, the other presets, MSVC and the full suite were not run (the brief). The 09b identity case against 0.61.0 and the 09e determinism case (threads 1 and 4, second run) are in the green property entries. `p6-09e-identity.txt` is still a placeholder, so the 09e identity case reports and compares nothing until validation records it.

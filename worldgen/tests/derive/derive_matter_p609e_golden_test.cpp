@@ -6,7 +6,7 @@
 // The golden comes from the Python reference (worldgen/tests/reference/p6_09b_matter_reference.py golden), run on
 // 0.61.0 worlds of game/data; it is never regenerated from the C++ engine to make a test pass.
 //
-// NOT COMPILED: written in part 1 with no build (docs/reviews/p6-09e-tests-notes.md).
+// Written in part 1 with no build; compiled and run in part 2 (docs/reviews/p6-09e-tests-notes.md).
 
 #include <cstdint>
 #include <string>

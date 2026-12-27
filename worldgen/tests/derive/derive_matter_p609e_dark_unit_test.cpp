@@ -3,7 +3,7 @@
 // contained and at large) and `rumours*` (12.5) of grids-sides.txt through `derive_matters`, and `dark_side` and
 // `heard_in` of the index on a shipped world.
 //
-// NOT COMPILED: written in part 1 with no build (docs/reviews/p6-09e-tests-notes.md).
+// Written in part 1 with no build; compiled and run in part 2 (docs/reviews/p6-09e-tests-notes.md).
 
 #include <algorithm>
 #include <cstdint>

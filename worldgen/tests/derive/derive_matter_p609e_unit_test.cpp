@@ -7,7 +7,7 @@
 // holds every result line of every grid from the reference. The first two cases need no stage: they hold the
 // hand-worked lines against the golden and recompute each candidate's score from its printed terms.
 //
-// NOT COMPILED: written in part 1 with no build (docs/reviews/p6-09e-tests-notes.md).
+// Written in part 1 with no build; compiled and run in part 2 (docs/reviews/p6-09e-tests-notes.md).
 
 #include <algorithm>
 #include <cstdint>

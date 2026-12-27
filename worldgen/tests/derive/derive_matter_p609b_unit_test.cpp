@@ -44,7 +44,10 @@ void check_grid(const std::string& name) {
     const auto got = p609bapi::engine_grid_lines(name, relaxed);
     REQUIRE(got.has_value());
     std::vector<std::string> want;
-    for (const std::string& l : gold) want.push_back(cut(l));
+    for (const std::string& l : gold) {
+        if (l.rfind("dark ", 0) == 0) continue;   // P6-09e 9.6: the DARK step is not stored and the stage does not expose it (F-11)
+        want.push_back(cut(l));
+    }
     // the first difference, readable; then the whole
     for (std::size_t k = 0; k < std::min(want.size(), got->size()); ++k) {
         if (want[k] != (*got)[k]) {
@@ -57,7 +60,8 @@ void check_grid(const std::string& name) {
     // the hand-worked lines that are not candidate lines, directly
     Grid rows_only = grid(name);
     std::erase_if(rows_only.expects, [](const std::string& e) {
-        return e.rfind("cand ", 0) == 0 || e.rfind("relaxed cand ", 0) == 0 || e.rfind("no cand", 0) == 0 || e.rfind("no relaxed", 0) == 0;
+        return e.rfind("cand ", 0) == 0 || e.rfind("relaxed cand ", 0) == 0 || e.rfind("no cand", 0) == 0 || e.rfind("no relaxed", 0) == 0 ||
+               e.rfind("dark ", 0) == 0 || e.rfind("no dark", 0) == 0;
     });
     const auto bad = expect_problems(rows_only, *got);
     CHECK_MESSAGE(bad.empty(), all(bad));
@@ -122,15 +126,20 @@ TEST_CASE("P6-09b 23: every hand-worked expect line of the grids is one of the g
             if (t[0] == "actor") actor_roles.insert(after(t, "role"));
         }
     }
-    CHECK(kinds_seen.size() == 13U);
+    // P6-09e: grids.txt's `base` switches K14 and K15 off, so the thirteen kinds of 09b are the great matters here; the
+    // sides add actor roles 10 to 14 and the place role 8, so the roles are required as subsets
+    const auto holds = [](const std::set<I64>& have, const std::set<I64>& need) {
+        return std::includes(have.begin(), have.end(), need.begin(), need.end());
+    };
+    CHECK(kinds_seen.size() >= 13U);
     CHECK(floors == std::set<I64>{0, 1, 2, 3, 4});
     CHECK(states == std::set<I64>{1, 2, 3});
     CHECK(dungeon_ties == std::set<I64>{0, 1, 2, 3, 4, 5});
     CHECK(hook_ties == std::set<I64>{1, 2, 3});
     CHECK(key_classes == std::set<I64>{1, 2, 3});
-    CHECK(place_roles == std::set<I64>{1, 2, 3, 4, 5, 6, 7});
+    CHECK(holds(place_roles, std::set<I64>{1, 2, 3, 4, 5, 6, 7}));
     CHECK(place_forms == std::set<I64>{1, 2, 3, 4});
-    CHECK(actor_roles == std::set<I64>{1, 2, 3, 4, 5, 6, 7, 8, 9});
+    CHECK(holds(actor_roles, std::set<I64>{1, 2, 3, 4, 5, 6, 7, 8, 9}));
 }
 
 TEST_CASE("P6-09b 6: every candidate line of the golden has the score of its printed terms, and the lines are in the total order") {
@@ -138,6 +147,13 @@ TEST_CASE("P6-09b 6: every candidate line of the golden has the score of its pri
     std::set<std::string> capped;
     for (const Grid& g : grids()) {
         CAPTURE(g.name);
+        // P6-09e 5: the two new terms, from the `candx` line of the same candidate (absent: 0, 0 with the caps at 0)
+        std::map<std::string, std::pair<I64, I64>> extra;
+        for (const std::string& l : lines_with(grid_results(g.name), "candx ", true)) {
+            const auto t = tokens(l);   // k<kind> <type>:<id> dead <n_d> age <age>
+            REQUIRE(t.size() == 6U);
+            extra[t[0] + " " + t[1]] = {std::stoll(t[3]), std::stoll(t[5])};
+        }
         for (const char* prefix : {"cand ", "relaxed cand "}) {
             std::vector<std::tuple<I64, I64, I64, I64>> order;
             for (const std::string& l : lines_with(grid_results(g.name), prefix, true)) {
@@ -151,9 +167,15 @@ TEST_CASE("P6-09b 6: every candidate line of the golden has the score of its pri
                 const I64 S = after(t, "score"), B = after(t, "B");
                 const I64 ne = std::stoll(terms[0]), nr = std::stoll(terms[1]), nu = std::stoll(terms[2]), span = std::stoll(terms[3]);
                 const Tuning& u = g.tuning;
+                const auto x = extra.find(t[0] + " " + t[1]);
+                const bool known = x != extra.end();
+                if (!known) REQUIRE_MESSAGE((u.at("deaths_cap") == 0 && u.at("recent_cap") == 0), "no candx line for a candidate whose new terms count");
+                const I64 dead = known ? x->second.first : 0, age = known ? x->second.second : 0;
                 const I64 want = g.data.at(kind_no).base + std::min(u.at("events_cap"), u.at("events_w") * ne) +
                                  std::min(u.at("realms_cap"), u.at("realms_w") * nr) + std::min(u.at("ruins_cap"), u.at("ruins_w") * nu) +
-                                 span * u.at("span_cap") / std::max<I64>(1, g.end) + std::min(u.at("bonus_cap"), B);
+                                 span * u.at("span_cap") / std::max<I64>(1, g.end) + std::min(u.at("deaths_cap"), dead / u.at("deaths_div")) +
+                                 u.at("recent_cap") * std::max<I64>(0, u.at("recent_window_years") - age) / u.at("recent_window_years") +
+                                 std::min(u.at("bonus_cap"), B);
                 CHECK(S == want);
                 if (u.at("events_w") * ne > u.at("events_cap")) capped.insert("events");
                 if (u.at("realms_w") * nr > u.at("realms_cap")) capped.insert("realms");
