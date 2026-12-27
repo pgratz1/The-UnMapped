@@ -525,6 +525,7 @@ struct World {
     std::map<I64, I64> structure_of_site;               // structure_site
     std::vector<I64> great;                             // structures with great = 1, ascending
     I64 civilizations = 0;
+    std::map<I64, I64> monster_status;                  // P6-09e 18.1 W5: 1 awake, 2 asleep, 3 slain, 4 died
 
     [[nodiscard]] const std::vector<Row>& rows(const std::string& table) const {
         static const std::vector<Row> none;
@@ -584,6 +585,9 @@ inline World read_world(const std::string& path) {
     ids_of(1, "race"), ids_of(2, "god"), ids_of(3, "civilization"), ids_of(6, "figure"), ids_of(7, "faction"), ids_of(8, "monster");
     ids_of(10, "artifact"), ids_of(12, "chronicle"), ids_of(21, "dungeon_prize"), ids_of(23, "spellbook"), ids_of(25, "quest_hook");
     w.civilizations = static_cast<I64>(w.ids[3].size());
+    if (p603_f::detail::has_table(r, "monster")) {
+        for (const Cells& c : rows(r, "monster")) w.monster_status[I(c, 0)] = I(c, 9);   // 9 status
+    }
     for (const Cells& c : rows(r, "region")) {
         w.ids[5].insert(I(c, 0));
         w.region_cell[I(c, 0)] = Cell3{I(c, 0), I(c, 7), I(c, 8)};
@@ -728,7 +732,15 @@ inline std::vector<std::string> dossier_skeleton(const World& w) {
     for (const Row& m : w.rows("matter")) {
         const I64 mid = num(m, 0);
         out.push_back(mid == 1 ? "great matter: " + m[7] : "lesser matter " + m[0] + ": " + m[7]);
-        out.push_back(label[num(m, 1)] + "; " + state_words().at(static_cast<std::size_t>(num(m, 2))) + "; score " + m[4] +
+        // P6-09e 18.1 W5 (L-E43, D-2): in a matter of kind 1 or 5 whose subject monster (type 8) is asleep at E, state 1
+        // is printed `asleep`; the stored state is unchanged
+        std::string state = state_words().at(static_cast<std::size_t>(num(m, 2)));
+        const auto asleep = w.monster_status.find(num(m, 6));
+        if ((num(m, 1) == 1 || num(m, 1) == 5) && num(m, 2) == 1 && num(m, 5) == 8 && asleep != w.monster_status.end() &&
+            asleep->second == 2) {
+            state = "asleep";
+        }
+        out.push_back(label[num(m, 1)] + "; " + state + "; score " + m[4] +
                       (num(m, 3) != 0 ? "; floor " + m[3] : std::string()));
         // P6-09e 18: `sides:` and `rumours:` after the label line, `endings:` after `events:`, `crosses:` after `hooks:`
         // for matter 1 (reading T-25: every block header is printed, also with no row)

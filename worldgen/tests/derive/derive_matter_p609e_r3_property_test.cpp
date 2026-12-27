@@ -213,7 +213,7 @@ TEST_SUITE("matter-sides-r3-slow" * doctest::skip()) {
 TEST_CASE("P6-09e r3 24.1: the witness worlds of round 2 at 1024") {
     P609E_REQUIRE_INTEGRATED();
     const auto ws = r3_witnesses();
-    REQUIRE(ws.size() == 12U);
+    REQUIRE(ws.size() == 13U);   // part 5 added seed 187 (L-E32 (a)) to the twelve of part 4
     for (const R3Witness& v : ws) {
         CAPTURE(v.what);
         CAPTURE(v.seed);
@@ -347,7 +347,10 @@ TEST_CASE("P6-09e r3 18.1: the dossier's wording on the worlds the critic quoted
     const auto has = [](const std::string& text, const char* what) { return text.find(what) != std::string::npos; };
     {   // W1: a realm does not "keep" itself; in a dominion (K9) the phrase is `keep its vassals`
         const std::string t = text_of(56);
-        CHECK_FALSE(has(t, "keep The Gnork Mob"));
+        // (part 6) the realm is not said to keep itself; another actor of its side, a vassal or a warden, still
+        // "wants to keep The Gnork Mob (c2)" (reading T-40, as L-E35 reads `restore`)
+        CHECK_FALSE(has(t, "The Gnork Mob (c2) wants to keep The Gnork Mob"));
+        CHECK(has(t, "The Gnork Mob (c2) wants to keep its vassals"));
         CHECK(has(t, "its vassals"));
     }
     {   // W2: a race's name is never printed as the object of a last refuge
@@ -365,9 +368,9 @@ TEST_CASE("P6-09e r3 18.1: the dossier's wording on the worlds the critic quoted
         REQUIRE(num(m, 5) == T_MONSTER);
         if (num(m, 2) == 1 && w.monster_status.at(num(m, 6)) == 2) CHECK(has(text_of(133), "asleep"));
     }
-    // W7: a side with co-leads prints `<lead> with <co-leads>`
-    CHECK(has(text_of(183), "Clan Dorndark with The Flaeiash Ring"));
-    CHECK(has(text_of(21), "The Hold of Dandgra with The Warrens of Sneezz"));
+    // W7: a side with co-leads prints `<lead> with <co-leads>`; a name in the dossier carries its id (part 6)
+    CHECK(has(text_of(183), "Clan Dorndark (c6) with The Flaeiash Ring (c7) wants to "));
+    CHECK(has(text_of(21), "The Hold of Dandgra (c5) with The Warrens of Sneezz (c3) wants to "));
 }
 
 }  // TEST_SUITE

@@ -481,3 +481,23 @@ The twelve critic seeds, in the reference's rows:
 3. **T-38**: test 5 (rows and its event clauses) and realms only. If the engine reads "an alliance row" the 200 worlds may still agree; the comparison shows it.
 4. Seed 187's two realms are uncommitted with want 0 and its `destroy` ending has no candidate: the world stays among the poorest five (sum 25, one voice).
 5. The C++ sources of this part were not compiled: `p6_09e_r3_checks.hpp` now reads table `event_cause` (columns event, cause).
+
+# Part 6: the test-side faults of round 2 (L-E43)
+
+Test writer, 2026-12-27, on head 42b03cea. Test sources only; no engine file, no reference file and no golden changed. Preset `linux-gcc-release`; scripts and logs in `~/.cache/the-unmapped/out/p6-09e/tests-r3c/` (`run1.sh`, `status1.txt`, `status2.txt`).
+
+| Fault | File | Change |
+| --- | --- | --- |
+| D-1 | `worldgen/tests/derive/derive_matter_p609b_unit_test.cpp` | `check_grid` leaves out every diagnostic line of the golden (`dark`, `colead`, `borrow`, `guard`, `bar`, `advocate`, `k6step` and their `no` forms), in the comparison and in the `expect` lines, as `r3_diagnostic` of `p6_09e_grid_checks.hpp` does |
+| D-2 | `worldgen/tests/derive/p6_09b_checks.hpp` | `World` reads `monster.status`; `dossier_skeleton` prints `asleep` for state 1 of a matter of kind 1 or 5 whose subject monster has status 2 (18.1 W5). The reference's skeleton said so already; it is unchanged |
+| D-3 | `tools/worldgen-cli/tests/cli_matter_p609e_test.cpp` | the tail of an ending line is expected by `seal` and the object's type (18.1 W3): `; sealed` and `; loosed` for types 8, 9, 10, 24, `; hidden` and `; exposed` for type 7, none for any other type |
+
+The slow entry `worldgen-tests-slow-matter-sides-r3` had never run and was red on its first run, in three places, all on the tests' side (`derive_matter_p609e_r3_property_test.cpp`):
+
+- the witness case required 12 lines; part 5 added seed 187, the golden holds 13;
+- W7 expected `Clan Dorndark with The Flaeiash Ring`; the dossier prints every name with its id (`Clan Dorndark (c6) with The Flaeiash Ring (c7) wants to …`; seed 21 likewise);
+- W1 forbade the bare text `keep The Gnork Mob` in seed 56; the dossier says `The Gnork Mob (c2) wants to keep its vassals` for the realm itself, and a vassal and a warden of its side still "want to keep The Gnork Mob (c2)". The case now forbids only the realm keeping itself.
+
+**T-40 (18.1 W1), for the lead.** The row reads "a want `keep` whose object is (3, c) with c the lead of the side … prints no object name". Read by the letter, another actor of that side (seed 56: The Bukigg Horde, The Long Bow Sworn) would print "wants to keep its vassals", which is false of a vassal. The engine prints the phrase only where the actor is c itself, as L-E35 reads `restore`. The test takes that reading; the spec's row should say "said of c itself".
+
+Result, round 2 of 2: `ctest -R 'matter|partition' -j 3` 18 of 18 green (the three slow matter entries and both partition checks among them). `golden --check`: both files identical.

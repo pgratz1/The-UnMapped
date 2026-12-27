@@ -32,6 +32,16 @@ std::string all(const std::vector<std::string>& ms) {
     return s;
 }
 // a `cand` line up to its score
+// P6-09e round 2 (L-E43, D-1): the reference's diagnostic lines say what a rule decided and no stored column holds
+// them; as the `dark` lines they are left out of the comparison with the engine (the same prefixes as `r3_diagnostic`
+// of p6_09e_grid_checks.hpp, which holds them against the stored lines).
+bool diagnostic(const std::string& l) {
+    for (const char* p : {"dark ", "colead ", "borrow ", "guard ", "bar ", "advocate ", "k6step "}) {
+        const std::string q(p);
+        if (l.rfind(q, 0) == 0 || l.rfind("no " + q, 0) == 0) return true;
+    }
+    return false;
+}
 std::string cut(const std::string& l) {
     if (l.rfind("cand ", 0) != 0 && l.rfind("relaxed cand ", 0) != 0) return l;
     return l.substr(0, l.find(" heart "));
@@ -45,7 +55,7 @@ void check_grid(const std::string& name) {
     REQUIRE(got.has_value());
     std::vector<std::string> want;
     for (const std::string& l : gold) {
-        if (l.rfind("dark ", 0) == 0) continue;   // P6-09e 9.6: the DARK step is not stored and the stage does not expose it (F-11)
+        if (diagnostic(l)) continue;   // P6-09e 9.6: the DARK step is not stored and the stage does not expose it (F-11); round 2: D-1
         want.push_back(cut(l));
     }
     // the first difference, readable; then the whole
@@ -61,7 +71,7 @@ void check_grid(const std::string& name) {
     Grid rows_only = grid(name);
     std::erase_if(rows_only.expects, [](const std::string& e) {
         return e.rfind("cand ", 0) == 0 || e.rfind("relaxed cand ", 0) == 0 || e.rfind("no cand", 0) == 0 || e.rfind("no relaxed", 0) == 0 ||
-               e.rfind("dark ", 0) == 0 || e.rfind("no dark", 0) == 0;
+               diagnostic(e);
     });
     const auto bad = expect_problems(rows_only, *got);
     CHECK_MESSAGE(bad.empty(), all(bad));

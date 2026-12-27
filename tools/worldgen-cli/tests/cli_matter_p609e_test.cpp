@@ -162,8 +162,15 @@ TEST_CASE("cli P6-09e 18: report --matter prints sides, rumours, endings and cro
             for (std::size_t k = 0; k < rows.size(); ++k) {
                 CAPTURE(endings[k]);
                 CHECK(endings[k].find("; favoured by ") != std::string::npos);
-                CHECK((endings[k].find("; sealed") != std::string::npos) == (ps::num(rows[k], 9) == 1));
-                CHECK((endings[k].find("; loosed") != std::string::npos) == (ps::num(rows[k], 9) == 2));
+                // 18.1 W3 (L-E43, D-3): the tail is printed by `seal` (column 9) and the object's type (column 3): a
+                // site, an artifact or a structure (8, 9, 10, 24) is sealed or loosed, a faction (7) hidden or exposed;
+                // any other object (a realm, a settlement, a region, a race, an event) has no tail
+                const ps::I64 seal = ps::num(rows[k], 9), type = ps::num(rows[k], 3);
+                const bool thing = type == 8 || type == 9 || type == 10 || type == 24;
+                CHECK((endings[k].find("; sealed") != std::string::npos) == (seal == 1 && thing));
+                CHECK((endings[k].find("; hidden") != std::string::npos) == (seal == 1 && type == 7));
+                CHECK((endings[k].find("; loosed") != std::string::npos) == (seal == 2 && thing));
+                CHECK((endings[k].find("; exposed") != std::string::npos) == (seal == 2 && type == 7));
             }
             const auto rumours = block_of(text, "rumours", rank);
             const auto rr = w.of("matter_rumour", mid);
