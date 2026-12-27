@@ -6,4 +6,4 @@ number = 6
 label = "A last refuge"
 base = 480
 enabled = 1
-forms = ["The Last Hearth of {people}", "The Twilight of {people}", "The Last Days of {heart}"]
+forms = ["The Last Days of {heart}", "The Twilight of {realm}", "The Last Hearth of {heart}"]

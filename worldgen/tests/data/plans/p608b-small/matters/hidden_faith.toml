@@ -6,4 +6,4 @@ number = 10
 label = "A hidden faith"
 base = 520
 enabled = 1
-forms = ["The Hidden Fire of {god}", "{subject} in the Dark", "The Whisper in {heart}"]
+forms = ["The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}"]

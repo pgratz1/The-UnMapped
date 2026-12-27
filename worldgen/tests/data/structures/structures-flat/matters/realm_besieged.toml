@@ -1,0 +1,9 @@
+# P6-09e 14.1 (generator 0.63.0): great matter kind 14. The rule is code
+# (spec 4); data gives the viewer's label, the base of the score (5), whether the
+# kind yields candidates, and the forms of the title (13; the last uses only {heart}).
+[matter.realm_besieged]
+number = 14
+label = "A realm besieged"
+base = 420
+enabled = 1
+forms = ["The Long Defeat of {subject}", "{subject} at Bay", "The Narrowing of {heart}"]

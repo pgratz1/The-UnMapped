@@ -1,7 +1,9 @@
-# The great matter (spec P6-09b 13.2). Generator 0.62.0. Every field is read by
-# the derivation stage `matter` only and changes nothing but the eight matter
-# tables and their meta keys. Every field is optional; an absent field gives
-# the value written here. Calibrated over seeds 0 to 199 at 1024 (docs/reviews/p6-09b-calibration.md).
+# The great matter (spec P6-09b 13.2, amended by P6-09e 14.2). Generator 0.63.0.
+# Every field is read by the derivation stage `matter` only and changes nothing
+# but the twelve matter tables and their meta keys. Every field is optional; an
+# absent field gives the value written here. The 31 fields of P6-09b were
+# calibrated over seeds 0 to 199 at 1024 (docs/reviews/p6-09b-calibration.md);
+# the sixteen fields of P6-09e hold the starting values of its spec.
 [derive.matter]
 # 0: the stage writes matter_kind only.
 enabled = 1
@@ -39,7 +41,35 @@ witness_max = 4
 seats_max = 3
 scars_max = 3
 events_max = 12
-keys_bound_max = 3
+keys_bound_max = 4
 keys_floor = 2
 # 11: a great dungeon within this share of the map's width of the heart is near.
 great_reach_permille = 250
+# P6-09e 5: the score terms for the dead of the matter's events and for how
+# lately it moved.
+deaths_div = 20
+deaths_cap = 200
+recent_window_years = 600
+recent_cap = 150
+# P6-09e 6.2: a two-sided matter is preferred to the first candidate when its
+# score is within this margin; 0 gives the choice of 0.62.0.
+sides_margin = 400
+# P6-09e 4: the thresholds of K14 (a realm besieged) and K15 (an old enmity),
+# and the years after a blight whose losses are its events.
+besieged_window_years = 150
+besieged_min_lost = 3
+besieged_permille = 500
+enmity_min_wars = 4
+blight_after_years = 50
+# P6-09e 7.2, 9.2, 10.2: the caps of the new actors, of the sides and of the
+# endings (endings_max is at least sides_max).
+orders_max = 3
+keepers_max = 4
+sides_max = 4
+endings_max = 4
+# P6-09e 9.6 step 4: a cult within this many cells of the heart may be the
+# dark party; 0 turns the step off.
+dark_reach_cells = 96
+# P6-09e 12.5: at most this many rumour rows per side; 0 stores the matter's
+# own row only.
+rumours_per_side = 2
