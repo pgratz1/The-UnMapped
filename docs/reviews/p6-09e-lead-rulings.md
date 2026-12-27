@@ -94,3 +94,9 @@ Engine and reference agree on 200 of 200 worlds (impl notes "Round 2 integration
 - **L-E42 (MS19, restating L-E36).** The bound is: every ending of `reconcile` or `destroy` with a candidate that qualifies has an advocate, where a candidate that leads or sits on a side does not qualify, nor does a realm with only a trade tie to one party. Reported, not bounded: endings with no advocate (38 of 64 `reconcile`, 28 `destroy`). Advocates for those are quest generation's matter and the P6-10 list's (the critic's F2).
 - **L-E43 (D-1 to D-3).** All three are test-side: the 09b unit test's loop filters the diagnostic `bar` line as it filters the others; the C++ dossier skeleton prints `asleep` under W5; the CLI test expects no `; sealed` tail on a `keep` of a region under W3. The test writer changes them; the reference's skeleton follows if it differs.
 - **L-E44. Paul's answer to Q-P6-09e-9 (2026-12-27): "I do like a realm divided as a great matter".** The kind "a realm divided" is added in P6-10 and may be a world's great matter. Recorded in proposals and the questions file at the merge.
+
+## The critic's re-read (2026-12-27)
+
+Review: `docs/reviews/p6-09e-world-critic-round2.md`, ACCEPT WITH FINDINGS, none marked "before merge".
+
+- **L-E45. No third round.** The stage goes to the viewer and validation as it stands. G1 to G7 go to the P6-10 list and G8 to quest generation: a borrowed voice that speaks against his own realm (two lesser matters: 119 m3, 138 m2); eight great matters with one voiced side; uncommitted actors that want nothing (540 of 732), freed victims among them, who could advocate; the foe of a last refuge that "wants to leave it as it is" (23 of 24); six last refuges whose key sets changed with the wider gathering; 27 one-sided lesser matters; 37 voice rows that still "keep" their own realm.
