@@ -4,11 +4,13 @@
 #include "worldgen/inspect/matter_index.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <new>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -119,6 +121,7 @@ std::optional<db::Error> fill(InputHolder& h, const db::WorldReader& world, cons
     h.in.structures = h.structures;
     h.in.structure_sites = h.structure_sites;
     h.in.event_sites = h.event_sites;
+    h.in.race_relations = t.race_relations;
     // meta structures.great (P6-09 17.3; checked by the structures reader) and n.
     const std::optional<std::string> great = world.meta("structures.great");
     const std::optional<std::uint64_t> great_id = great ? db::parse_canonical_u64(*great) : std::nullopt;
@@ -151,7 +154,16 @@ db::Result<MatterIndex> MatterIndex::load(const db::WorldReader& world, const hi
         if (auto e = take(db::read_matter_key_rows(world), keys)) return *e;
         if (auto e = take(db::read_matter_dungeon_rows(world), dungeons)) return *e;
         if (auto e = take(db::read_matter_hook_rows(world), links)) return *e;
-        const derive::MatterTables tables{kinds, matters, places, actors, events, keys, dungeons, links};
+        std::vector<db::MatterSideRow> sides;
+        std::vector<db::MatterEndingRow> endings;
+        std::vector<db::MatterLinkRow> crosses;
+        std::vector<db::MatterRumourRow> rumours;
+        if (auto e = take(db::read_matter_side_rows(world), sides)) return *e;
+        if (auto e = take(db::read_matter_ending_rows(world), endings)) return *e;
+        if (auto e = take(db::read_matter_link_rows(world), crosses)) return *e;
+        if (auto e = take(db::read_matter_rumour_rows(world), rumours)) return *e;
+        const derive::MatterTables tables{kinds,    matters, places, actors,  events,  keys,
+                                          dungeons, links,   sides,  endings, crosses, rumours};
         derive::MatterMeta meta;
         std::optional<InputHolder> holder;
         if (ran) {
@@ -207,17 +219,46 @@ db::Result<MatterIndex> MatterIndex::load(const db::WorldReader& world, const hi
         }
         for (const db::MatterActorRow& a : actors) {
             entry(a.matter).actors.push_back(
-                MatterActor{static_cast<int>(a.seq), static_cast<int>(a.role), static_cast<int>(a.type), a.ref, a.event});
+                MatterActor{static_cast<int>(a.seq), static_cast<int>(a.role), static_cast<int>(a.type), a.ref, a.event,
+                            static_cast<int>(a.side), static_cast<int>(a.stance), static_cast<int>(a.toward_type),
+                            a.toward, static_cast<int>(a.want), static_cast<int>(a.want_type), a.want_ref,
+                            static_cast<int>(a.ending)});
         }
         for (const db::MatterEventRow& v : events) {
             entry(v.matter).events.push_back(MatterEvent{v.event, static_cast<int>(v.role)});
         }
         for (const db::MatterKeyRow& k : keys) {
             entry(k.matter).keys.push_back(MatterKey{static_cast<int>(k.seq), static_cast<int>(k.type), k.ref,
-                                                     static_cast<int>(k.cls), static_cast<int>(k.place), k.holder_civ});
+                                                     static_cast<int>(k.cls), static_cast<int>(k.place), k.holder_civ,
+                                                     static_cast<int>(k.reason), static_cast<int>(k.reason_type),
+                                                     k.reason_ref});
         }
         for (const db::MatterHookRow& l : links) {
             entry(l.matter).hooks.emplace_back(l.hook, static_cast<int>(l.tie));
+        }
+        for (const db::MatterSideRow& d : sides) {
+            entry(d.matter).sides.push_back(
+                MatterSide{static_cast<int>(d.seq), static_cast<int>(d.rule), static_cast<int>(d.lead),
+                           static_cast<int>(d.want), static_cast<int>(d.want_type), d.want_ref,
+                           static_cast<int>(d.ending), static_cast<int>(d.voice), static_cast<int>(d.open_type),
+                           d.open_ref, static_cast<int>(d.service), static_cast<int>(d.service_type), d.service_ref,
+                           d.service_hook, static_cast<int>(d.place)});
+        }
+        for (const db::MatterEndingRow& d : endings) {
+            entry(d.matter).endings.push_back(
+                MatterEnding{static_cast<int>(d.seq), static_cast<int>(d.outcome), static_cast<int>(d.object_type),
+                             d.object, static_cast<int>(d.gainer_type), d.gainer, static_cast<int>(d.loser_type),
+                             d.loser, static_cast<int>(d.seal), static_cast<int>(d.side)});
+        }
+        for (const db::MatterRumourRow& d : rumours) {
+            entry(d.matter).rumours.push_back(
+                MatterRumour{static_cast<int>(d.matter), static_cast<int>(d.seq), static_cast<int>(d.side),
+                             static_cast<int>(d.source), d.settlement, static_cast<int>(d.point_type), d.point_ref,
+                             static_cast<int>(d.place)});
+        }
+        for (const db::MatterLinkRow& d : crosses) {
+            ix.links_.push_back(MatterLink{static_cast<int>(d.a), static_cast<int>(d.b), static_cast<int>(d.tie),
+                                           static_cast<int>(d.type), d.ref});
         }
         for (const db::MatterDungeonRow& d : dungeons) {
             ix.dungeons_.push_back(MatterDungeon{d.structure, static_cast<int>(d.matter), static_cast<int>(d.tie)});
@@ -229,8 +270,13 @@ db::Result<MatterIndex> MatterIndex::load(const db::WorldReader& world, const hi
     }
 }
 
-MatterIndex MatterIndex::from_rows(std::vector<MatterEntry> rows, std::vector<MatterDungeon> dungeons) {
+MatterIndex MatterIndex::from_rows(std::vector<MatterEntry> rows, std::vector<MatterDungeon> dungeons,
+                                   std::vector<MatterLink> links) {
     MatterIndex ix;
+    std::stable_sort(links.begin(), links.end(), [](const MatterLink& a, const MatterLink& b) {
+        return std::tie(a.a, a.b, a.tie, a.type, a.ref) < std::tie(b.a, b.b, b.tie, b.type, b.ref);
+    });
+    ix.links_ = std::move(links);
     std::stable_sort(rows.begin(), rows.end(), [](const MatterEntry& a, const MatterEntry& b) { return a.id < b.id; });
     std::stable_sort(dungeons.begin(), dungeons.end(),
                      [](const MatterDungeon& a, const MatterDungeon& b) { return a.structure < b.structure; });
@@ -245,7 +291,12 @@ void MatterIndex::build() {
     by_entity_.clear();
     by_site_.clear();
     by_settlement_.clear();
+    by_town_.clear();
     for (const MatterEntry& m : rows_) {
+        for (const MatterRumour& r : m.rumours) {
+            by_town_.push_back(r);
+            by_town_.back().matter = m.id;
+        }
         by_entity_.emplace_back(m.subject_type, m.subject, m.id, 0);
         for (const MatterActor& a : m.actors) {
             by_entity_.emplace_back(a.type, a.ref, m.id, a.role);
@@ -261,6 +312,63 @@ void MatterIndex::build() {
     std::stable_sort(by_entity_.begin(), by_entity_.end());
     std::stable_sort(by_site_.begin(), by_site_.end());
     std::stable_sort(by_settlement_.begin(), by_settlement_.end());
+    std::stable_sort(by_town_.begin(), by_town_.end(), [](const MatterRumour& a, const MatterRumour& b) {
+        return std::tie(a.settlement, a.matter, a.seq) < std::tie(b.settlement, b.matter, b.seq);
+    });
+}
+
+std::vector<MatterRumour> MatterIndex::heard_in(std::int64_t settlement) const {
+    std::vector<MatterRumour> out;
+    for (auto it = std::lower_bound(by_town_.begin(), by_town_.end(), settlement,
+                                    [](const MatterRumour& r, std::int64_t s) { return r.settlement < s; });
+         it != by_town_.end() && it->settlement == settlement; ++it) {
+        out.push_back(*it);
+    }
+    return out;
+}
+
+std::vector<MatterLink> MatterIndex::links_of(int matter) const {
+    std::vector<MatterLink> out;
+    for (const MatterLink& l : links_) {
+        if (l.a == matter || l.b == matter) {
+            out.push_back(l);
+        }
+    }
+    return out;
+}
+
+const MatterSide* dark_side(const MatterEntry& m) noexcept {
+    for (const MatterSide& s : m.sides) {
+        if (s.rule == derive::MATTER_SIDE_RULE_DARK) {
+            return &s;
+        }
+    }
+    return nullptr;
+}
+
+bool two_sided(const MatterEntry& m) noexcept {
+    using Ref = std::pair<int, std::int64_t>;
+    Ref heart{0, 0};
+    if (!m.places.empty()) {
+        const MatterPlace& h = m.places.front();
+        heart = h.form == derive::MATTER_FORM_SITE         ? Ref{9, h.site}
+                : h.form == derive::MATTER_FORM_SETTLEMENT ? Ref{4, h.settlement}
+                                                           : Ref{5, h.region};
+    }
+    const Ref subject{m.subject_type, m.subject};
+    const auto prize = [&](const Ref& r) { return r == subject || r == heart; };
+    for (std::size_t a = 0; a < m.sides.size(); ++a) {
+        for (std::size_t b = a + 1; b < m.sides.size(); ++b) {
+            const MatterSide& s = m.sides[a];
+            const MatterSide& t = m.sides[b];
+            const Ref os{s.want_type, s.want_ref}, ot{t.want_type, t.want_ref};
+            if (s.open_type != 0 && t.open_type != 0 && (os == ot || (prize(os) && prize(ot))) &&
+                derive::matter_opposed(s.want, t.want)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 const MatterDungeon* MatterIndex::dungeon(std::int64_t structure) const {
@@ -321,6 +429,11 @@ std::string_view matter_actor_word(int role) noexcept {
         case 7: return "fallen";
         case 8: return "people";
         case 9: return "party";
+        case 10: return "voice";
+        case 11: return "holder";
+        case 12: return "keeper";
+        case 13: return "host";
+        case 14: return "order";
         default: return "";
     }
 }
@@ -334,8 +447,62 @@ std::string_view matter_place_word(int role) noexcept {
         case 5: return "record";
         case 6: return "seat";
         case 7: return "scar";
+        case 8: return "court";
         default: return "";
     }
+}
+
+namespace {
+template <std::size_t N>
+std::string_view word_of(const std::array<std::string_view, N>& words, int code) noexcept {
+    return code >= 0 && static_cast<std::size_t>(code) < N ? words[static_cast<std::size_t>(code)] : std::string_view();
+}
+}  // namespace
+
+std::string_view matter_stance_word(int stance) noexcept {
+    static constexpr std::array<std::string_view, 11> WORDS = {
+        "",        "ally of", "enemy of", "vassal of",  "refused",  "sheltering",
+        "holding", "hunting", "victim of", "speaks for", "patron of"};
+    return word_of(WORDS, stance);
+}
+
+std::string_view matter_want_word(int want) noexcept {
+    static constexpr std::array<std::string_view, 13> WORDS = {
+        "",     "destroy",   "keep sealed", "reopen", "recover",     "restore",   "keep",
+        "throw off", "possess", "expose", "keep hidden", "reconcile", "unleash"};
+    return word_of(WORDS, want);
+}
+
+std::string_view matter_reason_word(int reason) noexcept {
+    static constexpr std::array<std::string_view, 9> WORDS = {
+        "", "forged for", "taken from", "buried with", "named in", "held by", "lies at", "prize of", "near"};
+    return word_of(WORDS, reason);
+}
+
+std::string_view matter_service_word(int service) noexcept {
+    static constexpr std::array<std::string_view, 8> WORDS = {
+        "standing only",      "its own work",     "against its foe", "against a monster",
+        "a relic to recover", "a town to retake", "its god's work",  "its part in the matter"};
+    return word_of(WORDS, service);
+}
+
+std::string_view matter_side_rule_word(int rule) noexcept {
+    static constexpr std::array<std::string_view, 12> WORDS = {
+        "",          "first party",         "named opponent",     "faithful of a god", "shielded realm",
+        "claimant",  "holder of the heart", "keeper of the seal", "enemy or expeller", "successor",
+        "fallback",  "dark party"};
+    return word_of(WORDS, rule);
+}
+
+std::string_view matter_link_word(int tie) noexcept {
+    static constexpr std::array<std::string_view, 6> WORDS = {"",         "shares",          "meets at",
+                                                              "turns on", "shares the hook", "is bound to"};
+    return word_of(WORDS, tie);
+}
+
+std::string_view matter_rumour_word(int source) noexcept {
+    static constexpr std::array<std::string_view, 4> WORDS = {"", "seat", "border", "approach"};
+    return word_of(WORDS, source);
 }
 
 std::string_view matter_tie_word(int tie) noexcept {

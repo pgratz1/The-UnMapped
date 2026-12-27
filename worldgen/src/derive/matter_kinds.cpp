@@ -1,5 +1,6 @@
-// Stage P6-09b matter, 5 and 6: the candidates of the eleven regular kinds
-// and the two floor kinds, each an exact test at E over the committed rows,
+// Stage P6-09b matter, 5 and 6, amended by P6-09e 4 and 5 (K14, K15, the
+// wider event sets of 4.3, the score terms for deaths and recency): the
+// candidates of the thirteen regular kinds and the two floor kinds, each an exact test at E over the committed rows,
 // and the score. Sources are scanned in ascending id of the table named;
 // every X is a sorted vector of distinct event ids.
 
@@ -30,6 +31,7 @@ struct Build {
     Thresholds h;
     std::vector<Cand> out;
     std::set<std::pair<int, Ref>> seen;  // 4.2: one candidate per (kind, subject)
+    std::set<std::pair<Id, Id>> k8_pairs;  // P6-09e 4.2: the parties (smaller, larger) of the K8 candidates kept
     std::int64_t skipped = 0;
 
     Build(const MatterFacts& facts, const MatterTuning& tuning, bool relaxed)
@@ -37,19 +39,20 @@ struct Build {
 
     [[nodiscard]] bool enabled(int kind) const { return mf.kind_data(kind).enabled == 1; }
 
-    // 4.2, 4.4, 4.5: keeps a candidate, or drops it.
-    void keep(Cand c) {
+    // 4.2, 4.4, 4.5: keeps a candidate, or drops it; true when kept.
+    bool keep(Cand c) {
         if (seen.count({c.kind, {c.subject_type, c.subject}}) != 0) {
-            return;
+            return false;
         }
         if (c.heart.form == 0 || c.event == 0 || f.event(c.event) == nullptr) {
             ++skipped;
-            return;
+            return false;
         }
         seen.insert({c.kind, {c.subject_type, c.subject}});
         std::stable_sort(c.x.begin(), c.x.end());
         c.x.erase(std::unique(c.x.begin(), c.x.end()), c.x.end());
         out.push_back(std::move(c));
+        return true;
     }
 };
 
@@ -85,9 +88,31 @@ void score(const MatterFacts& mf, const MatterTuning& t, Cand& c) {
     }
     c.span = any ? last - first : 0;
     const std::int64_t e_year = std::max<std::int64_t>(1, mf.end_year());
+    // P6-09e 5: n_d, the dead of X, and age, the years since its newest event.
+    c.n_d = 0;
+    for (const Id e : c.x) {
+        if (const db::EventRow* row = f.event(e)) {
+            c.n_d += std::max<std::int64_t>(0, f.value(*row, "dead")) + std::max<std::int64_t>(0, f.value(*row, "winner_dead")) +
+                     std::max<std::int64_t>(0, f.value(*row, "loser_dead"));
+        }
+    }
+    c.age = std::max<std::int64_t>(0, any ? mf.end_year() - last : mf.end_year());
+    const std::int64_t window = std::max<std::int64_t>(1, t.recent_window_years);
     c.score = mf.kind_data(c.kind).base + std::min(t.events_cap, t.events_w * c.n_e) +
               std::min(t.realms_cap, t.realms_w * c.n_r) + std::min(t.ruins_cap, t.ruins_w * c.n_u) +
-              (c.span > 0 ? c.span * t.span_cap / e_year : 0) + std::min(t.bonus_cap, std::max<std::int64_t>(0, c.bonus));
+              (c.span > 0 ? c.span * t.span_cap / e_year : 0) +
+              std::min(t.deaths_cap, c.n_d / std::max<std::int64_t>(1, t.deaths_div)) +
+              t.recent_cap * std::max<std::int64_t>(0, window - c.age) / window +
+              std::min(t.bonus_cap, std::max<std::int64_t>(0, c.bonus));
+}
+
+// P6-09e 4.3 (K1, K2, K5): the god's grievance: the born_event of m when it
+// is a divine_monster, and the causes of that event.
+void append_grievance(const MatterFacts& mf, const db::MonsterRow& m, std::vector<Id>& x) {
+    if (m.born_event != 0 && mf.f.event_kind(m.born_event) == HookFacts::kind("divine_monster")) {
+        x.push_back(m.born_event);
+        append(x, mf.causes_of(m.born_event));
+    }
 }
 
 // A realm as heir when live, else as fallen (K1, K4, K12).
@@ -140,6 +165,7 @@ void horrors(Build& b) {
         c.heart = b.mf.site_loc(m.lair_site);
         c.event = d.x->id;
         c.x = f.of_entity(T_MONSTER, m.id);
+        append_grievance(b.mf, m, c.x);  // P6-09e 4.3
         c.core.push_back(CoreActor{MATTER_ROLE_THREAT, T_MONSTER, m.id});
         if ((d.x->kind == k94 || d.x->kind == k96) && b.enabled(MATTER_KIND_HORROR_AWAKE)) {  // K1
             c.kind = MATTER_KIND_HORROR_AWAKE;
@@ -154,6 +180,27 @@ void horrors(Build& b) {
                    b.enabled(MATTER_KIND_HORROR_SEALED)) {  // K2
             c.kind = MATTER_KIND_HORROR_SEALED;
             c.state = MATTER_STATE_CONTAINED;
+            // P6-09e 4.3: every event at the lair, at the site of the latest
+            // waking and of x; the founding of x's settlement.
+            append(c.x, f.of_entity(T_SITE, m.lair_site));
+            Id woken = 0;
+            for (const Id id : f.of_entity(T_MONSTER, m.id)) {  // ascending: the latest stays
+                const db::EventRow* e = f.event(id);
+                if (e != nullptr && e->kind == k94 && f.names(*e, "monster", m.id)) {
+                    woken = id;
+                }
+            }
+            for (const Id ev : {woken, d.x->id}) {
+                const Id site = ev != 0 ? f.role_first(ev, "site") : 0;
+                if (site != 0) {
+                    append(c.x, f.of_entity(T_SITE, site));
+                }
+            }
+            if (const db::SettlementRow* town = d.x->settlement != 0 ? by_id(f.in.settlements, d.x->settlement) : nullptr) {
+                if (town->founding_event != 0) {
+                    c.x.push_back(town->founding_event);
+                }
+            }
             const Id warden = f.role_first(*d.x, "civilization");
             const bool has_warden = f.live(warden);
             if (has_warden) {
@@ -321,6 +368,7 @@ void scourges(Build& b) {
         c.heart = lair;
         c.event = latest != 0 ? latest : m.born_event;
         c.x = f.of_entity(T_MONSTER, m.id);
+        append_grievance(b.mf, m, c.x);  // P6-09e 4.3
         c.core.push_back(CoreActor{MATTER_ROLE_THREAT, T_MONSTER, m.id});
         if (taken == 1) {
             const db::SettlementRow* u = by_id(f.in.settlements, lair.settlement);
@@ -535,18 +583,16 @@ void long_wars(Build& b) {
         c.subject = w;
         c.state = MATTER_STATE_AT_LARGE;
         c.event = w;
+        // P6-09e 4.3: every event naming both realms, whatever its id (the
+        // earlier wars of the pair); the heart reads the events from w on.
+        c.x = b.mf.naming_both(r->a_id, r->b_id);
         c.x.push_back(w);
-        const std::vector<Id>& ea = f.of_entity(T_CIV, r->a_id);
-        const std::vector<Id>& eb = f.of_entity(T_CIV, r->b_id);
-        for (const Id id : ea) {
-            if (id > w && std::binary_search(eb.begin(), eb.end(), id)) {
-                c.x.push_back(id);
-            }
-        }
+        std::stable_sort(c.x.begin(), c.x.end());
+        c.x.erase(std::unique(c.x.begin(), c.x.end()), c.x.end());
         Id region = 0;
         for (const Id id : c.x) {  // ascending: the latest stays
             const db::EventRow* e = f.event(id);
-            if (e != nullptr && e->region != 0) {
+            if (id >= w && e != nullptr && e->region != 0) {
                 region = e->region;
             }
         }
@@ -560,7 +606,9 @@ void long_wars(Build& b) {
         c.core.push_back(CoreActor{MATTER_ROLE_PARTY, T_CIV, first});
         c.core.push_back(CoreActor{MATTER_ROLE_PARTY, T_CIV, first == r->a_id ? r->b_id : r->a_id});
         c.bonus = std::min<std::int64_t>(200, std::max<std::int64_t>(0, b.mf.end_year() - r->since) / 5);
-        b.keep(std::move(c));
+        if (b.keep(std::move(c))) {
+            b.k8_pairs.insert({std::min(r->a_id, r->b_id), std::max(r->a_id, r->b_id)});
+        }
     }
 }
 
@@ -616,6 +664,20 @@ void dominions(Build& b) {
                 c.x.push_back(id);
             }
         }
+        // P6-09e 4.3: the war that followed each rebellion.
+        const std::vector<Id> yoked = c.x;
+        for (const Id id : yoked) {
+            const db::EventRow* e = f.event(id);
+            if (e == nullptr || e->kind != k125 || !f.names(*e, "overlord", o.id)) {
+                continue;
+            }
+            const Id rebel = f.role_first(*e, "rebel");
+            for (const Id later : b.mf.naming_both(rebel, o.id)) {
+                if (later > id) {
+                    c.x.push_back(later);
+                }
+            }
+        }
         c.core.push_back(CoreActor{MATTER_ROLE_THREAT, T_CIV, o.id});
         // Lead ruling L-B2 (spec correction C4: artifact_corrupted names no
         // figure): the ruler at E is the bearer when a bearer_corrupted (118)
@@ -649,6 +711,9 @@ void dominions(Build& b) {
         for (std::size_t i = 0; i < rows.size() && i < 4; ++i) {
             c.core.push_back(CoreActor{MATTER_ROLE_HEIR, T_CIV, rows[i]->a_id});
         }
+        for (const db::RelationRow* r : rows) {  // P6-09e 9.2: V by (since, id)
+            c.aux.push_back(r->a_id);
+        }
         c.bonus = 80 * std::min<std::int64_t>(3, vassals) + 80 * rebelled + (bearer != 0 ? 80 : 0);
         b.keep(std::move(c));
     }
@@ -660,7 +725,9 @@ void hidden_faiths(Build& b) {
     }
     const HookFacts& f = b.f;
     const Id k108 = HookFacts::kind("cult_suppressed"), k129 = HookFacts::kind("cult_hidden"),
-             k131 = HookFacts::kind("cult_uncovered");
+             k131 = HookFacts::kind("cult_uncovered"), k100 = HookFacts::kind("divine_bless"),
+             k101 = HookFacts::kind("divine_curse"), k104 = HookFacts::kind("divine_mark"),
+             k130 = HookFacts::kind("faith_changed");
     for (const db::FactionRow& x : f.in.factions) {
         if (x.kind != 1 || x.ended_year || x.status != 2) {
             continue;
@@ -719,6 +786,25 @@ void hidden_faiths(Build& b) {
         if (f.live(warden)) {
             c.core.push_back(CoreActor{MATTER_ROLE_WARDEN, T_CIV, warden});
         }
+        // P6-09e 4.3: the god's acts on the faith's realm or on the warden;
+        // every change of faith naming f.
+        if (x.god != 0) {
+            for (const Id id : f.of_entity(T_GOD, x.god)) {
+                const db::EventRow* e = f.event(id);
+                if (e != nullptr && (e->kind == k100 || e->kind == k101 || e->kind == k104) &&
+                    f.names(*e, "actor", x.god) &&
+                    ((x.civ != 0 && f.names(*e, "civilization", x.civ)) ||
+                     (f.live(warden) && f.names(*e, "civilization", warden)))) {
+                    c.x.push_back(id);
+                }
+            }
+        }
+        for (const Id id : f.of_entity(T_FACTION, x.id)) {
+            const db::EventRow* e = f.event(id);
+            if (e != nullptr && e->kind == k130 && (f.names(*e, "faction", x.id) || f.names(*e, "former", x.id))) {
+                c.x.push_back(id);  // already of X; kept for the rule's sake
+            }
+        }
         c.bonus = (evil ? 100 : 0) + 60 * std::min<std::int64_t>(3, hidden);
         b.keep(std::move(c));
     }
@@ -747,6 +833,26 @@ void blights(Build& b) {
         c.event = id;
         c.x.push_back(id);
         append(c.x, f.caused_by(id));
+        // P6-09e 4.3: the causes of b, the caster's life, and what the blight
+        // took: the famines, dwindlings and abandonments within
+        // blight_after_years whose settlement lies within the mark.
+        append(c.x, b.mf.causes_of(id));
+        if (fig != 0) {
+            append(c.x, f.of_entity(T_FIGURE, fig));
+        }
+        for (const std::string_view key : {std::string_view("famine"), std::string_view("settlement_dwindled"),
+                                           std::string_view("settlement_abandoned"),
+                                           std::string_view("settlement_abandoned_to")}) {
+            for (const Id later : f.of_kind(HookFacts::kind(key))) {
+                const db::EventRow* le = f.event(later);
+                const db::SettlementRow* u =
+                    le != nullptr && le->settlement != 0 ? by_id(f.in.settlements, le->settlement) : nullptr;
+                if (u != nullptr && le->year >= e->year && le->year <= e->year + b.t.blight_after_years &&
+                    HookFacts::d2(u->x, u->y, k->x, k->y) <= k->radius * k->radius) {
+                    c.x.push_back(later);
+                }
+            }
+        }
         if (fig != 0) {
             c.core.push_back(CoreActor{alive ? MATTER_ROLE_THREAT : MATTER_ROLE_FALLEN, T_FIGURE, fig});
         }
@@ -755,6 +861,186 @@ void blights(Build& b) {
             c.core.push_back(CoreActor{MATTER_ROLE_HEIR, T_CIV, realm});
         }
         c.bonus = 100 * std::max<std::int64_t>(0, strength - 1);
+        b.keep(std::move(c));
+    }
+}
+
+// P6-09e 4.1: K14, a realm being ground down now.
+void besieged_realms(Build& b) {
+    if (!b.enabled(MATTER_KIND_REALM_BESIEGED)) {
+        return;
+    }
+    const HookFacts& f = b.f;
+    const Id k15 = HookFacts::kind("civ_seceded"), k21 = HookFacts::kind("war_declared"),
+             k25 = HookFacts::kind("sacked"), k26 = HookFacts::kind("settlement_captured"),
+             k40 = HookFacts::kind("settlements_ceded"), k49 = HookFacts::kind("settlement_overrun"),
+             k56 = HookFacts::kind("settlement_fled"), k96 = HookFacts::kind("hold_lost");
+    const std::int64_t y0 = b.mf.end_year() - b.t.besieged_window_years;
+    for (const db::CivilizationRow& c : f.in.civilizations) {
+        if (c.ended_year) {
+            continue;
+        }
+        std::vector<Id> loss, seceded, wars;
+        std::set<Id> gone;  // U
+        std::int64_t sec = 0;
+        std::map<Id, std::int64_t> realms, monsters;  // who is named by how many of those events
+        for (const Id id : f.of_entity(T_CIV, c.id)) {  // ascending
+            const db::EventRow* e = f.event(id);
+            if (e == nullptr || e->year < y0) {
+                continue;
+            }
+            Id foe = 0;
+            bool lost = false;
+            if ((e->kind == k25 || e->kind == k26) && f.names(*e, "defender", c.id)) {
+                lost = true;
+                foe = f.role_first(*e, "attacker");
+            } else if ((e->kind == k49 || e->kind == k56 || e->kind == k96) && f.names(*e, "civilization", c.id)) {
+                lost = true;
+            } else if (e->kind == k40 && f.names(*e, "from", c.id)) {
+                lost = true;
+                foe = f.role_first(*e, "to");
+            } else if (e->kind == k15 && f.names(*e, "from", c.id)) {
+                seceded.push_back(id);
+                sec += std::max<std::int64_t>(0, f.value(*e, "settlements"));
+                foe = f.role_first(*e, "civilization");
+            } else if (e->kind == k21) {
+                wars.push_back(id);
+            }
+            if (foe != 0 && foe != c.id && f.live(foe)) {
+                ++realms[foe];
+            }
+            if (!lost) {
+                continue;
+            }
+            loss.push_back(id);
+            const auto note = [&](Id u) {
+                const db::SettlementRow* row = u != 0 ? by_id(f.in.settlements, u) : nullptr;
+                if (row != nullptr && (row->ruined_year || row->owner_civ != c.id)) {
+                    gone.insert(u);
+                }
+            };
+            if (e->kind == k40) {
+                for (const db::EventParticipantRow& p : b.mf.participants(id)) {
+                    if (p.entity_type == T_SETTLEMENT) {
+                        note(p.entity_id);
+                    }
+                }
+            } else {
+                note(e->settlement);
+            }
+            std::set<Id> once;
+            for (const db::EventParticipantRow& p : b.mf.participants(id)) {
+                if (p.entity_type == T_MONSTER && f.living_monster(p.entity_id)) {
+                    once.insert(p.entity_id);
+                }
+            }
+            for (const Id m : once) {
+                ++monsters[m];
+            }
+        }
+        std::int64_t held = 0;
+        for (const db::SettlementRow& u : f.in.settlements) {
+            held += !u.ruined_year && u.owner_civ == c.id ? 1 : 0;
+        }
+        const std::int64_t lost = static_cast<std::int64_t>(gone.size()) + sec;
+        if (held < 1 || lost < b.h.besieged_min_lost || 1000 * lost < b.h.besieged_permille * (lost + held)) {
+            continue;
+        }
+        bool at_war = false;
+        for (const Id other : b.mf.partners("war", c.id)) {
+            at_war = at_war || f.live(other);
+        }
+        Cand m;
+        m.kind = MATTER_KIND_REALM_BESIEGED;
+        m.subject_type = T_CIV;
+        m.subject = c.id;
+        m.state = at_war ? MATTER_STATE_AT_LARGE : MATTER_STATE_UNREDRESSED;
+        m.heart = b.mf.seat_place(c.id);
+        m.event = std::max(loss.empty() ? Id{0} : loss.back(), seceded.empty() ? Id{0} : seceded.back());
+        Id foe = 0, beast = 0;
+        std::int64_t most = 0;
+        for (const auto& [k, n] : realms) {  // ascending id: a tie keeps the smaller
+            if (n > most) {
+                foe = k;
+                most = n;
+            }
+        }
+        if (foe == 0) {
+            for (const auto& [k, n] : monsters) {
+                if (n > most) {
+                    beast = k;
+                    most = n;
+                }
+            }
+        }
+        m.x = loss;
+        append(m.x, seceded);
+        append(m.x, wars);
+        if (foe != 0) {
+            for (const Id id : b.mf.naming_both(c.id, foe)) {
+                const db::EventRow* e = f.event(id);
+                if (e != nullptr && e->year >= y0) {
+                    m.x.push_back(id);
+                }
+            }
+        }
+        m.core.push_back(CoreActor{MATTER_ROLE_HEIR, T_CIV, c.id});
+        if (foe != 0) {
+            m.core.push_back(CoreActor{MATTER_ROLE_THREAT, T_CIV, foe});
+        } else if (beast != 0) {
+            m.core.push_back(CoreActor{MATTER_ROLE_THREAT, T_MONSTER, beast});
+        }
+        m.core.push_back(CoreActor{MATTER_ROLE_PEOPLE, T_RACE, c.race});
+        std::set<Id> breakaways;
+        for (const Id id : seceded) {
+            const Id away = f.role_first(id, "civilization");
+            if (away != 0) {
+                breakaways.insert(away);
+            }
+        }
+        m.aux.assign(breakaways.begin(), breakaways.end());
+        m.bonus = 60 * std::min<std::int64_t>(4, lost) + (at_war ? 60 : 0);
+        b.keep(std::move(m));
+    }
+}
+
+// P6-09e 4.2: K15, many wars between two living realms.
+void old_enmities(Build& b) {
+    if (!b.enabled(MATTER_KIND_OLD_ENMITY)) {
+        return;
+    }
+    const HookFacts& f = b.f;
+    for (const auto& [pair, w] : b.mf.war_pairs()) {  // ascending (smaller id, larger id)
+        const Id p = pair.first, q = pair.second;
+        if (!f.live(p) || !f.live(q) || static_cast<std::int64_t>(w.size()) < b.h.enmity_min_wars ||
+            b.k8_pairs.count(pair) != 0) {
+            continue;
+        }
+        Cand c;
+        c.kind = MATTER_KIND_OLD_ENMITY;
+        c.subject_type = TYPE_EVENT;
+        c.subject = w.front();
+        c.state = b.mf.joined("war", p, q) ? MATTER_STATE_AT_LARGE : MATTER_STATE_CONTAINED;
+        c.event = w.back();
+        Id region = 0;
+        for (const Id id : b.mf.naming_both(p, q)) {  // ascending: the latest stays
+            if (id < c.subject) {
+                continue;
+            }
+            c.x.push_back(id);
+            const db::EventRow* e = f.event(id);
+            if (e != nullptr && e->region != 0) {
+                region = e->region;
+            }
+        }
+        c.heart = region != 0 ? b.mf.region_loc(region) : b.mf.seat_place(q);
+        Id first = f.role_first(c.event, "attacker");
+        if (first != p && first != q) {
+            first = p;
+        }
+        c.core.push_back(CoreActor{MATTER_ROLE_PARTY, T_CIV, first});
+        c.core.push_back(CoreActor{MATTER_ROLE_PARTY, T_CIV, first == p ? q : p});
+        c.bonus = 50 * std::min<std::int64_t>(6, static_cast<std::int64_t>(w.size()));
         b.keep(std::move(c));
     }
 }
@@ -773,6 +1059,8 @@ std::vector<Cand> build_candidates(const MatterFacts& mf, const MatterTuning& t,
     dominions(b);      // K9
     hidden_faiths(b);  // K10
     blights(b);        // K11
+    besieged_realms(b);  // K14 (P6-09e 4.1)
+    old_enmities(b);     // K15 (after K8: 4.2)
     for (Cand& c : b.out) {
         score(mf, t, c);
     }

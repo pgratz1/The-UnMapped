@@ -89,8 +89,9 @@ std::vector<KindCheck> matter_kind_checks() {
     return {KindCheck{"matter_catalogue", [](std::span<const Definition> d) { return check_catalogue(d); }}};
 }
 
-// 13.2: definition derive.matter, thirty-one fields in the table's order, each
-// optional with the shipped value as its default; no cross-field check.
+// 13.2, P6-09e 14.2: definition derive.matter, forty-seven fields in the
+// table's order, each optional with the shipped value as its default; one
+// cross-field check: endings_max is at least sides_max.
 Schema derive_matter_schema() {
     std::vector<Field> fields;
     const derive::MatterTuning shipped{};
@@ -98,7 +99,14 @@ Schema derive_matter_schema() {
         fields.push_back(Field::optional(std::string(f.name), Type::integer(f.min, f.max),
                                          Value::integer(shipped.*(f.member))));
     }
-    return Schema(std::move(fields), {});
+    std::vector<Check> checks;
+    checks.push_back(Check{"matter_endings", [](const Record& r) -> std::optional<std::string> {
+                               if (r.get_int("endings_max") < r.get_int("sides_max")) {
+                                   return "endings_max below sides_max";
+                               }
+                               return std::nullopt;
+                           }});
+    return Schema(std::move(fields), std::move(checks));
 }
 
 }  // namespace worldgen::data

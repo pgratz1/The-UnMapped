@@ -1,4 +1,6 @@
-// Stage P6-09b matter, 15: the reader checks GM0 and GM2 to GM8 over the
+// Stage P6-09b matter, 15, amended by P6-09e 16 (twelve tables; GM9 the
+// sides and GM10 the rumours and the dark side, run after GM4 and before
+// GM5): the reader checks GM0 and GM2 to GM10 over the
 // stored rows. Each check runs over all rows in key order before the next, so
 // the first error is of the first failing check and names its first misfit
 // row. GM5 to GM8 recompute the stage's result (derive_matters' one
@@ -9,7 +11,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -100,13 +104,14 @@ std::optional<std::string> check_shape(const MatterTables& tb) {
     }
     if (auto bad = check_seq(tb.places, "matter_place", matters)) return bad;
     for (const db::MatterPlaceRow& p : tb.places) {
-        if (!in_range(p.role, 1, 7) || !in_range(p.form, 1, 4) || (p.seq == 1) != (p.role == MATTER_PLACE_HEART)) {
+        if (!in_range(p.role, 1, MATTER_PLACE_COUNT) || !in_range(p.form, 1, 4) || (p.seq == 1) != (p.role == MATTER_PLACE_HEART)) {
             return out_of_place("matter_place", p.matter);
         }
     }
     if (auto bad = check_seq(tb.actors, "matter_actor", matters)) return bad;
     for (const db::MatterActorRow& a : tb.actors) {
-        if (!in_range(a.role, 1, 9) || std::find(ACTORS.begin(), ACTORS.end(), a.type) == ACTORS.end()) {
+        if (!in_range(a.role, 1, MATTER_ROLE_COUNT) || std::find(ACTORS.begin(), ACTORS.end(), a.type) == ACTORS.end() ||
+            a.side < 0 || !in_range(a.stance, 0, 10) || !in_range(a.want, 0, 12) || a.ending < 0) {
             return out_of_place("matter_actor", a.matter);
         }
     }
@@ -120,7 +125,8 @@ std::optional<std::string> check_shape(const MatterTables& tb) {
     }
     if (auto bad = check_seq(tb.keys, "matter_key", matters)) return bad;
     for (const db::MatterKeyRow& k : tb.keys) {
-        if (k.matter != 1 || !in_range(k.cls, 1, 3) || std::find(KEYS.begin(), KEYS.end(), k.type) == KEYS.end()) {
+        if (k.matter != 1 || !in_range(k.cls, 1, 3) || std::find(KEYS.begin(), KEYS.end(), k.type) == KEYS.end() ||
+            !in_range(k.reason, 1, 8)) {
             return out_of_place("matter_key", k.matter);
         }
     }
@@ -140,6 +146,41 @@ std::optional<std::string> check_shape(const MatterTables& tb) {
             return out_of_place("matter_hook", h.matter);
         }
         last = key;
+    }
+    // P6-09e 15.2: the four new tables.
+    if (auto bad = check_seq(tb.sides, "matter_side", matters)) return bad;
+    for (const db::MatterSideRow& d : tb.sides) {
+        const bool want = in_range(d.want, 1, 10) || (d.want == MATTER_WANT_UNLEASH && d.rule == MATTER_SIDE_RULE_DARK);
+        const bool open = d.open_type == 0 || d.open_type == matter_detail::T_CIV ||
+                          d.open_type == matter_detail::T_FIGURE || d.open_type == matter_detail::T_FACTION;
+        if (!in_range(d.rule, 1, 11) || !want || !open || !in_range(d.service, 0, 7) || d.lead < 1 || d.ending < 1 ||
+            d.voice < 0 || d.place < 0 || d.service_hook < 0) {
+            return out_of_place("matter_side", d.matter);
+        }
+    }
+    if (auto bad = check_seq(tb.endings, "matter_ending", matters)) return bad;
+    for (const db::MatterEndingRow& e : tb.endings) {
+        if (!in_range(e.outcome, 1, 12) || !in_range(e.seal, 0, 2) || e.side < 0 ||
+            (e.outcome == MATTER_WANT_UNLEASH && (e.side == 0 || e.seal != MATTER_SEAL_LOOSED))) {
+            return out_of_place("matter_ending", e.matter);
+        }
+    }
+    std::tuple<Id, Id, Id, Id, Id> last_link{0, 0, 0, 0, 0};
+    for (const db::MatterLinkRow& l : tb.links) {
+        const std::tuple<Id, Id, Id, Id, Id> key{l.a, l.b, l.tie, l.type, l.ref};
+        if (!(last_link < key) || !in_range(l.tie, 1, MATTER_LINK_COUNT) ||
+            (l.type == 0) != (l.tie == MATTER_LINK_HOOK)) {
+            return out_of_place("matter_link", l.a);
+        }
+        last_link = key;
+    }
+    if (auto bad = check_seq(tb.rumours, "matter_rumour", matters)) return bad;
+    constexpr std::array<Id, 9> POINTS = {1, 3, 4, 5, 6, 7, 8, 9, 10};
+    for (const db::MatterRumourRow& r : tb.rumours) {
+        if (r.side < 0 || !in_range(r.source, 1, MATTER_RUMOUR_COUNT) || r.place < 0 ||
+            std::find(POINTS.begin(), POINTS.end(), r.point_type) == POINTS.end()) {
+            return out_of_place("matter_rumour", r.matter);
+        }
     }
     // Every matter has its heart and at least one event.
     for (const db::MatterRow& m : tb.matters) {
@@ -201,9 +242,35 @@ std::optional<std::string> check_refs(const MatterTables& tb, const MatterFacts&
                            p.form == MATTER_FORM_SITE ? "site" : (p.form == MATTER_FORM_SETTLEMENT ? "settlement" : "region"));
         }
     }
+    // P6-09e 16: a (type, id) pair resolves to a row of its type; (0, 0) is none.
+    const auto resolves = [&](Id type, Id id) {
+        if (type == 0 && id == 0) return true;
+        switch (type) {
+            case matter_detail::T_SETTLEMENT: return by_id(w.settlements, id) != nullptr;
+            case hooks_detail::T_REGION: return by_id(w.regions, id) != nullptr;
+            case matter_detail::T_SITE: return mf.f.site_exists(id);
+            case matter_detail::T_ARTIFACT: return by_id(w.artifacts, id) != nullptr;
+            case HOOK_TYPE_CHRONICLE: return by_id(mf.in.chronicles, id) != nullptr;
+            case PARAM_TYPE_EVENT: return event(id);
+            case PARAM_TYPE_PRIZE: return by_id(w.dungeon_prizes, id) != nullptr;
+            case PARAM_TYPE_COPY: return by_id(w.spellbooks, id) != nullptr;
+            case TYPE_STRUCTURE: return by_id(mf.in.structures, id) != nullptr;
+            default: return mf.entity_exists(type, id);
+        }
+    };
+    const std::size_t n = tb.matters.size() + 1;
+    std::vector<Id> actors(n, 0), sides(n, 0), endings(n, 0);
+    for (const db::MatterActorRow& a : tb.actors) ++actors[static_cast<std::size_t>(a.matter)];
+    for (const db::MatterSideRow& d : tb.sides) ++sides[static_cast<std::size_t>(d.matter)];
+    for (const db::MatterEndingRow& e : tb.endings) ++endings[static_cast<std::size_t>(e.matter)];
     for (const db::MatterActorRow& a : tb.actors) {
+        const auto at = static_cast<std::size_t>(a.matter);
         if (!mf.entity_exists(a.type, a.ref)) return missing("matter_actor", a.matter, "ref");
         if (!event(a.event)) return missing("matter_actor", a.matter, "event");
+        if (a.side > sides[at]) return missing("matter_actor", a.matter, "side");
+        if (!resolves(a.toward_type, a.toward)) return missing("matter_actor", a.matter, "toward");
+        if (!resolves(a.want_type, a.want_ref)) return missing("matter_actor", a.matter, "want_ref");
+        if (a.ending > endings[at]) return missing("matter_actor", a.matter, "ending");
     }
     for (const db::MatterEventRow& e : tb.events) {
         if (!event(e.event)) return missing("matter_event", e.matter, "event");
@@ -224,6 +291,39 @@ std::optional<std::string> check_refs(const MatterTables& tb, const MatterFacts&
         if (k.holder_civ != 0 && by_id(w.civilizations, k.holder_civ) == nullptr) {
             return missing("matter_key", k.matter, "holder_civ");
         }
+        if (!resolves(k.reason_type, k.reason_ref)) return missing("matter_key", k.matter, "reason_ref");
+    }
+    for (const db::MatterSideRow& d : tb.sides) {
+        const auto at = static_cast<std::size_t>(d.matter);
+        if (d.lead > actors[at]) return missing("matter_side", d.matter, "lead");
+        if (d.voice > actors[at]) return missing("matter_side", d.matter, "voice");
+        if (d.place > places[at]) return missing("matter_side", d.matter, "place");
+        if (d.ending > endings[at]) return missing("matter_side", d.matter, "ending");
+        if (d.want_ref == 0 || !resolves(d.want_type, d.want_ref)) return missing("matter_side", d.matter, "want_ref");
+        if (!resolves(d.open_type, d.open_ref)) return missing("matter_side", d.matter, "open_ref");
+        if (!resolves(d.service_type, d.service_ref)) return missing("matter_side", d.matter, "service_ref");
+        if (d.service_hook != 0 && by_id(mf.in.quest_hooks, d.service_hook) == nullptr) {
+            return missing("matter_side", d.matter, "service_hook");
+        }
+    }
+    for (const db::MatterEndingRow& e : tb.endings) {
+        const auto at = static_cast<std::size_t>(e.matter);
+        if (e.object == 0 || !resolves(e.object_type, e.object)) return missing("matter_ending", e.matter, "object");
+        if (!resolves(e.gainer_type, e.gainer)) return missing("matter_ending", e.matter, "gainer");
+        if (!resolves(e.loser_type, e.loser)) return missing("matter_ending", e.matter, "loser");
+        if (e.side > sides[at]) return missing("matter_ending", e.matter, "side");
+    }
+    for (const db::MatterLinkRow& l : tb.links) {
+        const bool ref = l.tie == MATTER_LINK_HOOK ? by_id(mf.in.quest_hooks, l.ref) != nullptr
+                                                   : (l.ref != 0 && resolves(l.type, l.ref));
+        if (!ref) return missing("matter_link", l.a, "ref");
+    }
+    for (const db::MatterRumourRow& r : tb.rumours) {
+        const auto at = static_cast<std::size_t>(r.matter);
+        if (by_id(w.settlements, r.settlement) == nullptr) return missing("matter_rumour", r.matter, "settlement");
+        if (r.side > sides[at]) return missing("matter_rumour", r.matter, "side");
+        if (r.point_ref == 0 || !resolves(r.point_type, r.point_ref)) return missing("matter_rumour", r.matter, "point_ref");
+        if (r.place > places[at]) return missing("matter_rumour", r.matter, "place");
     }
     std::size_t g = 0;
     const std::vector<Id>& greats = mf.greats();
@@ -238,6 +338,130 @@ std::optional<std::string> check_refs(const MatterTables& tb, const MatterFacts&
     }
     for (const db::MatterHookRow& h : tb.hooks) {
         if (by_id(mf.in.quest_hooks, h.hook) == nullptr) return missing("matter_hook", h.matter, "hook");
+    }
+    return std::nullopt;
+}
+
+using Pair = std::pair<Id, Id>;
+
+// The rows of one matter in a table in key order.
+template <class Row>
+std::span<const Row> rows_of(std::span<const Row> rows, Id matter) {
+    const auto lo = std::lower_bound(rows.begin(), rows.end(), matter,
+                                     [](const Row& r, Id m) { return r.matter < m; });
+    const auto hi = std::upper_bound(lo, rows.end(), matter, [](Id m, const Row& r) { return m < r.matter; });
+    return rows.subspan(static_cast<std::size_t>(lo - rows.begin()), static_cast<std::size_t>(hi - lo));
+}
+
+Pair heart_of(std::span<const db::MatterPlaceRow> places) {
+    const db::MatterPlaceRow& h = places.front();
+    if (h.form == MATTER_FORM_SITE) return {matter_detail::T_SITE, h.site};
+    if (h.form == MATTER_FORM_SETTLEMENT) return {matter_detail::T_SETTLEMENT, h.settlement};
+    return {hooks_detail::T_REGION, h.region};
+}
+
+// GM9 (P6-09e 16): the sides, endings, stances and voices of each matter; the links.
+std::optional<std::string> check_sides(const MatterTables& tb, const MatterFacts& mf) {
+    const auto bad = [](std::string_view table, Id matter) {
+        return std::string(table) + ": m" + num(matter) + " breaks the sides";
+    };
+    for (const db::MatterRow& m : tb.matters) {
+        const auto actors = rows_of(tb.actors, m.id);
+        const auto sides = rows_of(tb.sides, m.id);
+        const auto endings = rows_of(tb.endings, m.id);
+        const auto keys = rows_of(tb.keys, m.id);
+        const Pair heart = heart_of(rows_of(tb.places, m.id));
+        if (endings.size() < 2) return bad("matter_ending", m.id);
+        std::set<Pair> leads;
+        for (const db::MatterSideRow& d : sides) {
+            const db::MatterEndingRow& e = endings[static_cast<std::size_t>(d.ending - 1)];
+            bool fits = e.side == d.seq || d.rule == MATTER_SIDE_RULE_FALLBACK;  // lead ruling L-E6
+            if (!fits && e.side != 0 && e.side < d.seq) {
+                const db::MatterActorRow& lead = actors[static_cast<std::size_t>(d.lead - 1)];
+                fits = e.outcome == d.want && e.object_type == d.want_type && e.object == d.want_ref &&
+                       e.gainer_type == lead.type && e.gainer == lead.ref;
+            }
+            const db::MatterActorRow& lead = actors[static_cast<std::size_t>(d.lead - 1)];
+            if (!fits || !leads.insert({lead.type, lead.ref}).second) return bad("matter_side", m.id);
+        }
+        for (const db::MatterActorRow& a : actors) {
+            if (a.stance != 0) {
+                const Pair q{a.toward_type, a.toward};
+                bool known = q == Pair{m.subject_type, m.subject} || q == heart;
+                for (const db::MatterActorRow& o : actors) known = known || q == Pair{o.type, o.ref};
+                for (const db::MatterKeyRow& k : keys) known = known || q == Pair{k.type, k.ref};
+                if (!known) return bad("matter_actor", m.id);
+            }
+            if (a.role == MATTER_ROLE_VOICE) {
+                const auto spoken = std::count_if(sides.begin(), sides.end(),
+                                                  [&a](const db::MatterSideRow& d) { return d.voice == a.seq; });
+                if (a.type != matter_detail::T_FIGURE || !mf.f.alive(a.ref) || spoken != 1) {
+                    return bad("matter_actor", m.id);
+                }
+            }
+        }
+    }
+    const auto matters = static_cast<Id>(tb.matters.size());
+    for (const db::MatterLinkRow& l : tb.links) {
+        if (!in_range(l.a, 1, matters) || !in_range(l.b, 1, matters) || l.a >= l.b) return bad("matter_link", l.a);
+    }
+    return std::nullopt;
+}
+
+// GM10 (P6-09e 16): the rumours of each matter, then its dark side.
+std::optional<std::string> check_rumours(const MatterTables& tb, const MatterFacts& mf, const MatterTuning& t) {
+    for (const db::MatterRow& m : tb.matters) {
+        const auto places = rows_of(tb.places, m.id);
+        const auto sides = rows_of(tb.sides, m.id);
+        const Pair heart = heart_of(places);
+        std::set<Pair> seen;
+        std::map<Id, std::int64_t> per_side;
+        for (const db::MatterRumourRow& r : rows_of(tb.rumours, m.id)) {
+            bool fits = mf.f.stands(r.settlement) && seen.insert({r.side, r.settlement}).second;
+            const Pair point{r.point_type, r.point_ref};
+            if (r.side == 0) {
+                fits = fits && r.source == MATTER_RUMOUR_APPROACH && point == heart;
+            } else {
+                const db::MatterSideRow& d = sides[static_cast<std::size_t>(r.side - 1)];
+                fits = fits && d.open_type != 0 && ++per_side[r.side] <= t.rumours_per_side &&
+                       point == (r.source == MATTER_RUMOUR_BORDER ? Pair{d.want_type, d.want_ref}
+                                                                 : Pair{d.open_type, d.open_ref});
+            }
+            if (r.place != 0) {
+                const db::MatterPlaceRow& p = places[static_cast<std::size_t>(r.place - 1)];
+                fits = fits && (p.form == MATTER_FORM_SITE || p.form == MATTER_FORM_SETTLEMENT) &&
+                       p.settlement == r.settlement;
+            }
+            if (!fits) return "matter_rumour: m" + num(m.id) + " breaks the rumours";
+        }
+    }
+    for (const db::MatterRow& m : tb.matters) {
+        const auto actors = rows_of(tb.actors, m.id);
+        const auto sides = rows_of(tb.sides, m.id);
+        const std::string bad = "matter_side: m" + num(m.id) + " breaks the dark side";
+        Id dark = 0, dark_ending = 0;
+        for (const db::MatterSideRow& d : sides) {
+            if (d.rule != MATTER_SIDE_RULE_DARK) continue;
+            const db::MatterActorRow& lead = actors[static_cast<std::size_t>(d.lead - 1)];
+            const db::FactionRow* cult =
+                lead.type == matter_detail::T_FACTION ? by_id(mf.in.world.factions, lead.ref) : nullptr;
+            const bool party = (cult != nullptr && mf.is_cult(cult->id) && mf.evil_god(cult->god)) ||
+                               (lead.type == matter_detail::T_CIV && mf.evil_realm(lead.ref));
+            const bool kind = m.kind == MATTER_KIND_HORROR_AWAKE || m.kind == MATTER_KIND_HORROR_SEALED ||
+                              m.kind == MATTER_KIND_DARK_RELIC || m.kind == MATTER_KIND_SCOURGE;
+            if (dark != 0 || !kind || !party) return bad;
+            dark = d.seq;
+            dark_ending = d.ending;
+        }
+        for (const db::MatterSideRow& d : sides) {
+            if (d.want == MATTER_WANT_UNLEASH && d.seq != dark) return bad;
+        }
+        for (const db::MatterActorRow& a : actors) {
+            if (a.want == MATTER_WANT_UNLEASH && (dark == 0 || a.side != dark)) return bad;
+        }
+        for (const db::MatterEndingRow& e : rows_of(tb.endings, m.id)) {
+            if (e.outcome == MATTER_WANT_UNLEASH && (dark == 0 || e.seq != dark_ending)) return bad;
+        }
     }
     return std::nullopt;
 }
@@ -258,7 +482,8 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
                                                  const MatterInput* input) {
     if (!ran) {  // GM0
         const bool empty = tb.kinds.empty() && tb.matters.empty() && tb.places.empty() && tb.actors.empty() &&
-                           tb.events.empty() && tb.keys.empty() && tb.dungeons.empty() && tb.hooks.empty();
+                           tb.events.empty() && tb.keys.empty() && tb.dungeons.empty() && tb.hooks.empty() &&
+                           tb.sides.empty() && tb.endings.empty() && tb.links.empty() && tb.rumours.empty();
         return empty ? std::nullopt : std::optional<std::string>("matter: rows in a world without the stage");
     }
     std::vector<MatterKindData> kinds;
@@ -272,6 +497,8 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
     const MatterFacts mf(in);
     if (auto bad = check_refs(tb, mf, meta.tuning.enabled != 0)) return bad;  // GM4
     const MatterTuning& t = meta.tuning;
+    if (auto bad = check_sides(tb, mf)) return bad;       // GM9
+    if (auto bad = check_rumours(tb, mf, t)) return bad;  // GM10
     // GM5: each matter's (kind, subject) holds at E, tested alone.
     std::int64_t skipped = 0;
     const std::vector<matter_detail::Cand> shipped = matter_detail::build_candidates(mf, t, false, skipped);
@@ -281,7 +508,7 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
         const auto same = [&m](const matter_detail::Cand& c) {
             return c.kind == m.kind && c.subject_type == m.subject_type && c.subject == m.subject;
         };
-        if (m.kind >= MATTER_KIND_GREAT_DELVE) {
+        if (m.kind == MATTER_KIND_GREAT_DELVE || m.kind == MATTER_KIND_ELDER_SEAT) {
             const std::optional<matter_detail::Cand> c = matter_detail::floor_candidate(mf, t, static_cast<int>(m.kind));
             holds = c && same(*c);
         } else if (m.id == 1 && m.floor == 2) {
@@ -299,7 +526,7 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
     // GM6: the ladder step; no lesser matter of a floor kind.
     const MatterResult want = matter_detail::run_matters(mf, t).result;
     for (const db::MatterRow& m : tb.matters) {
-        const bool floor_kind = m.kind >= MATTER_KIND_GREAT_DELVE;
+        const bool floor_kind = m.kind == MATTER_KIND_GREAT_DELVE || m.kind == MATTER_KIND_ELDER_SEAT;
         if ((m.id == 1 && m.floor != want.counts.floor) || (m.id > 1 && floor_kind)) {
             return "matter: m" + num(m.id) + " has floor " + num(m.floor);
         }
@@ -328,6 +555,18 @@ std::optional<std::string> matter_tables_problem(const MatterTables& tb, bool ra
     }
     if (auto d = first_difference(tb.hooks, want.hooks, [](const db::MatterHookRow& r) { return r.matter; })) {
         return disagree("matter_hook", *d);
+    }
+    if (auto d = first_difference(tb.sides, want.sides, [](const db::MatterSideRow& r) { return r.matter; })) {
+        return disagree("matter_side", *d);
+    }
+    if (auto d = first_difference(tb.endings, want.endings, [](const db::MatterEndingRow& r) { return r.matter; })) {
+        return disagree("matter_ending", *d);
+    }
+    if (auto d = first_difference(tb.links, want.links, [](const db::MatterLinkRow& r) { return r.a; })) {
+        return disagree("matter_link", *d);
+    }
+    if (auto d = first_difference(tb.rumours, want.rumours, [](const db::MatterRumourRow& r) { return r.matter; })) {
+        return disagree("matter_rumour", *d);
     }
     // GM8: the counts.
     MatterMeta recomputed;

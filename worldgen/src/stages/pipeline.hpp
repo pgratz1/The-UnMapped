@@ -94,6 +94,7 @@ public:
         // P6-08 2: the residents' shares and the rock districts the stage
         // plans reads.
         std::vector<db::SettlementRaceRow> settlement_races;
+        std::vector<db::RaceRelationRow> race_relations;  // P6-09e 2: the stage matter reads them
         std::vector<db::RockDistrictTableRow> rock_districts;
         // P6-08a 2: the land marks, the settlement plans and the land moods
         // the derivation stages moods and creatures read; the names of the

@@ -1,9 +1,11 @@
 #pragma once
 
-// P6-09b 15 to 17 (spec docs/specs/p6-09b-great-matter.md): MatterIndex, the
-// one reader path of the eight matter tables (the report, the dossier and the
+// P6-09b 15 to 17 (spec docs/specs/p6-09b-great-matter.md), amended by
+// P6-09e 16 to 18 (docs/specs/p6-09e-matter-sides.md: sides, endings,
+// rumours, links; world report v23): MatterIndex, the
+// one reader path of the twelve matter tables (the report, the dossier and the
 // viewer load through it), the words of the codes, the block [great_matter]
-// of the world report v22, the dossier of `report --matter`, and the rings of
+// of the world report v23, the dossier of `report --matter`, and the rings of
 // `render --markers --matter`.
 //
 // Sorted vectors with binary search; no unordered container. The index holds
@@ -41,6 +43,12 @@ struct MatterPlace {
 struct MatterActor {
     int seq = 0, role = 0, type = 0;
     std::int64_t ref = 0, event = 0;
+    // P6-09e 8 to 10.
+    int side = 0, stance = 0, toward_type = 0;
+    std::int64_t toward = 0;
+    int want = 0, want_type = 0;
+    std::int64_t want_ref = 0;
+    int ending = 0;
     friend bool operator==(const MatterActor&, const MatterActor&) = default;
 };
 struct MatterEvent {
@@ -53,7 +61,43 @@ struct MatterKey {
     std::int64_t ref = 0;
     int cls = 0, place = 0;
     std::int64_t holder_civ = 0;
+    int reason = 0, reason_type = 0;  // P6-09e 12.2
+    std::int64_t reason_ref = 0;
     friend bool operator==(const MatterKey&, const MatterKey&) = default;
+};
+// P6-09e: one row of matter_side, matter_ending, matter_rumour, matter_link (fields as the columns).
+struct MatterSide {
+    int seq = 0, rule = 0, lead = 0, want = 0, want_type = 0;
+    std::int64_t want_ref = 0;
+    int ending = 0, voice = 0, open_type = 0;
+    std::int64_t open_ref = 0;
+    int service = 0, service_type = 0;
+    std::int64_t service_ref = 0, service_hook = 0;
+    int place = 0;
+    friend bool operator==(const MatterSide&, const MatterSide&) = default;
+};
+struct MatterEnding {
+    int seq = 0, outcome = 0, object_type = 0;
+    std::int64_t object = 0;
+    int gainer_type = 0;
+    std::int64_t gainer = 0;
+    int loser_type = 0;
+    std::int64_t loser = 0;
+    int seal = 0, side = 0;
+    friend bool operator==(const MatterEnding&, const MatterEnding&) = default;
+};
+struct MatterRumour {
+    int matter = 0, seq = 0, side = 0, source = 0;
+    std::int64_t settlement = 0;
+    int point_type = 0;
+    std::int64_t point_ref = 0;
+    int place = 0;
+    friend bool operator==(const MatterRumour&, const MatterRumour&) = default;
+};
+struct MatterLink {
+    int a = 0, b = 0, tie = 0, type = 0;
+    std::int64_t ref = 0;
+    friend bool operator==(const MatterLink&, const MatterLink&) = default;
 };
 struct MatterEntry {
     int id = 0, kind = 0, state = 0, floor = 0;
@@ -67,8 +111,16 @@ struct MatterEntry {
     std::vector<MatterEvent> events;
     std::vector<MatterKey> keys;
     std::vector<std::pair<std::int64_t, int>> hooks;  // (hook id, tie), ascending
+    std::vector<MatterSide> sides;      // P6-09e, ascending seq
+    std::vector<MatterEnding> endings;  // ascending seq
+    std::vector<MatterRumour> rumours;  // ascending seq
     friend bool operator==(const MatterEntry&, const MatterEntry&) = default;
 };
+// The side of rule 11 of a matter, or null.
+[[nodiscard]] const MatterSide* dark_side(const MatterEntry& m) noexcept;
+// 6.1 over the stored rows: two sides s < t with openers whose wants are
+// opposed (derive::matter_opposed) over equivalent objects.
+[[nodiscard]] bool two_sided(const MatterEntry& m) noexcept;
 struct MatterDungeon {
     std::int64_t structure = 0;
     int matter = 0, tie = 0;
@@ -83,7 +135,7 @@ struct MatterKindEntry {
 
 class MatterIndex {
 public:
-    // 15: the checks GM0 to GM8, the first failure returned (corrupt_layer;
+    // 15: the checks GM0 to GM10, the first failure returned (corrupt_layer;
     // meta_value_invalid for GM1). history, sites and hooks may be null only
     // in a world that did not run the stage (else corrupt_layer "matter: the
     // tables cannot be checked without the history"). A FatalError of
@@ -92,7 +144,8 @@ public:
                                                       const history::LoadedHistory* history, const SiteIndex* sites,
                                                       const HookIndex* hooks);
     // A test seam; ran() true.
-    [[nodiscard]] static MatterIndex from_rows(std::vector<MatterEntry> rows, std::vector<MatterDungeon> dungeons);
+    [[nodiscard]] static MatterIndex from_rows(std::vector<MatterEntry> rows, std::vector<MatterDungeon> dungeons,
+                                               std::vector<MatterLink> links = {});
 
     [[nodiscard]] const std::vector<MatterEntry>& rows() const noexcept { return rows_; }  // ascending id
     [[nodiscard]] const MatterEntry* great() const noexcept { return rows_.empty() ? nullptr : &rows_.front(); }
@@ -105,12 +158,19 @@ public:
     [[nodiscard]] std::vector<std::pair<int, int>> at_settlement(std::int64_t s) const;  // site 0 places
     [[nodiscard]] const std::vector<MatterKindEntry>& kinds() const noexcept { return kinds_; }  // ascending id
     [[nodiscard]] bool ran() const noexcept { return ran_; }
+    // P6-09e 17: the rumour rows naming a settlement, ascending (matter, seq): what an inn there can tell.
+    [[nodiscard]] std::vector<MatterRumour> heard_in(std::int64_t settlement) const;
+    // The rows of matter_link, ascending (a, b, tie, type, ref); those with a or b the matter.
+    [[nodiscard]] const std::vector<MatterLink>& links() const noexcept { return links_; }
+    [[nodiscard]] std::vector<MatterLink> links_of(int matter) const;
 
 private:
     using Key = std::tuple<std::int64_t, std::int64_t, int, int>;  // (key a, key b, matter, role)
     std::vector<MatterEntry> rows_;
     std::vector<MatterDungeon> dungeons_;
     std::vector<MatterKindEntry> kinds_;
+    std::vector<MatterLink> links_;
+    std::vector<MatterRumour> by_town_;  // ascending (settlement, matter, seq)
     std::vector<Key> by_entity_, by_site_, by_settlement_;
     bool ran_ = false;
     void build();
@@ -118,14 +178,33 @@ private:
 
 [[nodiscard]] std::string_view matter_kind_word(int kind) noexcept;   // the key; "" otherwise
 [[nodiscard]] std::string_view matter_state_word(int state) noexcept;  // "", "at large", "contained", "unredressed"
-// "", "threat", "bearer", "heir", "warden", "witness", "patron", "fallen", "people", "party"
+// "", "threat", "bearer", "heir", "warden", "witness", "patron", "fallen", "people", "party", "voice",
+// "holder", "keeper", "host", "order"
 [[nodiscard]] std::string_view matter_actor_word(int role) noexcept;
-// "", "heart", "approach", "stronghold", "key place", "record", "seat", "scar"
+// "", "heart", "approach", "stronghold", "key place", "record", "seat", "scar", "court"
 [[nodiscard]] std::string_view matter_place_word(int role) noexcept;
+// P6-09e. "", "ally of", "enemy of", "vassal of", "refused", "sheltering", "holding", "hunting", "victim of",
+// "speaks for", "patron of"
+[[nodiscard]] std::string_view matter_stance_word(int stance) noexcept;
+// "", "destroy", "keep sealed", "reopen", "recover", "restore", "keep", "throw off", "possess", "expose",
+// "keep hidden", "reconcile", "unleash"
+[[nodiscard]] std::string_view matter_want_word(int want) noexcept;
+// "", "forged for", "taken from", "buried with", "named in", "held by", "lies at", "prize of", "near"
+[[nodiscard]] std::string_view matter_reason_word(int reason) noexcept;
+// "standing only", "its own work", "against its foe", "against a monster", "a relic to recover",
+// "a town to retake", "its god's work", "its part in the matter"
+[[nodiscard]] std::string_view matter_service_word(int service) noexcept;
+// "", "first party", "named opponent", "faithful of a god", "shielded realm", "claimant", "holder of the heart",
+// "keeper of the seal", "enemy or expeller", "successor", "fallback", "dark party"
+[[nodiscard]] std::string_view matter_side_rule_word(int rule) noexcept;
+// "", "shares", "meets at", "turns on", "shares the hook", "is bound to"
+[[nodiscard]] std::string_view matter_link_word(int tie) noexcept;
+// "", "seat", "border", "approach"
+[[nodiscard]] std::string_view matter_rumour_word(int source) noexcept;
 // "free", "heart", "holds a key", "near", "on its land", "kin"
 [[nodiscard]] std::string_view matter_tie_word(int tie) noexcept;
 
-// 17: the block [great_matter] of the world report v22 (empty in a world
+// 17: the block [great_matter] of the world report v23 (empty in a world
 // that did not run the stage, after the tables were checked).
 [[nodiscard]] db::Result<std::string> great_matter_section(const db::WorldReader& world);
 // 17: the dossier of `report --matter`; history_missing "the world has no

@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 37;  // P6-09b 14.1: tables matter_kind, matter, matter_place, matter_actor, matter_event, matter_key, matter_dungeon, matter_hook (P6-09a at 36: P6-09a 10: site.ending 10, event kind 149 and the values floor, curse and maimed, no DDL change (P6-09 at 35: P6-09 17.1: tables structure_kit, structure_style, structure_digger, structure, structure_site, structure_level, structure_room, structure_link, structure_item (P6-08d at 34: P6-08d 11.1: tables sky_day, sky_tide, sky_constellation, sky_star, sky_line (P6-08a at 33: tables land_mood, creature_kind, creature_rule, creature_place (P6-08c at 32: plan_kit gains 19 kit character columns, site_plan gains veil and veil_welcome (P6-08b at 31: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)))))))))))
+inline constexpr std::int64_t SCHEMA_VERSION = 38;  // P6-09e 15.1: matter_actor gains 8 columns, matter_key 3; tables matter_side, matter_ending, matter_link, matter_rumour (P6-09b at 37, P6-09b 14.1: tables matter_kind, matter, matter_place, matter_actor, matter_event, matter_key, matter_dungeon, matter_hook (P6-09a at 36: P6-09a 10: site.ending 10, event kind 149 and the values floor, curse and maimed, no DDL change (P6-09 at 35: P6-09 17.1: tables structure_kit, structure_style, structure_digger, structure, structure_site, structure_level, structure_room, structure_link, structure_item (P6-08d at 34: P6-08d 11.1: tables sky_day, sky_tide, sky_constellation, sky_star, sky_line (P6-08a at 33: tables land_mood, creature_kind, creature_rule, creature_place (P6-08c at 32: plan_kit gains 19 kit character columns, site_plan gains veil and veil_welcome (P6-08b at 31: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road))))))))))))
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -571,20 +571,41 @@ inline constexpr std::string_view DDL_MATTER_PLACE =
     "(matter, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_MATTER_ACTOR =
     "CREATE TABLE matter_actor (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, type INTEGER "
-    "NOT NULL, ref INTEGER NOT NULL, event INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+    "NOT NULL, ref INTEGER NOT NULL, event INTEGER NOT NULL, side INTEGER NOT NULL, stance INTEGER NOT NULL, "
+    "toward_type INTEGER NOT NULL, toward INTEGER NOT NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, "
+    "want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_MATTER_EVENT =
     "CREATE TABLE matter_event (matter INTEGER NOT NULL, event INTEGER NOT NULL, role INTEGER NOT NULL, PRIMARY KEY "
     "(matter, event)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_MATTER_KEY =
     "CREATE TABLE matter_key (matter INTEGER NOT NULL, seq INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT "
-    "NULL, class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, PRIMARY KEY (matter, seq)) "
-    "STRICT, WITHOUT ROWID";
+    "NULL, class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, reason INTEGER NOT NULL, "
+    "reason_type INTEGER NOT NULL, reason_ref INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_MATTER_DUNGEON =
     "CREATE TABLE matter_dungeon (structure INTEGER PRIMARY KEY, matter INTEGER NOT NULL, tie INTEGER NOT NULL) "
     "STRICT";
 inline constexpr std::string_view DDL_MATTER_HOOK =
     "CREATE TABLE matter_hook (matter INTEGER NOT NULL, hook INTEGER NOT NULL, tie INTEGER NOT NULL, PRIMARY KEY "
     "(matter, hook)) STRICT, WITHOUT ROWID";
+// Schema 38 (P6-09e 15.1): four more tables of the stage matter, created last.
+inline constexpr std::string_view DDL_MATTER_SIDE =
+    "CREATE TABLE matter_side (matter INTEGER NOT NULL, seq INTEGER NOT NULL, rule INTEGER NOT NULL, lead INTEGER NOT "
+    "NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, "
+    "voice INTEGER NOT NULL, open_type INTEGER NOT NULL, open_ref INTEGER NOT NULL, service INTEGER NOT NULL, "
+    "service_type INTEGER NOT NULL, service_ref INTEGER NOT NULL, service_hook INTEGER NOT NULL, place INTEGER NOT "
+    "NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_ENDING =
+    "CREATE TABLE matter_ending (matter INTEGER NOT NULL, seq INTEGER NOT NULL, outcome INTEGER NOT NULL, "
+    "object_type INTEGER NOT NULL, object INTEGER NOT NULL, gainer_type INTEGER NOT NULL, gainer INTEGER NOT NULL, "
+    "loser_type INTEGER NOT NULL, loser INTEGER NOT NULL, seal INTEGER NOT NULL, side INTEGER NOT NULL, PRIMARY KEY "
+    "(matter, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_LINK =
+    "CREATE TABLE matter_link (a INTEGER NOT NULL, b INTEGER NOT NULL, tie INTEGER NOT NULL, type INTEGER NOT NULL, "
+    "ref INTEGER NOT NULL, PRIMARY KEY (a, b, tie, type, ref)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_RUMOUR =
+    "CREATE TABLE matter_rumour (matter INTEGER NOT NULL, seq INTEGER NOT NULL, side INTEGER NOT NULL, source "
+    "INTEGER NOT NULL, settlement INTEGER NOT NULL, point_type INTEGER NOT NULL, point_ref INTEGER NOT NULL, place "
+    "INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view MATTER_KIND_TABLE = "matter_kind";
 inline constexpr std::string_view MATTER_TABLE = "matter";
 inline constexpr std::string_view MATTER_PLACE_TABLE = "matter_place";
@@ -593,6 +614,10 @@ inline constexpr std::string_view MATTER_EVENT_TABLE = "matter_event";
 inline constexpr std::string_view MATTER_KEY_TABLE = "matter_key";
 inline constexpr std::string_view MATTER_DUNGEON_TABLE = "matter_dungeon";
 inline constexpr std::string_view MATTER_HOOK_TABLE = "matter_hook";
+inline constexpr std::string_view MATTER_SIDE_TABLE = "matter_side";
+inline constexpr std::string_view MATTER_ENDING_TABLE = "matter_ending";
+inline constexpr std::string_view MATTER_LINK_TABLE = "matter_link";
+inline constexpr std::string_view MATTER_RUMOUR_TABLE = "matter_rumour";
 
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
@@ -606,7 +631,7 @@ inline constexpr std::string_view MATTER_HOOK_TABLE = "matter_hook";
 // schema 25: then dungeon_prize; schema 26: then spellbook; schema 28: then
 // quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param;
 // schema 29: then rock_district; schema 30: then plan_kit, site_plan, plan_part; schema 33: then land_mood, creature_kind, creature_rule, creature_place; schema 34: then sky_day, sky_tide, sky_constellation, sky_star, sky_line).
-inline constexpr std::array<std::string_view, 84> DDL_STATEMENTS = {
+inline constexpr std::array<std::string_view, 88> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -634,7 +659,9 @@ inline constexpr std::array<std::string_view, 84> DDL_STATEMENTS = {
     DDL_STRUCTURE_LEVEL, DDL_STRUCTURE_ROOM, DDL_STRUCTURE_LINK, DDL_STRUCTURE_ITEM,  // schema 35: the structure tables (P6-09)
     DDL_MATTER_KIND,    DDL_MATTER,          DDL_MATTER_PLACE,
     DDL_MATTER_ACTOR,   DDL_MATTER_EVENT,    DDL_MATTER_KEY,
-    DDL_MATTER_DUNGEON, DDL_MATTER_HOOK};  // schema 37: the matter tables (P6-09b)
+    DDL_MATTER_DUNGEON, DDL_MATTER_HOOK,     // schema 37: the matter tables (P6-09b)
+    DDL_MATTER_SIDE,    DDL_MATTER_ENDING,   DDL_MATTER_LINK,
+    DDL_MATTER_RUMOUR};  // schema 38: sides, endings, links, rumours (P6-09e)
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

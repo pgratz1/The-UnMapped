@@ -96,6 +96,10 @@ struct HistoryKeys {
     Pair matter_key{0, 0};
     std::int64_t matter_dungeon = 0;
     Pair matter_hook{0, 0};
+    Pair matter_side{0, 0};  // schema 38 (P6-09e)
+    Pair matter_ending{0, 0};
+    std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t> matter_link{0, 0, 0, 0, 0};
+    Pair matter_rumour{0, 0};
 };
 
 struct WriterState {

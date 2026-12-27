@@ -213,6 +213,11 @@ public:
     void write_matter_key(const db::MatterKeyRow& row);
     void write_matter_dungeon(const db::MatterDungeonRow& row);
     void write_matter_hook(const db::MatterHookRow& row);
+    // schema 38 (P6-09e 15.1).
+    void write_matter_side(const db::MatterSideRow& row);
+    void write_matter_ending(const db::MatterEndingRow& row);
+    void write_matter_link(const db::MatterLinkRow& row);
+    void write_matter_rumour(const db::MatterRumourRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
     // The same for a text value (WorldWriter::set_stage_meta_text; P6-09a 10).
@@ -266,6 +271,8 @@ public:
     // P6-08 2: the rows of tables settlement_race (history) and rock_district
     // (rock), as written.
     [[nodiscard]] std::span<const db::SettlementRaceRow> settlement_races() const noexcept;
+    // P6-09e 2: the rows of table race_relation (history), as written.
+    [[nodiscard]] std::span<const db::RaceRelationRow> race_relations() const noexcept;
     [[nodiscard]] std::span<const db::RockDistrictTableRow> rock_districts() const noexcept;
     // P6-08a 2: the land marks, settlement plans and land moods committed in
     // this run, and whether a stage of that name was committed in this run.

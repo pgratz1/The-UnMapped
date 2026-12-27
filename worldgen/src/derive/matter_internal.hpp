@@ -11,9 +11,11 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -64,6 +66,11 @@ struct Cand {
     std::vector<CoreActor> core;
     std::int64_t bonus = 0, score = 0;
     std::int64_t n_e = 0, n_r = 0, n_u = 0, span = 0;
+    std::int64_t n_d = 0, age = 0;  // P6-09e 5
+    // P6-09e 9.2: what the side rules of the kind read besides the core:
+    // K9: V, every vassal by (since, id); K14: the realms named as
+    // `civilization` by a counted civ_seceded, ascending, distinct.
+    std::vector<Id> aux;
 };
 // 6: the total order, largest first.
 [[nodiscard]] bool cand_before(const Cand& a, const Cand& b) noexcept;
@@ -73,6 +80,7 @@ struct Thresholds {
     std::int64_t relic_min_corruptions = 0, scourge_min_raids = 0, refuge_max_towns = 0, refuge_min_lost = 0,
                  fallen_min_towns = 0, fallen_min_years = 0, fallen_min_remnants = 0, war_min_years = 0,
                  dominion_min_vassals = 0, faith_min_towns = 0, blight_min_strength = 0;
+    std::int64_t besieged_min_lost = 0, besieged_permille = 0, enmity_min_wars = 0;  // P6-09e 4.4
 };
 [[nodiscard]] Thresholds thresholds_of(const MatterTuning& t, bool relaxed) noexcept;
 
@@ -129,6 +137,49 @@ public:
     // An entity of an actor type (1, 2, 3, 6, 7, 8) exists.
     [[nodiscard]] bool entity_exists(Id type, Id id) const;
 
+    // --- P6-09e ---
+    // 0: the heart entity of a heart.
+    [[nodiscard]] static Ref heart_entity(const Loc& heart);
+    // 0: the war_declared events naming both realms, ascending; wars(p, q) is their number.
+    [[nodiscard]] const std::vector<Id>& war_events(Id p, Id q) const;
+    [[nodiscard]] std::int64_t wars(Id p, Id q) const { return static_cast<std::int64_t>(war_events(p, q).size()); }
+    // Every pair (smaller id, larger id) with a war_declared, ascending.
+    [[nodiscard]] const std::map<std::pair<Id, Id>, std::vector<Id>>& war_pairs() const noexcept { return wars_; }
+    // The causes of an event (event_cause rows with event = it), ascending.
+    [[nodiscard]] const std::vector<Id>& causes_of(Id event) const;
+    // The events naming both realms as type-3 participants, ascending.
+    [[nodiscard]] std::vector<Id> naming_both(Id p, Id q) const;
+    // A relation row of that kind in force at E from (a_type, a) to (b_type, b).
+    [[nodiscard]] bool in_force(std::string_view kind, Id a_type, Id a, Id b_type, Id b) const;
+    // A realm-to-realm row of that kind in force at E joining p and q, in either order.
+    [[nodiscard]] bool joined(std::string_view kind, Id p, Id q) const;
+    // The realms joined to c by a realm-to-realm row of that kind in force, ascending, distinct.
+    [[nodiscard]] const std::vector<Id>& partners(std::string_view kind, Id c) const;
+    [[nodiscard]] bool at_odds(Id p, Id q) const { return joined("war", p, q) || joined("enmity", p, q); }
+    // The since_event of the vassal row in force with a_id v and b_id o; 0 none.
+    [[nodiscard]] Id vassal_since(Id v, Id o) const;
+    // 0: S(o) and M(o).
+    [[nodiscard]] Id serves(Id order) const;
+    [[nodiscard]] Id master(Id order) const;
+    // 0: aggrieved vassal v of overlord o.
+    [[nodiscard]] bool aggrieved(Id v, Id o) const;
+    // 0: evil god, evil race, evil realm (a realm of an evil race, live or not).
+    [[nodiscard]] bool evil_god(Id god) const;
+    [[nodiscard]] bool evil_realm(Id civ) const;
+    // A cult: a faction of kind 1, not ended; an order: of kind 3, not ended.
+    [[nodiscard]] bool is_cult(Id faction) const;
+    [[nodiscard]] bool is_order(Id faction) const;
+    // The standing settlements of the hidden_in rows in force of a cult, ascending, distinct.
+    [[nodiscard]] std::vector<Id> hidden_towns(Id cult, bool standing_only) const;
+    // 7.2 step 7: the holder of a heart; 0 none.
+    [[nodiscard]] Id heart_holder(const Loc& heart) const;
+    // 12.1: where the voice of a lead is found; form 0 none.
+    [[nodiscard]] Loc court_of(Id type, Id id) const;
+    // 10.2: H(obj), (0, 0) none.
+    [[nodiscard]] Ref holder_of_object(Id type, Id id) const;
+    // The latest race_relation band of two races; -1 none.
+    [[nodiscard]] std::int64_t race_band(Id a, Id b) const;
+
 private:
     std::map<Id, Id> covering_;
     std::map<Id, Id> hold_of_;
@@ -138,6 +189,14 @@ private:
     std::map<Id, std::size_t> mark_of_event_;
     std::map<Id, Id> controller_;
     std::vector<Id> empty_;
+    std::map<std::pair<Id, Id>, std::vector<Id>> wars_;
+    std::map<Id, std::vector<Id>> causes_;
+    std::set<std::tuple<std::string, Id, Id, Id, Id>, std::less<>> in_force_;
+    std::map<std::pair<std::string, Id>, std::vector<Id>, std::less<>> partners_;
+    std::map<std::pair<Id, Id>, Id> vassal_since_;
+    std::map<Id, Id> serves_;
+    std::map<Id, Id> masters_;
+    std::set<Id> grievance_;  // the realms that are giver or target of a vassal_grievance hook
 };
 
 // 5, 6: every candidate of K1 to K11, scored, in the total order. skipped
@@ -150,6 +209,12 @@ private:
 struct ActorOut {
     int role = 0;
     Id type = 0, id = 0, event = 0;
+    // P6-09e 8 to 10.
+    int side = 0, stance = 0;
+    Id toward_type = 0, toward = 0;
+    int want = 0;
+    Id want_type = 0, want_ref = 0;
+    int ending = 0;
 };
 struct PlaceOut {
     int role = 0;
@@ -161,6 +226,32 @@ struct KeyOut {
     int cls = 0;
     int place = 0;  // a seq of places
     Id holder = 0;
+    int reason = 0;  // P6-09e 12.2
+    Id reason_type = 0, reason_ref = 0;
+};
+// P6-09e 9: one side.
+struct SideOut {
+    int rule = 0;
+    Id lead_type = 0, lead = 0;
+    int want = 0;
+    Id want_type = 0, want_ref = 0;
+    int lead_seq = 0, ending = 0, voice = 0;  // actor seq, ending seq, actor seq
+    Id open_type = 0, open_ref = 0;
+    int service = 0;
+    Id service_type = 0, service_ref = 0, service_hook = 0;
+    int place = 0;  // the seq of its court, 0 none
+};
+// P6-09e 10.2: one ending.
+struct EndingOut {
+    int outcome = 0;
+    Id object_type = 0, object = 0, gainer_type = 0, gainer = 0, loser_type = 0, loser = 0;
+    int seal = 0, side = 0;
+};
+// P6-09e 12.5: one rumour row.
+struct RumourOut {
+    int side = 0, source = 0;
+    Id settlement = 0, point_type = 0, point_ref = 0;
+    int place = 0;
 };
 // A matter composed by 8 to 11 (hooks and title apart).
 struct Composed {
@@ -175,6 +266,14 @@ struct Composed {
     bool widened = false;
     std::string title;
     bool title_fallback = false;
+    // P6-09e.
+    std::vector<SideOut> sides;
+    std::vector<EndingOut> endings;
+    std::vector<RumourOut> rumours;
+    std::vector<std::pair<Id, int>> hooks;  // 12.3: (hook, tie), ascending hook
+    std::vector<Id> victims;                // 9.6: V of the dark thing, ascending (empty outside kinds 1, 2, 3, 5)
+    int dark_step = 0;                      // 9.6: the step of DARK that gave the lead; 0 none
+    bool two_sided = false, sideless = false;
 };
 // 8 to 11: `great`: as the great matter M1 (keys and the ties of 11).
 [[nodiscard]] Composed compose(const MatterFacts& mf, const MatterTuning& t, const Cand& c, bool great);
@@ -184,7 +283,7 @@ struct Composed {
 // those of the subject when it is a realm; another subject excludes no realm
 // and rule 3 then takes events in ascending id only.
 void widen(const MatterFacts& mf, Composed& m);
-// Invariant 9: the five counts and the floor test.
+// Invariant 9: the five counts and the floor test (P6-09e 6.2: actors other than voices).
 struct Richness {
     std::int64_t places = 0, regions = 0, actors = 0, keys = 0, events = 0;
     [[nodiscard]] bool ok() const noexcept {
@@ -196,6 +295,31 @@ struct Richness {
 [[nodiscard]] std::vector<std::pair<Id, int>> hook_links(const MatterFacts& mf, const Composed& m);
 // 10.4: sets m.title and m.title_fallback.
 void set_title(const MatterFacts& mf, const MatterTuning& t, Composed& m);
+
+// --- P6-09e (matter_sides.cpp, matter_links.cpp, matter_rumours.cpp) ---
+// The (type, id) of an actor or object is usable as a lead: an entity that
+// exists; a realm live, a faction not ended, a figure alive.
+// 9.2, 9.6, 9.3: the sides of the candidate (leads, wants, rules), before the
+// actors; sets m.sides, m.victims, m.dark_step.
+void build_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m);
+// 7.2 steps 8 and 9, 8, 9.5, 10, 11: keepers, voices and openers, stances,
+// the side, want and ending of every actor, the endings, the hooks of 12.3,
+// the services, the rumours of 12.5, and two_sided of 6.1.
+void finish_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m, bool great);
+// 8, 9.5, 10.1: the stance, side, want and ending of every actor again (after the widening).
+void assign_stances(const MatterFacts& mf, Composed& m);
+// 8: the first of the tests 1 to 7 that p passes against q, as its stance; 0 none. x: X, ascending.
+[[nodiscard]] int stance_between(const MatterFacts& mf, Ref p, Ref q, std::span<const Id> x, int last_test);
+// 9.4: two wants with their objects are opposed in a matter of that subject and heart.
+[[nodiscard]] bool opposed(const Cand& c, int want_a, Ref obj_a, int want_b, Ref obj_b);
+// 12.5: the rumour rows of a composed matter.
+void compose_rumours(const MatterFacts& mf, const MatterTuning& t, Composed& m);
+// 12.4: the links of the stored matters (matter ids 1, 2, ... in order), ascending.
+[[nodiscard]] std::vector<db::MatterLinkRow> matter_links(const MatterFacts& mf, std::span<const Composed* const> matters);
+// 12.3: the approach town of a heart (N(heart cell, the heart's settlement)); 0 none.
+[[nodiscard]] Id approach_town(const MatterFacts& mf, const Loc& heart);
+// 9.2: the first core actor of a role and type; 0 none.
+[[nodiscard]] Id core_first(const Cand& c, int role, Id type);
 
 // 7: the whole derivation.
 struct MatterRun {

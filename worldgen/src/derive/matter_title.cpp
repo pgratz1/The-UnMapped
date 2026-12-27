@@ -138,6 +138,16 @@ bool form_barred(const MatterFacts& mf, const MatterTuning& t, const Cand& c, st
     return w == nullptr || mf.end_year() - w->year < t.war_min_years;
 }
 
+// P6-09e 13: more than two occurrences of the bytes " of ".
+bool stacked(std::string_view text) {
+    constexpr std::string_view OF = " of ";
+    int n = 0;
+    for (std::size_t at = text.find(OF); at != std::string_view::npos; at = text.find(OF, at + 1)) {
+        ++n;
+    }
+    return n > 2;
+}
+
 }  // namespace
 
 void set_title(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
@@ -147,15 +157,20 @@ void set_title(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
     if (!forms.empty()) {
         const auto count = static_cast<std::int64_t>(forms.size());
         const std::int64_t first = (m.cand.subject + 31 * m.cand.heart.region) % count;
-        for (std::int64_t k = 0; k < count; ++k) {
-            std::string text;
-            const std::size_t i = static_cast<std::size_t>((first + k) % count);
-            if (form_barred(mf, t, m.cand, i)) {
-                continue;
-            }
-            if (fill(forms[i], n, text) && text.size() <= MATTER_TITLE_MAX) {
-                m.title = std::move(text);
-                return;
+        // P6-09e 13: the first walk skips a form with more than two " of ";
+        // when it finds none, the walk is repeated without that rule.
+        for (const bool genitive_rule : {true, false}) {
+            for (std::int64_t k = 0; k < count; ++k) {
+                std::string text;
+                const std::size_t i = static_cast<std::size_t>((first + k) % count);
+                if (form_barred(mf, t, m.cand, i)) {
+                    continue;
+                }
+                if (fill(forms[i], n, text) && text.size() <= MATTER_TITLE_MAX &&
+                    !(genitive_rule && stacked(text))) {
+                    m.title = std::move(text);
+                    return;
+                }
             }
         }
     }

@@ -1850,10 +1850,14 @@ void StageWriter::write_matter_actor(const MatterActorRow& row) {
     require_open(state_, "write_matter_actor");
     const std::pair<std::int64_t, std::int64_t> key{row.matter, row.seq};
     require_next_pair("write_matter_actor", key, state_->history_keys.matter_actor);
-    const std::int64_t ints[6] = {row.matter, row.seq, row.role, row.type, row.ref, row.event};
+    const std::int64_t ints[14] = {row.matter, row.seq,         row.role,   row.type, row.ref,
+                                   row.event,  row.side,        row.stance, row.toward_type, row.toward,
+                                   row.want,   row.want_type,   row.want_ref, row.ending};
     insert_row(state_->db.get(),
-               "INSERT INTO matter_actor (matter, seq, role, type, ref, event) VALUES (?1, ?2, ?3, ?4, ?5, ?6)", 1,
-               ints, NO_TEXT, "matter_actor row " + key_text(key));
+               "INSERT INTO matter_actor (matter, seq, role, type, ref, event, side, stance, toward_type, toward, "
+               "want, want_type, want_ref, ending) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, "
+               "?14)",
+               1, ints, NO_TEXT, "matter_actor row " + key_text(key));
     state_->history_keys.matter_actor = key;
 }
 
@@ -1871,10 +1875,11 @@ void StageWriter::write_matter_key(const MatterKeyRow& row) {
     require_open(state_, "write_matter_key");
     const std::pair<std::int64_t, std::int64_t> key{row.matter, row.seq};
     require_next_pair("write_matter_key", key, state_->history_keys.matter_key);
-    const std::int64_t ints[7] = {row.matter, row.seq, row.type, row.ref, row.cls, row.place, row.holder_civ};
+    const std::int64_t ints[10] = {row.matter, row.seq,        row.type,   row.ref,         row.cls,
+                                   row.place,  row.holder_civ, row.reason, row.reason_type, row.reason_ref};
     insert_row(state_->db.get(),
-               "INSERT INTO matter_key (matter, seq, type, ref, class, place, holder_civ) VALUES (?1, ?2, ?3, ?4, "
-               "?5, ?6, ?7)",
+               "INSERT INTO matter_key (matter, seq, type, ref, class, place, holder_civ, reason, reason_type, "
+               "reason_ref) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                1, ints, NO_TEXT, "matter_key row " + key_text(key));
     state_->history_keys.matter_key = key;
 }
@@ -1896,6 +1901,63 @@ void StageWriter::write_matter_hook(const MatterHookRow& row) {
     insert_row(state_->db.get(), "INSERT INTO matter_hook (matter, hook, tie) VALUES (?1, ?2, ?3)", 1, ints, NO_TEXT,
                "matter_hook row " + key_text(key));
     state_->history_keys.matter_hook = key;
+}
+
+void StageWriter::write_matter_side(const MatterSideRow& row) {
+    require_open(state_, "write_matter_side");
+    const std::pair<std::int64_t, std::int64_t> key{row.matter, row.seq};
+    require_next_pair("write_matter_side", key, state_->history_keys.matter_side);
+    const std::int64_t ints[16] = {row.matter,       row.seq,         row.rule,         row.lead,
+                                   row.want,         row.want_type,   row.want_ref,     row.ending,
+                                   row.voice,        row.open_type,   row.open_ref,     row.service,
+                                   row.service_type, row.service_ref, row.service_hook, row.place};
+    insert_row(state_->db.get(),
+               "INSERT INTO matter_side (matter, seq, rule, lead, want, want_type, want_ref, ending, voice, "
+               "open_type, open_ref, service, service_type, service_ref, service_hook, place) VALUES (?1, ?2, ?3, "
+               "?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+               1, ints, NO_TEXT, "matter_side row " + key_text(key));
+    state_->history_keys.matter_side = key;
+}
+
+void StageWriter::write_matter_ending(const MatterEndingRow& row) {
+    require_open(state_, "write_matter_ending");
+    const std::pair<std::int64_t, std::int64_t> key{row.matter, row.seq};
+    require_next_pair("write_matter_ending", key, state_->history_keys.matter_ending);
+    const std::int64_t ints[11] = {row.matter, row.seq,        row.outcome, row.object_type, row.object, row.gainer_type,
+                                   row.gainer, row.loser_type, row.loser,   row.seal,        row.side};
+    insert_row(state_->db.get(),
+               "INSERT INTO matter_ending (matter, seq, outcome, object_type, object, gainer_type, gainer, "
+               "loser_type, loser, seal, side) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+               1, ints, NO_TEXT, "matter_ending row " + key_text(key));
+    state_->history_keys.matter_ending = key;
+}
+
+void StageWriter::write_matter_link(const MatterLinkRow& row) {
+    require_open(state_, "write_matter_link");
+    const std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t> key{row.a, row.b, row.tie,
+                                                                                              row.type, row.ref};
+    const std::string key_str = "(" + format_i64(row.a) + ", " + format_i64(row.b) + ", " + format_i64(row.tie) + ", " +
+                                format_i64(row.type) + ", " + format_i64(row.ref) + ")";
+    if (row.a < 1 || key <= state_->history_keys.matter_link) {
+        fatal_text("StageWriter::write_matter_link: row " + key_str + " is out of key order");
+    }
+    const std::int64_t ints[5] = {row.a, row.b, row.tie, row.type, row.ref};
+    insert_row(state_->db.get(), "INSERT INTO matter_link (a, b, tie, type, ref) VALUES (?1, ?2, ?3, ?4, ?5)", 1, ints,
+               NO_TEXT, "matter_link row " + key_str);
+    state_->history_keys.matter_link = key;
+}
+
+void StageWriter::write_matter_rumour(const MatterRumourRow& row) {
+    require_open(state_, "write_matter_rumour");
+    const std::pair<std::int64_t, std::int64_t> key{row.matter, row.seq};
+    require_next_pair("write_matter_rumour", key, state_->history_keys.matter_rumour);
+    const std::int64_t ints[8] = {row.matter,     row.seq,        row.side,      row.source,
+                                  row.settlement, row.point_type, row.point_ref, row.place};
+    insert_row(state_->db.get(),
+               "INSERT INTO matter_rumour (matter, seq, side, source, settlement, point_type, point_ref, place) "
+               "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+               1, ints, NO_TEXT, "matter_rumour row " + key_text(key));
+    state_->history_keys.matter_rumour = key;
 }
 
 void StageWriter::write_region_name(const RegionNameRow& row) {

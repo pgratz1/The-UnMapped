@@ -91,6 +91,8 @@ inline constexpr std::string_view REPORT_HEADER_V21 = "# worldgen report v21";
 // block [great_matter] after [quest_hooks] in a world that ran stage matter.
 // This is the format build_report emits.
 inline constexpr std::string_view REPORT_HEADER_V22 = "# worldgen report v22";
+// P6-09e 18: v23, the block [great_matter] with fourteen actor roles, eight place roles and the lines from sides on.
+inline constexpr std::string_view REPORT_HEADER_V23 = "# worldgen report v23";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every

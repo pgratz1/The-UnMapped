@@ -1,22 +1,40 @@
-// P6-09b 17: the block [great_matter] of the world report v22 and the dossier
-// of `report --matter`, both through MatterIndex (the one reader path).
+// P6-09b 17, amended by P6-09e 18: the block [great_matter] of the world
+// report v23 and the dossier of `report --matter`, both through MatterIndex
+// (the one reader path).
 //
 // The dossier, part of the cross-platform text contract. For each matter in
 // rank order (a blank line between two):
 //   great matter: <title>            (rank 1; "lesser matter <rank>: <title>" after)
 //   <label>; <state word>; score <S>[; floor <f>]      (floor only when > 0)
+//   sides:
+//     <n>. <lead> wants to <want word> <object>; voice: <figure | none>; opens <opening>; court: <place | none>[; the dark party]
+//   rumours:
+//     <settlement>: <of the matter | of side <n>>, <source word>; points at <entity>
 //   actors:
-//     <role word>: <entity>
+//     <role word>: <entity>[, <stance word> <toward>[, opposed in this matter]][; side <n> | ; uncommitted][; wants to <want word> <object>]
 //   places:
 //     <place word>: <place> at (<x>, <y>)[; of <entity>]
 //   events:
 //     <year>: <sentence of render_event>
+//   endings:
+//     <n>. <outcome word> <object>[; to <gainer>][; <loser> loses][; sealed | ; loosed]; favoured by <actors, actor order, ", " between | no one>
 //   keys:                            (rank 1)
-//     <class word>: <thing> at <place>[; held by <realm>]
+//     <class word>: <thing> at <place>[; held by <realm>]; <reason word>[ <entity>]
 //   great dungeons:                  (rank 1; every row of matter_dungeon)
 //     <owner site>: <tie word>[ (lesser matter <rank>)]
 //   hooks:
 //     <template title>: <giver> -> <target>
+//   crosses:                         (rank 1; every row of matter_link with a = 1)
+//     <title of matter b>: <link word> <entity | template title of the hook>
+// <opening> is "by standing with <opener> (<service>)" for a realm or a
+// faction opener, "by winning over <figure> (<service>)" for a figure
+// opener and "cannot be joined" for none; <service> is the service word,
+// then ": <entity>" when the service has an object, or ": <template title>"
+// when it has a hook. "; uncommitted" is written for a realm or a faction of
+// side 0 only. ", opposed in this matter" follows "ally of" when the actor
+// and the lead it is an ally of lead two opposed sides (lead ruling L-E9).
+// Want and outcome 12 are written "wake" in a matter of kind scourge and
+// "unleash" otherwise (lead ruling L-E10). "sealed" is seal 1, "loosed" 2.
 // An entity is written as the history report writes it: "<name> (<tag>)" with
 // the tags ra, g, c, s, rg, f, fa, m, si, ar and the id, or the tag alone when
 // it has no name; a derived site is "<kind word> (si<id>)"; a chronicle is
@@ -31,6 +49,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "worldgen/core/error.hpp"
@@ -217,6 +236,30 @@ struct Namer {
     }
 };
 
+// Lead ruling L-E10 (print only): want and outcome 12 of a scourge read "wake".
+std::string want_word(const MatterEntry& m, int want) {
+    if (want == derive::MATTER_WANT_UNLEASH && m.kind == derive::MATTER_KIND_SCOURGE) {
+        return "wake";
+    }
+    return std::string(matter_want_word(want));
+}
+
+// 9.4 over two stored sides.
+bool sides_opposed(const MatterEntry& m, const MatterSide& s, const MatterSide& t) {
+    using Ref = std::pair<std::int64_t, std::int64_t>;
+    Ref heart{0, 0};
+    if (!m.places.empty()) {
+        const MatterPlace& h = m.places.front();
+        heart = h.form == derive::MATTER_FORM_SITE         ? Ref{9, h.site}
+                : h.form == derive::MATTER_FORM_SETTLEMENT ? Ref{4, h.settlement}
+                                                           : Ref{5, h.region};
+    }
+    const Ref subject{m.subject_type, m.subject};
+    const auto prize = [&](const Ref& r) { return r == subject || r == heart; };
+    const Ref os{s.want_type, s.want_ref}, ot{t.want_type, t.want_ref};
+    return (os == ot || (prize(os) && prize(ot))) && derive::matter_opposed(s.want, t.want);
+}
+
 std::string_view key_class_word(int cls) {
     switch (cls) {
         case 1: return "bound";
@@ -250,8 +293,16 @@ db::Result<std::string> great_matter_section(const db::WorldReader& world) {
         const auto line = [&out](std::string_view key, const std::string& value) {
             out += std::string(key) + " =" + (value.empty() ? "" : " " + value) + "\n";
         };
-        std::array<std::int64_t, 8> places{};
-        std::array<std::int64_t, 10> actors{};
+        std::array<std::int64_t, derive::MATTER_PLACE_COUNT + 1> places{};
+        std::array<std::int64_t, derive::MATTER_ROLE_COUNT + 1> actors{};
+        std::array<std::int64_t, 12> rules{};
+        std::array<std::int64_t, 13> outcomes{};
+        std::array<std::int64_t, 4> openers{};  // types 3, 7, 6, 0
+        std::array<std::int64_t, 8> services{};
+        std::array<std::int64_t, 11> stances{};
+        std::array<std::int64_t, 9> reasons{};
+        std::array<std::int64_t, 4> sources{};
+        std::int64_t uncommitted = 0, lesser_full = 0;
         std::array<std::int64_t, 4> classes{};
         std::array<std::int64_t, 4> ties{};
         std::set<std::int64_t> regions, realms, holders;
@@ -275,6 +326,27 @@ db::Result<std::string> great_matter_section(const db::WorldReader& world) {
             for (const auto& [hook, tie] : m->hooks) {
                 ++ties[static_cast<std::size_t>(tie)];
             }
+            for (const MatterActor& a : m->actors) {
+                ++stances[static_cast<std::size_t>(a.stance)];
+                uncommitted += a.side == 0 && (a.type == 3 || a.type == 7) ? 1 : 0;
+            }
+            for (const MatterKey& k : m->keys) {
+                ++reasons[static_cast<std::size_t>(k.reason)];
+            }
+            for (const MatterSide& s : m->sides) {
+                ++rules[static_cast<std::size_t>(s.rule)];
+                ++openers[s.open_type == 3 ? 0U : (s.open_type == 7 ? 1U : (s.open_type == 6 ? 2U : 3U))];
+                ++services[static_cast<std::size_t>(s.service)];
+            }
+            for (const MatterEnding& e : m->endings) {
+                ++outcomes[static_cast<std::size_t>(e.outcome)];
+            }
+            for (const MatterRumour& r : m->rumours) {
+                ++sources[static_cast<std::size_t>(r.source)];
+            }
+        }
+        for (const MatterEntry& e : l.matters.rows()) {
+            lesser_full += e.id > 1 && e.events.size() >= 3 ? 1 : 0;
         }
         const auto n = [](std::size_t v) { return num(static_cast<std::int64_t>(v)); };
         line("kind", m != nullptr ? std::string(matter_kind_word(m->kind)) : "none");
@@ -313,6 +385,24 @@ db::Result<std::string> great_matter_section(const db::WorldReader& world) {
         line("lesser_kinds", lesser);
         line("thin", num(c.thin));
         line("widened", num(c.widened));
+        line("sides", num(c.sides));
+        line("sides_by_rule", slashed(rules, 1));
+        line("two_sided", num(c.two_sided));
+        line("side_pass", num(c.side_pass));
+        line("dark", num(c.dark));
+        line("endings", num(c.endings));
+        line("endings_by_outcome", slashed(outcomes, 1));
+        line("voices", num(c.voices));
+        line("openers", slashed(openers, 0));
+        line("services", slashed(services, 0));
+        line("stances", slashed(stances, 0));
+        line("uncommitted", num(uncommitted));
+        line("keys_by_reason", slashed(reasons, 1));
+        line("links", num(c.links));
+        line("lesser_full", num(lesser_full));
+        line("rumours", num(c.rumours));
+        line("rumour_towns", num(c.rumour_towns));
+        line("rumours_by_source", slashed(sources, 1));
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the section [great_matter]"};
@@ -346,6 +436,20 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
         const Loaded& l = all.value();
         const Namer name{l};
         std::string out;
+        const auto hook_title = [&l](std::int64_t hook) {
+            std::string title;
+            for (const HookEntry& r : l.hooks.rows()) {  // ascending id
+                if (r.id != hook) {
+                    continue;
+                }
+                for (const TemplateEntry& t : l.hooks.templates()) {
+                    if (t.id == r.templ) {
+                        title = t.title;
+                    }
+                }
+            }
+            return title.empty() ? "h" + num(hook) : title;
+        };
         for (const MatterEntry& m : l.matters.rows()) {
             if (m.id > 1) {
                 out += "\n";
@@ -360,9 +464,66 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
             }
             out += label + "; " + std::string(matter_state_word(m.state)) + "; score " + num(m.score) +
                    (m.floor > 0 ? "; floor " + num(m.floor) : std::string()) + "\n";
+            out += "sides:\n";
+            for (const MatterSide& s : m.sides) {
+                const MatterActor& lead = m.actors[static_cast<std::size_t>(s.lead - 1)];
+                std::string service = std::string(matter_service_word(s.service));
+                if (s.service_ref != 0) {
+                    service += ": " + name.entity(s.service_type, s.service_ref);
+                } else if (s.service_hook != 0) {
+                    service += ": " + hook_title(s.service_hook);
+                }
+                std::string opening = "cannot be joined";
+                if (s.open_type != 0) {
+                    opening = std::string(s.open_type == 6 ? "by winning over " : "by standing with ") +
+                              name.entity(s.open_type, s.open_ref) + " (" + service + ")";
+                }
+                out += "  " + num(s.seq) + ". " + name.entity(lead.type, lead.ref) + " wants to " + want_word(m, s.want) +
+                       " " + name.entity(s.want_type, s.want_ref) + "; voice: " +
+                       (s.voice != 0 ? name.entity(6, m.actors[static_cast<std::size_t>(s.voice - 1)].ref)
+                                     : std::string("none")) +
+                       "; opens " + opening + "; court: " +
+                       (s.place != 0 ? name.place(m.places[static_cast<std::size_t>(s.place - 1)]) : std::string("none")) +
+                       (s.rule == derive::MATTER_SIDE_RULE_DARK ? "; the dark party" : "") + "\n";
+            }
+            out += "rumours:\n";
+            for (const MatterRumour& r : m.rumours) {
+                out += "  " + name.entity(4, r.settlement) + ": " +
+                       (r.side == 0 ? std::string("of the matter") : "of side " + num(r.side)) + ", " +
+                       std::string(matter_rumour_word(r.source)) + "; points at " +
+                       name.entity(r.point_type, r.point_ref) + "\n";
+            }
             out += "actors:\n";
             for (const MatterActor& a : m.actors) {
-                out += "  " + std::string(matter_actor_word(a.role)) + ": " + name.entity(a.type, a.ref) + "\n";
+                out += "  " + std::string(matter_actor_word(a.role)) + ": " + name.entity(a.type, a.ref);
+                if (a.stance != 0) {
+                    out += ", " + std::string(matter_stance_word(a.stance)) + " " + name.entity(a.toward_type, a.toward);
+                    // Lead ruling L-E9: an ally of a lead whose side it opposes.
+                    const MatterSide* own = nullptr;
+                    const MatterSide* other = nullptr;
+                    for (const MatterSide& s : m.sides) {
+                        const MatterActor& lead = m.actors[static_cast<std::size_t>(s.lead - 1)];
+                        if (s.lead == a.seq) {
+                            own = &s;
+                        }
+                        if (lead.type == a.toward_type && lead.ref == a.toward) {
+                            other = &s;
+                        }
+                    }
+                    if (a.stance == derive::MATTER_STANCE_ALLY && own != nullptr && other != nullptr && own != other &&
+                        sides_opposed(m, *own, *other)) {
+                        out += ", opposed in this matter";
+                    }
+                }
+                if (a.side != 0) {
+                    out += "; side " + num(a.side);
+                } else if (a.type == 3 || a.type == 7) {
+                    out += "; uncommitted";
+                }
+                if (a.want != 0) {
+                    out += "; wants to " + want_word(m, a.want) + " " + name.entity(a.want_type, a.want_ref);
+                }
+                out += "\n";
             }
             out += "places:\n";
             for (const MatterPlace& p : m.places) {
@@ -376,13 +537,33 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
                 out += "  " + num(ev.row.year) + ": " + escape_history_text(history::render_event(l.history.view, e.event)) +
                        "\n";
             }
+            out += "endings:\n";
+            for (const MatterEnding& e : m.endings) {
+                out += "  " + num(e.seq) + ". " + want_word(m, e.outcome) + " " + name.entity(e.object_type, e.object);
+                if (e.gainer != 0) {
+                    out += "; to " + name.entity(e.gainer_type, e.gainer);
+                }
+                if (e.loser != 0) {
+                    out += "; " + name.entity(e.loser_type, e.loser) + " loses";
+                }
+                out += e.seal == derive::MATTER_SEAL_CONTAINED ? "; sealed"
+                                                               : (e.seal == derive::MATTER_SEAL_LOOSED ? "; loosed" : "");
+                std::string favoured;
+                for (const MatterActor& a : m.actors) {
+                    if (a.ending == e.seq) {
+                        favoured += (favoured.empty() ? "" : ", ") + name.entity(a.type, a.ref);
+                    }
+                }
+                out += "; favoured by " + (favoured.empty() ? std::string("no one") : favoured) + "\n";
+            }
             if (m.id == 1) {
                 out += "keys:\n";
                 for (const MatterKey& k : m.keys) {
                     const MatterPlace& p = m.places[static_cast<std::size_t>(k.place - 1)];
                     out += "  " + std::string(key_class_word(k.cls)) + ": " + name.entity(k.type, k.ref) + " at " +
                            name.place(p) + (k.holder_civ != 0 ? "; held by " + name.entity(3, k.holder_civ) : std::string()) +
-                           "\n";
+                           "; " + std::string(matter_reason_word(k.reason)) +
+                           (k.reason_ref != 0 ? " " + name.entity(k.reason_type, k.reason_ref) : std::string()) + "\n";
                 }
                 out += "great dungeons:\n";
                 for (const MatterDungeon& d : l.matters.dungeons()) {
@@ -411,6 +592,17 @@ db::Result<std::string> matter_dossier(const db::WorldReader& world) {
                 }
                 out += "  " + title + ": " + name.entity(h->giver_type, h->giver_id) + " -> " +
                        name.entity(h->target_type, h->target_id) + "\n";
+            }
+            if (m.id == 1) {
+                out += "crosses:\n";
+                for (const MatterLink& k : l.matters.links()) {
+                    if (k.a != 1) {
+                        continue;
+                    }
+                    const MatterEntry& other = l.matters.rows()[static_cast<std::size_t>(k.b - 1)];
+                    out += "  " + escape_history_text(other.title) + ": " + std::string(matter_link_word(k.tie)) + " " +
+                           (k.tie == derive::MATTER_LINK_HOOK ? hook_title(k.ref) : name.entity(k.type, k.ref)) + "\n";
+                }
             }
         }
         return out;

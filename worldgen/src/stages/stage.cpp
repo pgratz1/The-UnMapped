@@ -333,6 +333,11 @@ std::span<const db::SiteRow> StageContext::sites() const noexcept {
 
 void StageContext::write_race_relation(const db::RaceRelationRow& row) {
     state_->stage.write_race_relation(row);
+    state_->written_rows.race_relations.push_back(row);
+}
+
+std::span<const db::RaceRelationRow> StageContext::race_relations() const noexcept {
+    return state_->pipeline.rows().race_relations;
 }
 
 void StageContext::write_settlement_race(const db::SettlementRaceRow& row) {
@@ -687,6 +692,22 @@ void StageContext::write_matter_hook(const db::MatterHookRow& row) {
     state_->stage.write_matter_hook(row);
 }
 
+void StageContext::write_matter_side(const db::MatterSideRow& row) {
+    state_->stage.write_matter_side(row);
+}
+
+void StageContext::write_matter_ending(const db::MatterEndingRow& row) {
+    state_->stage.write_matter_ending(row);
+}
+
+void StageContext::write_matter_link(const db::MatterLinkRow& row) {
+    state_->stage.write_matter_link(row);
+}
+
+void StageContext::write_matter_rumour(const db::MatterRumourRow& row) {
+    state_->stage.write_matter_rumour(row);
+}
+
 void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
     state_->pipeline.writer().set_stage_meta_integer(key, value);
 }
@@ -773,6 +794,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(dungeon_prizes, more.dungeon_prizes);
     move_all(spellbooks, more.spellbooks);
     move_all(settlement_races, more.settlement_races);
+    move_all(race_relations, more.race_relations);
     move_all(rock_districts, more.rock_districts);
     move_all(land_marks, more.land_marks);
     move_all(site_plans, more.site_plans);

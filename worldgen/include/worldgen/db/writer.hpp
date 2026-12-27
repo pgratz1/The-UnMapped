@@ -836,6 +836,8 @@ struct MatterPlaceRow {
 };
 struct MatterActorRow {
     std::int64_t matter = 0, seq = 0, role = 0, type = 0, ref = 0, event = 0;
+    // Schema 38 (P6-09e 15.1).
+    std::int64_t side = 0, stance = 0, toward_type = 0, toward = 0, want = 0, want_type = 0, want_ref = 0, ending = 0;
     friend bool operator==(const MatterActorRow&, const MatterActorRow&) = default;
 };
 struct MatterEventRow {
@@ -844,6 +846,7 @@ struct MatterEventRow {
 };
 struct MatterKeyRow {
     std::int64_t matter = 0, seq = 0, type = 0, ref = 0, cls = 0, place = 0, holder_civ = 0;
+    std::int64_t reason = 0, reason_type = 0, reason_ref = 0;  // schema 38 (P6-09e 15.1)
     friend bool operator==(const MatterKeyRow&, const MatterKeyRow&) = default;
 };
 struct MatterDungeonRow {
@@ -853,6 +856,26 @@ struct MatterDungeonRow {
 struct MatterHookRow {
     std::int64_t matter = 0, hook = 0, tie = 0;
     friend bool operator==(const MatterHookRow&, const MatterHookRow&) = default;
+};
+// The rows of the tables of P6-09e 15.1 (schema 38), columns in declared order.
+struct MatterSideRow {
+    std::int64_t matter = 0, seq = 0, rule = 0, lead = 0, want = 0, want_type = 0, want_ref = 0, ending = 0, voice = 0,
+                 open_type = 0, open_ref = 0, service = 0, service_type = 0, service_ref = 0, service_hook = 0,
+                 place = 0;
+    friend bool operator==(const MatterSideRow&, const MatterSideRow&) = default;
+};
+struct MatterEndingRow {
+    std::int64_t matter = 0, seq = 0, outcome = 0, object_type = 0, object = 0, gainer_type = 0, gainer = 0,
+                 loser_type = 0, loser = 0, seal = 0, side = 0;
+    friend bool operator==(const MatterEndingRow&, const MatterEndingRow&) = default;
+};
+struct MatterLinkRow {
+    std::int64_t a = 0, b = 0, tie = 0, type = 0, ref = 0;
+    friend bool operator==(const MatterLinkRow&, const MatterLinkRow&) = default;
+};
+struct MatterRumourRow {
+    std::int64_t matter = 0, seq = 0, side = 0, source = 0, settlement = 0, point_type = 0, point_ref = 0, place = 0;
+    friend bool operator==(const MatterRumourRow&, const MatterRumourRow&) = default;
 };
 
 // The rows of the tables of P5-11 9 (schema 15).
@@ -1081,6 +1104,11 @@ public:
     void write_matter_key(const MatterKeyRow& row);
     void write_matter_dungeon(const MatterDungeonRow& row);
     void write_matter_hook(const MatterHookRow& row);
+    // Schema 38 (P6-09e 15.2): each table ascending by its key.
+    void write_matter_side(const MatterSideRow& row);
+    void write_matter_ending(const MatterEndingRow& row);
+    void write_matter_link(const MatterLinkRow& row);
+    void write_matter_rumour(const MatterRumourRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

@@ -316,5 +316,10 @@ private:
 [[nodiscard]] Result<std::vector<MatterKeyRow>> read_matter_key_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<MatterDungeonRow>> read_matter_dungeon_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<MatterHookRow>> read_matter_hook_rows(const WorldReader& world);
+// Schema 38 (P6-09e 15.1): matter_side, matter_ending, matter_link, matter_rumour, in their key order.
+[[nodiscard]] Result<std::vector<MatterSideRow>> read_matter_side_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterEndingRow>> read_matter_ending_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterLinkRow>> read_matter_link_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<MatterRumourRow>> read_matter_rumour_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

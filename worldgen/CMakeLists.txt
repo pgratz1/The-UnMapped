@@ -177,6 +177,9 @@ add_library(worldgen STATIC
     src/derive/matter_compose.cpp
     src/derive/matter_title.cpp
     src/derive/matter_checks.cpp
+    src/derive/matter_sides.cpp
+    src/derive/matter_links.cpp
+    src/derive/matter_rumours.cpp
     src/inspect/matter_index.cpp
     src/inspect/matter_report.cpp
     src/derive/rock.cpp

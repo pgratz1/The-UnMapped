@@ -1,4 +1,5 @@
-// Stage P6-09b matter, 8 to 12: the composition of a chosen matter: its
+// Stage P6-09b matter, 8 to 12, amended by P6-09e 7.2 (actors of roles 9 to
+// 14), 12.1 (courts) and 12.2 (a reason per key): the composition of a chosen matter: its
 // actors, places, events, keys and record, the ties of the great dungeons to
 // the great matter, the widening of 7.2 and the links to the quest hooks.
 // Sets are sorted vectors; every choice is a minimum over a total integer key.
@@ -118,7 +119,31 @@ void compose_actors(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
         }
         added += add_actor(mf, m, MATTER_ROLE_PATRON, T_GOD, god) ? 1 : 0;
     }
-    // 4: the witnesses, at most witness_max.
+    // P6-09e 7.2 step 4: the side leads not yet actors, in side order.
+    for (const SideOut& s : m.sides) {
+        add_actor(mf, m, MATTER_ROLE_PARTY, s.lead_type, s.lead);
+    }
+    // Step 5: the orders named in X, by the number of events, then id.
+    added = 0;
+    for (const Id order : ranked_named(mf, c.x, T_FACTION)) {
+        if (added >= t.orders_max) {
+            break;
+        }
+        if (mf.is_order(order)) {
+            added += add_actor(mf, m, MATTER_ROLE_ORDER, T_FACTION, order) ? 1 : 0;
+        }
+    }
+    // Step 6: the hosts of the orders in exile, in actor order.
+    for (std::size_t i = 0; i < m.actors.size(); ++i) {
+        const ActorOut a = m.actors[i];
+        const db::FactionRow* o = a.type == T_FACTION && mf.is_order(a.id) ? by_id(f.in.factions, a.id) : nullptr;
+        const Id host = o != nullptr ? mf.serves(o->id) : 0;
+        if (o != nullptr && host != 0 && host != o->civ && f.live(host)) {
+            add_actor(mf, m, MATTER_ROLE_HOST, T_CIV, host);
+        }
+    }
+    // Step 7: the holder of the heart, then the witnesses, at most witness_max.
+    add_actor(mf, m, MATTER_ROLE_HOLDER, T_CIV, mf.heart_holder(c.heart));
     added = 0;
     for (const Id civ : ranked_named(mf, c.x, T_CIV)) {
         if (added >= t.witness_max) {
@@ -218,6 +243,10 @@ void compose_places(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
         add_place(m, MATTER_PLACE_SCAR, ruin != 0 ? mf.site_loc(ruin) : mf.settlement_loc(u), T_SETTLEMENT, u, &added);
         scars += added ? 1 : 0;
     }
+    // P6-09e 12.1: the courts, one per side in order; one equal to an earlier place folds into it.
+    for (SideOut& s : m.sides) {
+        s.place = add_place(m, MATTER_PLACE_COURT, mf.court_of(s.lead_type, s.lead), s.lead_type, s.lead);
+    }
 }
 
 // 10.1: the stored events.
@@ -302,9 +331,99 @@ struct KeyState {
     std::vector<Id> holders;  // the realms holding a key
 };
 
-void take_key(Composed& m, KeyState& s, const Item& it, int cls) {
+// P6-09e 12.2 reason 6: the item lies at a site or settlement that is a
+// place of the matter of role 1, 3, 6, 7 or 8; (0, 0) when not.
+Ref lies_at(const Composed& m, const Loc& loc) {
+    const auto role_fits = [](int role) {
+        return role == MATTER_PLACE_HEART || role == MATTER_PLACE_STRONGHOLD || role == MATTER_PLACE_SEAT ||
+               role == MATTER_PLACE_SCAR || role == MATTER_PLACE_COURT;
+    };
+    for (const PlaceOut& p : m.places) {
+        if (role_fits(p.role) && loc.site != 0 && p.loc.form == MATTER_FORM_SITE && p.loc.site == loc.site) {
+            return {T_SITE, loc.site};
+        }
+    }
+    for (const PlaceOut& p : m.places) {
+        if (role_fits(p.role) && loc.settlement != 0 && p.loc.form == MATTER_FORM_SETTLEMENT &&
+            p.loc.settlement == loc.settlement) {
+            return {T_SETTLEMENT, loc.settlement};
+        }
+    }
+    return {0, 0};
+}
+
+// P6-09e 12.2: the first reason 1 to 6 that holds for an item, A being the
+// actors present (those of 7.2 steps 1 to 7); {8, (0, 0)} when none.
+std::pair<int, Ref> reason_of(const MatterFacts& mf, const Composed& m, const Item& it) {
+    const HookFacts& f = mf.f;
+    const auto in_a = [&m](Id type, Id id) { return id != 0 && has_actor(m, type, id); };
+    const db::ArtifactRow* a = it.type == T_ARTIFACT ? by_id(f.in.artifacts, it.ref) : nullptr;
+    const db::ArtifactHoldingRow* h = a != nullptr ? f.open_holding(a->id) : nullptr;
+    const db::DungeonPrizeRow* prize = it.type == PARAM_TYPE_PRIZE ? by_id(f.in.dungeon_prizes, it.ref) : nullptr;
+    const db::ChronicleRow* chronicle = it.type == HOOK_TYPE_CHRONICLE ? by_id(mf.in.chronicles, it.ref) : nullptr;
+    const db::SpellbookTableRow* copy = it.type == PARAM_TYPE_COPY ? by_id(f.in.spellbooks, it.ref) : nullptr;
+    const db::BookRow* book = copy != nullptr ? by_id(f.in.books, copy->book) : nullptr;
+    if (a != nullptr && in_a(T_CIV, a->civ)) {
+        return {MATTER_REASON_FORGED_FOR, {T_CIV, a->civ}};
+    }
+    if (a != nullptr) {
+        const Id k112 = HookFacts::kind("artifact_taken");
+        const std::vector<Id>& events = f.of_entity(T_ARTIFACT, a->id);
+        for (auto e = events.rbegin(); e != events.rend(); ++e) {  // the latest first
+            const db::EventRow* row = f.event(*e);
+            const Id from = row != nullptr && row->kind == k112 && f.names(*row, "artifact", a->id)
+                                ? f.role_first(*row, "from")
+                                : 0;
+            if (in_a(T_CIV, from)) {
+                return {MATTER_REASON_TAKEN_FROM, {T_CIV, from}};
+            }
+        }
+    }
+    if (h != nullptr && h->state == 5 && h->holder_type == T_FIGURE && in_a(T_FIGURE, h->holder)) {
+        return {MATTER_REASON_BURIED_WITH, {T_FIGURE, h->holder}};
+    }
+    if (prize != nullptr && in_a(T_FIGURE, prize->figure)) {
+        return {MATTER_REASON_BURIED_WITH, {T_FIGURE, prize->figure}};
+    }
+    if (a != nullptr) {
+        const Id named = mf.latest_naming(m.cand.x, T_ARTIFACT, a->id);
+        if (named != 0) {
+            return {MATTER_REASON_NAMED_IN, {PARAM_TYPE_EVENT, named}};
+        }
+    }
+    if (chronicle != nullptr && in_a(chronicle->subject_type, chronicle->subject)) {
+        return {MATTER_REASON_NAMED_IN, {chronicle->subject_type, chronicle->subject}};
+    }
+    if (book != nullptr && in_a(T_FIGURE, book->author)) {
+        return {MATTER_REASON_NAMED_IN, {T_FIGURE, book->author}};
+    }
+    if (h != nullptr && h->holder != 0 && in_a(h->holder_type, h->holder)) {
+        return {MATTER_REASON_HELD_BY, {h->holder_type, h->holder}};
+    }
+    if (in_a(T_CIV, it.holder)) {
+        return {MATTER_REASON_HELD_BY, {T_CIV, it.holder}};
+    }
+    const Ref at = lies_at(m, it.loc);
+    if (at.first != 0) {
+        return {MATTER_REASON_LIES_AT, at};
+    }
+    return {MATTER_REASON_NEAR, {0, 0}};
+}
+
+// 12.2: w of the key orders: 0 when the item has a reason 1 to 6, else 1.
+std::int64_t unreasoned(const MatterFacts& mf, const Composed& m, const Item& it) {
+    return reason_of(mf, m, it).first == MATTER_REASON_NEAR ? 1 : 0;
+}
+
+// structure: the great structure of a class-2 key (reason 7 when no earlier reason holds).
+void take_key(const MatterFacts& mf, Composed& m, KeyState& s, const Item& it, int cls, Id structure = 0) {
+    std::pair<int, Ref> reason = reason_of(mf, m, it);
+    if (reason.first == MATTER_REASON_NEAR && cls == MATTER_KEY_GREAT) {
+        reason = {MATTER_REASON_PRIZE_OF, {TYPE_STRUCTURE, structure}};
+    }
     const int seq = add_place(m, MATTER_PLACE_KEY, it.loc, 0, 0);
-    m.keys.push_back(KeyOut{it.type, it.ref, cls, seq, it.holder});
+    m.keys.push_back(KeyOut{it.type, it.ref, cls, seq, it.holder, reason.first, reason.second.first,
+                            reason.second.second});
     s.taken.insert({it.type, it.ref});
     s.regions.push_back(it.loc.region);
     if (it.holder != 0) {
@@ -392,18 +511,29 @@ void compose_keys(const MatterFacts& mf, const MatterTuning& t, Composed& m, con
         for (const db::ArtifactHoldingRow& h : f.holdings(a.id)) {
             tied = tied || (h.holder != 0 && has_actor(m, h.holder_type, h.holder));
         }
-        if (tied) {
-            if (const std::optional<Item> it = artifact_item(mf, a.id, 0)) {
-                bound.push_back(*it);
-            }
+        // P6-09e 12.2: an artifact named by an event of X; one that lies at a place of the matter.
+        tied = tied || mf.latest_naming(c.x, T_ARTIFACT, a.id) != 0;
+        const std::optional<Item> it = artifact_item(mf, a.id, 0);
+        if (it && (tied || (f.prize_site(a.id) != 0 && lies_at(m, it->loc).first != 0))) {
+            bound.push_back(*it);
+        }
+    }
+    for (const db::DungeonPrizeRow& p : f.in.dungeon_prizes) {  // ascending id: the lesser items (P6-09e 12.2)
+        if (p.kind != 3) {
+            continue;
+        }
+        const std::optional<Item> it = placed_item(mf, PARAM_TYPE_PRIZE, p.id, p.site, 0, 0);
+        if (it && ((p.civ != 0 && has_actor(m, T_CIV, p.civ)) || (p.figure != 0 && has_actor(m, T_FIGURE, p.figure)) ||
+                   lies_at(m, it->loc).first != 0)) {
+            bound.push_back(*it);
         }
     }
     for (const db::SpellbookTableRow& copy : f.in.spellbooks) {  // ascending id
         const db::BookRow* book = by_id(f.in.books, copy.book);
-        if (book != nullptr && book->author != 0 && has_actor(m, T_FIGURE, book->author)) {
-            if (const std::optional<Item> it = placed_item(mf, PARAM_TYPE_COPY, copy.id, copy.site, copy.settlement, 0)) {
-                bound.push_back(*it);
-            }
+        const std::optional<Item> it = placed_item(mf, PARAM_TYPE_COPY, copy.id, copy.site, copy.settlement, 0);
+        if (it && ((book != nullptr && book->author != 0 && has_actor(m, T_FIGURE, book->author)) ||
+                   lies_at(m, it->loc).first != 0)) {
+            bound.push_back(*it);
         }
     }
     for (const db::ChronicleRow& k : mf.in.chronicles) {  // ascending id
@@ -434,7 +564,7 @@ void compose_keys(const MatterFacts& mf, const MatterTuning& t, Composed& m, con
         if (best == nullptr) {
             break;
         }
-        take_key(m, s, *best, MATTER_KEY_BOUND);
+        take_key(mf, m, s, *best, MATTER_KEY_BOUND);
     }
     // 11: ties 1 and 2 after step 1; ties 3 to 5 before step 2.
     for (const Id x : mf.greats()) {
@@ -442,18 +572,20 @@ void compose_keys(const MatterFacts& mf, const MatterTuning& t, Composed& m, con
     }
     // Step 2: the great keys.
     for (const auto& [x, tie] : m.great_ties) {  // ascending structure
-        if (tie < MATTER_TIE_NEAR) {
+        // P6-09e 12.2: a structure tied by nearness alone gives a key only below the floor.
+        if (tie < MATTER_TIE_NEAR ||
+            (tie == MATTER_TIE_NEAR && static_cast<std::int64_t>(m.keys.size()) >= t.keys_floor)) {
             continue;
         }
         const std::vector<Id> covered = mf.covered_sites(x);
         const auto at = [&covered](Id site) { return std::binary_search(covered.begin(), covered.end(), site); };
         std::optional<Item> best;
-        std::tuple<std::int64_t, std::int64_t, Id, Id> best_key;
+        std::tuple<std::int64_t, std::int64_t, std::int64_t, Id, Id> best_key;
         const auto offer = [&](const std::optional<Item>& it, std::int64_t q) {
             if (!it || s.taken.count({it->type, it->ref}) != 0 || Ref{it->type, it->ref} == subject) {
                 return;
             }
-            const auto key = std::make_tuple(q, -it->worth, it->type, it->ref);
+            const auto key = std::make_tuple(unreasoned(mf, m, *it), q, -it->worth, it->type, it->ref);
             if (!best || key < best_key) {
                 best = it;
                 best_key = key;
@@ -470,7 +602,7 @@ void compose_keys(const MatterFacts& mf, const MatterTuning& t, Composed& m, con
             }
         }
         if (best) {
-            take_key(m, s, *best, MATTER_KEY_GREAT);
+            take_key(mf, m, s, *best, MATTER_KEY_GREAT, x);
         } else {
             ++m.great_keyless;
         }
@@ -478,13 +610,13 @@ void compose_keys(const MatterFacts& mf, const MatterTuning& t, Composed& m, con
     // Step 3: the floor keys.
     while (static_cast<std::int64_t>(m.keys.size()) < t.keys_floor) {
         std::optional<Item> best;
-        std::tuple<std::int64_t, std::int64_t, Id, Id> best_key;
+        std::tuple<std::int64_t, std::int64_t, std::int64_t, Id, Id> best_key;
         for (const db::DungeonPrizeRow& p : f.in.dungeon_prizes) {
             const std::optional<Item> it = prize_item(mf, p);
             if (!it || s.taken.count({it->type, it->ref}) != 0 || Ref{it->type, it->ref} == subject) {
                 continue;
             }
-            const auto key = std::make_tuple(ur_of(s, *it), -it->worth, it->type, it->ref);
+            const auto key = std::make_tuple(unreasoned(mf, m, *it), ur_of(s, *it), -it->worth, it->type, it->ref);
             if (!best || key < best_key) {
                 best = it;
                 best_key = key;
@@ -494,7 +626,7 @@ void compose_keys(const MatterFacts& mf, const MatterTuning& t, Composed& m, con
             m.keys_short = t.keys_floor - static_cast<std::int64_t>(m.keys.size());
             break;
         }
-        take_key(m, s, *best, MATTER_KEY_FLOOR);
+        take_key(mf, m, s, *best, MATTER_KEY_FLOOR);
     }
 }
 
@@ -552,6 +684,7 @@ std::vector<Id> points_at(const MatterFacts& mf, const db::QuestHookRow& h, std:
 Composed compose(const MatterFacts& mf, const MatterTuning& t, const Cand& c, bool great) {
     Composed m;
     m.cand = c;
+    build_sides(mf, t, m);  // P6-09e 3: the leads first (7.2 step 4, 12.1)
     compose_actors(mf, t, m);
     compose_places(mf, t, m);
     compose_events(mf, t, m);
@@ -564,6 +697,7 @@ Composed compose(const MatterFacts& mf, const MatterTuning& t, const Cand& c, bo
         add_place(m, MATTER_PLACE_RECORD,
                   record->site != 0 ? mf.site_loc(record->site) : mf.settlement_loc(record->settlement), 0, 0);
     }
+    finish_sides(mf, t, m, great);  // P6-09e 7.2 steps 8 and 9, 8 to 12
     return m;
 }
 
@@ -575,7 +709,8 @@ Richness richness(const Composed& m) {
     }
     r.places = static_cast<std::int64_t>(m.places.size());
     r.regions = static_cast<std::int64_t>(regions.size());
-    r.actors = static_cast<std::int64_t>(m.actors.size());
+    r.actors = static_cast<std::int64_t>(std::count_if(
+        m.actors.begin(), m.actors.end(), [](const ActorOut& a) { return a.role != MATTER_ROLE_VOICE; }));
     r.keys = static_cast<std::int64_t>(m.keys.size());
     r.events = static_cast<std::int64_t>(m.events.size());
     return r;
@@ -654,10 +789,10 @@ void widen(const MatterFacts& mf, Composed& m) {
 std::vector<std::pair<Id, int>> hook_links(const MatterFacts& mf, const Composed& m) {
     const Cand& c = m.cand;
     const Ref subject{c.subject_type, c.subject};
-    std::vector<Ref> core;  // the actors of roles 1, 2, 3, 4 and 9
+    std::vector<Ref> core;  // the actors of roles 1, 2, 3, 4 and (P6-09e 7.2) 9 to 14
     for (const ActorOut& a : m.actors) {
         if (a.role == MATTER_ROLE_THREAT || a.role == MATTER_ROLE_BEARER || a.role == MATTER_ROLE_HEIR ||
-            a.role == MATTER_ROLE_WARDEN || a.role == MATTER_ROLE_PARTY) {
+            a.role == MATTER_ROLE_WARDEN || a.role >= MATTER_ROLE_PARTY) {
             core.emplace_back(a.type, a.id);
         }
     }
