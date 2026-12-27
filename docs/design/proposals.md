@@ -3274,3 +3274,27 @@ Paul's answers to Q-P6-09b-1 to 6 (spec `docs/specs/p6-09b-great-matter.md` r1 s
 - **Great dungeons:** tied to the matter where they fit, the others stored as free.
 - **Quiet worlds:** the fall-back ladder is accepted, with Paul's condition: "no boring worlds, we don't want the player to invest in a character for a world and then find out that there isn't much to do in that world". So a fall-back matter must meet the full richness floor (places, regions, actors, keys, events), and calibration reports the poorest world's matter by name for judgement.
 - For the design doc: section 9's great matter gains the three states and the note that a matter may be one where evil has already won somewhere.
+
+## P6-09b the great matter as built (lead, 2026-12-27)
+
+Generator 0.62.0, schema 37, spec `docs/specs/p6-09b-great-matter.md` r3 (as built), lead rulings L-B1 to L-B26.
+
+- **Schema 37: eight new tables** (`matter`, `matter_actor`, `matter_place`, `matter_event`, `matter_key`, `matter_dungeon`, `matter_hook`, `matter_candidate`) and a last derivation stage `matter`, which draws nothing. No history byte changes.
+- **Design section 9: the great matter is stored.** Every world has one, chosen by score from what its history left, with a kind, a state (at large, contained, unredressed), a title, actors, places, events, keys, tied great dungeons and linked hooks; up to three lesser matters beside it. The player is not told; hooks and places lead to it.
+- **Measured on 200 default worlds:** a scourge in 25%, a last refuge 22.5%, a fallen realm 16.5%, a dark relic 12.5%, a dominion 7.5%, a horror awake 6%, a long war 3.5%, a hidden faith 2.5%, a horror sealed 2%, regalia in a hoard 2%. A blighted land is a lesser matter only until it can carry three events (P6-09e). The ladder for quiet worlds was needed in 2 worlds, both at its second step. The poorest world is seed 160, "The Bound Crowns of Sildstordton".
+- **Wording the lead ruled:** a war younger than 15 years is titled "The War for <place>", not "The Long War of ..."; a heart that is an unnamed ruin or grave prints as "the ruin of <settlement>" or "the grave of <figure>".
+- **The world critic's verdict: accept with findings.** As stored, a matter says who is involved but not what each wants; scourges and horrors have one side; the choice can pass over a bigger or fresher story. Paul's decisions below send these to a follow-up stage.
+- For the design doc: section 9 can describe the great matter as stored, with its eleven kinds and three states; the stage list gains P6-09e.
+
+## The great matter: Paul's direction on quests and his decisions Q-P6-09b-7 to 11 (2026-12-26, 2026-12-27)
+
+- **Quests from the great matter must not be shallow or conventional.** Paul: "Don't want them to be too shallow or too conventional, eg fetch quests (one or two fetch in a line is fine). For instance maybe the initial question giver needs to be convinced to tell the player about it by doing some work for them."
+- **The model is Daggerfall's main quest:** "a great example of a very detailed set of quests that interact and intersect".
+- **Competing choices by alignment:** "since we have different realms that are enemies that the players can align with there could be similar competing choices the play makes".
+- **Q-P6-09b-7:** the critic's larger findings are built in a follow-up stage before the phase close, **P6-09e matter: sides and choice**.
+- **Q-P6-09b-8:** a stance and a want are stored per actor, and the matter's possible endings with the actors that favour each.
+- **Q-P6-09b-9:** scourges and horrors get a second side by rule, and the choice prefers a matter with two sides.
+- **Q-P6-09b-10:** named living people become actors. Paul: "It doesn't always have to be a single actor, I can imagine if it is in the realms interest the ruler could represent that and it would unlock after service to that realm."
+- **Q-P6-09b-11:** the score weighs deaths and recency, and two kinds are added: a realm besieged, an old enmity.
+- **Ollie** (design 9's easter egg): Paul, 2026-12-27: "I think it's fine if the generator decides where he is." The generator chooses one standing town or city per world by a keyed draw and stores it; built in P6-10.
+- For the design doc: section 9 on quests gains the three points of direction (depth, intersecting lines, choices by alignment) and the rule that a giver may speak for a realm and open up after service to it; Ollie's town is the generator's choice.

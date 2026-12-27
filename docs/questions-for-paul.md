@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 537, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 542, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -22,6 +22,16 @@ None.
 | --- | --- | --- | --- |
 
 ## 2. Decided
+
+### P6-09b the great matter, after the world critic's review (answered by Paul in the session, 2026-12-27)
+
+| Id | Question | Recommendation | Answer |
+| --- | --- | --- | --- |
+| Q-P6-09b-7 | When are the world critic's larger findings on the great matter acted on? | In a follow-up stage before the phase close (P6-09e matter: sides and choice); P6-09b merges as the first cut | Paul, 2026-12-27: agreed |
+| Q-P6-09b-8 | Store what each party of a matter wants (a stance and a want per actor) and the ways the matter can end, with the actors that favour each? | Yes | Paul, 2026-12-27: agreed |
+| Q-P6-09b-9 | Scourges and horrors have one side only. Give them a second side by rule, and prefer a candidate that has two sides? | Yes | Paul, 2026-12-27: agreed |
+| Q-P6-09b-10 | May named living people (rulers, order masters, key holders) be actors of a matter? | Yes | Paul, 2026-12-27: agreed. "It doesn't always have to be a single actor, I can imagine if it is in the realms interest the ruler could represent that and it would unlock after service to that realm." |
+| Q-P6-09b-11 | Should the choice weigh deaths and how recent the events are, and gain the kinds "a realm besieged" and "an old enmity"? | Yes | Paul, 2026-12-27: agreed |
 
 ### P6-09d richer holds (answered by Paul in the session, 2026-12-23 and 2026-12-24)
 
