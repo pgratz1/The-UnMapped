@@ -56,3 +56,14 @@ Audit: `docs/reviews/p6-09e-matter-sides-audit.md`, PASS, no defect. Critic: `do
 - **L-E27. F4, a question for Paul.** The twelve worlds without a lesser matter are the same twelve as at 0.62.0, and three of the dullest (133, 122, 160) hold a realm split by a disputed succession that no kind covers. A new kind "a realm divided" is a design change (a fourteenth kind): put to Paul as Q-P6-09e-9 with the recommendation to add it in P6-10.
 - **L-E28. The audit's advisories** go to the P6-10 list. Validation takes its suggestion for hash cases (seeds 123, 38, 21 reach the ladder and the dark side); A7 is settled by CI on MSVC.
 - **L-E29.** The count of worlds that are two-sided through the dark side alone is 4 by `matter_side.rule` (70, 92, 119, 187); the calibration report says 5. Validation states the figure after round 2.
+
+## Spec r3 (2026-12-27)
+
+- **L-E30. Spec r3 is approved for the build of round 2.** Schema 38 as built does not change: no column, table, code, tuning field or `meta` key. On the spec writer's points:
+  1. The wars a last refuge gathers stay out of the score; the calibrated bases stand.
+  2. A barred ally becomes uncommitted and is not sent to the opposing side.
+  3. A hunter no longer joins a `recover` side.
+  4. Advocates get no voice, court or rumour row in this stage; whether an advocate can be spoken to is on the P6-10 list with F7.
+  5. No stored co-lead mark; `MatterSide::co_leads` is recomputed at load.
+  6. The bounds of MS17 to MS22 are starting values; calibration reports the measured figures and the lead restates a bound if needed.
+  7. The engineer confirms the readings R3-1 to R3-9 against the code and stored worlds before building on them (which event holds seed 70's 1,830 dead; the role `faction` of event 130) and reports each.
