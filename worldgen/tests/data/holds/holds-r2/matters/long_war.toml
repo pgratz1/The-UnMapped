@@ -4,6 +4,6 @@
 [matter.long_war]
 number = 8
 label = "An open war"
-base = 550
+base = 940
 enabled = 1
 forms = ["The Long War of {realm} and {realm2}", "The War for {heart}"]

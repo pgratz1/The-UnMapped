@@ -4,6 +4,6 @@
 [matter.blighted_land]
 number = 11
 label = "A blighted land"
-base = 380
+base = 1120
 enabled = 1
 forms = ["The Blight on {heart}", "The Withering of {heart}"]

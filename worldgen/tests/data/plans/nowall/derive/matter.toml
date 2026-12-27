@@ -3,7 +3,9 @@
 # but the twelve matter tables and their meta keys. Every field is optional; an
 # absent field gives the value written here. The 31 fields of P6-09b were
 # calibrated over seeds 0 to 199 at 1024 (docs/reviews/p6-09b-calibration.md);
-# the sixteen fields of P6-09e hold the starting values of its spec.
+# the sixteen fields of P6-09e were calibrated over the same worlds and keep
+# the values of its spec: its calibration moved the bases of the kinds
+# (game/data/matters/) and no field here (docs/reviews/p6-09e-calibration.md).
 [derive.matter]
 # 0: the stage writes matter_kind only.
 enabled = 1
@@ -52,7 +54,8 @@ deaths_cap = 200
 recent_window_years = 600
 recent_cap = 150
 # P6-09e 6.2: a two-sided matter is preferred to the first candidate when its
-# score is within this margin; 0 gives the choice of 0.62.0.
+# score is within this margin (calibrated: it decides 12 worlds of 200; at 0
+# twelve great matters have one side only).
 sides_margin = 400
 # P6-09e 4: the thresholds of K14 (a realm besieged) and K15 (an old enmity),
 # and the years after a blight whose losses are its events.

@@ -4,6 +4,6 @@
 [matter.fallen_realm]
 number = 7
 label = "A fallen realm"
-base = 200
+base = 420
 enabled = 1
 forms = ["The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}"]

@@ -4,6 +4,6 @@
 [matter.hidden_faith]
 number = 10
 label = "A hidden faith"
-base = 520
+base = 880
 enabled = 1
 forms = ["The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}"]

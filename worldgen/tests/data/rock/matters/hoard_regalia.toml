@@ -4,6 +4,6 @@
 [matter.hoard_regalia]
 number = 4
 label = "Regalia in a hoard"
-base = 400
+base = 720
 enabled = 1
 forms = ["{subject} in the Hoard of {heart}", "The Lost Crown of {realm}", "The Hoard of {heart}"]

@@ -4,6 +4,6 @@
 [matter.horror_awake]
 number = 1
 label = "A horror awake"
-base = 520
+base = 700
 enabled = 1
 forms = ["{subject} Unbound", "The Dark under {heart}", "The Loss of {heart}"]
