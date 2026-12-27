@@ -1,6 +1,14 @@
 # P6-09e Matter: sides and choice
 
-Stage spec, **r1**. Generator **0.63.0** (P6-09b is 0.62.0), schema **38** (two tables changed, three new, section 15), world report format **v23**, history report format v24 unchanged. **No history byte changes and no derived table other than the matter tables changes** (section 21). **No stream and no draw** (185 streams stay).
+Stage spec, **r2**. Generator **0.63.0** (P6-09b is 0.62.0), schema **38** (two tables changed, four new, section 15), world report format **v23**, history report format v24 unchanged. **No history byte changes and no derived table other than the matter tables changes** (section 21). **No stream and no draw** (185 streams stay).
+
+**r2 against r1** (Paul's decisions of 2026-12-27, Q-P6-09e-1 to 8, all as recommended; section 27):
+
+- **Rumours** (Q-P6-09e-6): new table `matter_rumour`, the settlements where a matter and each of its sides can be heard of and what the talk points at (12.5); tuning field `rumours_per_side`; reader check GM10; target MS16.
+- **The dark side** (Q-P6-09e-8): new want and outcome 12 `unleash`, new side rule 11, sub-rule DARK (9.1, 9.6): where a matter holds something contained or containable and history holds an evil god's cult or a realm of an evil people at enmity with the victims, that party is a side with opener, voice, service and rumour settlements; tuning field `dark_reach_cells`; reported row MS15.
+- `endings_max` ≥ `sides_max` is now a load check of the tuning (14.2; r1 assumed it).
+- Counts: 47 tuning fields, 72 `matter.*` keys, 88 tables, twelve matter tables, four new `hash --detail` lines.
+- "Variety is good" beside the margin rule (6.2); the questions of 27 marked decided; Ollie in 29.
 
 This spec **amends** `docs/specs/p6-09b-great-matter.md` (r3, as built). "09b 7.1" is section 7.1 of that spec; plain numbers are this spec's. Everything of P6-09b that this spec does not name stands as built. "L-B<n>" is a lead ruling in `docs/reviews/p6-09b-lead-rulings.md`; "F<n>" and "R<n>" are findings and recommendations of `docs/reviews/p6-09b-world-critic.md`; "A<n>" is an advisory of `docs/reviews/p6-09b-great-matter-audit.md`. Every threshold and base marked † is a starting value for the calibration of 23.
 
@@ -8,9 +16,9 @@ Read: design 5 (The great matter, Quest hooks, Rumours carry the hooks, Outlaws)
 
 ## 0. Scope and words
 
-In scope: the stage `matter` of P6-09b, amended. Two new kinds; two new score terms; a choice that prefers a matter with two sides; wider event sets; more actors; per actor a stance and a want; per matter its sides, each with a voice and what opens it; per matter two to four endings; a reason per key; links between matters; new `last_refuge` titles; reader, reports, viewer.
+In scope: the stage `matter` of P6-09b, amended. Two new kinds; two new score terms; a choice that prefers a matter with two sides; wider event sets; more actors; per actor a stance and a want; per matter its sides, each with a voice and what opens it; the dark side where history holds one; per matter two to four endings; a reason per key; links between matters; the settlements where each side is heard of; new `last_refuge` titles; reader, reports, viewer.
 
-Out of scope, and never stored: quest steps, rewards, dialogue, how standing is earned or counted (runtime, design 9), any text but the title. Any change to a table other than the matter tables. Outlaw camps (P6-09c), organic edges (P6-08e).
+Out of scope, and never stored: quest steps, rewards, dialogue, who in an inn speaks a rumour and its words, how far talk travels beyond the stored settlements, how standing is earned or counted (runtime, design 9), any text but the title. Any change to a table other than the matter tables. Outlaw camps (P6-09c), organic edges (P6-08e).
 
 - Every term of 09b 0 and of P6-07 2 applies (E, live, alive, living, not ended, stands, open, in force at E, ruler at E, seat place, loc(a), X(m), `div`, type codes 1 to 24).
 - **Kn** is kind n of 09b 5; **K14**, **K15** are new (4).
@@ -22,6 +30,10 @@ Out of scope, and never stored: quest steps, rewards, dialogue, how standing is 
 - **wars(p, q)**: the number of `war_declared` (21) events naming both realms p and q, in either role.
 - **dead(x)** of an event x: the sum of its values `dead`, `winner_dead` and `loser_dead`, each read as 0 when missing.
 - **Aggrieved** vassal v of overlord o, the `vassal` row in force at E being r: a `vassal_rebelled` (125; `rebel` v, `overlord` o) or a `vassal_refused` (124; `vassal` v, `overlord` o) with id > r.`since_event`; or a `quest_hook` row of template `vassal_grievance` (19) whose giver or target is (3, v).
+- **Evil**: a god g with `god.camp` = 2 (09b 0); a race r with `race.camp` = 2; a realm c whose `civilization.race` is an evil race. No other stored field is read for it (28 item 10).
+- **Asleep**: a living monster whose `monster.status` is the code that `monster_block` prints as `asleep` (P6-09a 18; 28 item 11).
+- **Dark side**: the side of rule 11 (9.6). **Rumour settlement**: a settlement of a `matter_rumour` row (12.5).
+- d²(p, q) is the squared distance of two cells in cells, int64. N(cell, u) is 09b 9.1's nearest standing town, u excluded.
 - Event kinds and roles are named by key and found through the compiled catalogue; numbers in brackets are for the reader only.
 
 ## 1. Purpose
@@ -35,6 +47,8 @@ Paul's direction, which binds this spec:
 - "Since we have different realms that are enemies that the players can align with there could be similar competing choices the player makes."
 - On who speaks for a party: "It doesn't always have to be a single actor, I can imagine if it is in the realm's interest the ruler could represent that and it would unlock after service to that realm."
 - No boring worlds: every stage states and measures a floor for its poorest world and reports that world by seed.
+- On who first tells the player (2026-12-27): no stored informant, "maybe with some rumors to be heard in an inn or pub to point the player towards the right direction."
+- On dark endings (2026-12-27): "the goal of an evil version of the great matter might be to unleash it, maybe given by an evil god cult or goblins."
 
 The generator writes no quest. This stage stores what a later quest generator and the runtime need, each fact derived from stored history and proven by the reader:
 
@@ -42,18 +56,20 @@ The generator writes no quest. This stage stores what a later quest generator an
 2. **What each wants** (8, 10): a stance and a want per actor; an ending per want, with who gains, who loses and what is sealed or loosed.
 3. **Who speaks and what opens the side** (11): the living ruler or master as voice; the realm or order whose standing opens it; a hint of the service it would value.
 4. **Which lines cross** (12.4): links between the great matter and the lesser ones.
+5. **Who would loose it** (9.6): where something is contained or could be, the evil god's cult or the realm of an evil people that would have it loosed, as a side the player can serve.
+6. **Where it is heard of** (12.5): per matter and per side, the standing settlements where talk of it can be heard and what that talk points at.
 
 And it corrects the choice (4 to 6) so that the matter chosen is the one a reader of the history would name.
 
 ## 2. Inputs
 
-As 09b 2, and besides: `race_relation` (K6's sides), `matter` rows of the same run (links). New `StageContext` accessor `race_relations()` where it is missing. No layer, no seed.
+As 09b 2, and besides: `race_relation` (K6's sides), `race.camp` and `god.camp` (9.6), `monster.status` (9.6), the relations `hidden_in`, `war` and `enmity` in force at E, `matter` rows of the same run (links). New `StageContext` accessor `race_relations()` where it is missing. No layer, no seed.
 
 ## 3. Place in the pipeline and in the code
 
 - The stage is still **`matter`**, the twentieth and last, after `hooks`. No stage is added: every new row is a function of the rows the stage already reads and of its own composition, and a second stage would need a second reader path over the same tables.
-- Files: as 09b 3, with new `worldgen/src/derive/matter_sides.cpp` (7.2 steps 4 to 9, 8 to 11), `matter_links.cpp` (12.4); `matter_kinds.cpp` gains K14, K15 and 4.3; `matter_checks.cpp` gains 16.
-- Order of work: candidates of kinds 1 to 11, 14, 15 in number order; scores (5); the choice (6); for each chosen matter in rank order: actors steps 1 to 7 (7.2), places (09b 9 and 12.1), events, keys (rank 1; 12.2), actors steps 8 and 9, stances (8), sides (9), wants and endings (10), voices and openers (11), hooks (12.3), title (13); then links (12.4); sort and write; meta.
+- Files: as 09b 3, with new `worldgen/src/derive/matter_sides.cpp` (7.2 steps 4 to 9, 8 to 11, 9.6), `matter_links.cpp` (12.4), `matter_rumours.cpp` (12.5); `matter_kinds.cpp` gains K14, K15 and 4.3; `matter_checks.cpp` gains 16.
+- Order of work: candidates of kinds 1 to 11, 14, 15 in number order; scores (5); the choice (6); for each chosen matter in rank order: actors steps 1 to 7 (7.2), places (09b 9 and 12.1), events, keys (rank 1; 12.2), actors steps 8 and 9, stances (8), sides (9; the dark lead of 9.6 is found before the lines of 9.2), wants and endings (10), voices and openers (11), hooks (12.3), rumours (12.5), title (13); then links (12.4); sort and write; meta.
 - A candidate walked by 6 is composed to the end of step 11 before the tests of 6 are applied.
 
 ## 4. Kinds
@@ -124,6 +140,8 @@ Let P be the candidates of the eligible set that pass the floor test of 09b 7.2,
 2. Else, the first p of P after p₀ that is two-sided and has S(p) ≥ S(p₀) − `sides_margin`: take p. `matter.side_pass` 1.
 3. Else take p₀.
 
+Why a margin and not a strict preference (Q-P6-09e-1, decided): a strict rule would put a small feud above a dragon that emptied a realm, and would make every world's matter a quarrel of two realms. Paul: "variety is good." The margin keeps the one-sided kinds among the great matters; MS5 measures the spread of kinds and MS1 the one-sided remainder.
+
 P empty with a non-empty eligible set: 09b 7.1 step 4 (widening) as built. **The floor test is unchanged and is applied first** (L-B3): the sides test never widens a matter, never sends a world to the ladder and never takes a candidate that fails the floor. `matter.margin` is as 09b 14.3, measured against the candidate that follows the matter taken in the total order.
 
 The floor test counts **actors other than voices** (role 10, 7.1), so a realm and its own ruler are not two actors. Places and events are counted as stored.
@@ -159,7 +177,7 @@ Role 9 `party` is also the role of a side's lead that no earlier step made an ac
 In this order; an entity already present is not added again and uses no cap:
 
 1. **Core**, 2. **Wardens**, 3. **Patrons**: as 09b 8.2 steps 1 to 3.
-4. **Side leads**: each lead that the rules of 9 name and that is not yet an actor, in side order; role 9.
+4. **Side leads**: each lead that the rules of 9 name (the dark lead of 9.6 included) and that is not yet an actor, in side order; role 9.
 5. **Orders** (R2): the factions of kind 3, not ended, named as a type-7 participant of an event of X, by the number of such events descending, then id; at most `orders_max`; role 14.
 6. **Hosts** (R2): for each actor that is an order o with S(o) ≠ 0 and S(o) ≠ o.`civ`, in actor order: the realm S(o) when live; role 13.
 7. **Holder** (R2): the live realm that is the `owner_civ` of the heart's settlement when that settlement stands; else the realm of the `region_control` row of the heart's region with `to_year` NULL, when live; role 11. Then **Witnesses** as 09b 8.2 step 4.
@@ -219,10 +237,11 @@ Each gives one live realm (or a faction), or none. Z is the set of entities excl
 - **SUCCESSOR(c)** for an ended realm c with conqueror k: the first of: the smallest order of K7's class (c); the live realm named as `civilization` of a `civ_seceded` (15) with `from` c, smallest id; the live realm of c.`race`, not k, owning the most standing settlements with `founder_civ` c, then the smaller id.
 - **ENEMY(o)** for a realm o: the live realm e not in Z, not a vassal of o in force, with a `war` or `enmity` row in force with o, maximising wars(e, o), then the smaller id.
 - **VICTIM(m)**: the live realm named as `civilization` by the most events of kind 48, 49, 56 or 96 naming m, then the smaller id.
+- **DARK**: 9.6.
 
 ### 9.2 Sides by kind
 
-Sides are built in the order of the table; a line whose lead is none, is not live (a realm), is ended (a faction), is dead (a figure) or is already a lead is skipped; at most `sides_max` sides. `rule` is stored. A want is written `word (object)`; "heart" is the heart entity.
+Sides are built in the order of the table; a line whose lead is none, is not live (a realm), is ended (a faction), is dead (a figure) or is already a lead is skipped; at most `sides_max` sides. When the matter has a dark lead (9.6) it is found first, is in Z and counts as already a lead for every line below, and the lines build at most `sides_max` − 1 sides, so the dark side is never cut by the cap. `rule` is stored. A want is written `word (object)`; "heart" is the heart entity.
 
 | Kind | Side: lead → want (object) [`rule`] |
 | --- | --- |
@@ -244,16 +263,16 @@ Sides are built in the order of the table; a line whose lead is none, is not liv
 
 ### 9.3 The fallback side
 
-When, after 9.2, no side has an opener (11.2): one more side, `rule` 10, led by the `owner_civ` of the approach town (place role 2) when live, else the first live realm in ascending id; its want is the first default ending of 10.2. `matter.sideless` is 1 only when even this gives none (a world with no live realm).
+When, after 9.2 and 9.6, no side has an opener (11.2): one more side, `rule` 10, led by the `owner_civ` of the approach town (place role 2) when live, else the first live realm in ascending id; its want is the first default ending of 10.2. `matter.sideless` is 1 only when even this gives none (a world with no live realm).
 
 ### 9.4 Opposed
 
 Sides s and t are **opposed** when their want objects are equivalent (0) and
 
-- the unordered pair of their wants is one of: destroy–keep, destroy–possess, destroy–recover, destroy–restore, destroy–keep hidden, destroy–keep sealed, keep sealed–reopen, keep sealed–possess, keep sealed–recover, recover–keep, recover–possess, restore–keep, restore–possess, throw off–keep, possess–keep, expose–keep hidden; or
+- the unordered pair of their wants is one of: destroy–keep, destroy–possess, destroy–recover, destroy–restore, destroy–keep hidden, destroy–keep sealed, keep sealed–reopen, keep sealed–possess, keep sealed–recover, recover–keep, recover–possess, restore–keep, restore–possess, throw off–keep, possess–keep, expose–keep hidden, unleash–destroy, unleash–keep sealed, unleash–recover, unleash–restore; or
 - both want the same of `recover`, `possess` or `restore` (rival claimants).
 
-The table is compiled (`MATTER_OPPOSED`).
+`unleash` is not opposed to `reopen` or to `keep` (a hold that wants its delvings back and a realm that profits by the monster are no enemies of the party that would loose it). The table is compiled (`MATTER_OPPOSED`).
 
 ### 9.5 The side of an actor
 
@@ -269,6 +288,44 @@ The table is compiled (`MATTER_OPPOSED`).
 
 **Side 0 is the uncommitted**: an ally that refused, a holder, a keeper, an aggrieved vassal with no rebel side. These are the parties a quest line may have the player win over.
 
+### 9.6 The dark side (Q-P6-09e-8)
+
+Paul: "the goal of an evil version of the great matter might be to unleash it, maybe given by an evil god cult or goblins." Where a matter holds something contained or containable, and history holds a party that would have it loosed, that party is a side like any other: it has a lead, a want, an ending, an opener, a voice, a service hint (11) and rumour settlements (12.5), so the dark line can be given to the player by it.
+
+**The dark thing** D and whether it is **contained at E**, by kind; no other kind has a dark side:
+
+| Kind | D | Contained at E |
+| --- | --- | --- |
+| K1 `horror_awake` | (8, m) | never (it is awake and could be sealed) |
+| K2 `horror_sealed` | (8, m) | always |
+| K3 `dark_relic` | (10, a) | when the matter's state is 2 |
+| K5 `scourge` | (8, m) | when m is asleep (0) |
+
+**Victims** V, a set of realms: for a monster m, every realm named as `civilization` by an event of kind 48, 49, 56, 95, 96 or 99 naming m, the `ally` of every `ally_aided_hold` (97) naming m, and the core actors of roles heir and warden that are realms; for a relic a, a.`civ`, the holder realm of its open holding (state 1), and every realm named as `civilization` by an `artifact_corrupted` (117) or `artifact_cast_out` (119) naming a. Ended realms stay in V for the exclusions and are passed over where a live realm is asked for.
+
+**DARK**: the lead is the first of these that gives one; "cult" is a faction of kind 1, not ended, whose `god` is evil.
+
+| Step | Party | Rule |
+| --- | --- | --- |
+| 1 | its god's cult | g = the `actor` of m.`born_event` when that is a `divine_monster` (103), or a.`god`; g evil: the cult with `god` g minimising (`status` 1 before 2, id) |
+| 2 | a wronged cult | the cults f for which a live realm v of V has a `cult_suppressed` (108) or `cult_uncovered` (131) naming f with `civilization` v, or owns a standing settlement of a `hidden_in` row in force with `a_id` f: maximising the number of those events, then the smaller id |
+| 3 | an evil people at enmity | the live evil realm r (0) not in V with a `war` or `enmity` row in force at E with a live realm of V, maximising the sum of wars(r, v) over the live v of V, then the smaller id |
+| 4 | a cult near by | the cults f whose court cell (the rule of 12.1 for a cult) has d² to the heart cell ≤ `dark_reach_cells`²: the smallest d², then the smaller id; `dark_reach_cells` 0 turns the step off |
+
+None: the matter has no dark side, and no `unleash` ending is stored for it (10.2 has no `unleash` extra: the ending exists exactly when a party favours it).
+
+**The side.** `rule` 11; built after the lines of 9.2 and before the fallback of 9.3, so its `seq` follows theirs. Its want:
+
+| D is | Want |
+| --- | --- |
+| contained at E | **`unleash` D** (want 12, new) |
+| at large, a monster | `keep` (8, m): the existing code of the faithful and the shielded (rules 3 and 4), which fits a thing already loose |
+| at large, a relic | `possess` (10, a): the existing code of K3's faithful (rule 3) |
+
+A line of 9.2 that would name the dark lead (K3's and K5's FAITHFUL, any SHIELD or CLAIM) is skipped or passes to its next realm (9.2); the party is stored once, under rule 11. FAITHFUL's fallback to the god itself (no cult) is unchanged and is no dark side: it has no opener.
+
+The dark side counts as a side in 6.1: a horror with one victim realm and a cult that would loose it is two-sided. MS1 reports how many worlds are two-sided through it alone. Nothing marks the side or its ending as evil but the `rule` code and the `seal` 2 of its ending (25).
+
 ## 10. Wants and endings
 
 ### 10.1 Wants
@@ -280,7 +337,8 @@ The table is compiled (`MATTER_OPPOSED`).
 | 3 | reopen | | 9 | expose |
 | 4 | recover | | 10 | keep hidden |
 | 5 | restore | | 11 | reconcile |
-| 6 | keep | | 0 | none |
+| 6 | keep | | 12 | unleash |
+| 0 | none | | | |
 
 Each actor row stores `want`, `want_type`, `want_ref`:
 
@@ -296,7 +354,7 @@ Built in this order, an ending being new when no earlier one has its (`outcome`,
 1. For each side in order: (its want, its object, gainer its lead); `side` = that side.
 2. The kind's **extra endings**, in the order of the table, gainer 0, `side` 0: those marked ★ whenever fewer than `endings_max` are held and none has that (`outcome`, object); the others only while fewer than two are held.
 
-At most `endings_max`. Every kind has two extras, so every matter has at least two endings.
+At most `endings_max`, which the tuning check of 14.2 keeps at or above `sides_max`; the fallback side adds no ending of its own (9.3), so step 1 never drops a side's ending and the dark side's ending is always stored. Every kind has two extras, so every matter has at least two endings. `unleash` is never an extra (9.6).
 
 | Kind | Extra endings |
 | --- | --- |
@@ -329,6 +387,7 @@ At most `endings_max`. Every kind has two extras, so every matter has at least t
 | expose X | the lead | X | 2 |
 | keep hidden X | the lead | 0 | 1 |
 | reconcile | 0 | 0 | 0 |
+| unleash X | the lead | Opp when ≠ 0, else the live realm of V (9.6) of the smallest id, else 0 | 2 |
 
 `seal`: 0 nothing sealed or hidden is concerned; 1 it stays or becomes contained; 2 it is loosed or brought into the open. Gainer and loser are (type, id) pairs, 0, 0 for none.
 
@@ -416,6 +475,31 @@ Table `matter_link`: for each pair of matters a < b, one row per shared thing:
 
 A thing that satisfies tie 1 is not repeated under tie 3. Rows ascend (`a`, `b`, `tie`, `type`, `ref`). The choice of lesser matters is not changed to force a link (26, D-9); the share that cross is measured (MS9).
 
+### 12.5 Rumours: where a matter and its sides are heard of (Q-P6-09e-6)
+
+Paul: no stored informant, "maybe with some rumors to be heard in an inn or pub to point the player towards the right direction." The stage stores **where** talk can be heard and **what it points at**; the runtime chooses who in the inn says it, the words, and how far it travels beyond these settlements (design 5, "Rumours carry the hooks").
+
+**What earlier stages store.** No table of an earlier stage holds a rumour (28 item 9). The one stored fact is P6-09b's approach town, `matter_place` role 2, "where talk of it is loudest". It is not copied: a rumour row at a settlement that a place row of the same matter holds links to that row through `place`.
+
+Table `matter_rumour`, for every matter (great and lesser). Rows are built in this order, `seq` from 1; a settlement must stand at E; within one `side` value a settlement is stored once (the earlier source keeps it).
+
+1. **The matter itself**, `side` 0: one row, `source` 3, at the approach town; it points at the heart entity. None when the matter has no approach place.
+2. **Each side** in `seq` order, at most `rumours_per_side` rows, from these sources in order. c is the side's realm: the opener realm; for an order opener o, S(o) when live, else o.`civ` when live; for a figure opener, its `civ` when live; for a cult, none.
+
+| `source` | Word | Settlement | Points at (`point_type`, `point_ref`) |
+| --- | --- | --- | --- |
+| 1 | seat | the settlement of the side's court (12.1) when it stands; else N(the court's cell, 0); no court: none | the opener (`open_type`, `open_ref`) |
+| 2 | border | the standing settlement with `owner_civ` c, or for a cult the standing settlement of its `hidden_in` rows in force, minimising (d² to the heart cell, id) | the side's want object (`want_type`, `want_ref`) |
+| 3 | approach | only when sources 1 and 2 gave no row: the approach town | the opener |
+
+A side with no opener (`open_type` 0: a god, a monster, a race) gets no row: there is nobody to be sent to. The dark side is a side like the others, so its cult's town or its realm's seat is where the dark line is first heard.
+
+`place` = the smallest `seq` of a `matter_place` row of the same matter of form 2 with that settlement, else of form 1 whose site's `settlement` is it; 0 none.
+
+Reading of the pointer: at a side's seat the talk is of the realm, order, faith or person to seek out; in its town nearest the heart the talk is of the thing the side wants; at the approach town the talk is of the heart. A pointer always resolves to an opener, a want object or the heart entity of the same matter (GM10).
+
+**Guarantee.** Every side with an opener has at least one row when the matter has a court for it or an approach place; with the ranges of 14.2 that fails only in a world where no settlement stands (invariant 22). Measured: MS16.
+
 ## 13. Titles
 
 - **`last_refuge`** (R9, GM13's miss): `forms` become `The Last Days of {heart}` · `The Twilight of {realm}` · `The Last Hearth of {heart}`. `{realm}` is the heir c (the first realm in actor order). No form holds only a race's name.
@@ -432,7 +516,7 @@ Two new files, `game/data/matters/realm_besieged.toml` (number 14, `base` 420 �
 
 ### 14.2 Tuning `derive.matter`
 
-The 31 fields of 09b 13.2 keep their order and shipped values but `keys_bound_max` 4 †. Fourteen are appended, in this order (45 fields); an absent field gives the shipped value, and `MatterTuning{}` equals the shipped file.
+The 31 fields of 09b 13.2 keep their order and shipped values but `keys_bound_max` 4 †. Sixteen are appended, in this order (47 fields); an absent field gives the shipped value, and `MatterTuning{}` equals the shipped file. Load check: `endings_max` ≥ `sides_max`, else `data: derive.matter: endings_max below sides_max`.
 
 | Field | Type | Shipped | Meaning |
 | --- | --- | --- | --- |
@@ -450,14 +534,16 @@ The 31 fields of 09b 13.2 keep their order and shipped values but `keys_bound_ma
 | `keepers_max` | int(0, 16) | 4 | 7.2 |
 | `sides_max` | int(2, 8) | 4 | 9.2 |
 | `endings_max` | int(2, 8) | 4 | 10.2 |
+| `dark_reach_cells` | int(0, 4096) | 96 † | 9.6 step 4; 0 turns the step off |
+| `rumours_per_side` | int(0, 3) | 2 | 12.5; 0 stores the matter's own row only |
 
-The relaxed thresholds, the bonus weights, `MATTER_OPPOSED` and the tables of 9.2, 10.2 and 11.2 are compiled.
+The relaxed thresholds, the bonus weights, `MATTER_OPPOSED` and the tables of 9.2, 9.6, 10.2, 11.2 and 12.5 are compiled.
 
 ## 15. Schema 38
 
 ### 15.1 DDL (hard rule 7)
 
-Every table of schema 37 unchanged but `matter_actor` and `matter_key`, which gain columns at the end; three tables are created last, after `matter_hook`:
+Every table of schema 37 unchanged but `matter_actor` and `matter_key`, which gain columns at the end; four tables are created last, after `matter_hook`, in this order:
 
 ```sql
 CREATE TABLE matter_actor (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, event INTEGER NOT NULL, side INTEGER NOT NULL, stance INTEGER NOT NULL, toward_type INTEGER NOT NULL, toward INTEGER NOT NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
@@ -465,44 +551,47 @@ CREATE TABLE matter_key (matter INTEGER NOT NULL, seq INTEGER NOT NULL, type INT
 CREATE TABLE matter_side (matter INTEGER NOT NULL, seq INTEGER NOT NULL, rule INTEGER NOT NULL, lead INTEGER NOT NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, voice INTEGER NOT NULL, open_type INTEGER NOT NULL, open_ref INTEGER NOT NULL, service INTEGER NOT NULL, service_type INTEGER NOT NULL, service_ref INTEGER NOT NULL, service_hook INTEGER NOT NULL, place INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
 CREATE TABLE matter_ending (matter INTEGER NOT NULL, seq INTEGER NOT NULL, outcome INTEGER NOT NULL, object_type INTEGER NOT NULL, object INTEGER NOT NULL, gainer_type INTEGER NOT NULL, gainer INTEGER NOT NULL, loser_type INTEGER NOT NULL, loser INTEGER NOT NULL, seal INTEGER NOT NULL, side INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
 CREATE TABLE matter_link (a INTEGER NOT NULL, b INTEGER NOT NULL, tie INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (a, b, tie, type, ref)) STRICT, WITHOUT ROWID
+CREATE TABLE matter_rumour (matter INTEGER NOT NULL, seq INTEGER NOT NULL, side INTEGER NOT NULL, source INTEGER NOT NULL, settlement INTEGER NOT NULL, point_type INTEGER NOT NULL, point_ref INTEGER NOT NULL, place INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID
 ```
 
-`SCHEMA_VERSION`, `PRAGMA user_version` and `meta.schema_version` 38; readers refuse 37. The world file has 87 tables; the empty world grows by three root pages (validation pins the count). `matter_kind` keeps its DDL and has fifteen rows. Proposals entry: 28.
+`SCHEMA_VERSION`, `PRAGMA user_version` and `meta.schema_version` 38 (r2 adds `matter_rumour` to the same bump: no world of schema 38 was written under r1); readers refuse 37. The world file has 88 tables; the empty world grows by four root pages (validation pins the count). `matter_kind` keeps its DDL and has fifteen rows. Proposals entry: 28.
 
 ### 15.2 Rows and codes
 
 - `matter_kind`: fifteen rows; `floor_only` 1 for ids 12 and 13 only.
 - `matter`: `kind` 1 to 15; `subject_type` as before (K14: 3; K15: 20).
-- `matter_actor`: order of 7.2; `role` 1 to 14; `side` 0 or a `seq` of `matter_side`; `stance` 0 to 10; `want` 0 to 11; `ending` 0 or a `seq` of `matter_ending`.
+- `matter_actor`: order of 7.2; `role` 1 to 14; `side` 0 or a `seq` of `matter_side`; `stance` 0 to 10; `want` 0 to 12; `ending` 0 or a `seq` of `matter_ending`.
 - `matter_place`: `role` 1 to 8.
 - `matter_key`: `reason` 1 to 8.
-- `matter_side`: ascending (`matter`, `seq`), seq from 1 in the order of 9.2 then 9.3; `rule` 1 to 10 (1 the kind's first party, 2 its named opponent, 3 the faithful of a god, 4 a shielded realm, 5 a claimant, 6 the holder of the heart, 7 the keeper of the seal, 8 an enemy or expeller, 9 a successor, 10 the fallback); `lead` an actor `seq`; `want` 1 to 10; `ending` a `seq` of `matter_ending`; `voice` an actor `seq` or 0; `open_type` 0, 3, 6 or 7; `service` 0 to 7; `service_hook` a hook id or 0; `place` a place `seq` or 0.
-- `matter_ending`: ascending (`matter`, `seq`), seq from 1 in the order of 10.2; `outcome` 1 to 11; `seal` 0 to 2; `side` 0 or a side `seq`.
+- `matter_side`: ascending (`matter`, `seq`), seq from 1 in the order of 9.2, then 9.6, then 9.3; `rule` 1 to 11 (1 the kind's first party, 2 its named opponent, 3 the faithful of a god, 4 a shielded realm, 5 a claimant, 6 the holder of the heart, 7 the keeper of the seal, 8 an enemy or expeller, 9 a successor, 10 the fallback, 11 the dark party); at most one row of rule 11 per matter; `lead` an actor `seq`; `want` 1 to 10 or 12, 12 only with rule 11; `ending` a `seq` of `matter_ending`; `voice` an actor `seq` or 0; `open_type` 0, 3, 6 or 7; `service` 0 to 7; `service_hook` a hook id or 0; `place` a place `seq` or 0.
+- `matter_ending`: ascending (`matter`, `seq`), seq from 1 in the order of 10.2; `outcome` 1 to 12; `seal` 0 to 2; `side` 0 or a side `seq`; an ending of outcome 12 has `side` ≠ 0 and `seal` 2.
 - `matter_link`: ascending primary key; `a` < `b`; `tie` 1 to 5; `type` 0 only with tie 4.
+- `matter_rumour`: ascending (`matter`, `seq`), seq from 1 in the order of 12.5 (the matter's own row, then the sides in `seq` order, each by ascending `source`); `side` 0 or a side `seq`; `source` 1 to 3, with `side` 0 only 3; `settlement` a standing settlement; `point_type` 1, 3, 4, 5, 6, 7, 8, 9 or 10; `place` 0 or a place `seq`.
 
 ### 15.3 Meta keys
 
-The 45 tuning fields `matter.<field>`; the 15 counts of 09b 14.3; and seven new counts: `matter.endings`, `matter.links` (rows of `matter_link` with `a` 1), `matter.side_pass` (6.2), `matter.sideless` (9.3), `matter.sides`, `matter.two_sided` (0 or 1, 6.1), `matter.voices` (sides of matter 1 with `voice` ≠ 0). The five without a rank are of matter 1. 67 `matter.*` keys; none shares a name with a field.
+The 47 tuning fields `matter.<field>`; the 15 counts of 09b 14.3; and ten new counts: `matter.dark` (0 or 1: matter 1 has a side of rule 11), `matter.endings`, `matter.links` (rows of `matter_link` with `a` 1), `matter.rumour_towns` (distinct settlements of the rumour rows of matter 1), `matter.rumours` (rumour rows of matter 1), `matter.side_pass` (6.2), `matter.sideless` (9.3), `matter.sides`, `matter.two_sided` (0 or 1, 6.1), `matter.voices` (sides of matter 1 with `voice` ≠ 0). All ten are of matter 1. 72 `matter.*` keys; none shares a name with a field.
 
 ### 15.4 `hash --detail` lines that move against 0.62.0
 
-`file`, `schema`, `table meta`, the eight lines `table matter_kind` … `table matter_hook`, and three new lines `table matter_side`, `table matter_ending`, `table matter_link`. Every other line is equal (21).
+`file`, `schema`, `table meta`, the eight lines `table matter_kind` … `table matter_hook`, and four new lines `table matter_side`, `table matter_ending`, `table matter_link`, `table matter_rumour`. Every other line is equal (21).
 
 ## 16. Reader checks
 
-`MatterIndex::load`, as 09b 15. GM0 covers the eleven tables. GM1 covers the 67 keys. GM2: fifteen rows. GM3 and GM4 cover the new tables and columns (key order, contiguous `seq`, codes in range; every `lead`, `voice`, `place`, `side`, `ending` a row of its matter; every (type, id) pair resolving to a row of its type; `service_hook` a hook). GM5 tests K14 and K15 as the others. GM6 recomputes 6.2 and 6.3. GM7 covers the eleven tables. GM8 covers the 22 counts. New, run after GM4 and before GM5:
+`MatterIndex::load`, as 09b 15. GM0 covers the twelve tables. GM1 covers the 72 keys. GM2: fifteen rows. GM3 and GM4 cover the new tables and columns (key order, contiguous `seq`, codes in range; every `lead`, `voice`, `place`, `side`, `ending` a row of its matter; every (type, id) pair resolving to a row of its type; `service_hook` a hook; `settlement` a settlement). GM5 tests K14 and K15 as the others. GM6 recomputes 6.2 and 6.3. GM7 covers the twelve tables (the dark side by 9.6 and the rumour rows by 12.5 from the `meta` keys `matter.dark_reach_cells` and `matter.rumours_per_side`). GM8 covers the 25 counts. New, run after GM4 and before GM5, GM9 then GM10:
 
 | # | Check | Message |
 | --- | --- | --- |
 | GM9 | every matter has at least two endings; every side's `ending` has `side` = that side or an earlier one with the same outcome, object and gainer; an actor's `toward` is the subject, an actor, a key or the heart entity of its matter; a voice (role 10) is alive and is the `voice` of exactly one side; no two sides of a matter share a lead; `matter_link` names two stored matters with `a` < `b` | `<table>: m<id> breaks the sides` (`matter_link: m<a> breaks the sides`) |
+| GM10 | every rumour row's settlement stands at E; no two rows of a matter share (`side`, `settlement`); a row of `side` 0 has `source` 3; a side has at most `rumours_per_side` rows and none when its `open_type` is 0; the pointer is the side's opener (sources 1 and 3 with `side` ≠ 0), the side's want object (source 2) or the heart entity (`side` 0); `place` is 0 or a place row of the matter that holds that settlement; a matter has at most one side of rule 11, its kind is 1, 2, 3 or 5, its lead is a cult of an evil god or an evil realm, and a want or outcome 12 occurs only on that side, its actors and its ending | `matter_rumour: m<id> breaks the rumours`; `matter_side: m<id> breaks the dark side` |
 
 A world of schema 37 is refused by the schema check before any of these.
 
 ## 17. Public API
 
-`worldgen/derive/matter.hpp`: `MATTER_KIND_COUNT` 15; `MATTER_ROLE_VOICE` … `MATTER_ROLE_ORDER` (10 to 14); `MATTER_PLACE_COURT` 8; `MATTER_STANCE_*` (0 to 10), `MATTER_WANT_*` (0 to 11), `MATTER_SIDE_RULE_*` (1 to 10), `MATTER_REASON_*` (1 to 8), `MATTER_SERVICE_*` (0 to 7), `MATTER_LINK_*` (1 to 5); `matter_opposed(want_a, want_b)`; `MatterResult` gains `sides`, `endings`, `links`; `matter_candidates` returns for each candidate also `two_sided` when asked to compose (a test seam for 6.2). In `db`: the three row types with `write_*` and `read_*`; `MatterActorRow` and `MatterKeyRow` gain the columns.
+`worldgen/derive/matter.hpp`: `MATTER_KIND_COUNT` 15; `MATTER_ROLE_VOICE` … `MATTER_ROLE_ORDER` (10 to 14); `MATTER_PLACE_COURT` 8; `MATTER_STANCE_*` (0 to 10), `MATTER_WANT_*` (0 to 12), `MATTER_SIDE_RULE_*` (1 to 11), `MATTER_REASON_*` (1 to 8), `MATTER_SERVICE_*` (0 to 7), `MATTER_LINK_*` (1 to 5), `MATTER_RUMOUR_*` (1 to 3); `matter_opposed(want_a, want_b)`; `MatterResult` gains `sides`, `endings`, `links`, `rumours`; `matter_candidates` returns for each candidate also `two_sided` when asked to compose (a test seam for 6.2). In `db`: the four row types with `write_*` and `read_*`; `MatterActorRow` and `MatterKeyRow` gain the columns.
 
-`worldgen/inspect/matter_index.hpp`: `MatterActor` gains `side, stance, toward_type, toward, want, want_type, want_ref, ending`; `MatterKey` gains `reason, reason_type, reason_ref`; new `MatterSide`, `MatterEnding` (fields as the columns), held by `MatterEntry` as `sides` and `endings`; `MatterLink {a, b, tie, type; ref}` with `MatterIndex::links()` (ascending) and `links_of(int matter)`; `bool two_sided(const MatterEntry&)`; words `matter_stance_word`, `matter_want_word`, `matter_reason_word`, `matter_service_word`, `matter_side_rule_word`, `matter_link_word`; `matter_actor_word` and `matter_place_word` gain the new roles. `from_rows` gains the links.
+`worldgen/inspect/matter_index.hpp`: `MatterActor` gains `side, stance, toward_type, toward, want, want_type, want_ref, ending`; `MatterKey` gains `reason, reason_type, reason_ref`; new `MatterSide`, `MatterEnding`, `MatterRumour` (fields as the columns), held by `MatterEntry` as `sides`, `endings` and `rumours`; `const MatterSide* dark_side(const MatterEntry&)` (the side of rule 11 or null); `MatterIndex::heard_in(int settlement)` (the rumour rows naming a settlement, ascending (`matter`, `seq`), for the game's inns); `MatterLink {a, b, tie, type; ref}` with `MatterIndex::links()` (ascending) and `links_of(int matter)`; `bool two_sided(const MatterEntry&)`; words `matter_stance_word`, `matter_want_word`, `matter_reason_word`, `matter_service_word`, `matter_side_rule_word`, `matter_link_word`, `matter_rumour_word` ("", "seat", "border", "approach"); `matter_actor_word` and `matter_place_word` gain the new roles. `from_rows` gains the links.
 
 ## 18. Reports and command line
 
@@ -510,11 +599,12 @@ A world of schema 37 is refused by the schema check before any of these.
 
 ```
 sides = <matter.sides>
-sides_by_rule = <1>/…/<10>
+sides_by_rule = <1>/…/<11>
 two_sided = <matter.two_sided>
 side_pass = <matter.side_pass>
+dark = <matter.dark>
 endings = <matter.endings>
-endings_by_outcome = <1>/…/<11>
+endings_by_outcome = <1>/…/<12>
 voices = <matter.voices>
 openers = <sides with open_type 3>/<7>/<6>/<0>
 services = <0>/<1>/…/<7>
@@ -523,13 +613,18 @@ uncommitted = <actor rows of matter 1 with side 0, of types 3 and 7>
 keys_by_reason = <1>/…/<8>
 links = <matter.links>
 lesser_full = <lesser matters with at least three events>
+rumours = <matter.rumours>
+rumour_towns = <matter.rumour_towns>
+rumours_by_source = <1>/<2>/<3>              (rumour rows of matter 1)
 ```
 
-**`report --matter`** (the dossier; file kind `matter.txt` of `world-hashes.sh`). Per matter, after the label line, a block `sides:` and after `events:` a block `endings:`; the actor and key lines gain tails; after `hooks:` a block `crosses:` (matter 1: its links, one line each). Forms:
+**`report --matter`** (the dossier; file kind `matter.txt` of `world-hashes.sh`). Per matter, after the label line, a block `sides:` and after it a block `rumours:`; after `events:` a block `endings:`; the actor and key lines gain tails; after `hooks:` a block `crosses:` (matter 1: its links, one line each). A side of rule 11 ends its line with `; the dark party`. Forms:
 
 ```
 sides:
-  <n>. <lead name> wants to <want word> <object name>; voice: <figure display name | none>; opens by standing with <opener name> (<service word>[: <object name | hook title>]) | by winning over <figure> | cannot be joined; court: <place name | none>
+  <n>. <lead name> wants to <want word> <object name>; voice: <figure display name | none>; opens by standing with <opener name> (<service word>[: <object name | hook title>]) | by winning over <figure> | cannot be joined; court: <place name | none>[; the dark party]
+rumours:
+  <settlement name>: <of the matter | of side <n>>, <source word>; points at <name>
 actors:
   <name> (<role word>)[, <stance word> <toward name>][; side <n> | ; uncommitted][; wants to <want word> <object name>]
 endings:
@@ -542,13 +637,14 @@ crosses:
 
 Names resolve as the dossier resolves them (L-B19 included). The exact form of each line is in the header comment of `matter_report.cpp`.
 
-`render --markers --matter` is unchanged (courts are places and get a ring).
+`render --markers --matter` is unchanged (courts are places and get a ring; a rumour settlement that is no place of the matter gets no mark).
 
 ## 19. Viewer (viewer engineer; `gdext/` only)
 
-- **Hooks tab block**: after the `actors:` line a `sides:` group, one line per side: `<n>. <lead> — <want word> <object>; voice <figure>; <opener phrase>`, the lead, the voice and the court as links; and an `endings:` group, one line per ending with its favouring actors as links. An actor in the `actors:` line reads `<name> (<role word>, <stance word> <toward>)`. A key reads `<name> (<reason word>)`. A lesser matter's expanded block shows its sides and endings too, and a line `crosses: <words>` when it has a link with matter 1.
+- **Hooks tab block**: after the `actors:` line a `sides:` group, one line per side: `<n>. <lead> — <want word> <object>; voice <figure>; <opener phrase>`, the lead, the voice and the court as links; and an `endings:` group, one line per ending with its favouring actors as links. An actor in the `actors:` line reads `<name> (<role word>, <stance word> <toward>)`. A key reads `<name> (<reason word>)`. A lesser matter's expanded block shows its sides and endings too, and a line `crosses: <words>` when it has a link with matter 1. After the `sides:` group a `heard in:` group, one line per rumour row: `<settlement> — <of the matter | side <n>>, <source word>; points at <name>`, the settlement and the pointer as links. A side of rule 11 carries the words `the dark party`. By Paul's standing rule the 2D viewer shows all of it; hiding is the game's job.
+- **Settlement entries**: a settlement named by a rumour row gains the tail line `heard here: <title> (<of the matter | side <n>: lead name>)`, one per row, through `MatterIndex::heard_in`.
 - **Entity entries**: the tail line of an actor becomes `great matter: <role word> in <title>; <stance word> <toward>; wants to <want word> <object>`.
-- **Headless checks** (`viewer_check_matter.*`): **GM-V4** the block lists exactly the stored sides of matter 1, each lead and voice link resolving, the want word equal to the stored code's word; **GM-V5** it lists exactly the stored endings with every favouring actor; **GM-V6** each `--expect-sides <n>` is at most the side count of matter 1, and `--expect-two-sided` holds; GM-V3 accepts the two new kind keys. Scan witnesses `matter_realm_besieged`, `matter_old_enmity`, `lesser_realm_besieged`, `lesser_old_enmity`, `matter_two_sided`, `matter_one_sided`, `side_person` (an opener of type 6), `side_faithful` (rule 3), `side_shielded` (rule 4), `side_claimant` (rule 5), `matter_link`.
+- **Headless checks** (`viewer_check_matter.*`): **GM-V4** the block lists exactly the stored sides of matter 1, each lead and voice link resolving, the want word equal to the stored code's word; **GM-V5** it lists exactly the stored endings with every favouring actor; **GM-V6** each `--expect-sides <n>` is at most the side count of matter 1, and `--expect-two-sided` holds; **GM-V7** the `heard in:` group lists exactly the stored rumour rows of matter 1, each settlement link resolving to a standing settlement and each such settlement's entry carrying its `heard here:` line; GM-V3 accepts the two new kind keys. Scan witnesses `matter_realm_besieged`, `matter_old_enmity`, `lesser_realm_besieged`, `lesser_old_enmity`, `matter_two_sided`, `matter_one_sided`, `side_person` (an opener of type 6), `side_faithful` (rule 3), `side_shielded` (rule 4), `side_claimant` (rule 5), `side_dark` (rule 11), `ending_unleash` (outcome 12), `matter_link`.
 - **Check worlds**: the set as it stands; each passes `--expect-matter` for the kind it now has (kinds may have moved; the viewer notes list them). No world is re-picked for this stage; missing witnesses go to P6-10 (09b 29 item 13).
 - T143 does not move (no pad moves). The 3D track is told that `MatterIndex` grew.
 
@@ -558,25 +654,28 @@ Invariants 1 to 11 of 09b 19 hold, with 1 read as 21, 4 as amended below, and 9 
 
 12. **Order with sides** (replaces 4): with `floor` 0 the great matter is in P or is the widened first eligible candidate; when `matter.side_pass` is 0 it is p₀; when 1 it is two-sided, p₀ is not, S ≥ S(p₀) − `sides_margin`, and no two-sided candidate of P between p₀ and it meets that bound.
 13. **Endings** (hard): every matter has 2 to `endings_max` endings; no two share (`outcome`, object, gainer).
-14. **Sides**: at most `sides_max` plus the fallback; leads are distinct; every side's want is 1 to 10 and has an ending; `matter.sideless` is 0 in every default world.
+14. **Sides**: at most `sides_max` (the dark side included) plus the fallback; leads are distinct; every side's want is 1 to 10 or 12 and has an ending; `matter.sideless` is 0 in every default world.
 15. **Voices**: every voice is an alive figure; it is the ruler at E of its realm lead or M(o) of its order lead or the alive founder of its cult lead; a side whose lead is a live realm always has a voice or the realm has no ruler at E (counted, expected none).
 16. **Stance and want are true at E**: every stored stance satisfies its test of 8 and no earlier test for an earlier target; every actor of `side` ≠ 0 has its side's want; every `ending` of an actor is an ending with its want and object.
 17. **Two-sided** is as stored: `matter.two_sided` is 1 exactly when 6.1 holds for matter 1.
 18. **Keys**: every key has a reason 1 to 8, and it is the first that holds.
 19. **Links**: `matter_link` holds exactly the rows of 12.4.
 20. **Full lesser matters**: reported; a lesser matter with fewer than three events is stored and not counted.
+21. **The dark side** (hard): a matter of kind 1, 2, 3 or 5 has a side of rule 11 exactly when DARK (9.6) gives a lead, and no other matter has one; its lead is a cult, not ended, of a god with `camp` 2, or a live realm of a race with `camp` 2 that is not in V; its want is `unleash` exactly when D is contained at E; a matter has an ending of outcome 12 exactly when it has a side that wants it; that ending has `seal` 2 and its gainer is the dark lead; the dark side has an opener (`open_type` 3 or 7).
+22. **Rumours** (hard): `matter_rumour` holds exactly the rows of 12.5; every settlement named stands at E; every side with an opener has 1 to `rumours_per_side` rows whenever the matter has a court for it or an approach place (with `rumours_per_side` ≥ 1); a side without an opener has none; `matter.rumour_towns` ≥ 1 in every default world with a standing settlement.
 
 ## 21. Identity: what must not move
 
-Against 0.62.0, every seed, every data root: every layer and every table of schema 37 **except `meta` and the eight matter tables** is byte-identical; both history reports are identical but for the generator and schema versions; the world report is identical but for its header, `generator_version`, `schema_version`, `content_hash`, the table counts, the `matter.*` meta keys and the block `[great_matter]`; every `world-hashes.sh` file kind but `matter.txt` is identical but for those lines. The eight matter tables **may differ in every row**: the kinds, the choice, the actors and the keys all change. Identity golden `worldgen/tests/golden/p6-09e-identity.txt`, recorded from 0.62.0 before the engineer's branch changes anything: every `hash --detail` line but the excepted ones, seeds 0, 1 and 42 at 512 and 0 and 7 at 1024. `p6-09b-identity.txt` records 0.61.0 and is not re-recorded.
+Against 0.62.0, every seed, every data root: every layer and every table of schema 37 **except `meta` and the eight matter tables** is byte-identical; both history reports are identical but for the generator and schema versions; the world report is identical but for its header, `generator_version`, `schema_version`, `content_hash`, the table counts, the `matter.*` meta keys and the block `[great_matter]`; every `world-hashes.sh` file kind but `matter.txt` is identical but for those lines. The eight matter tables **may differ in every row**: the kinds, the choice, the actors and the keys all change. The four new tables (`matter_side`, `matter_ending`, `matter_link`, `matter_rumour`) have no line at 0.62.0 and so none in the identity golden; r2 changes nothing in what the golden holds. Identity golden `worldgen/tests/golden/p6-09e-identity.txt`, recorded from 0.62.0 before the engineer's branch changes anything: every `hash --detail` line but the excepted ones, seeds 0, 1 and 42 at 512 and 0 and 7 at 1024. `p6-09b-identity.txt` records 0.61.0 and is not re-recorded.
 
-With `sides_margin` 0, `deaths_cap` 0, `recent_cap` 0 and both new kinds `enabled` 0, the kind, subject and rank of every matter equal 0.62.0's except where 4.3 or 6.3 moves a score or the step-2 order (a control the reference reports, not an invariant).
+With `sides_margin` 0, `deaths_cap` 0, `recent_cap` 0 and both new kinds `enabled` 0, the kind, subject and rank of every matter equal 0.62.0's except where 4.3 or 6.3 moves a score or the step-2 order (a control the reference reports, not an invariant). The dark side and the rumours do not enter a score; the dark side enters the choice only through 6.1, which `sides_margin` 0 switches off for the regular choice.
 
 ## 22. Determinism notes
 
-- Integers only; no draw. New products: `recent_cap` × `recent_window_years` ≤ 5000 × 12000; `besieged_permille` × (lost + held) ≤ 1000 × 2 × 10⁶; 1000 × lost; `n_d` < 2⁵² (5); k.`radius`² ≤ 4096². `div` only on non-negative operands with a divisor ≥ 1 by the ranges of 14.2 (A4).
+- Integers only; no draw. New products: `recent_cap` × `recent_window_years` ≤ 5000 × 12000; `besieged_permille` × (lost + held) ≤ 1000 × 2 × 10⁶; 1000 × lost; `n_d` < 2⁵² (5); k.`radius`² ≤ 4096²; every d² of 9.6 and 12.5 ≤ 2 × 4096² and `dark_reach_cells`² ≤ 4096², compared as int64 with no root taken. `div` only on non-negative operands with a divisor ≥ 1 by the ranges of 14.2 (A4).
 - Every scan ascends its table's key; every "most … then the smaller id" is a strict comparison over an ascending scan; pairs of K15 are keyed (smaller id, larger id) in an ordered map.
-- Sides, endings, targets and links are vectors built in the stated order; "first side opposed" reads sides in `seq` order.
+- Sides, endings, targets, links and rumours are vectors built in the stated order; "first side opposed" reads sides in `seq` order.
+- V (9.6) is an ordered set of realm ids; the steps of DARK scan `faction` and `civilization` in ascending id, and every minimum of 12.5 is over (d², id) with a strict comparison, so equal distances fall to the smaller id.
 - Stances are evaluated for all leads before any other actor, so no result depends on the order of non-lead actors.
 - The null tests of A2 are added in `matter_kinds.cpp` with `fail(...)`; every new helper that returns a row pointer is tested before it is read.
 - The reader and the stage call one implementation; text reaching the database is unchanged in kind (titles, labels, forms).
@@ -587,7 +686,7 @@ With `sides_margin` 0, `deaths_cap` 0, `recent_cap` 0 and both new kinds `enable
 
 | # | Target | Bound | Floor for the poorest world |
 | --- | --- | --- | --- |
-| MS1 | **two sides with opposed wants** (`matter.two_sided`) | at least 95% of worlds (the critic's bar is every world, Q-P6-09e-2); `side_pass` 1 reported, expected under 25% | every one-sided world listed by seed, title and kind; at most 10 of 200 |
+| MS1 | **two sides with opposed wants** (`matter.two_sided`) | at least 95% of worlds (the critic's bar is every world; up to 5% allowed, Q-P6-09e-2 decided); `side_pass` 1 reported, expected under 25%; the worlds two-sided only through the dark side (two-sided with the side of rule 11, one-sided without it) reported | every one-sided world listed by seed, title and kind; at most 10 of 200 |
 | MS2 | endings of matter 1 | median at least 3 | **at least 2 in every world** (hard, invariant 13) |
 | MS3 | voices | each of the first two sides has a voice in at least 90% of worlds | **at least one side with an opener in every world** (hard: `matter.sideless` 0); worlds with no voice listed |
 | MS4 | stances | witness rows with stance 0 at most 25% of witness rows; at least one uncommitted realm or order (side 0) in at least 50% of worlds | reported |
@@ -600,9 +699,11 @@ With `sides_margin` 0, `deaths_cap` 0, `recent_cap` 0 and both new kinds `enable
 | MS11 | titles | the same title in two of 200 worlds: none; `title_fallback` 0 | — |
 | MS12 | **the poorest world** | side richness = sides + endings + voices + actors with a stance, of matter 1; median reported | at least 2 endings and 1 opener (hard); validation reports the world of the least side richness and the world of the least richness of GM12, each by seed and title with its kind, state, sides, wants, voices and endings, for the lead and Paul to judge |
 | MS13 | the critic's evidence | reported, no bound: what the great matter of seeds 124, 13, 34, 160, 14, 125 and 123 now is, with score, sides and the kind it replaced | — |
-| MS14 | other sets | as GM14; invariants 13 and 14 hard in all | — |
+| MS14 | other sets | as GM14; invariants 13, 14, 21 and 22 hard in all | — |
+| MS15 | **the dark line** (Q-P6-09e-8) | **reported, no bound and no floor**: worlds whose great matter is of kind 1, 2, 3 or 5; of those the share with a dark side, by step of DARK (1 to 4) and by lead (cult, evil realm); worlds with an `unleash` ending in matter 1, and in any matter; the dark sides with a voice. Expectation before any measurement, to be replaced by the census: a dark side in 40 to 70% of the great matters of those four kinds, and an `unleash` ending in matter 1 in 5 to 15% of all worlds (it needs a contained thing: K2, K3 in state 2, K5 asleep) | the witness seeds for `side_dark` and `ending_unleash` named; when 200 worlds hold no `unleash` ending in a great matter, that is reported to the lead before the merge |
+| MS16 | **rumours** (Q-P6-09e-6) | every side of matter 1 with an opener has at least one rumour settlement standing at E: every world; `matter.rumour_towns` ≥ 2 in at least 99% of worlds (the great matter can be heard of in at least two settlements); median of `matter.rumour_towns` reported, expected 4 or more; share of rumour rows by source reported | **hard**: invariant 22. A world with `rumour_towns` 1 is listed by seed and title with its standing settlements; at most 2 of 200, and none that has three or more standing settlements |
 
-**Cost and size.** `generate` at 1024, seed 42: at most +0.2 s against 0.62.0 (every eligible candidate may now be composed); `MatterIndex::load` at most 80 ms beyond its indexes; the world file at most +16 KB at the median.
+**Cost and size.** `generate` at 1024, seed 42: at most +0.2 s against 0.62.0 (every eligible candidate may now be composed); `MatterIndex::load` at most 80 ms beyond its indexes; the world file at most +20 KB at the median.
 
 **Calibration.** One census with the starting values, then **at most three sweeps**, over the knobs in this order; a miss after the third is reported, not looped on:
 
@@ -611,12 +712,13 @@ With `sides_margin` 0, `deaths_cap` 0, `recent_cap` 0 and both new kinds `enable
 3. `sides_margin` (MS1).
 4. The thirteen older `base` values (the 30% bound), then `worthy_score`.
 5. `besieged_min_lost`, `enmity_min_wars`, `keys_bound_max`.
+6. `dark_reach_cells` only when the census shows step 4 giving more than half of the dark sides (the nearby cult is then crowding out the parties with a grievance) or MS15 holding no `unleash` ending; `rumours_per_side` is not swept.
 
 The sweeps run the Python reference on stored worlds, as 09b's did; the final values are confirmed with the engine on all 200.
 
 ## 24. Tests, reference and golden values
 
-**Reference.** `worldgen/tests/reference/p6_09b_matter_reference.py` is **extended in place** to the stage at 0.63.0 (one stage, one reference), written from this spec alone: K14, K15, 4.3, 5, 6, 7 to 12. Its commands gain `sides` (the sides, endings and stances of every matter of a world) and the census rows of 23. Gate: `check-world --cli` with 0 differences on 30 worlds at 1024 and 10 at 512 before any shipped-world line is recorded.
+**Reference.** `worldgen/tests/reference/p6_09b_matter_reference.py` is **extended in place** to the stage at 0.63.0 (one stage, one reference), written from this spec alone: K14, K15, 4.3, 5, 6, 7 to 12 (9.6 and 12.5 included). Its commands gain `sides` (the sides, endings, stances and rumours of every matter of a world, the dark side with its DARK step) and the census rows of 23 (MS15 and MS16 among them). Gate: `check-world --cli` with 0 differences on 30 worlds at 1024 and 10 at 512 before any shipped-world line is recorded.
 
 **Hand fixtures.** `worldgen/tests/data/matter/grids.txt` keeps its grids; its grid `base` also sets `sides_margin=0 deaths_cap=0 recent_cap=0` and both new kinds `enabled=0`, so every hand-worked `expect` line on score and choice stands; `expect` lines on rows that 7 or 12 change (actors, keys, places) are worked again by hand and listed in the tests notes. New file `grids-sides.txt`, each grid worked by hand before the reference runs:
 
@@ -627,31 +729,34 @@ The sweeps run the Python reference on stored worlds, as 09b's did; the final va
 - `actors-new` (each of steps 4 to 9; each cap; a keeper that does not change the keys);
 - `stance-<n>` for the tests 1 to 8, each with one actor that holds and one that fails by one row; the priority of two tests on one pair; a vassal aggrieved by each of the three clauses;
 - `sides-k01` … `sides-k15` (each line of 9.2, each sub-rule of 9.1 with its tie-break, a skipped lead, `sides_max`, the fallback, `sideless`);
-- `opposed` (every pair of the table and one pair outside it; equivalent and unequal objects);
+- `dark-k01`, `dark-k02`, `dark-k03`, `dark-k05` (each step of DARK alone and the earlier step winning over the later; each tie-break; a contained thing gives `unleash` and one at large `keep` or `possess`: a sealed horror, an awake one, a relic in state 1 and in state 2, a scourge awake and asleep; no evil party: no side of rule 11 and no ending of outcome 12; a realm of camp 0 or 1 at enmity with a victim is not taken; an evil realm that is itself in V is not taken; an ended cult and a cult of a good god are not taken; a cult one cell inside and one outside `dark_reach_cells`, and the step off at 0; the slot kept at `sides_max`; a FAITHFUL or SHIELD line that would name the dark lead; a kind outside the four never has a dark side; the dark side making a matter two-sided; the loser of `unleash` by each clause);
+- `rumours` (each source; a ruined seat falling to the nearest standing town; a region court; the border town with an equal-distance tie; a cult's hidden town; a settlement shared by two sources stored once per side and once more for another side; `rumours_per_side` 0, 1 and 3; a side with no opener; the approach as a side's only row; a matter with no approach; `place` linked and 0; the pointer of each source; a lesser matter's rows; `matter.rumours` and `matter.rumour_towns`);
+- `opposed` (every pair of the table, the four `unleash` pairs among them, and one pair outside it; `unleash` against `reopen` and `keep` not opposed; equivalent and unequal objects);
 - `endings` (each outcome's gainer, loser and seal; a ★ extra; extras only below two; `endings_max`; an actor of side 0 favouring an ending);
 - `voices` (ruler, master by 136 and by 140, a dead master, a cult founder, a figure lead, a god), `service-<n>` for 0 to 7;
 - `keys-reason` (each reason; the first of two; a near great key refused above the floor), `links` (each tie; tie 1 hiding tie 3), `titles-sides` (the new forms; the genitive rule and its second walk).
 
-**Golden files.** `p6-09b-matter.txt` is re-recorded from the reference (its lines move with the rules; L-M1 does not apply to it). New `worldgen/tests/golden/p6-09e-sides.txt` (from the reference: the fifteen kinds' data, the 45 fields, `MATTER_OPPOSED`, every grid of `grids-sides.txt`, the reader cases, and for shipped seeds 0 to 4 at 512 and 0, 1, 7 and 42 at 1024 the hash of each of the eleven tables, of the block and of the dossier skeleton). New `p6-09e-identity.txt` (21). The pins and data-root copies move as 14.1.
+**Golden files.** `p6-09b-matter.txt` is re-recorded from the reference (its lines move with the rules; L-M1 does not apply to it). New `worldgen/tests/golden/p6-09e-sides.txt` (from the reference: the fifteen kinds' data, the 47 fields, `MATTER_OPPOSED`, every grid of `grids-sides.txt`, the reader cases, and for shipped seeds 0 to 4 at 512 and 0, 1, 7 and 42 at 1024 the hash of each of the twelve tables, of the block and of the dossier skeleton). New `p6-09e-identity.txt` (21). The pins and data-root copies move as 14.1.
 
 **CTest entries** (new, each with its own `SHARD` line; the six entries of 09b 23 keep their names and move with the goldens):
 
 | Entry | File | Holds |
 | --- | --- | --- |
-| `worldgen-tests-matter-sides` | `derive_matter_p609e_test.cpp` | data and tuning of 14; schema 38, the tables and codes; GM9 and the widened GM0 to GM8 by corruption; report v23 lines and the dossier blocks on fixtures |
-| `-matter-sides-unit` | `derive_matter_p609e_unit_test.cpp` | `grids-sides.txt` through `derive_matters` and `matter_candidates` |
+| `worldgen-tests-matter-sides` | `derive_matter_p609e_test.cpp` | data and tuning of 14 (the `endings_max` load check); schema 38, the tables and codes; GM9, GM10 and the widened GM0 to GM8 by corruption (for GM10: a ruined rumour settlement, a repeated (`side`, `settlement`), a row for a side without opener, a wrong pointer, a wrong `place`, a second side of rule 11, a dark lead of a good god, a want 12 on another side); report v23 lines and the dossier blocks on fixtures |
+| `-matter-dark-rumours-unit` | `derive_matter_p609e_dark_unit_test.cpp` | the grids `dark-*` and `rumours` of `grids-sides.txt`; `dark_side` and `heard_in` of the index |
+| `-matter-sides-unit` | `derive_matter_p609e_unit_test.cpp` | the other grids of `grids-sides.txt` through `derive_matters` and `matter_candidates` |
 | `-matter-sides-golden` | `derive_matter_p609e_golden_test.cpp` | `p6-09e-sides.txt` |
-| `-matter-sides-property` | `derive_matter_p609e_property_test.cpp` | invariants 12 to 20 by an independent scan, shipped seeds 0 to 9 at 512, threads 1 and 4; identity (21) on seeds 0, 1 and 42 at 512 |
-| `worldgen-tests-slow-matter-sides` | the `*-slow` suites | identity and invariants at 1024, seeds 0 and 7; one witness world for each new kind, for a side of rules 3, 4 and 5, and for a one-sided world, as far as seeds 0 to 199 hold one |
-| `worldgen-cli-tests-matter-sides` | `cli_matter_p609e_test.cpp` | `report` v23, the dossier's new blocks, the three new `hash --detail` lines |
+| `-matter-sides-property` | `derive_matter_p609e_property_test.cpp` | invariants 12 to 22 by an independent scan, shipped seeds 0 to 9 at 512, threads 1 and 4; identity (21) on seeds 0, 1 and 42 at 512 |
+| `worldgen-tests-slow-matter-sides` | the `*-slow` suites | identity and invariants at 1024, seeds 0 and 7; one witness world for each new kind, for a side of rules 3, 4, 5 and 11, for an `unleash` ending, and for a one-sided world, as far as seeds 0 to 199 hold one |
+| `worldgen-cli-tests-matter-sides` | `cli_matter_p609e_test.cpp` | `report` v23, the dossier's new blocks (`rumours:` and the dark party's tail among them), the four new `hash --detail` lines |
 
 New tests read the real `game/data` (`chrono_test::shipped_061()`).
 
-**Hash case**: `p6-sides-1024`: a default seed whose great matter is two-sided with at least three sides, a voice for each of the first two, a side of rule 3, 4 or 5, an uncommitted actor, a link and a key of reason 1 to 3; when no seed holds all, the one holding the most, the rest named by validation. `p6-matter-1024` stays.
+**Hash case**: `p6-sides-1024`: a default seed whose great matter is two-sided with at least three sides, a voice for each of the first two, a side of rule 3, 4 or 5, an uncommitted actor, a link, a key of reason 1 to 3 and rumour rows of sources 1 and 2; when no seed holds all, the one holding the most, the rest named by validation. A second case **`p6-dark-1024`**: a default seed whose great matter has a side of rule 11 that wants `unleash`; when seeds 0 to 199 hold none, one with a dark side at large, or with `unleash` in a lesser matter, and validation says which. `p6-matter-1024` stays.
 
-**Work split.** Engineer: 3 to 18 but the reference. Test writer: the reference, `grids-sides.txt`, goldens, entries. Validation: the identity golden, the census and calibration of 23, the hash case, the pins. Viewer engineer: 19. Determinism auditor: 22 and A2. World critic: the dossiers of the seven evidence seeds and thirteen more, answering: is the matter the one a reader would name; are the sides real parties with wants a reader finds in the history; is any side or ending false to the record; can a line of more than fetch steps be written from each dossier.
+**Work split.** Engineer: 3 to 18 but the reference. Test writer: the reference, `grids-sides.txt`, goldens, entries. Validation: the identity golden, the census and calibration of 23, the two hash cases, the pins. Viewer engineer: 19. Determinism auditor: 22 and A2. World critic: the dossiers of the seven evidence seeds and thirteen more, at least three of them with a dark side, answering: is the matter the one a reader would name; are the sides real parties with wants a reader finds in the history; is any side or ending false to the record; is the dark party one a reader would believe wants the thing loosed (step 4 above all); do the rumour settlements point a traveller the right way; can a line of more than fetch steps be written from each dossier.
 
-**Order of implementation.** 1 identity golden and the starting census (validation, test writer). 2 schema 38, data, tuning, empty new tables; gate: identity. 3 K14, K15, 4.3, 5; gate: reference agreement on candidates, 30 worlds. 4 actors, stances, sides, endings, voices (7 to 11). 5 the choice (6). 6 keys, links, titles (12, 13). 7 reader, reports, CLI. 8 calibration, goldens, hash case, viewer, audit, critic.
+**Order of implementation.** 1 identity golden and the starting census (validation, test writer). 2 schema 38, data, tuning, empty new tables; gate: identity. 3 K14, K15, 4.3, 5; gate: reference agreement on candidates, 30 worlds. 4 actors, stances, sides with the dark side, endings, voices (7 to 11). 5 the choice (6). 6 keys, links, rumours, titles (12, 13). 7 reader, reports, CLI. 8 calibration, goldens, hash case, viewer, audit, critic.
 
 ## 25. What the runtime may assume (amends 09b 25)
 
@@ -659,6 +764,8 @@ New tests read the real `game/data` (`chrono_test::shipped_061()`).
 - A side has a lead and a want that are facts derived from the stored history at E. Its voice is a living figure the player can meet. `open_type` 3 or 7 means the side opens by standing with that realm or order, earned as design 9 earns it; 6 means one person must be won over; 0 means the side cannot be joined (a monster, a god with no faithful).
 - `service` is a hint of what that realm or order would value first. It is not a quest and may be ignored.
 - An actor of side 0 is uncommitted: its stance says how it stands, and no stored fact puts it on a side.
+- **Rumours.** `matter_rumour` lists the settlements where talk of a matter or of one side can be heard, all standing at E, and what each points at: the realm, order, faith or person to seek out, the thing the side wants, or the heart. Every side that can be joined has at least one. Who in the inn or pub says it, in what words, at what price and how garbled is the runtime's; it may also let the talk spread further, and it may still never announce the matter. No informant is stored.
+- **The dark side.** A side of `rule` 11 is a cult of an evil god or a realm of an evil people that would have the matter's horror or relic loosed or kept loose. It opens, speaks and is heard of as any side. Its ending `unleash` has `seal` 2 and names who gains and who loses. An `unleash` ending exists only where history holds such a party; the record still does not mark an ending good or evil.
 - The record still scripts no step, reward or deadline (09b 25), and the game still never announces the matter.
 
 ## 26. Decisions taken
@@ -679,19 +786,28 @@ New tests read the real `game/data` (`chrono_test::shipped_061()`).
 - D-14 F8 is taken in part: one form changed and the genitive rule (13).
 - D-15 The reference is extended in place; `p6-09b-matter.txt` is re-recorded from it (24).
 - D-16 Great-dungeon ties and strongholds do not read the new roles; the hook tie 2 does (7.2).
+- D-17 (r2) Rumours are a table of their own, `matter_rumour`, not columns of `matter_side`: a side has up to three and the matter has one of its own. The approach town is linked through `place`, not copied (12.5).
+- D-18 (r2) A side with no opener gets no rumour row; a rumour points at somebody to seek or something to find (12.5).
+- D-19 (r2) `unleash` is a new want and outcome code (12) used only for a thing contained at E; a dark party of a thing already loose takes the existing `keep` (monster) or `possess` (relic). `reopen` was not reused: its object is the heart and its holders are the hold's own people (9.6).
+- D-20 (r2) The dark side has one rule code (11) whatever step of DARK found it; the step is recomputed by the reader and reported by the reference, not stored (9.6).
+- D-21 (r2) A dark side exists only in kinds 1, 2, 3 and 5. K6's foe that would finish a people, K10's hidden evil faith and K4's hoard keep their r1 lines; K12 with a living inhabitant is left (29).
+- D-22 (r2) "Evil" is `camp` 2 of the god or of the realm's race and nothing else; a cult near the heart with no grievance counts (step 4), bounded by `dark_reach_cells` (9.6).
+- D-23 (r2) The dark side keeps a slot under `sides_max` and `endings_max` ≥ `sides_max` is checked at load, so neither cap can drop it (9.2, 10.2, 14.2).
 
 ## 27. Questions for Paul
 
-Each with a recommendation; the interim reading is the recommendation.
+All eight were decided by Paul on 2026-12-27, each as recommended; the body of the spec is that decision. The questions and recommendations stand below for the record.
 
-- **Q-P6-09e-1 How strongly should the choice prefer a matter with two sides?** As specified a two-sided candidate is taken ahead of a one-sided leader when its score is within 400 of it; calibration may widen that. The other way is strict: any worthy two-sided matter beats any one-sided one, however large the one-sided story. *Recommendation:* the margin; strict preference would put a small feud above a dragon that emptied a realm.
-- **Q-P6-09e-2 May a world's great matter stay one-sided when its history holds no second side?** The target is two sides in at least 95% of worlds, every exception named by seed. The critic's bar is every world. *Recommendation:* allow up to 5%; the generator never invents a party that history does not hold, and such a world still has two endings and a side to join.
-- **Q-P6-09e-3 The hold that sealed a horror is stored as wanting its delvings reopened,** against the order or ally that keeps the gate, when the seal took a mine with it. *Recommendation:* yes; it is the critic's reading of seed 125 and gives a sealed horror something to decide. The other way stores the hold as a keeper of the seal and leaves most sealed horrors one-sided.
-- **Q-P6-09e-4 A "shielded" realm.** A realm the monster never struck, at war or in enmity with those it did, is stored as wanting the monster kept. History records the wars, not the wish. *Recommendation:* store it, with its rule code, so a quest writer can present it as a temptation the realm may take or refuse, not as declared policy.
-- **Q-P6-09e-5 A god's side.** Gods do not act in the present (design 9), so the side of a god that loosed a monster is led by its living cult; with no cult the side is stored but cannot be joined and does not count as a second side. *Recommendation:* as specified.
-- **Q-P6-09e-6 Who first tells the player.** The stage stores, per side, the realm or order whose standing opens it, its ruler or master as voice, and a service it would value; it stores no person at the approach town. *Recommendation:* store no informant; rumours start at the approach town as before, and the runtime picks who talks there. The gate "do some work first" is the side's service.
-- **Q-P6-09e-7 Peace as an ending.** An open war and an old enmity store an ending in which the two realms are reconciled, favoured by realms allied or trading with both. *Recommendation:* yes; it is the one ending in which no realm loses, and it gives a line of persuasion with no fetch step.
-- **Q-P6-09e-8 Dark endings.** Stored endings include ones in which the dark side gains: a seal broken to loose a horror on an enemy, a cult taking its god's relic, a people finished off. *Recommendation:* store them; design 9 lets the player break what is contained by choice, and competing choices need a real other side. The record does not mark an ending good or evil.
+- **Q-P6-09e-1 How strongly should the choice prefer a matter with two sides?** As specified a two-sided candidate is taken ahead of a one-sided leader when its score is within 400 of it; calibration may widen that. The other way is strict: any worthy two-sided matter beats any one-sided one, however large the one-sided story. *Recommendation:* the margin; strict preference would put a small feud above a dragon that emptied a realm. **Decided (Paul, 2026-12-27): the margin. "I agree, variety is good."** (6.2)
+- **Q-P6-09e-2 May a world's great matter stay one-sided when its history holds no second side?** The target is two sides in at least 95% of worlds, every exception named by seed. The critic's bar is every world. *Recommendation:* allow up to 5%; the generator never invents a party that history does not hold, and such a world still has two endings and a side to join. **Decided (2026-12-27): agreed; up to 5%, each named by seed.** (MS1)
+- **Q-P6-09e-3 The hold that sealed a horror is stored as wanting its delvings reopened,** against the order or ally that keeps the gate, when the seal took a mine with it. *Recommendation:* yes; it is the critic's reading of seed 125 and gives a sealed horror something to decide. The other way stores the hold as a keeper of the seal and leaves most sealed horrors one-sided. **Decided (2026-12-27): agreed; the hold wants its delvings reopened.** (9.2 K2)
+- **Q-P6-09e-4 A "shielded" realm.** A realm the monster never struck, at war or in enmity with those it did, is stored as wanting the monster kept. History records the wars, not the wish. *Recommendation:* store it, with its rule code, so a quest writer can present it as a temptation the realm may take or refuse, not as declared policy. **Decided (2026-12-27): agreed; stored with rule 4.** (9.1 SHIELD)
+- **Q-P6-09e-5 A god's side.** Gods do not act in the present (design 9), so the side of a god that loosed a monster is led by its living cult; with no cult the side is stored but cannot be joined and does not count as a second side. *Recommendation:* as specified. **Decided (2026-12-27): agreed.** (9.1 FAITHFUL, 11.1)
+- **Q-P6-09e-6 Who first tells the player.** The stage stores, per side, the realm or order whose standing opens it, its ruler or master as voice, and a service it would value; it stores no person at the approach town. *Recommendation:* store no informant; rumours start at the approach town as before, and the runtime picks who talks there. The gate "do some work first" is the side's service. **Decided (2026-12-27): "Agreed, maybe with some rumors to be heard in an inn or pub to point the player towards the right direction."** No informant is stored; r2 stores the rumour settlements of the matter and of each side and what each points at (12.5, `matter_rumour`, MS16).
+- **Q-P6-09e-7 Peace as an ending.** An open war and an old enmity store an ending in which the two realms are reconciled, favoured by realms allied or trading with both. *Recommendation:* yes; it is the one ending in which no realm loses, and it gives a line of persuasion with no fetch step. **Decided (2026-12-27): agreed.** (10.2)
+- **Q-P6-09e-8 Dark endings.** Stored endings include ones in which the dark side gains: a seal broken to loose a horror on an enemy, a cult taking its god's relic, a people finished off. *Recommendation:* store them; design 9 lets the player break what is contained by choice, and competing choices need a real other side. The record does not mark an ending good or evil. **Decided (2026-12-27): "Agreed and the goal of an evil version of the great matter might be to unleash it, maybe given by an evil god cult or goblins."** r2 adds the dark side: where a horror or relic is contained or could be, the cult of an evil god or a realm of an evil people at enmity with the victims is a side of its own with opener, voice, service and rumour settlements, and its ending is `unleash` when the thing is contained (9.6, MS15).
+
+No question is open. Points r2 leaves to the lead's judgement at approval, none of them needing Paul unless the lead thinks so: step 4 of DARK (a nearby evil cult with no grievance, D-22); the dark side counting toward two-sidedness (9.6, reported in MS1).
 
 ## 28. Not found stored, and points for the lead
 
@@ -705,11 +821,16 @@ Each with a recommendation; the interim reading is the recommendation.
 6. **The giver types of `quest_hook`.** This spec did not read P6-07 5.3 in full; the engineer confirms that the four cases of "a hook of the opener" (11.2) are the giver types that occur and reports any other.
 7. **The unit of `land_mark.radius`** is taken as cells (4.3); the engineer confirms in `marks.cpp`.
 8. **`ally_refused` and `ally_withdrew` roles** are read as `ally` (who refused) and `partner` (who called); `alliance_spurned` (76) is not used because the catalogue does not say who spurned whom by role alone.
+9. **Rumours.** No table of an earlier stage stores where anything is rumoured: the specs of P5-07, P5-08, P6-07b and P6-09b use the word only for what the runtime does (design 5, "Rumours carry the hooks"), and `quest_hook` has a `settlement` for the hook's place, not for where it is heard. The one stored fact is the approach town (`matter_place` role 2), which 12.5 links to and does not copy.
+10. **"Evil".** The stored fields are `god.camp` and `race.camp` (0 good, 1 neutral, 2 evil; P3-03, P5-08). No realm, faction, monster or figure has an alignment of its own, and `race_relation.disposition` is between two peoples, not a moral standing. Reading: a god is evil by `god.camp` 2, a realm by the `camp` of its race, a cult by its god; a realm of a good or neutral people is never a dark party, whatever its wars (it may still be a shielded realm, rule 4).
+11. **A monster asleep.** `monster_block` prints `awake` or `asleep` (P6-09a 18); this spec did not read which `monster.status` code that is, nor whether a K5 monster can be asleep at E in a default world. The engineer confirms the code and reports the count; when no scourge is ever asleep at E, K5's dark side always wants `keep` and the row of 9.6 stays for the fixture.
+12. **A wish to loose a horror.** No event records a cult or realm seeking to free a monster or a relic. DARK infers it from the god's camp, a grievance, an enmity or nearness, as SHIELD infers a realm's profit (item 2).
+13. **The form of a `matter_place` row.** `place` of a rumour row is defined by the place's form and settlement (12.5); the engineer maps that to the columns of 09b 9.2 and reports if a form-1 place does not carry its site's settlement.
 
 **Points for the lead.**
 
-- Proposals entries to file: "Schema 38: matter sides and endings (P6-09e): `matter_actor` and `matter_key` gain columns; tables `matter_side`, `matter_ending`, `matter_link`"; "Design 5: the great matter stores its sides, their wants, their voices and what opens them, and two to four endings; it prefers a matter with two opposed sides; two more kinds, a realm besieged and an old enmity"; "Design 9, Audience and Rival realms: a side of the great matter opens by standing with its realm or order, the ruler or master speaking for it; one person to win over is the exception"; "Design 6: the version table needs row 38".
-- The questions file gets rows Q-P6-09e-1 to 8.
+- Proposals entries to file: "Schema 38: matter sides and endings (P6-09e): `matter_actor` and `matter_key` gain columns; tables `matter_side`, `matter_ending`, `matter_link`, `matter_rumour`; want and outcome code 12, side rule 11"; "Design 5: the great matter stores its sides, their wants, their voices and what opens them, and two to four endings; it prefers a matter with two opposed sides; two more kinds, a realm besieged and an old enmity"; "Design 5, Rumours carry the hooks: the settlements where a matter and each of its sides can be heard of, and what the talk points at, are stored; the speaker and the words are the runtime's (Paul, 2026-12-27)"; "Design 5 and 9: a dark side of the great matter: an evil god's cult or a realm of an evil people that would unleash a contained horror or relic, given to the player as a side (Paul, 2026-12-27)"; "Design 5, Ollie: his town is chosen and stored by the generator (Paul, 2026-12-27), in P6-10"; "Design 9, Audience and Rival realms: a side of the great matter opens by standing with its realm or order, the ruler or master speaking for it; one person to win over is the exception"; "Design 6: the version table needs row 38".
+- The questions file gets rows Q-P6-09e-1 to 8 in its decided section (2026-12-27, all as recommended, with Paul's words on 1, 6 and 8), and each decision is recorded in `proposals.md`.
 - `matter_candidates` with composition is the calibration's seam; the reference needs the same.
 - The stage gate applies; the identity golden proves that nothing outside the matter tables moved. The world critic reads again (the history does not change, the matter does).
 - `gdext-terrain-check` reads none of the matter tables; T143 does not move.
@@ -718,10 +839,13 @@ Each with a recommendation; the interim reading is the recommendation.
 
 - **Numbers move by one.** P6-08e (organic mood and mark edges) and P6-09c (outlaw camps) were specified against generator 0.63.0 and 0.64.0 and schema 38. After this stage they are **0.64.0 and 0.65.0**, and any schema change of theirs is **39** or later; their identity goldens are recorded from the version before each.
 - **P6-09c**: an outlaw camp may become an actor of a matter (deserters of the open war, the remnant of the fallen realm, cult exiles) or the lead of a side with a person to win over; it then needs a type code for camps and a line in 9.2. If camps add hooks, `matter` still runs after `hooks`, and `matter_hook`, `service_hook` and tie-4 links move.
-- **P6-10**: names for dens, prizes and chronicles (09b 29 item 11); the numeral in titles and "The Terror of …" (F8); new viewer check worlds for the witnesses of 19; `sides_margin` and the caps at 2048; the widening still unproven outside fixtures (A1); a seed with `matter.side_pass` 1 in the hash cases if `p6-sides-1024` does not hold one.
+- **P6-10**: names for dens, prizes and chronicles (09b 29 item 11); the numeral in titles and "The Terror of …" (F8); new viewer check worlds for the witnesses of 19; `sides_margin` and the caps at 2048; the widening still unproven outside fixtures (A1); a seed with `matter.side_pass` 1 in the hash cases if `p6-sides-1024` does not hold one; a dark side for K12 when its dungeon holds a living monster; `dark_reach_cells` at 2048.
+- **P6-10, Ollie** (not this stage): the design gives every world one golden doodle, Ollie, living in one town or city chosen at random, with nothing pointing the player to him. By Paul's decision of 2026-12-27 the generator chooses that settlement and stores it. P6-10 specifies the rule (a keyed draw over the standing towns and cities), where it is stored and its reader check; no rumour row and no matter table may name him.
+- **P6-09c and rumours**: if an outlaw camp becomes a side's lead, 12.5 needs a seat rule for a camp (the standing town nearest it).
 - **The quest stage and the runtime**: the quest lines themselves, held to Paul's direction of 1; how standing is earned and what a service costs; which ending a line allows; whether a lesser matter's sides become a line of their own; history-mode events when an ending is reached.
 - **Not taken here**: forcing a link between the great matter and a lesser one; a second lesser matter of one kind (GM10's rule); stances between two non-lead actors (seed 13's two witnesses at war with each other are each stored against the leads only).
 
 ## Revision notes
 
 - r1: first version.
+- r2 (Paul's decisions of 2026-12-27, Q-P6-09e-1 to 8, all as recommended): rumours (12.5, table `matter_rumour`, `rumours_per_side`, GM10, invariant 22, MS16); the dark side (9.6, want and outcome 12 `unleash`, rule 11, `dark_reach_cells`, invariant 21, MS15, hash case `p6-dark-1024`); the load check `endings_max` ≥ `sides_max`; counts moved (47 fields, 72 keys, 88 tables, twelve matter tables); "variety is good" in 6.2; section 27 decided; items 9 to 13 of 28; Ollie in 29. Section numbers unchanged.
