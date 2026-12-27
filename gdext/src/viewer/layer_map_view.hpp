@@ -278,6 +278,19 @@ public:
     // too small to see is drawn at least MATTER_RING_MIN_PX from its cell.
     [[nodiscard]] std::vector<MatterRingDrawItem> matter_ring_draw_items() const;
     static constexpr float MATTER_RING_MIN_PX = 3.0F;  // per cell of radius
+    // P6-09e 19: the settlements where the great matter is heard of (the
+    // same box): Array of {x, y}, each a circle round the cell in
+    // MATTER_RUMOUR colour, drawn above the rings.
+    void set_matter_rumours(const godot::Array& marks);
+    struct MatterRumourDrawItem {
+        int64_t x = 0, y = 0;
+        godot::Vector2 centre;  // pixels
+        float radius = 0.0F;    // pixels
+        float width = 0.0F;
+    };
+    // A circle of 1.5 cells (at least MATTER_RUMOUR_MIN_PX) round the cell's centre.
+    [[nodiscard]] std::vector<MatterRumourDrawItem> matter_rumour_draw_items() const;
+    static constexpr float MATTER_RUMOUR_MIN_PX = 5.0F;
     // P6-08a 18: the land-mood overlay (HistoryState::mood_cells and
     // mood_codes), applied as mood_pixel before the land marks, in the tiles
     // and in the smooth view's colour strip.
@@ -437,6 +450,7 @@ private:
         int64_t x = 0, y = 0, radius = 0;
     };
     std::vector<MatterRing> matter_rings_;  // P6-09b 18
+    std::vector<MatterRing> matter_rumours_;  // P6-09e 19 (radius unused)
     std::vector<uint32_t> mark_slot_at_;   // by map cell: the ring slot of its shown mark, UINT32_MAX none
     uint32_t mark_side_ = 0;
     std::vector<uint8_t> composed_;  // the image with the overlay, before the tile diff

@@ -36,6 +36,30 @@ class ViewerScreen;
 // dungeon: <tie word>".
 // GM-V3: each --expect-matter <kind key> is the kind of matter 1, each
 // --expect-lesser-matter <kind key> the kind of some lesser matter.
+// P6-09e 19 (docs/reviews/p6-09e-viewer-notes.md): the block of GM-V0 is the
+// one ViewerModel::get_matter_lines documents (actors with stance and side,
+// "uncommitted", the sides, "heard in", the endings, places with their
+// side, keys with their reason, great dungeons, "crosses"), compared line by
+// line, text and links, with the lines the check builds from its own
+// MatterIndex and worldgen's word functions, folded and with every lesser
+// matter shown.
+// GM-V4: the block lists exactly the stored sides of matter 1 (and of each
+// lesser matter), each lead, co-lead, voice, opener and court a link that
+// resolves, the want through matter_object_phrase.
+// GM-V5: it lists exactly the stored endings with every favouring actor, an
+// advocate marked.
+// GM-V6: each --expect-sides <n> is at most the side count of matter 1;
+// --expect-two-sided, --expect-dark-side, --expect-merged-side,
+// --expect-borrowed-voice and --expect-advocate hold for matter 1.
+// GM-V7: the "heard in:" groups list exactly the stored rumour rows; each
+// rumour settlement stands at E, its entry carries its "heard here:" lines
+// and its hover its "heard here" parts; key G draws one circle per rumour
+// settlement of matter 1 and none before E; the hover of each place of
+// matter 1 that belongs to a side names the side and its lead.
+// GM-V8: the "crosses:" groups list exactly the rows of matter_link; every
+// key of matter 1 has a reason; the entry of every actor of every matter
+// (a god, realm, figure, faction or monster) carries its tail line with
+// role, stance, side and want.
 void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect);
 
 }  // namespace unmapped

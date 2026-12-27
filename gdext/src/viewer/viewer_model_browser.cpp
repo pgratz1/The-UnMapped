@@ -1453,6 +1453,7 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("toggle_matter", "rank"), &ViewerModel::toggle_matter);
     ClassDB::bind_method(D_METHOD("get_matter_tail", "type", "id"), &ViewerModel::get_matter_tail);
     ClassDB::bind_method(D_METHOD("get_matter_rings"), &ViewerModel::get_matter_rings);
+    ClassDB::bind_method(D_METHOD("get_matter_rumours"), &ViewerModel::get_matter_rumours);  // P6-09e 19
     ClassDB::bind_method(D_METHOD("get_event_ids"), &ViewerModel::get_event_ids);
     ClassDB::bind_method(D_METHOD("get_event_rows"), &ViewerModel::get_event_rows);
     ClassDB::bind_method(D_METHOD("get_event_detail", "event"), &ViewerModel::get_event_detail);

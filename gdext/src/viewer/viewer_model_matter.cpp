@@ -18,6 +18,7 @@
 
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_model.hpp"
+#include "worldgen/derive/matter.hpp"
 #include "worldgen/inspect/matter_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
 
@@ -91,8 +92,9 @@ godot::Array ViewerModel::get_matter_lines() const {
     const auto cell_of = [n](int64_t x, int64_t y) {
         return n > 0 ? "cell" + std::to_string(y * n + x) : std::string();
     };
-    // An actor's link: its entry in the browser; a site of history its
-    // place, a derived site its cell; a race none.
+    // An entity's link: its entry in the browser; a site of history its
+    // place, a derived site its cell; a great structure its owner's cell; a
+    // race, a lesser item, a copy, a chronicle or an event none.
     const auto entity_target = [&](int type, int64_t id) -> std::string {
         switch (type) {
         case 2:
@@ -112,32 +114,226 @@ godot::Array ViewerModel::get_matter_lines() const {
             }
             return site_cell_target(id);
         }
+        case 24: {
+            for (const HistoryState::GreatDungeon& d : history_.great_dungeons()) {
+                if (d.structure == id && d.owner_type == 9) {
+                    return site_cell_target(d.owner_id);
+                }
+                if (d.structure == id && d.owner_type == 4) {
+                    const auto cell = sites != nullptr ? sites->settlement_cell(d.owner_id) : std::nullopt;
+                    return cell ? cell_of((*cell)[0], (*cell)[1]) : std::string();
+                }
+            }
+            return {};
+        }
         default:
             return {};
         }
+    };
+    const auto named = [&](Pieces& pieces, int type, int64_t id) {
+        pieces.emplace_back(history_.matter_entity_name(type, id), entity_target(type, id));
+    };
+    const auto actor_at = [](const wi::MatterEntry& m, int seq) -> const wi::MatterActor* {
+        return seq >= 1 && static_cast<std::size_t>(seq) <= m.actors.size() ? &m.actors[static_cast<std::size_t>(seq - 1)]
+                                                                            : nullptr;
+    };
+    const auto place_at = [](const wi::MatterEntry& m, int seq) -> const wi::MatterPlace* {
+        return seq >= 1 && static_cast<std::size_t>(seq) <= m.places.size() ? &m.places[static_cast<std::size_t>(seq - 1)]
+                                                                            : nullptr;
     };
     const auto actors_line = [&](const wi::MatterEntry& m, const std::string& indent) {
         Pieces pieces{{indent + "actors: ", ""}};
         for (std::size_t i = 0; i < m.actors.size(); ++i) {
             const wi::MatterActor& a = m.actors[i];
             pieces.emplace_back(i == 0 ? "" : ", ", "");
-            pieces.emplace_back(history_.hook_entity_name(a.type, a.ref), entity_target(a.type, a.ref));
-            pieces.emplace_back(" (" + std::string(wi::matter_actor_word(a.role)) + ")", "");
+            named(pieces, a.type, a.ref);
+            pieces.emplace_back(" (" + std::string(wi::matter_actor_word(a.role)), "");
+            if (a.stance != 0) {  // P6-09e 19
+                pieces.emplace_back(", " + std::string(wi::matter_stance_word(a.stance)) + " ", "");
+                named(pieces, a.toward_type, a.toward);
+                if (HistoryState::matter_opposed_ally(m, a)) {
+                    pieces.emplace_back(", opposed in this matter", "");
+                }
+            }
+            pieces.emplace_back((a.side != 0 ? "; side " + std::to_string(a.side) : std::string()) + ")", "");
         }
         if (m.actors.empty()) {
             pieces.emplace_back("none", "");
         }
         return line_of(pieces, m.id, "actors");
     };
+    // The realms and factions of no side, and every advocate (10.3).
+    const auto uncommitted_line = [&](const wi::MatterEntry& m, const std::string& indent) {
+        Pieces pieces{{indent + "uncommitted: ", ""}};
+        bool first = true;
+        for (const wi::MatterActor& a : m.actors) {
+            const bool advocate = HistoryState::matter_advocate(m, a);
+            if (a.side != 0 || (!advocate && a.type != 3 && a.type != 7)) {
+                continue;
+            }
+            pieces.emplace_back(first ? "" : ", ", "");
+            first = false;
+            named(pieces, a.type, a.ref);
+            if (a.want != 0) {
+                pieces.emplace_back(" (" + std::string(advocate ? "advocate of ending " + std::to_string(a.ending) + ", " : "") +
+                                        "wants to " + history_.matter_phrase(m, a.want, a.want_type, a.want_ref, a.type, a.ref) +
+                                        ")",
+                                    "");
+            }
+        }
+        if (first) {
+            pieces.emplace_back("none", "");
+        }
+        return line_of(pieces, m.id, "uncommitted");
+    };
     const auto places_line = [&](const wi::MatterEntry& m, const std::string& indent) {
         Pieces pieces{{indent + "places: ", ""}};
         for (std::size_t i = 0; i < m.places.size(); ++i) {
             const wi::MatterPlace& p = m.places[i];
+            const int side = HistoryState::matter_place_side(m, p);
             pieces.emplace_back(i == 0 ? "" : ", ", "");
             pieces.emplace_back(history_.matter_place_name(p), cell_of(p.x, p.y));
-            pieces.emplace_back(" (" + std::string(wi::matter_place_word(p.role)) + ")", "");
+            pieces.emplace_back(" (" + std::string(wi::matter_place_word(p.role)) +
+                                    (side != 0 ? ", side " + std::to_string(side) : std::string()) + ")",
+                                "");
         }
         return line_of(pieces, m.id, "places");
+    };
+    // P6-09e 19: the sides, where each is heard of, and the endings.
+    const auto sides_lines = [&](const wi::MatterEntry& m, const std::string& indent) {
+        out.push_back(line_of({{indent + "sides:" + (m.sides.empty() ? " none" : wi::two_sided(m) ? " (two-sided)" : ""), ""}},
+                              m.id, "sides_head"));
+        for (const wi::MatterSide& s : m.sides) {
+            const wi::MatterActor* lead = actor_at(m, s.lead);
+            Pieces pieces{{indent + "  " + std::to_string(s.seq) + ". ", ""}};
+            if (lead != nullptr) {
+                named(pieces, lead->type, lead->ref);
+            }
+            for (std::size_t i = 0; i < s.co_leads.size(); ++i) {  // W7
+                const wi::MatterActor* co = actor_at(m, s.co_leads[i]);
+                pieces.emplace_back(i == 0 ? " with " : ", ", "");
+                if (co != nullptr) {
+                    named(pieces, co->type, co->ref);
+                }
+            }
+            pieces.emplace_back(" \xE2\x80\x94 wants to " +
+                                    history_.matter_phrase(m, s.want, s.want_type, s.want_ref, lead != nullptr ? lead->type : 0,
+                                                           lead != nullptr ? lead->ref : 0) +
+                                    "; voice: ",
+                                "");
+            const wi::MatterActor* voice = actor_at(m, s.voice);
+            if (voice != nullptr) {
+                named(pieces, 6, voice->ref);
+            } else {
+                pieces.emplace_back("none", "");
+            }
+            if (s.open_type == 0) {
+                pieces.emplace_back("; cannot be joined", "");
+            } else {
+                pieces.emplace_back(s.open_type == 6 ? "; opens by winning over " : "; opens by standing with ", "");
+                named(pieces, s.open_type, s.open_ref);
+                std::string service(wi::matter_service_word(s.service));
+                if (s.service_ref != 0) {
+                    service += ": " + history_.matter_entity_name(s.service_type, s.service_ref);
+                } else if (s.service_hook != 0) {
+                    service += ": " + history_.matter_hook_title(s.service_hook);
+                }
+                pieces.emplace_back(" (" + service + ")", "");
+            }
+            pieces.emplace_back("; court: ", "");
+            const wi::MatterPlace* court = place_at(m, s.place);
+            if (court != nullptr) {
+                pieces.emplace_back(history_.matter_place_name(*court), cell_of(court->x, court->y));
+            } else {
+                pieces.emplace_back("none", "");
+            }
+            if (s.rule == worldgen::derive::MATTER_SIDE_RULE_DARK) {
+                pieces.emplace_back("; the dark party", "");
+            }
+            godot::Dictionary line = line_of(pieces, m.id, "side");
+            line["seq"] = static_cast<int64_t>(s.seq);
+            out.push_back(line);
+        }
+        out.push_back(line_of({{indent + "heard in:" + (m.rumours.empty() ? " none" : ""), ""}}, m.id, "heard_head"));
+        for (const wi::MatterRumour& r : m.rumours) {
+            Pieces pieces{{indent + "  ", ""}};
+            named(pieces, 4, r.settlement);
+            pieces.emplace_back(" \xE2\x80\x94 " + HistoryState::matter_rumour_of(r) + ", " +
+                                    std::string(wi::matter_rumour_word(r.source)) + "; points at ",
+                                "");
+            const std::pair<int, std::int64_t> shown = wi::matter_object_entity(m, r.point_type, r.point_ref);  // W2
+            named(pieces, shown.first, shown.second);
+            godot::Dictionary line = line_of(pieces, m.id, "heard");
+            line["seq"] = static_cast<int64_t>(r.seq);
+            out.push_back(line);
+        }
+        out.push_back(line_of({{indent + "endings:" + (m.endings.empty() ? " none" : ""), ""}}, m.id, "endings_head"));
+        for (const wi::MatterEnding& e : m.endings) {
+            Pieces pieces{{indent + "  " + std::to_string(e.seq) + ". " +
+                               history_.matter_phrase(m, e.outcome, e.object_type, e.object, e.gainer_type, e.gainer, true),
+                           ""}};
+            if (e.gainer != 0) {
+                pieces.emplace_back("; to ", "");
+                named(pieces, e.gainer_type, e.gainer);
+            }
+            if (e.loser != 0) {
+                pieces.emplace_back("; ", "");
+                named(pieces, e.loser_type, e.loser);
+                pieces.emplace_back(" loses", "");
+            }
+            pieces.emplace_back(std::string(wi::matter_seal_text(e.seal, e.object_type)) + "; favoured by ", "");  // W3
+            bool first = true;
+            for (const wi::MatterActor& a : m.actors) {
+                if (a.ending != e.seq) {
+                    continue;
+                }
+                pieces.emplace_back(first ? "" : ", ", "");
+                first = false;
+                named(pieces, a.type, a.ref);
+                if (HistoryState::matter_advocate(m, a)) {
+                    pieces.emplace_back(" (advocate)", "");
+                }
+            }
+            if (first) {
+                pieces.emplace_back("no one", "");
+            }
+            godot::Dictionary line = line_of(pieces, m.id, "ending");
+            line["seq"] = static_cast<int64_t>(e.seq);
+            out.push_back(line);
+        }
+    };
+    // 12.4: the matters this one crosses, one line per other matter.
+    const auto crosses_lines = [&](const wi::MatterEntry& m, const std::string& indent) {
+        const std::vector<wi::MatterLink> links = matters->links_of(m.id);
+        out.push_back(line_of({{indent + "crosses:" + (links.empty() ? " none" : ""), ""}}, m.id, "crosses_head"));
+        for (std::size_t i = 0; i < links.size();) {
+            const int other = links[i].a == m.id ? links[i].b : links[i].a;
+            Pieces pieces{{indent + "  ", ""}};
+            if (other >= 2 && static_cast<std::size_t>(other) <= matters->rows().size()) {
+                pieces.emplace_back(matters->rows()[static_cast<std::size_t>(other - 1)].title, "matter" + std::to_string(other));
+            } else {
+                pieces.emplace_back("the great matter", "");
+            }
+            pieces.emplace_back(": ", "");
+            int tie = 0;
+            for (bool first = true; i < links.size() && (links[i].a == m.id ? links[i].b : links[i].a) == other; ++i) {
+                const wi::MatterLink& k = links[i];
+                pieces.emplace_back(first ? std::string() : k.tie == tie ? std::string(", ") : std::string("; "), "");
+                if (k.tie != tie) {
+                    pieces.emplace_back(std::string(wi::matter_link_word(k.tie)) + " ", "");
+                }
+                if (k.tie == worldgen::derive::MATTER_LINK_HOOK) {
+                    pieces.emplace_back(history_.matter_hook_title(k.ref), "");
+                } else {
+                    named(pieces, k.type, k.ref);
+                }
+                tie = k.tie;
+                first = false;
+            }
+            godot::Dictionary line = line_of(pieces, m.id, "cross");
+            line["other"] = static_cast<int64_t>(other);
+            out.push_back(line);
+        }
     };
 
     const wi::MatterEntry& great = matters->rows().front();
@@ -146,28 +342,46 @@ godot::Array ViewerModel::get_matter_lines() const {
         title["bold"] = true;
         out.push_back(title);
     }
-    out.push_back(line_of({{history_.matter_kind_label(great.kind) + "; " + std::string(wi::matter_state_word(great.state)), ""}},
+    out.push_back(line_of({{history_.matter_kind_label(great.kind) + "; " +
+                                std::string(wi::matter_state_text(great, history_.matter_subject_asleep(great))),
+                            ""}},
                           1, "state"));
     out.push_back(actors_line(great, ""));
+    out.push_back(uncommitted_line(great, ""));
+    sides_lines(great, "");
     out.push_back(places_line(great, ""));
     {
         Pieces pieces{{"keys: ", ""}};
         for (std::size_t i = 0; i < great.keys.size(); ++i) {
             const wi::MatterKey& k = great.keys[i];
             pieces.emplace_back(i == 0 ? "" : ", ", "");
-            const wi::MatterPlace* p = k.place >= 1 && static_cast<std::size_t>(k.place) <= great.places.size()
-                                           ? &great.places[static_cast<std::size_t>(k.place - 1)]
-                                           : nullptr;
+            const wi::MatterPlace* p = place_at(great, k.place);
             const std::string cell = p != nullptr ? cell_of(p->x, p->y) : std::string();
             pieces.emplace_back(history_.matter_key_name(k), k.type == 10 ? browser_target(BROWSER_ARTIFACT, k.ref) : cell);
             if (p != nullptr) {
                 pieces.emplace_back(" at ", "");
                 pieces.emplace_back(history_.matter_place_name(*p), cell);
             }
-            if (k.holder_civ != 0) {
-                pieces.emplace_back(" (held by ", "");
-                pieces.emplace_back(history_.hook_entity_name(3, k.holder_civ),
-                                    browser_target(BROWSER_CIVILIZATION, k.holder_civ));
+            // P6-09e 12.2: the reason of the key, after its holder (W4).
+            const bool held_reason = k.reason == worldgen::derive::MATTER_REASON_HELD_BY && k.holder_civ != 0;
+            const bool same_holder = held_reason && k.reason_type == 3 && k.reason_ref == k.holder_civ;
+            const bool reason = k.reason != 0 && !same_holder;
+            if (k.holder_civ != 0 || reason) {
+                pieces.emplace_back(" (", "");
+                if (k.holder_civ != 0) {
+                    pieces.emplace_back("held by ", "");
+                    named(pieces, 3, k.holder_civ);
+                }
+                if (reason) {
+                    pieces.emplace_back(std::string(k.holder_civ != 0 ? "; " : "") +
+                                            (held_reason ? std::string("in the keeping of")
+                                                         : std::string(wi::matter_reason_word(k.reason))),
+                                        "");
+                    if (k.reason_ref != 0) {
+                        pieces.emplace_back(" ", "");
+                        named(pieces, k.reason_type, k.reason_ref);
+                    }
+                }
                 pieces.emplace_back(")", "");
             }
         }
@@ -204,6 +418,7 @@ godot::Array ViewerModel::get_matter_lines() const {
         }
         out.push_back(line_of(pieces, 1, "dungeons"));
     }
+    crosses_lines(great, "");
     for (std::size_t i = 1; i < matters->rows().size(); ++i) {
         const wi::MatterEntry& m = matters->rows()[i];
         const bool expanded = std::binary_search(matter_expanded_.begin(), matter_expanded_.end(), int64_t{m.id});
@@ -213,9 +428,13 @@ godot::Array ViewerModel::get_matter_lines() const {
         head["expanded"] = expanded;
         out.push_back(head);
         if (expanded) {
-            out.push_back(line_of({{"  " + std::string(wi::matter_state_word(m.state)), ""}}, m.id, "state"));
+            out.push_back(line_of({{"  " + std::string(wi::matter_state_text(m, history_.matter_subject_asleep(m))), ""}}, m.id,
+                                  "state"));
             out.push_back(actors_line(m, "  "));
+            out.push_back(uncommitted_line(m, "  "));
+            sides_lines(m, "  ");
             out.push_back(places_line(m, "  "));
+            crosses_lines(m, "  ");
         }
     }
     return out;
@@ -255,8 +474,80 @@ godot::Array ViewerModel::get_matter_tail(int64_t type, int64_t id) const {
         }
         const wi::MatterEntry& m = matters->rows()[static_cast<std::size_t>(matter - 1)];
         const std::string word = role == 0 ? std::string("subject") : std::string(wi::matter_actor_word(role));
-        out.push_back(line_of({{HistoryState::matter_rank_text(matter) + ": " + word + " in " + m.title, ""}}, matter,
-                              "tail"));
+        std::string text = HistoryState::matter_rank_text(matter) + ": " + word + " in " + m.title;
+        // P6-09e 19: the actor's stance, side and want.
+        for (const wi::MatterActor& a : m.actors) {
+            if (role == 0 || a.type != type || a.ref != id || a.role != role) {
+                continue;
+            }
+            if (a.stance != 0) {
+                text += "; " + std::string(wi::matter_stance_word(a.stance)) + " " +
+                        history_.matter_entity_name(a.toward_type, a.toward) +
+                        (HistoryState::matter_opposed_ally(m, a) ? ", opposed in this matter" : "");
+            }
+            if (a.side != 0) {
+                bool leads = false;
+                for (const wi::MatterSide& s : m.sides) {
+                    leads = leads || (s.seq == a.side && (s.lead == a.seq || std::find(s.co_leads.begin(), s.co_leads.end(),
+                                                                                       a.seq) != s.co_leads.end()));
+                }
+                text += std::string(leads ? "; leads side " : "; side ") + std::to_string(a.side);
+            } else if (a.type == 3 || a.type == 7) {
+                text += "; uncommitted";
+            }
+            if (a.want != 0) {
+                text += "; wants to " + history_.matter_phrase(m, a.want, a.want_type, a.want_ref, a.type, a.ref);
+            }
+            if (HistoryState::matter_advocate(m, a)) {
+                text += "; advocate of ending " + std::to_string(a.ending);
+            }
+            break;
+        }
+        out.push_back(line_of({{text, ""}}, matter, "tail"));
+    }
+    // A settlement where a matter is heard of (MatterIndex::heard_in).
+    if (type == BROWSER_SETTLEMENT) {
+        for (const wi::MatterRumour& r : matters->heard_in(id)) {
+            if (r.matter < 1 || static_cast<std::size_t>(r.matter) > matters->rows().size()) {
+                continue;
+            }
+            const wi::MatterEntry& m = matters->rows()[static_cast<std::size_t>(r.matter - 1)];
+            std::string of = HistoryState::matter_rumour_of(r);
+            if (r.side >= 1 && static_cast<std::size_t>(r.side) <= m.sides.size()) {
+                of += ": " + history_.matter_side_leads(m, m.sides[static_cast<std::size_t>(r.side - 1)]);
+            }
+            godot::Dictionary line = line_of({{"heard here: " + m.title + " (" + of + ")", ""}}, r.matter, "heard");
+            line["seq"] = static_cast<int64_t>(r.seq);
+            out.push_back(line);
+        }
+    }
+    return out;
+}
+
+godot::Array ViewerModel::get_matter_rumours() const {
+    godot::Array out;
+    const wi::MatterIndex* matters = history_.loaded() ? history_.matter_index() : nullptr;
+    const wi::MatterEntry* great = matters != nullptr ? matters->great() : nullptr;
+    const wi::SiteIndex* sites = history_.site_index();
+    if (great == nullptr || sites == nullptr || !matter_shown_ || !history_.markers_enabled() ||
+        !history_.matter_hovers_shown()) {
+        return out;
+    }
+    std::vector<int64_t> seen;
+    for (const wi::MatterRumour& r : great->rumours) {
+        if (std::find(seen.begin(), seen.end(), r.settlement) != seen.end()) {
+            continue;
+        }
+        seen.push_back(r.settlement);
+        const auto cell = sites->settlement_cell(r.settlement);
+        if (!cell) {
+            continue;
+        }
+        godot::Dictionary mark;
+        mark["x"] = (*cell)[0];
+        mark["y"] = (*cell)[1];
+        mark["settlement"] = r.settlement;
+        out.push_back(mark);
     }
     return out;
 }

@@ -655,6 +655,9 @@ void ViewerScreen::show_browser_detail() {
     if (place_type != 0) {
         browser_detail_->add_text(model_->get_place_text());
         browser_detail_->newline();
+        if (place_type == 4) {  // P6-09e 19: "heard here:" lines of a settlement
+            add_matter_tail(4, sel["place_id"]);
+        }
         browser_detail_->add_text(godot::String::num_int64(event_ids_.size()) + " events in the list above.");
         return;
     }

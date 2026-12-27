@@ -4,7 +4,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include <exception>
+#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
@@ -27,6 +29,7 @@
 #include "viewer/viewer_model.hpp"
 #include "viewer/viewer_screen.hpp"
 #include "worldgen/db/reader.hpp"
+#include "worldgen/derive/matter.hpp"
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/matter_index.hpp"
@@ -89,47 +92,47 @@ struct OwnWorld {
 };
 
 OwnWorld open_own(const godot::String& path) {
-    OwnWorld w;
+    OwnWorld own;
     try {
         auto reader = worldgen::db::WorldReader::open(to_utf8(path));
         if (!reader.ok()) {
-            w.problem = "reader: " + reader.error().message;
-            return w;
+            own.problem = "reader: " + reader.error().message;
+            return own;
         }
-        w.reader.emplace(std::move(reader).value());
-        const std::vector<std::string> stages = w.reader->stages();
+        own.reader.emplace(std::move(reader).value());
+        const std::vector<std::string> stages = own.reader->stages();
         if (std::find(stages.begin(), stages.end(), "matter") == stages.end()) {
-            w.ran = false;
-            return w;
+            own.ran = false;
+            return own;
         }
-        auto history = wh::load_history(*w.reader);
+        auto history = wh::load_history(*own.reader);
         if (!history.ok()) {
-            w.problem = "history: " + history.error().message;
-            return w;
+            own.problem = "history: " + history.error().message;
+            return own;
         }
-        w.history.emplace(std::move(history).value());
-        auto sites = wi::SiteIndex::load(*w.reader, &*w.history);
+        own.history.emplace(std::move(history).value());
+        auto sites = wi::SiteIndex::load(*own.reader, &*own.history);
         if (!sites.ok()) {
-            w.problem = "sites: " + sites.error().message;
-            return w;
+            own.problem = "sites: " + sites.error().message;
+            return own;
         }
-        w.sites.emplace(std::move(sites).value());
-        auto structures = wi::StructureIndex::load(*w.reader, &*w.history);
+        own.sites.emplace(std::move(sites).value());
+        auto structures = wi::StructureIndex::load(*own.reader, &*own.history);
         if (!structures.ok()) {
-            w.problem = "structures: " + structures.error().message;
-            return w;
+            own.problem = "structures: " + structures.error().message;
+            return own;
         }
-        w.structures.emplace(std::move(structures).value());
-        auto matters = wi::load_matter_index(*w.reader);
+        own.structures.emplace(std::move(structures).value());
+        auto matters = wi::load_matter_index(*own.reader);
         if (!matters.ok()) {
-            w.problem = "matters: " + matters.error().message;
-            return w;
+            own.problem = "matters: " + matters.error().message;
+            return own;
         }
-        w.matters.emplace(std::move(matters).value());
+        own.matters.emplace(std::move(matters).value());
     } catch (const std::exception& e) {
-        w.problem = e.what();
+        own.problem = e.what();
     }
-    return w;
+    return own;
 }
 
 std::string line_text(const godot::Dictionary& line) {
@@ -162,13 +165,15 @@ std::string joined(const std::vector<std::string>& items) {
 void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect) {
     using wh::EntityType;
     godot::Ref<ViewerModel> model = screen.get_model();
-    const bool asked = !options.expect_matters.empty() || !options.expect_lesser_matters.empty();
-    const OwnWorld w = open_own(model->get_world_path());
-    if (!w.problem.empty()) {
-        expect(false, "GM-V0 the check reads the matters: " + to_godot(w.problem));
+    const bool asked = !options.expect_matters.empty() || !options.expect_lesser_matters.empty() ||
+                       !options.expect_sides.empty() || options.expect_two_sided || options.expect_dark_side ||
+                       options.expect_merged_side || options.expect_borrowed_voice || options.expect_advocate;
+    const OwnWorld own = open_own(model->get_world_path());
+    if (!own.problem.empty()) {
+        expect(false, "GM-V0 the check reads the matters: " + to_godot(own.problem));
         return;
     }
-    if (!w.ran) {
+    if (!own.ran) {
         expect(!asked, godot::String("GM-V0 the world did not run the matter stage") +
                            (asked ? " (--expect-matter)" : " (reported)"));
         return;
@@ -179,10 +184,10 @@ void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const
                           to_godot(hs.matters_error_message()));
         return;
     }
-    const wh::LoadedHistory& h = *w.history;
+    const wh::LoadedHistory& h = *own.history;
     const wh::HistoryView& v = h.view;
-    const wi::SiteIndex& sites = *w.sites;
-    const wi::MatterIndex& matters = *w.matters;
+    const wi::SiteIndex& sites = *own.sites;
+    const wi::MatterIndex& matters = *own.matters;
     const int64_t N = sites.map_size();
     const int64_t end = model->get_end_year();
     const auto cell_target = [N](int64_t x, int64_t y) { return "cell" + std::to_string(y * N + x); };
@@ -245,7 +250,7 @@ void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const
     };
     const auto owner_of = [&](int64_t structure) {
         Owner o;
-        const wi::StructureRow* x = w.structures->row(structure);
+        const wi::StructureRow* x = own.structures->row(structure);
         if (x == nullptr) {
             return o;
         }
@@ -290,151 +295,395 @@ void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const
         const std::string* name = v.name(static_cast<EntityType>(type), id);
         return name != nullptr ? *name : std::string();
     };
-    // The expected "actors:" and "places:" lines of a matter and their links.
-    const auto actors_want = [&](const wi::MatterEntry& m, const std::string& indent, std::vector<std::string>& targets,
-                                 std::string& wrong) {
-        std::string text = indent + "actors: ";
-        for (std::size_t i = 0; i < m.actors.size(); ++i) {
-            const wi::MatterActor& a = m.actors[i];
-            const std::string name = hs.hook_entity_name(a.type, a.ref);
-            const std::string record = record_name(a.type, a.ref);
-            if (wrong.empty() && !record.empty() && name != record) {
-                wrong = "actor " + std::to_string(a.seq) + " is named '" + name + "', the record says '" + record + "'";
-            }
-            text += (i == 0 ? "" : ", ") + name + " (" + std::string(wi::matter_actor_word(a.role)) + ")";
-            const std::string target = actor_target(a.type, a.ref);
-            if (!target.empty()) {
-                targets.push_back(target);
-            }
+    // An entity's expected link: its entry; a site of history its place, a
+    // derived site its cell; a great structure its owner's cell; none for a
+    // race, a lesser item, a copy, a chronicle or an event.
+    const auto target_of = [&](int type, int64_t id) -> std::string {
+        if (type == 9 || (type >= 2 && type <= 8) || type == 10) {
+            return actor_target(type, id);
         }
-        return m.actors.empty() ? text + "none" : text;
-    };
-    const auto places_want = [&](const wi::MatterEntry& m, const std::string& indent, std::vector<std::string>& targets) {
-        std::string text = indent + "places: ";
-        for (std::size_t i = 0; i < m.places.size(); ++i) {
-            const wi::MatterPlace& p = m.places[i];
-            text += (i == 0 ? "" : ", ") + hs.matter_place_name(p) + " (" + std::string(wi::matter_place_word(p.role)) + ")";
-            targets.push_back(cell_target(p.x, p.y));
-        }
-        return text;
-    };
-    // A line against its expected text and link targets (each followable).
-    const auto line_problem = [&](const godot::Dictionary& line, const char* part, const std::string& want,
-                                  const std::vector<std::string>& targets) -> std::string {
-        if (line_part(line) != part) {
-            return std::string("a line of part '") + line_part(line) + "' where '" + part + "' was expected";
-        }
-        if (line_text(line) != want) {
-            return std::string(part) + " line '" + line_text(line) + "', expected '" + want + "'";
-        }
-        const std::vector<std::string> got = line_targets(line);
-        if (got != targets) {
-            return std::string(part) + " links '" + joined(got) + "', expected '" + joined(targets) + "'";
-        }
-        for (const std::string& t : got) {
-            if (!model->can_follow_link(to_godot(t))) {
-                return std::string(part) + " link '" + t + "' cannot be followed";
-            }
+        if (type == 24) {
+            const Owner o = owner_of(id);
+            return o.x >= 0 ? cell_target(o.x, o.y) : std::string();
         }
         return {};
     };
+    struct Want {
+        std::string part, text;
+        std::vector<std::string> targets;
+    };
+    const auto add_name = [&](Want& want, int type, int64_t id) {
+        want.text += hs.matter_entity_name(type, id);
+        const std::string target = target_of(type, id);
+        if (!target.empty()) {
+            want.targets.push_back(target);
+        }
+    };
+    const std::function<std::string(int, std::int64_t)> namer = [&hs](int type, std::int64_t id) {
+        return hs.matter_entity_name(type, id);
+    };
+    const auto asleep = [&h](const wi::MatterEntry& m) {
+        if (m.subject_type != 8) {
+            return false;
+        }
+        return std::any_of(h.tables.monsters.begin(), h.tables.monsters.end(),
+                           [&m](const auto& mo) { return mo.id == m.subject && mo.status == 2; });
+    };
+    // 10.3 over the stored rows: an actor of no side that favours an ending no side leads.
+    const auto advocate = [](const wi::MatterEntry& m, const wi::MatterActor& a) {
+        return a.side == 0 && a.ending >= 1 && static_cast<std::size_t>(a.ending) <= m.endings.size() &&
+               m.endings[static_cast<std::size_t>(a.ending - 1)].side == 0;
+    };
+    // The side of a place: its court's, else that of the actor it is a place of.
+    const auto place_side = [](const wi::MatterEntry& m, const wi::MatterPlace& p) {
+        for (const wi::MatterSide& s : m.sides) {
+            if (s.place == p.seq) {
+                return s.seq;
+            }
+        }
+        for (const wi::MatterActor& a : m.actors) {
+            if (p.ref_type != 0 && a.type == p.ref_type && a.ref == p.ref_id && a.side != 0) {
+                return a.side;
+            }
+        }
+        return 0;
+    };
+    const auto leads_text = [&](const wi::MatterEntry& m, const wi::MatterSide& s) {
+        const wi::MatterActor& lead = m.actors[static_cast<std::size_t>(s.lead - 1)];
+        std::string text = hs.matter_entity_name(lead.type, lead.ref);
+        for (std::size_t i = 0; i < s.co_leads.size(); ++i) {
+            const wi::MatterActor& co = m.actors[static_cast<std::size_t>(s.co_leads[i] - 1)];
+            text += (i == 0 ? " with " : ", ") + hs.matter_entity_name(co.type, co.ref);
+        }
+        return text;
+    };
+    const auto rumour_of = [](const wi::MatterRumour& r) {
+        return r.side == 0 ? std::string("of the matter") : "side " + std::to_string(r.side);
+    };
+    // The tail of an actor's stance (", opposed in this matter" by L-E9, through the viewer's own test of 9.4).
+    const auto stance_text = [&](const wi::MatterEntry& m, const wi::MatterActor& a) {
+        return std::string(wi::matter_stance_word(a.stance)) + " " + hs.matter_entity_name(a.toward_type, a.toward) +
+               (HistoryState::matter_opposed_ally(m, a) ? ", opposed in this matter" : "");
+    };
+    std::string record_wrong;
+    // The expected lines of a matter's block after its title or head line.
+    const auto block_of = [&](const wi::MatterEntry& m, const std::string& in, std::vector<Want>& out) {
+        const bool top = m.id == 1;
+        out.push_back({"state", top ? kind_label(m.kind) + "; " + std::string(wi::matter_state_text(m, asleep(m)))
+                                    : in + std::string(wi::matter_state_text(m, asleep(m))),
+                       {}});
+        {
+            Want w{"actors", in + "actors: ", {}};
+            for (std::size_t i = 0; i < m.actors.size(); ++i) {
+                const wi::MatterActor& a = m.actors[i];
+                const std::string record = record_name(a.type, a.ref);
+                if (record_wrong.empty() && !record.empty() && hs.matter_entity_name(a.type, a.ref) != record) {
+                    record_wrong = "actor " + std::to_string(a.seq) + " of matter " + std::to_string(m.id) + " is named '" +
+                                   hs.matter_entity_name(a.type, a.ref) + "', the record says '" + record + "'";
+                }
+                w.text += i == 0 ? "" : ", ";
+                add_name(w, a.type, a.ref);
+                w.text += " (" + std::string(wi::matter_actor_word(a.role));
+                if (a.stance != 0) {
+                    w.text += ", " + std::string(wi::matter_stance_word(a.stance)) + " ";
+                    add_name(w, a.toward_type, a.toward);
+                    w.text += HistoryState::matter_opposed_ally(m, a) ? ", opposed in this matter" : "";
+                }
+                w.text += (a.side != 0 ? "; side " + std::to_string(a.side) : std::string()) + ")";
+            }
+            w.text += m.actors.empty() ? "none" : "";
+            out.push_back(w);
+        }
+        {
+            Want w{"uncommitted", in + "uncommitted: ", {}};
+            bool first = true;
+            for (const wi::MatterActor& a : m.actors) {
+                if (a.side != 0 || (!advocate(m, a) && a.type != 3 && a.type != 7)) {
+                    continue;
+                }
+                w.text += first ? "" : ", ";
+                first = false;
+                add_name(w, a.type, a.ref);
+                if (a.want != 0) {
+                    w.text += " (" + (advocate(m, a) ? "advocate of ending " + std::to_string(a.ending) + ", " : std::string()) +
+                              "wants to " + wi::matter_object_phrase(m, a.want, a.want_type, a.want_ref, a.type, a.ref, namer) +
+                              ")";
+                }
+            }
+            w.text += first ? "none" : "";
+            out.push_back(w);
+        }
+        out.push_back({"sides_head", in + "sides:" + (m.sides.empty() ? " none" : wi::two_sided(m) ? " (two-sided)" : ""), {}});
+        for (const wi::MatterSide& s : m.sides) {
+            const wi::MatterActor& lead = m.actors[static_cast<std::size_t>(s.lead - 1)];
+            Want w{"side", in + "  " + std::to_string(s.seq) + ". ", {}};
+            add_name(w, lead.type, lead.ref);
+            for (std::size_t i = 0; i < s.co_leads.size(); ++i) {
+                const wi::MatterActor& co = m.actors[static_cast<std::size_t>(s.co_leads[i] - 1)];
+                w.text += i == 0 ? " with " : ", ";
+                add_name(w, co.type, co.ref);
+            }
+            w.text += " \xE2\x80\x94 wants to " +
+                      wi::matter_object_phrase(m, s.want, s.want_type, s.want_ref, lead.type, lead.ref, namer) + "; voice: ";
+            if (s.voice != 0) {
+                add_name(w, 6, m.actors[static_cast<std::size_t>(s.voice - 1)].ref);
+            } else {
+                w.text += "none";
+            }
+            if (s.open_type == 0) {
+                w.text += "; cannot be joined";
+            } else {
+                w.text += s.open_type == 6 ? "; opens by winning over " : "; opens by standing with ";
+                add_name(w, s.open_type, s.open_ref);
+                w.text += " (" + std::string(wi::matter_service_word(s.service)) +
+                          (s.service_ref != 0    ? ": " + hs.matter_entity_name(s.service_type, s.service_ref)
+                           : s.service_hook != 0 ? ": " + hs.matter_hook_title(s.service_hook)
+                                                 : std::string()) +
+                          ")";
+            }
+            w.text += "; court: ";
+            if (s.place != 0) {
+                const wi::MatterPlace& c = m.places[static_cast<std::size_t>(s.place - 1)];
+                w.text += hs.matter_place_name(c);
+                w.targets.push_back(cell_target(c.x, c.y));
+            } else {
+                w.text += "none";
+            }
+            w.text += wi::dark_side(m) == &s ? "; the dark party" : "";
+            out.push_back(w);
+        }
+        out.push_back({"heard_head", in + "heard in:" + (m.rumours.empty() ? " none" : ""), {}});
+        for (const wi::MatterRumour& r : m.rumours) {
+            Want w{"heard", in + "  ", {}};
+            add_name(w, 4, r.settlement);
+            w.text += " \xE2\x80\x94 " + rumour_of(r) + ", " + std::string(wi::matter_rumour_word(r.source)) + "; points at ";
+            const std::pair<int, std::int64_t> shown = wi::matter_object_entity(m, r.point_type, r.point_ref);
+            add_name(w, shown.first, shown.second);
+            out.push_back(w);
+        }
+        out.push_back({"endings_head", in + "endings:" + (m.endings.empty() ? " none" : ""), {}});
+        for (const wi::MatterEnding& e : m.endings) {
+            Want w{"ending", in + "  " + std::to_string(e.seq) + ". " +
+                                 wi::matter_object_phrase(m, e.outcome, e.object_type, e.object, e.gainer_type, e.gainer, namer,
+                                                          true),
+                   {}};
+            if (e.gainer != 0) {
+                w.text += "; to ";
+                add_name(w, e.gainer_type, e.gainer);
+            }
+            if (e.loser != 0) {
+                w.text += "; ";
+                add_name(w, e.loser_type, e.loser);
+                w.text += " loses";
+            }
+            w.text += std::string(wi::matter_seal_text(e.seal, e.object_type)) + "; favoured by ";
+            bool first = true;
+            for (const wi::MatterActor& a : m.actors) {
+                if (a.ending == e.seq) {
+                    w.text += first ? "" : ", ";
+                    first = false;
+                    add_name(w, a.type, a.ref);
+                    w.text += advocate(m, a) ? " (advocate)" : "";
+                }
+            }
+            w.text += first ? "no one" : "";
+            out.push_back(w);
+        }
+        {
+            Want w{"places", in + "places: ", {}};
+            for (std::size_t i = 0; i < m.places.size(); ++i) {
+                const wi::MatterPlace& p = m.places[i];
+                const int side = place_side(m, p);
+                w.text += (i == 0 ? "" : ", ") + hs.matter_place_name(p) + " (" + std::string(wi::matter_place_word(p.role)) +
+                          (side != 0 ? ", side " + std::to_string(side) : std::string()) + ")";
+                w.targets.push_back(cell_target(p.x, p.y));
+            }
+            out.push_back(w);
+        }
+        if (top) {
+            Want w{"keys", "keys: ", {}};
+            for (std::size_t i = 0; i < m.keys.size(); ++i) {
+                const wi::MatterKey& k = m.keys[i];
+                if (k.place < 1 || static_cast<std::size_t>(k.place) > m.places.size()) {
+                    record_wrong = record_wrong.empty() ? "key " + std::to_string(k.seq) + " has no place" : record_wrong;
+                    continue;
+                }
+                const wi::MatterPlace& p = m.places[static_cast<std::size_t>(k.place - 1)];
+                const std::string name = hs.matter_key_name(k);
+                if (k.type == 10) {
+                    const std::string* record = v.name(EntityType::artifact, k.ref);
+                    if (record_wrong.empty() && record != nullptr && name != *record) {
+                        record_wrong = "key " + std::to_string(k.seq) + " is named '" + name + "', the record says '" + *record + "'";
+                    }
+                }
+                w.text += (i == 0 ? "" : ", ") + name + " at " + hs.matter_place_name(p);
+                w.targets.push_back(k.type == 10 ? browser_target(BROWSER_ARTIFACT, k.ref) : cell_target(p.x, p.y));
+                w.targets.push_back(cell_target(p.x, p.y));
+                // W4: the reason after the holder; "held by" of the same holder is not repeated.
+                const bool held = k.reason == worldgen::derive::MATTER_REASON_HELD_BY && k.holder_civ != 0;
+                const bool reason = k.reason != 0 && !(held && k.reason_type == 3 && k.reason_ref == k.holder_civ);
+                if (k.holder_civ != 0 || reason) {
+                    w.text += " (";
+                    if (k.holder_civ != 0) {
+                        const std::string* realm = v.name(EntityType::civilization, k.holder_civ);
+                        w.text += "held by " + (realm != nullptr ? *realm : std::string("?"));
+                        w.targets.push_back(browser_target(BROWSER_CIVILIZATION, k.holder_civ));
+                    }
+                    if (reason) {
+                        w.text += std::string(k.holder_civ != 0 ? "; " : "") +
+                                  (held ? std::string("in the keeping of") : std::string(wi::matter_reason_word(k.reason)));
+                        if (k.reason_ref != 0) {
+                            w.text += " ";
+                            add_name(w, k.reason_type, k.reason_ref);
+                        }
+                    }
+                    w.text += ")";
+                }
+            }
+            w.text += m.keys.empty() ? "none" : "";
+            out.push_back(w);
+            Want d{"dungeons", "great dungeons: ", {}};
+            bool first = true;
+            for (const wi::MatterDungeon& g : matters.dungeons()) {
+                const Owner o = owner_of(g.structure);
+                if (o.x < 0 || (o.type != 9 && o.type != 4)) {
+                    record_wrong = record_wrong.empty()
+                                       ? "great structure x" + std::to_string(g.structure) + " has no owner site or settlement"
+                                       : record_wrong;
+                    continue;
+                }
+                const std::string tie(wi::matter_tie_word(g.tie));
+                d.text += (first ? "" : ", ") + (o.type == 9 ? hs.matter_site_name(o.id) : hs.hook_entity_name(o.type, o.id)) +
+                          (g.matter == 0   ? std::string(" (free)")
+                           : g.matter == 1 ? " (" + tie + ")"
+                                           : " (lesser " + std::to_string(g.matter) + ": " + tie + ")");
+                first = false;
+                d.targets.push_back(cell_target(o.x, o.y));
+            }
+            d.text += first ? "none" : "";
+            out.push_back(d);
+        }
+        const std::vector<wi::MatterLink> links = matters.links_of(m.id);
+        out.push_back({"crosses_head", in + "crosses:" + (links.empty() ? " none" : ""), {}});
+        for (std::size_t i = 0; i < links.size();) {
+            const int other = links[i].a == m.id ? links[i].b : links[i].a;
+            Want w{"cross", in + "  ", {}};
+            if (other >= 2) {
+                w.text += matters.rows()[static_cast<std::size_t>(other - 1)].title;
+                w.targets.push_back("matter" + std::to_string(other));
+            } else {
+                w.text += "the great matter";
+            }
+            w.text += ": ";
+            int tie = 0;
+            for (bool first = true; i < links.size() && (links[i].a == m.id ? links[i].b : links[i].a) == other; ++i) {
+                const wi::MatterLink& k = links[i];
+                w.text += first ? "" : k.tie == tie ? ", " : "; ";
+                w.text += k.tie != tie ? std::string(wi::matter_link_word(k.tie)) + " " : std::string();
+                if (k.tie == worldgen::derive::MATTER_LINK_HOOK) {
+                    w.text += hs.matter_hook_title(k.ref);
+                } else {
+                    add_name(w, k.type, k.ref);
+                }
+                tie = k.tie;
+                first = false;
+            }
+            out.push_back(w);
+        }
+    };
+    // The whole expected block; every lesser matter expanded or folded.
+    const auto block_want = [&](bool expanded) {
+        std::vector<Want> out;
+        out.push_back({"title", "The great matter: " + great->title, {}});
+        block_of(*great, "", out);
+        for (std::size_t i = 1; i < matters.rows().size(); ++i) {
+            const wi::MatterEntry& m = matters.rows()[i];
+            out.push_back({"lesser", "Lesser: " + m.title + " (" + kind_label(m.kind) + ")", {"matter" + std::to_string(m.id)}});
+            if (expanded) {
+                block_of(m, "  ", out);
+            }
+        }
+        return out;
+    };
+    // The check a part's line belongs to: 0 GM-V0, 4 GM-V4, 5 GM-V5, 7 GM-V7, 8 GM-V8.
+    const auto group_of = [](const std::string& part) {
+        return part == "side" || part == "sides_head"         ? 4
+               : part == "ending" || part == "endings_head"   ? 5
+               : part == "heard" || part == "heard_head"      ? 7
+               : part == "cross" || part == "crosses_head"    ? 8
+                                                              : 0;
+    };
+    std::array<std::string, 9> block_wrong;  // by group
+    int64_t links_checked = 0;
+    // Compares the model's block with the expected one, line by line.
+    const auto compare_block = [&](const godot::Array& lines, const std::vector<Want>& want) {
+        if (lines.size() != static_cast<int64_t>(want.size())) {
+            if (block_wrong[0].empty()) {
+                block_wrong[0] = "the block has " + std::to_string(lines.size()) + " lines, expected " + std::to_string(want.size());
+                for (std::size_t i = 0; i < want.size() && static_cast<int64_t>(i) < lines.size(); ++i) {
+                    if (line_text(lines[static_cast<int64_t>(i)]) != want[i].text) {
+                        block_wrong[0] += "; line " + std::to_string(i) + " reads '" + line_text(lines[static_cast<int64_t>(i)]) +
+                                          "', expected '" + want[i].text + "'";
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+        for (std::size_t i = 0; i < want.size(); ++i) {
+            const godot::Dictionary line = lines[static_cast<int64_t>(i)];
+            std::string& wrong = block_wrong[static_cast<std::size_t>(group_of(want[i].part))];
+            links_checked += static_cast<int64_t>(want[i].targets.size());
+            if (!wrong.empty()) {
+                continue;
+            }
+            if (line_part(line) != want[i].part) {
+                wrong = "a line of part '" + line_part(line) + "' where '" + want[i].part + "' was expected";
+            } else if (line_text(line) != want[i].text) {
+                wrong = want[i].part + " line '" + line_text(line) + "', expected '" + want[i].text + "'";
+            } else if (line_targets(line) != want[i].targets) {
+                wrong = want[i].part + " links '" + joined(line_targets(line)) + "', expected '" + joined(want[i].targets) + "'";
+            } else {
+                for (const std::string& t : want[i].targets) {
+                    if (wrong.empty() && !model->can_follow_link(to_godot(t))) {
+                        wrong = want[i].part + " link '" + t + "' cannot be followed";
+                    }
+                }
+            }
+        }
+    };
 
-    // GM-V0: the block.
+    // GM-V0, GM-V4, GM-V5: the block.
     {
         screen.entity_tabs()->set_current_tab(0);
         press_key(screen, godot::KEY_H);
         const bool tab_ok = screen.right_pane()->get_current_tab() == 0 && screen.entity_tabs()->get_current_tab() == 5 &&
                             screen.hook_list()->is_visible();
-        godot::Array lines = model->get_matter_lines();
-        std::string wrong;
-        int64_t links_checked = 0;
         const std::size_t lesser = matters.rows().size() - 1;
-        if (lines.size() != static_cast<int64_t>(6 + lesser)) {
-            wrong = "the block has " + std::to_string(lines.size()) + " lines, expected " + std::to_string(6 + lesser);
-        }
-        const auto check_line = [&](int64_t at, const char* part, const std::string& want,
-                                    const std::vector<std::string>& targets) {
-            if (wrong.empty() && at < lines.size()) {
-                wrong = line_problem(lines[at], part, want, targets);
-                links_checked += static_cast<int64_t>(targets.size());
-            }
-        };
-        check_line(0, "title", "The great matter: " + great->title, {});
-        check_line(1, "state", kind_label(great->kind) + "; " + std::string(wi::matter_state_word(great->state)), {});
-        {
-            std::vector<std::string> targets;
-            const std::string want = actors_want(*great, "", targets, wrong);
-            check_line(2, "actors", want, targets);
+        const std::vector<Want> folded = block_want(false);
+        const godot::Array lines = model->get_matter_lines();
+        compare_block(lines, folded);
+        std::string& wrong = block_wrong[0];
+        if (wrong.empty()) {
+            wrong = record_wrong;
         }
         {
-            std::vector<std::string> targets;
-            const std::string want = places_want(*great, "", targets);
-            check_line(3, "places", want, targets);
             // The heart's name from the record: its site's, else its settlement's.
             const wi::MatterPlace& heart = great->places.front();
             const wi::SiteRow* s = heart.site != 0 ? sites.row(heart.site) : nullptr;
             const std::string* u = heart.site == 0 && heart.settlement != 0 ? v.name(EntityType::settlement, heart.settlement) : nullptr;
             const std::string record = s != nullptr ? s->name : u != nullptr ? *u : std::string();
-            if (wrong.empty() && !record.empty() && want.rfind("places: " + record + " (heart)", 0) != 0) {
-                wrong = "the heart is not named '" + record + "' first in '" + want + "'";
+            std::string places;
+            for (const Want& w : folded) {
+                places = places.empty() && w.part == "places" ? w.text : places;
             }
-        }
-        {
-            std::string want = "keys: ";
-            std::vector<std::string> targets;
-            for (std::size_t i = 0; i < great->keys.size(); ++i) {
-                const wi::MatterKey& k = great->keys[i];
-                const bool placed = k.place >= 1 && static_cast<std::size_t>(k.place) <= great->places.size();
-                if (!placed) {
-                    wrong = wrong.empty() ? "key " + std::to_string(k.seq) + " has no place" : wrong;
-                    continue;
-                }
-                const wi::MatterPlace& p = great->places[static_cast<std::size_t>(k.place - 1)];
-                const std::string name = hs.matter_key_name(k);
-                if (k.type == 10) {
-                    const std::string* record = v.name(EntityType::artifact, k.ref);
-                    if (wrong.empty() && record != nullptr && name != *record) {
-                        wrong = "key " + std::to_string(k.seq) + " is named '" + name + "', the record says '" + *record + "'";
-                    }
-                }
-                want += (i == 0 ? "" : ", ") + name + " at " + hs.matter_place_name(p);
-                targets.push_back(k.type == 10 ? browser_target(BROWSER_ARTIFACT, k.ref) : cell_target(p.x, p.y));
-                targets.push_back(cell_target(p.x, p.y));
-                if (k.holder_civ != 0) {
-                    const std::string* realm = v.name(EntityType::civilization, k.holder_civ);
-                    want += " (held by " + (realm != nullptr ? *realm : std::string("?")) + ")";
-                    targets.push_back(browser_target(BROWSER_CIVILIZATION, k.holder_civ));
-                }
+            if (wrong.empty() && !record.empty() && places.rfind("places: " + record + " (heart", 0) != 0) {
+                wrong = "the heart is not named '" + record + "' first in '" + places + "'";
             }
-            check_line(4, "keys", great->keys.empty() ? want + "none" : want, targets);
         }
         int64_t free_dungeons = 0;
-        {
-            std::string want = "great dungeons: ";
-            std::vector<std::string> targets;
-            bool first = true;
-            for (const wi::MatterDungeon& d : matters.dungeons()) {
-                const Owner o = owner_of(d.structure);
-                if (o.x < 0 || (o.type != 9 && o.type != 4)) {
-                    wrong = wrong.empty() ? "great structure x" + std::to_string(d.structure) + " has no owner site or settlement"
-                                          : wrong;
-                    continue;
-                }
-                const std::string tie(wi::matter_tie_word(d.tie));
-                free_dungeons += d.matter == 0 ? 1 : 0;
-                want += (first ? "" : ", ") + (o.type == 9 ? hs.matter_site_name(o.id) : hs.hook_entity_name(o.type, o.id)) +
-                        (d.matter == 0 ? std::string(" (free)")
-                         : d.matter == 1 ? " (" + tie + ")"
-                                         : " (lesser " + std::to_string(d.matter) + ": " + tie + ")");
-                first = false;
-                targets.push_back(cell_target(o.x, o.y));
-            }
-            check_line(5, "dungeons", first ? want + "none" : want, targets);
-        }
-        for (std::size_t i = 1; i < matters.rows().size(); ++i) {
-            const wi::MatterEntry& m = matters.rows()[i];
-            check_line(static_cast<int64_t>(5 + i), "lesser", "Lesser: " + m.title + " (" + kind_label(m.kind) + ")",
-                       {"matter" + std::to_string(m.id)});
+        for (const wi::MatterDungeon& d : matters.dungeons()) {
+            free_dungeons += d.matter == 0 ? 1 : 0;
         }
         // %HookList shows the lines in order, above the hooks.
         const auto shown_problem = [&](const godot::Array& block) -> std::string {
@@ -454,34 +703,25 @@ void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const
         if (wrong.empty()) {
             wrong = shown_problem(lines);
         }
-        // The first lesser matter: its link shows its block and folds it again.
+        // Every lesser matter: its link shows its block (state, actors, sides,
+        // rumours, endings, places, crosses) and folds it again.
         if (wrong.empty() && lesser > 0) {
-            const wi::MatterEntry& m = matters.rows()[1];
-            const godot::String target = to_godot("matter" + std::to_string(m.id));
-            screen.hook_list()->emit_signal("meta_clicked", target);
-            const godot::Array open = model->get_matter_lines();
-            if (open.size() != lines.size() + 3 || !bool(godot::Dictionary(open[6]).get("expanded", false))) {
-                wrong = "following '" + to_utf8(target) + "' gives " + std::to_string(open.size()) + " lines";
-            } else {
-                std::vector<std::string> a_targets, p_targets;
-                const std::string a_want = actors_want(m, "  ", a_targets, wrong);
-                const std::string p_want = places_want(m, "  ", p_targets);
-                const int64_t before = links_checked;
-                lines = open;
-                check_line(7, "state", "  " + std::string(wi::matter_state_word(m.state)), {});
-                check_line(8, "actors", a_want, a_targets);
-                check_line(9, "places", p_want, p_targets);
-                links_checked = before + static_cast<int64_t>(a_targets.size() + p_targets.size());
-                if (wrong.empty()) {
-                    wrong = shown_problem(open);
-                }
+            for (std::size_t i = 1; i < matters.rows().size(); ++i) {
+                screen.hook_list()->emit_signal("meta_clicked", to_godot("matter" + std::to_string(matters.rows()[i].id)));
             }
-            screen.hook_list()->emit_signal("meta_clicked", target);
-            if (wrong.empty() && model->get_matter_lines().size() != static_cast<int64_t>(6 + lesser)) {
-                wrong = "following '" + to_utf8(target) + "' again does not fold the block";
+            const godot::Array open = model->get_matter_lines();
+            compare_block(open, block_want(true));
+            if (wrong.empty()) {
+                wrong = shown_problem(open);
+            }
+            for (std::size_t i = 1; i < matters.rows().size(); ++i) {
+                screen.hook_list()->emit_signal("meta_clicked", to_godot("matter" + std::to_string(matters.rows()[i].id)));
+            }
+            if (wrong.empty() && model->get_matter_lines().size() != static_cast<int64_t>(folded.size())) {
+                wrong = "following the lesser matters' links again does not fold their blocks";
             }
             if (wrong.empty() && screen.entity_tabs()->get_current_tab() != 5) {
-                wrong = "the lesser matter's link leaves the Hooks tab";
+                wrong = "a lesser matter's link leaves the Hooks tab";
             }
         }
         // The hook lines' tags.
@@ -511,35 +751,74 @@ void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const
                 }
             }
         }
-        // The first actor of matter 1 with an entry of its own.
-        godot::String tail_note = "no actor with an entry";
-        for (const wi::MatterActor& a : great->actors) {
-            if (!wrong.empty() || (a.type != 3 && a.type != 6 && a.type != 7 && a.type != 8)) {
-                continue;
-            }
-            const std::string want =
-                "great matter: " + std::string(wi::matter_actor_word(a.role)) + " in " + great->title;
-            const godot::String target = to_godot(browser_target(a.type, a.ref));
-            const bool followed = model->follow_link(target);
-            const std::string pane = to_utf8(screen.browser_detail()->get_parsed_text());
-            if (!followed || pane.find(want) == std::string::npos) {
-                wrong = "the entry of " + to_utf8(target) + " lacks '" + want + "'";
-            }
-            tail_note = to_godot(to_utf8(target) + " ends with '" + want + "'");
-            model->clear_selection();
-            break;
-        }
         expect(tab_ok && wrong.empty(),
                "GM-V0 the Hooks tab starts with '" + to_godot(great->title) + "' (" + to_godot(kind_label(great->kind)) + "; " +
-                   to_godot(std::string(wi::matter_state_word(great->state))) + "): " +
+                   to_godot(std::string(wi::matter_state_text(*great, asleep(*great)))) + "): " +
                    num(static_cast<int64_t>(great->actors.size())) + " actors, " +
                    num(static_cast<int64_t>(great->places.size())) + " places, " +
                    num(static_cast<int64_t>(great->keys.size())) + " keys, " +
                    num(static_cast<int64_t>(matters.dungeons().size())) + " great dungeons (" + num(free_dungeons) +
-                   " free), " + num(static_cast<int64_t>(lesser)) + " lesser matters, " + num(links_checked) +
-                   " links checked, " + num(tagged) + " hook lines tagged; " + tail_note +
+                   " free), " + num(static_cast<int64_t>(lesser)) + " lesser matters each shown and folded, " +
+                   num(links_checked) + " links checked, " + num(tagged) + " hook lines tagged" +
                    (tab_ok ? godot::String() : ": the tab is not in front") +
                    (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        // GM-V4: the sides (the lines were compared above, with those of the lesser matters).
+        {
+            std::string w4 = block_wrong[4];
+            int64_t side_lines = 0, voices = 0, joinable = 0, all_sides = 0;
+            for (int64_t i = 0; i < lines.size(); ++i) {
+                side_lines += line_part(lines[i]) == "side" ? 1 : 0;
+            }
+            std::string words;
+            for (const wi::MatterSide& s : great->sides) {
+                voices += s.voice != 0 ? 1 : 0;
+                joinable += s.open_type != 0 ? 1 : 0;
+                words += (words.empty() ? "" : ", ") + wi::matter_want_text(*great, s.want);
+                const wi::MatterActor& lead = great->actors[static_cast<std::size_t>(s.lead - 1)];
+                const std::string record = record_name(lead.type, lead.ref);
+                if (w4.empty() && !record.empty() && leads_text(*great, s).rfind(record, 0) != 0) {
+                    w4 = "side " + std::to_string(s.seq) + " is led by '" + leads_text(*great, s) + "', the record says '" + record + "'";
+                }
+                if (w4.empty() && s.voice != 0 &&
+                    !model->can_follow_link(to_godot(browser_target(6, great->actors[static_cast<std::size_t>(s.voice - 1)].ref)))) {
+                    w4 = "the voice of side " + std::to_string(s.seq) + " has no entry";
+                }
+            }
+            for (const wi::MatterEntry& m : matters.rows()) {
+                all_sides += static_cast<int64_t>(m.sides.size());
+            }
+            if (w4.empty() && side_lines != static_cast<int64_t>(great->sides.size())) {
+                w4 = std::to_string(side_lines) + " side lines for " + std::to_string(great->sides.size()) + " stored sides";
+            }
+            expect(w4.empty(), "GM-V4 the block lists the " + num(static_cast<int64_t>(great->sides.size())) +
+                                   " stored sides of the great matter (wants: " + to_godot(words) + "; " + num(voices) +
+                                   " voices, " + num(joinable) + " that can be joined), " + num(all_sides) +
+                                   " sides over all matters" + (w4.empty() ? godot::String() : ": " + to_godot(w4)));
+        }
+        // GM-V5: the endings with every favouring actor.
+        {
+            std::string w5 = block_wrong[5];
+            int64_t ending_lines = 0, favoured = 0, unfavoured = 0, advocates = 0;
+            for (int64_t i = 0; i < lines.size(); ++i) {
+                ending_lines += line_part(lines[i]) == "ending" ? 1 : 0;
+            }
+            for (const wi::MatterEnding& e : great->endings) {
+                int64_t count = 0;
+                for (const wi::MatterActor& a : great->actors) {
+                    count += a.ending == e.seq ? 1 : 0;
+                    advocates += a.ending == e.seq && advocate(*great, a) ? 1 : 0;
+                }
+                favoured += count;
+                unfavoured += count == 0 ? 1 : 0;
+            }
+            if (w5.empty() && ending_lines != static_cast<int64_t>(great->endings.size())) {
+                w5 = std::to_string(ending_lines) + " ending lines for " + std::to_string(great->endings.size()) + " stored endings";
+            }
+            expect(w5.empty(), "GM-V5 the block lists the " + num(static_cast<int64_t>(great->endings.size())) +
+                                   " stored endings of the great matter with " + num(favoured) + " favouring actors (" +
+                                   num(advocates) + " advocates, " + num(unfavoured) + " endings favoured by no one)" +
+                                   (w5.empty() ? godot::String() : ": " + to_godot(w5)));
+        }
         model->clear_selection();
         screen.entity_tabs()->set_current_tab(0);
     }
@@ -692,6 +971,198 @@ void check_matter(ViewerScreen& screen, const ViewerCheckOptions& options, const
         }
         expect(wrong.empty(), "GM-V2 " + num(static_cast<int64_t>(matters.dungeons().size())) +
                                   " great dungeons, each hover with its tie word:" + to_godot(seen) +
+                                  (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+    }
+
+    // GM-V6: what the world was picked for.
+    {
+        const wi::MatterSide* dark = wi::dark_side(*great);
+        bool merged = false, borrowed = false, has_advocate = false;
+        for (const wi::MatterSide& s : great->sides) {
+            merged = merged || !s.co_leads.empty();
+            // 11.1.1: a side led by an order or a cult whose voice is the ruler of a realm at E.
+            if (s.open_type == 7 && s.voice != 0) {
+                const int64_t figure = great->actors[static_cast<std::size_t>(s.voice - 1)].ref;
+                for (const auto& c : h.tables.civilizations) {
+                    try {
+                        borrowed = borrowed || h.timeline.ruler_at(c.id, end) == figure;
+                    } catch (const std::exception&) {
+                    }
+                }
+            }
+        }
+        for (const wi::MatterActor& a : great->actors) {
+            has_advocate = has_advocate || advocate(*great, a);
+        }
+        const int64_t count = static_cast<int64_t>(great->sides.size());
+        for (const int64_t n : options.expect_sides) {
+            expect(n <= count, "GM-V6 --expect-sides " + num(n) + ": the great matter has " + num(count) + " sides");
+        }
+        const auto flag = [&](bool asked_for, bool have, const char* option, const char* what) {
+            if (asked_for) {
+                expect(have, godot::String("GM-V6 ") + option + (have ? ": the great matter has " : ": the great matter lacks ") + what);
+            }
+        };
+        flag(options.expect_two_sided, wi::two_sided(*great), "--expect-two-sided", "two opposed sides that can be joined");
+        flag(options.expect_dark_side, dark != nullptr, "--expect-dark-side", "a dark party");
+        flag(options.expect_merged_side, merged, "--expect-merged-side", "a side with co-leads");
+        flag(options.expect_borrowed_voice, borrowed, "--expect-borrowed-voice", "a side of an order or cult voiced by a ruler");
+        flag(options.expect_advocate, has_advocate, "--expect-advocate", "an advocate");
+        expect(true, "GM-V6 (reported) the great matter: " + num(count) + " sides" +
+                         (wi::two_sided(*great) ? ", two-sided" : ", not two-sided") + (dark != nullptr ? ", a dark party" : "") +
+                         (merged ? ", a merged side" : "") + (borrowed ? ", a borrowed voice" : "") +
+                         (has_advocate ? ", an advocate" : ""));
+    }
+
+    // GM-V7: where the matters are heard of: the lines, the settlements'
+    // entries and hovers, and the map's circles.
+    {
+        model->set_year(end);
+        std::string wrong = block_wrong[7];
+        int64_t rows = 0, towns = 0;
+        std::vector<int64_t> seen;
+        for (const wi::MatterEntry& m : matters.rows()) {
+            for (const wi::MatterRumour& r : m.rumours) {
+                rows += m.id == 1 ? 1 : 0;
+                if (std::find(seen.begin(), seen.end(), r.settlement) != seen.end()) {
+                    continue;
+                }
+                seen.push_back(r.settlement);
+                towns += 1;
+                const godot::Array markers = model->get_markers();
+                const int64_t marker = marker_index(markers, "standing", r.settlement);
+                if (wrong.empty() && marker < 0) {
+                    wrong = "s" + std::to_string(r.settlement) + " of a rumour does not stand at E";
+                    continue;
+                }
+                const std::string hover = marker >= 0 ? to_utf8(model->describe_marker(marker)) : std::string();
+                const bool followed = model->follow_link(to_godot(browser_target(BROWSER_SETTLEMENT, r.settlement)));
+                const std::string pane = to_utf8(screen.browser_detail()->get_parsed_text());
+                for (const wi::MatterRumour& q : matters.heard_in(r.settlement)) {
+                    const wi::MatterEntry& qm = matters.rows()[static_cast<std::size_t>(q.matter - 1)];
+                    const std::string entry =
+                        "heard here: " + qm.title + " (" + rumour_of(q) +
+                        (q.side != 0 ? ": " + leads_text(qm, qm.sides[static_cast<std::size_t>(q.side - 1)]) : std::string()) + ")";
+                    const std::string part = "; " + HistoryState::matter_rank_text(q.matter) + ": heard here (" + rumour_of(q) +
+                                             ", " + std::string(wi::matter_rumour_word(q.source)) + ")";
+                    if (wrong.empty() && (!followed || pane.find(entry) == std::string::npos)) {
+                        wrong = "the entry of s" + std::to_string(r.settlement) + " lacks '" + entry + "'";
+                    }
+                    if (wrong.empty() && hover.find(part) == std::string::npos) {
+                        wrong = "the hover of s" + std::to_string(r.settlement) + " lacks '" + part + "': '" + hover + "'";
+                    }
+                }
+                model->clear_selection();
+            }
+        }
+        // The circles of the great matter's rumour settlements, with the box on.
+        std::vector<int64_t> great_towns;
+        for (const wi::MatterRumour& r : great->rumours) {
+            if (std::find(great_towns.begin(), great_towns.end(), r.settlement) == great_towns.end()) {
+                great_towns.push_back(r.settlement);
+            }
+        }
+        LayerMapView* view = screen.map_view();
+        if (wrong.empty() && !view->matter_rumour_draw_items().empty()) {
+            wrong = "circles are drawn with the Great matter box off";
+        }
+        press_key(screen, godot::KEY_G);
+        const std::vector<LayerMapView::MatterRumourDrawItem> circles = view->matter_rumour_draw_items();
+        if (wrong.empty() && circles.size() != great_towns.size()) {
+            wrong = std::to_string(circles.size()) + " circles for " + std::to_string(great_towns.size()) + " rumour settlements";
+        }
+        for (std::size_t i = 0; i < circles.size() && wrong.empty(); ++i) {
+            const auto cell = sites.settlement_cell(great_towns[i]);
+            const godot::Vector2 c = cell ? view->cell_centre_position((*cell)[0], (*cell)[1]) : godot::Vector2(-1.0F, -1.0F);
+            if (!cell || circles[i].x != (*cell)[0] || circles[i].y != (*cell)[1] || std::abs(circles[i].centre.x - c.x) > 1.0F ||
+                std::abs(circles[i].centre.y - c.y) > 1.0F || circles[i].radius < LayerMapView::MATTER_RUMOUR_MIN_PX - 0.01F) {
+                wrong = "the circle of s" + std::to_string(great_towns[i]) + " is not round its cell";
+            }
+        }
+        model->set_year(end - 1);
+        if (wrong.empty() && !view->matter_rumour_draw_items().empty()) {
+            wrong = "circles are drawn in " + std::to_string(end - 1);
+        }
+        model->set_year(end);
+        press_key(screen, godot::KEY_G);
+        if (screen.mark_matter()->is_pressed()) {
+            screen.mark_matter()->set_pressed(false);
+        }
+        // The side in a place's hover.
+        int64_t sided = 0;
+        for (const wi::MatterPlace& p : great->places) {
+            const int side = place_side(*great, p);
+            if (side == 0) {
+                continue;
+            }
+            sided += 1;
+            const std::string needle = "; great matter: " + std::string(wi::matter_place_word(p.role)) + ", side " +
+                                       std::to_string(side) + " (" +
+                                       leads_text(*great, great->sides[static_cast<std::size_t>(side - 1)]) + ")";
+            const std::vector<std::string> hovers =
+                p.site != 0         ? site_hovers(p.site)
+                : p.settlement != 0 ? settlement_hovers(p.settlement)
+                                    : std::vector<std::string>{to_utf8(model->describe_cell(p.x, p.y))};
+            if (wrong.empty() && holding(hovers, needle).empty()) {
+                wrong = "place " + std::to_string(p.seq) + ": no hover holds '" + needle + "' (" + std::to_string(hovers.size()) +
+                        " hovers" + (hovers.empty() ? std::string() : ", the first '" + hovers.front() + "'") + ")";
+            }
+        }
+        expect(wrong.empty(), "GM-V7 heard in: " + num(rows) + " rumour rows of the great matter, " + num(towns) +
+                                  " settlements over all matters each standing with its 'heard here:' lines and hover, " +
+                                  num(static_cast<int64_t>(circles.size())) + " circles with the box on, " + num(sided) +
+                                  " places whose hover names their side" +
+                                  (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+    }
+
+    // GM-V8: the links between matters, the reason of each key and the
+    // entries of the actors.
+    {
+        std::string wrong = block_wrong[8];
+        int64_t reasons = 0, tails = 0;
+        std::string reason_words;
+        for (const wi::MatterKey& k : great->keys) {
+            reasons += k.reason != 0 ? 1 : 0;
+            reason_words += (reason_words.empty() ? "" : ", ") + std::string(wi::matter_reason_word(k.reason));
+            if (wrong.empty() && k.reason == 0) {
+                wrong = "key " + std::to_string(k.seq) + " has no reason";
+            }
+        }
+        for (const wi::MatterEntry& m : matters.rows()) {
+            for (const wi::MatterActor& a : m.actors) {
+                if (!wrong.empty() || (a.type != 2 && a.type != 3 && a.type != 6 && a.type != 7 && a.type != 8)) {
+                    continue;
+                }
+                bool leads = false;
+                for (const wi::MatterSide& s : m.sides) {
+                    leads = leads || (s.seq == a.side && (s.lead == a.seq || std::find(s.co_leads.begin(), s.co_leads.end(),
+                                                                                       a.seq) != s.co_leads.end()));
+                }
+                const std::string want =
+                    HistoryState::matter_rank_text(m.id) + ": " + std::string(wi::matter_actor_word(a.role)) + " in " + m.title +
+                    (a.stance != 0 ? "; " + stance_text(m, a) : std::string()) +
+                    (a.side != 0                     ? (leads ? "; leads side " : "; side ") + std::to_string(a.side)
+                     : a.type == 3 || a.type == 7 ? std::string("; uncommitted")
+                                                  : std::string()) +
+                    (a.want != 0 ? "; wants to " + wi::matter_object_phrase(m, a.want, a.want_type, a.want_ref, a.type, a.ref, namer)
+                                 : std::string()) +
+                    (advocate(m, a) ? "; advocate of ending " + std::to_string(a.ending) : std::string());
+                const godot::String target = to_godot(browser_target(a.type, a.ref));
+                const bool followed = model->follow_link(target);
+                const std::string pane = to_utf8(screen.browser_detail()->get_parsed_text());
+                // An entity that is an actor twice in one matter shows the line of each role.
+                if (!followed || pane.find(want) == std::string::npos) {
+                    wrong = "the entry of " + to_utf8(target) + " lacks '" + want + "'";
+                }
+                tails += 1;
+                model->clear_selection();
+            }
+        }
+        expect(wrong.empty(), "GM-V8 " + num(static_cast<int64_t>(matters.links().size())) +
+                                  " links between matters shown in the crosses lines; " + num(reasons) + " of " +
+                                  num(static_cast<int64_t>(great->keys.size())) + " keys with a reason (" +
+                                  to_godot(reason_words) + "); " + num(tails) +
+                                  " actors' entries carry their role, stance, side and want" +
                                   (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
     }
     model->clear_selection();

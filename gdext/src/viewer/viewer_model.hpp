@@ -423,6 +423,23 @@ public:
     // 1, the heart last with radius 2, the others radius 1; empty unless the
     // marker option "great_matter" is on, the markers are shown and Y = E.
     [[nodiscard]] godot::Array get_matter_rings() const;
+    // P6-09e 19, as built (docs/reviews/p6-09e-viewer-notes.md). The block of
+    // get_matter_lines is now, for matter 1: "title", "state" (W5), "actors"
+    // (each "<name> (<role word>[, <stance word> <toward>[, opposed in this
+    // matter]][; side <n>])"), "uncommitted" (the realms and factions of no
+    // side and every advocate), "sides_head" ("sides:[ (two-sided)]") and one
+    // "side" line per side (seq: n), "heard_head" and one "heard" line per
+    // rumour row, "endings_head" and one "ending" line per ending, "places"
+    // (with ", side <n>"), "keys" (with the reason), "dungeons",
+    // "crosses_head" and one "cross" line per matter it has a link with
+    // (other: rank); an expanded lesser matter shows the same parts but the
+    // keys and the dungeons, indented by two spaces.
+    // get_matter_tail also gives, for a settlement (type 4), one line of part
+    // "heard" per rumour row naming it: "heard here: <title> (<of the matter |
+    // side <n>: lead>)".
+    // The settlements where matter 1 is heard of: Array of {x, y, settlement},
+    // one per settlement in rumour order; empty when get_matter_rings is.
+    [[nodiscard]] godot::Array get_matter_rumours() const;
     // " [great matter]" and " [lesser <rank>]" for the matters linked to a
     // hook (matter_hook), in rank order; empty when none.
     [[nodiscard]] std::string hook_matter_tags(int64_t hook) const;

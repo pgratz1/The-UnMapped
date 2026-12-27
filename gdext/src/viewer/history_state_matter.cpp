@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <array>
 #include <exception>
+#include <functional>
 #include <new>
 #include <optional>
 #include <string>
@@ -14,6 +16,8 @@
 #include "viewer/history_state.hpp"
 #include "worldgen/db/reader.hpp"
 #include "worldgen/db/result.hpp"
+#include "worldgen/derive/matter.hpp"
+#include "worldgen/inspect/hook_index.hpp"
 #include "worldgen/inspect/matter_index.hpp"
 #include "worldgen/inspect/structure_index.hpp"
 
@@ -154,22 +158,43 @@ bool without_glyph(const worldgen::inspect::SiteRow& row) {
 
 }  // namespace
 
-void HistoryState::add_matter_parts(std::vector<std::pair<int, int>>& parts,
-                                    const std::vector<std::pair<int, int>>& rows) const {
-    for (const std::pair<int, int>& r : rows) {
-        if (std::find(parts.begin(), parts.end(), r) == parts.end()) {
-            parts.push_back(r);
-        }
+void HistoryState::add_matter_part(std::vector<MatterPart>& parts, const MatterPart& part) const {
+    if (std::find(parts.begin(), parts.end(), part) == parts.end()) {
+        parts.push_back(part);
     }
 }
 
-std::string HistoryState::matter_parts_text(const std::vector<std::pair<int, int>>& parts,
-                                            const std::vector<int>& ties) const {
-    std::vector<std::pair<int, int>> sorted = parts;
+void HistoryState::add_matter_parts(std::vector<MatterPart>& parts, const std::vector<std::pair<int, int>>& rows,
+                                    std::int64_t site, std::int64_t settlement) const {
+    for (const std::pair<int, int>& r : rows) {
+        int side = 0;
+        if (r.first >= 1 && static_cast<std::size_t>(r.first) <= matters_->rows().size()) {
+            const worldgen::inspect::MatterEntry& m = matters_->rows()[static_cast<std::size_t>(r.first - 1)];
+            for (const worldgen::inspect::MatterPlace& p : m.places) {
+                const bool here = site != 0 ? p.site == site : (p.site == 0 && p.settlement == settlement);
+                if (here && p.role == r.second) {
+                    side = matter_place_side(m, p);
+                    break;
+                }
+            }
+        }
+        add_matter_part(parts, MatterPart{r.first, r.second, side});
+    }
+}
+
+std::string HistoryState::matter_parts_text(const std::vector<MatterPart>& parts, const std::vector<int>& ties) const {
+    std::vector<MatterPart> sorted = parts;
     std::sort(sorted.begin(), sorted.end());
     std::string text;
-    for (const auto& [matter, role] : sorted) {
-        text += "; " + matter_rank_text(matter) + ": " + std::string(worldgen::inspect::matter_place_word(role));
+    for (const MatterPart& part : sorted) {
+        text += "; " + matter_rank_text(part[0]) + ": " + std::string(worldgen::inspect::matter_place_word(part[1]));
+        if (part[2] != 0) {  // P6-09e 19: the side the place belongs to, by its lead
+            const worldgen::inspect::MatterEntry& m = matters_->rows()[static_cast<std::size_t>(part[0] - 1)];
+            text += ", side " + std::to_string(part[2]);
+            if (static_cast<std::size_t>(part[2]) <= m.sides.size()) {
+                text += " (" + matter_side_leads(m, m.sides[static_cast<std::size_t>(part[2] - 1)]) + ")";
+            }
+        }
     }
     for (const int tie : ties) {
         text += "; great dungeon: " + std::string(worldgen::inspect::matter_tie_word(tie));
@@ -181,11 +206,11 @@ std::string HistoryState::matter_sites_text(const std::vector<std::int64_t>& sit
     if (!matter_hovers_shown()) {
         return {};
     }
-    std::vector<std::pair<int, int>> parts;
+    std::vector<MatterPart> parts;
     std::vector<int> ties;
     for (const std::int64_t s : sites) {
         if (s != 0) {
-            add_matter_parts(parts, matters_->at_site(s));
+            add_matter_parts(parts, matters_->at_site(s), s, 0);
         }
     }
     for (const GreatDungeon& g : great_dungeons_) {
@@ -200,9 +225,9 @@ std::string HistoryState::matter_settlement_text(std::int64_t settlement) const 
     if (!matter_hovers_shown() || settlement == 0) {
         return {};
     }
-    std::vector<std::pair<int, int>> parts;
+    std::vector<MatterPart> parts;
     std::vector<int> ties;
-    add_matter_parts(parts, matters_->at_settlement(settlement));
+    add_matter_parts(parts, matters_->at_settlement(settlement), 0, settlement);
     // The sites the settlement's own glyph stands for: its derived ruin
     // (kind 15), a lair on its ruin (kind 1) and its ended sites (a hold's
     // sealed delvings).
@@ -211,7 +236,7 @@ std::string HistoryState::matter_settlement_text(std::int64_t settlement) const 
         for (const worldgen::inspect::SiteRow& s : sites_->rows()) {
             if ((s.kind == 15 || without_glyph(s)) && s.settlement == settlement) {
                 own.push_back(s.id);
-                add_matter_parts(parts, matters_->at_site(s.id));
+                add_matter_parts(parts, matters_->at_site(s.id), s.id, 0);
             }
         }
     }
@@ -221,14 +246,14 @@ std::string HistoryState::matter_settlement_text(std::int64_t settlement) const 
             ties.push_back(g.tie);
         }
     }
-    return matter_parts_text(parts, ties);
+    return matter_parts_text(parts, ties) + matter_heard_text(settlement);
 }
 
 std::string HistoryState::matter_cell_text(std::int64_t x, std::int64_t y) const {
     if (!matter_hovers_shown()) {
         return {};
     }
-    std::vector<std::pair<int, int>> parts;
+    std::vector<MatterPart> parts;
     // A ruin's glyph is hidden while the Faded box is off, so a ruin's
     // places are named at the cell too.
     const auto ruined = [this](std::int64_t settlement) {
@@ -247,7 +272,7 @@ std::string HistoryState::matter_cell_text(std::int64_t x, std::int64_t y) const
             const worldgen::inspect::SiteRow* row = p.site != 0 && sites_ ? sites_->row(p.site) : nullptr;
             if (p.form == 3 || p.form == 4 || (row != nullptr && (without_glyph(*row) || row->kind == 15)) ||
                 (p.site == 0 && ruined(p.settlement))) {
-                add_matter_parts(parts, {{m.id, p.role}});
+                add_matter_part(parts, MatterPart{m.id, p.role, matter_place_side(m, p)});
             }
         }
     }
@@ -264,6 +289,157 @@ std::string HistoryState::matter_cell_text(std::int64_t x, std::int64_t y) const
         }
     }
     return matter_parts_text(parts, ties);
+}
+
+// --- P6-09e 19: sides, endings, voices, links, rumours -------------------------
+
+std::string HistoryState::matter_entity_name(int type, std::int64_t ref) const {
+    switch (type) {
+    case 9:
+        return matter_site_name(ref);
+    case 20:
+        return "event " + std::to_string(ref);
+    case 21:
+    case 23: {
+        worldgen::inspect::MatterKey key;
+        key.type = type;
+        key.ref = ref;
+        return matter_key_name(key);
+    }
+    case 24: {  // a structure, by its owner
+        for (const GreatDungeon& g : great_dungeons_) {
+            if (g.structure == ref && g.owner_id != 0) {
+                return g.owner_type == 9 ? matter_site_name(g.owner_id) : hook_entity_name(g.owner_type, g.owner_id);
+            }
+        }
+        return "structure " + std::to_string(ref);
+    }
+    default:
+        return hook_entity_name(type, ref);
+    }
+}
+
+bool HistoryState::matter_subject_asleep(const worldgen::inspect::MatterEntry& m) const {
+    if (!loaded() || m.subject_type != 8) {
+        return false;
+    }
+    for (const worldgen::db::MonsterRow& mo : history_->tables.monsters) {
+        if (mo.id == m.subject) {
+            return mo.status == 2;
+        }
+    }
+    return false;
+}
+
+std::string HistoryState::matter_phrase(const worldgen::inspect::MatterEntry& m, int want, int object_type,
+                                        std::int64_t object, int who_type, std::int64_t who, bool as_ending) const {
+    const std::function<std::string(int, std::int64_t)> named = [this](int type, std::int64_t id) {
+        return matter_entity_name(type, id);
+    };
+    return worldgen::inspect::matter_object_phrase(m, want, object_type, object, who_type, who, named, as_ending);
+}
+
+std::string HistoryState::matter_hook_title(std::int64_t hook) const {
+    if (hooks_) {
+        for (const worldgen::inspect::HookEntry& r : hooks_->rows()) {
+            if (r.id == hook) {
+                return hook_template_title(r.templ);
+            }
+        }
+    }
+    return "hook " + std::to_string(hook);
+}
+
+bool HistoryState::matter_sides_opposed(const worldgen::inspect::MatterEntry& m, const worldgen::inspect::MatterSide& s,
+                                        const worldgen::inspect::MatterSide& t) {
+    using Ref = std::pair<std::int64_t, std::int64_t>;
+    Ref heart{0, 0};
+    if (!m.places.empty()) {
+        const worldgen::inspect::MatterPlace& h = m.places.front();
+        heart = h.form == worldgen::derive::MATTER_FORM_SITE         ? Ref{9, h.site}
+                : h.form == worldgen::derive::MATTER_FORM_SETTLEMENT ? Ref{4, h.settlement}
+                                                                     : Ref{5, h.region};
+    }
+    const Ref subject{m.subject_type, m.subject};
+    const auto prize = [&](const Ref& r) { return r == subject || r == heart; };
+    const Ref os{s.want_type, s.want_ref}, ot{t.want_type, t.want_ref};
+    return (os == ot || (prize(os) && prize(ot))) && worldgen::derive::matter_opposed(s.want, t.want);
+}
+
+bool HistoryState::matter_opposed_ally(const worldgen::inspect::MatterEntry& m, const worldgen::inspect::MatterActor& a) {
+    if (a.stance != worldgen::derive::MATTER_STANCE_ALLY) {
+        return false;
+    }
+    const worldgen::inspect::MatterSide* own = nullptr;
+    const worldgen::inspect::MatterSide* other = nullptr;
+    for (const worldgen::inspect::MatterSide& s : m.sides) {
+        if (s.lead < 1 || static_cast<std::size_t>(s.lead) > m.actors.size()) {
+            continue;
+        }
+        const worldgen::inspect::MatterActor& lead = m.actors[static_cast<std::size_t>(s.lead - 1)];
+        if (s.lead == a.seq) {
+            own = &s;
+        }
+        if (lead.type == a.toward_type && lead.ref == a.toward) {
+            other = &s;
+        }
+    }
+    return own != nullptr && other != nullptr && own != other && matter_sides_opposed(m, *own, *other);
+}
+
+bool HistoryState::matter_advocate(const worldgen::inspect::MatterEntry& m, const worldgen::inspect::MatterActor& a) {
+    if (a.side != 0 || a.ending < 1 || static_cast<std::size_t>(a.ending) > m.endings.size()) {
+        return false;
+    }
+    return m.endings[static_cast<std::size_t>(a.ending - 1)].side == 0;
+}
+
+int HistoryState::matter_place_side(const worldgen::inspect::MatterEntry& m, const worldgen::inspect::MatterPlace& p) {
+    for (const worldgen::inspect::MatterSide& s : m.sides) {
+        if (s.place == p.seq) {
+            return s.seq;
+        }
+    }
+    if (p.ref_type != 0) {
+        for (const worldgen::inspect::MatterActor& a : m.actors) {
+            if (a.type == p.ref_type && a.ref == p.ref_id && a.side != 0) {
+                return a.side;
+            }
+        }
+    }
+    return 0;
+}
+
+std::string HistoryState::matter_side_leads(const worldgen::inspect::MatterEntry& m,
+                                            const worldgen::inspect::MatterSide& s) const {
+    const auto actor_name = [&](int seq) {
+        if (seq < 1 || static_cast<std::size_t>(seq) > m.actors.size()) {
+            return "actor " + std::to_string(seq);
+        }
+        const worldgen::inspect::MatterActor& a = m.actors[static_cast<std::size_t>(seq - 1)];
+        return matter_entity_name(a.type, a.ref);
+    };
+    std::string text = actor_name(s.lead);
+    for (std::size_t i = 0; i < s.co_leads.size(); ++i) {
+        text += (i == 0 ? " with " : ", ") + actor_name(s.co_leads[i]);
+    }
+    return text;
+}
+
+std::string HistoryState::matter_rumour_of(const worldgen::inspect::MatterRumour& r) {
+    return r.side == 0 ? std::string("of the matter") : "side " + std::to_string(r.side);
+}
+
+std::string HistoryState::matter_heard_text(std::int64_t settlement) const {
+    if (!matter_hovers_shown() || settlement == 0) {
+        return {};
+    }
+    std::string text;
+    for (const worldgen::inspect::MatterRumour& r : matters_->heard_in(settlement)) {
+        text += "; " + matter_rank_text(r.matter) + ": heard here (" + matter_rumour_of(r) + ", " +
+                std::string(worldgen::inspect::matter_rumour_word(r.source)) + ")";
+    }
+    return text;
 }
 
 }  // namespace unmapped

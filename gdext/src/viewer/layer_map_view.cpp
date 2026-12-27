@@ -817,6 +817,40 @@ std::vector<LayerMapView::MatterRingDrawItem> LayerMapView::matter_ring_draw_ite
     return out;
 }
 
+void LayerMapView::set_matter_rumours(const godot::Array& marks) {
+    std::vector<MatterRing> next;
+    next.reserve(static_cast<std::size_t>(marks.size()));
+    for (int64_t i = 0; i < marks.size(); ++i) {
+        const godot::Dictionary r = marks[i];
+        next.push_back(MatterRing{r.get("x", int64_t{-1}), r.get("y", int64_t{-1}), 0});
+    }
+    const bool same = next.size() == matter_rumours_.size() &&
+                      std::equal(next.begin(), next.end(), matter_rumours_.begin(),
+                                 [](const MatterRing& a, const MatterRing& b) { return a.x == b.x && a.y == b.y; });
+    if (!same) {
+        matter_rumours_ = std::move(next);
+        queue_redraw();
+    }
+}
+
+std::vector<LayerMapView::MatterRumourDrawItem> LayerMapView::matter_rumour_draw_items() const {
+    std::vector<MatterRumourDrawItem> out;
+    const auto z = static_cast<float>(zoom_);
+    for (const MatterRing& r : matter_rumours_) {
+        if (r.x < 0 || r.y < 0 || r.x >= image_size_.x || r.y >= image_size_.y) {
+            continue;
+        }
+        MatterRumourDrawItem item;
+        item.x = r.x;
+        item.y = r.y;
+        item.centre = offset_ + godot::Vector2((static_cast<float>(r.x) + 0.5F) * z, (static_cast<float>(r.y) + 0.5F) * z);
+        item.radius = std::max(1.5F * z, MATTER_RUMOUR_MIN_PX);
+        item.width = std::max(0.5F * z, 1.5F);
+        out.push_back(item);
+    }
+    return out;
+}
+
 void LayerMapView::set_plan_veil_shown(bool shown) {
     if (shown != plan_veil_shown_) {
         plan_veil_shown_ = shown;
@@ -1135,6 +1169,10 @@ void LayerMapView::_draw() {
                                           static_cast<float>(worldgen::inspect::MARKER_MATTER.g) / 255.0F,
                                           static_cast<float>(worldgen::inspect::MARKER_MATTER.b) / 255.0F),
                   false, item.width);
+    }
+    // P6-09e 19: where the great matter is heard of, a paler circle.
+    for (const MatterRumourDrawItem& item : matter_rumour_draw_items()) {
+        draw_arc(item.centre, item.radius, 0.0F, 6.2831853F, 32, godot::Color(1.0F, 0.78F, 0.95F), item.width, true);
     }
     // 6.2 item 3: frames; item 4: the event place.
     for (const int64_t index : gold_frames_) {

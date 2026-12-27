@@ -241,7 +241,7 @@ text = "Veil"
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
-tooltip_text = "Great matter (G): a ring round the heart of the world's great matter and a smaller one round each of its other places, at the end of history"
+tooltip_text = "Great matter (G): a ring round the heart of the world's great matter and a smaller one round each of its other places, and a pale circle round each settlement where it or one of its sides is heard of, at the end of history; a place's hover names its side"
 text = "Great matter"
 
 [node name="MarkArtifacts" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]

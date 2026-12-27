@@ -556,6 +556,12 @@ private:
     std::vector<godot::String> check_expect_monster_kinds_;  // P6-09a 15: N0
     std::vector<godot::String> check_expect_matters_;         // P6-09b 18: --expect-matter <key>, GM-V3
     std::vector<godot::String> check_expect_lesser_matters_;  // --expect-lesser-matter <key>
+    std::vector<int64_t> check_expect_sides_;                 // P6-09e 19: --expect-sides <n>, GM-V6
+    bool check_expect_two_sided_ = false;
+    bool check_expect_dark_side_ = false;
+    bool check_expect_merged_side_ = false;
+    bool check_expect_borrowed_voice_ = false;
+    bool check_expect_advocate_ = false;
     bool start_great_matter_ = false;                         // --great-matter: the box on at the start
     bool check_expect_monster_moved_ = false;                // N1
     bool check_expect_wasting_ = false;                      // N2

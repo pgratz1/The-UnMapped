@@ -608,6 +608,18 @@ void ViewerScreen::_ready() {
             check_expect_matters_.push_back(args[++i]);
         } else if (arg == "--expect-lesser-matter" && i + 1 < args.size()) {  // GM-V3, repeatable
             check_expect_lesser_matters_.push_back(args[++i]);
+        } else if (arg == "--expect-sides" && i + 1 < args.size()) {  // P6-09e 19: GM-V6, repeatable
+            check_expect_sides_.push_back(godot::String(args[++i]).to_int());
+        } else if (arg == "--expect-two-sided") {
+            check_expect_two_sided_ = true;
+        } else if (arg == "--expect-dark-side") {
+            check_expect_dark_side_ = true;
+        } else if (arg == "--expect-merged-side") {
+            check_expect_merged_side_ = true;
+        } else if (arg == "--expect-borrowed-voice") {
+            check_expect_borrowed_voice_ = true;
+        } else if (arg == "--expect-advocate") {
+            check_expect_advocate_ = true;
         } else if (arg == "--great-matter") {  // the Great matter box on (for screenshots)
             start_great_matter_ = true;
         } else if (arg == "--expect-monster-moved") {  // N1
@@ -846,6 +858,12 @@ void ViewerScreen::run_check_deferred() {
     options.expect_monster_moved = check_expect_monster_moved_;
     options.expect_matters = check_expect_matters_;  // P6-09b 18
     options.expect_lesser_matters = check_expect_lesser_matters_;
+    options.expect_sides = check_expect_sides_;  // P6-09e 19
+    options.expect_two_sided = check_expect_two_sided_;
+    options.expect_dark_side = check_expect_dark_side_;
+    options.expect_merged_side = check_expect_merged_side_;
+    options.expect_borrowed_voice = check_expect_borrowed_voice_;
+    options.expect_advocate = check_expect_advocate_;
     options.expect_wasting = check_expect_wasting_;
     options.expect_blight_mark = check_expect_blight_mark_;
     options.expect_region_mark = check_expect_region_mark_;
@@ -972,6 +990,7 @@ void ViewerScreen::push_plans() {
 
 void ViewerScreen::push_matter_rings() {
     map_view_->set_matter_rings(model_->get_matter_rings());
+    map_view_->set_matter_rumours(model_->get_matter_rumours());  // P6-09e 19
 }
 
 void ViewerScreen::push_routes() {

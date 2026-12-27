@@ -661,6 +661,43 @@ public:
     // 3 and 4; a lair; an ended site of history; a ruin, whose glyph the
     // Faded box hides) at the cell.
     [[nodiscard]] std::string matter_cell_text(std::int64_t x, std::int64_t y) const;
+    // --- Sides and choice (spec P6-09e 19) -----------------------------------
+    // The name of any entity a matter row names: a site as matter_site_name,
+    // a lesser item (21) and a copy (23) as matter_key_name, a structure (24)
+    // by its owner, an event (20) as "event <id>", else hook_entity_name.
+    [[nodiscard]] std::string matter_entity_name(int type, std::int64_t ref) const;
+    // W5: whether the matter's subject monster is asleep at E.
+    [[nodiscard]] bool matter_subject_asleep(const worldgen::inspect::MatterEntry& m) const;
+    // "<want word> <object>" through worldgen's matter_object_phrase (W1, W2,
+    // W6) with the names of matter_entity_name.
+    [[nodiscard]] std::string matter_phrase(const worldgen::inspect::MatterEntry& m, int want, int object_type,
+                                            std::int64_t object, int who_type, std::int64_t who,
+                                            bool as_ending = false) const;
+    // The template title of a hook; "hook <id>" when the hooks were not read.
+    [[nodiscard]] std::string matter_hook_title(std::int64_t hook) const;
+    // 9.4 over two stored sides (as the dossier's ", opposed in this matter").
+    [[nodiscard]] static bool matter_sides_opposed(const worldgen::inspect::MatterEntry& m,
+                                                   const worldgen::inspect::MatterSide& s,
+                                                   const worldgen::inspect::MatterSide& t);
+    // L-E9: an ally of a lead whose side its own side opposes.
+    [[nodiscard]] static bool matter_opposed_ally(const worldgen::inspect::MatterEntry& m,
+                                                  const worldgen::inspect::MatterActor& a);
+    // 10.3: an actor of no side that favours an ending no side leads.
+    [[nodiscard]] static bool matter_advocate(const worldgen::inspect::MatterEntry& m,
+                                              const worldgen::inspect::MatterActor& a);
+    // The side a place belongs to: the side whose court it is, else the side
+    // of the actor it is a place of (ref_type, ref_id); 0 none.
+    [[nodiscard]] static int matter_place_side(const worldgen::inspect::MatterEntry& m,
+                                               const worldgen::inspect::MatterPlace& p);
+    // W7: "<lead>[ with <co-lead>, ...]" of a side.
+    [[nodiscard]] std::string matter_side_leads(const worldgen::inspect::MatterEntry& m,
+                                                const worldgen::inspect::MatterSide& s) const;
+    // "of the matter" or "side <n>" of a rumour row.
+    [[nodiscard]] static std::string matter_rumour_of(const worldgen::inspect::MatterRumour& r);
+    // "; great matter: heard here (<of the matter | side <n>>, <source word>)"
+    // (or "; lesser matter <rank>: heard here (...)") per rumour row naming the
+    // settlement (MatterIndex::heard_in); empty when none or not shown.
+    [[nodiscard]] std::string matter_heard_text(std::int64_t settlement) const;
 
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
@@ -769,9 +806,13 @@ private:
     std::vector<GreatDungeon> great_dungeons_;
     void load_matters(const worldgen::db::WorldReader& reader);
     // The parts of the matter hover texts for the places at_site / at_settlement give.
-    void add_matter_parts(std::vector<std::pair<int, int>>& parts, const std::vector<std::pair<int, int>>& rows) const;
-    [[nodiscard]] std::string matter_parts_text(const std::vector<std::pair<int, int>>& parts,
-                                                const std::vector<int>& ties) const;
+    // (matter, place role, side of the place: P6-09e).
+    using MatterPart = std::array<int, 3>;
+    // The rows of at_site (settlement 0) or at_settlement (site 0).
+    void add_matter_parts(std::vector<MatterPart>& parts, const std::vector<std::pair<int, int>>& rows,
+                          std::int64_t site, std::int64_t settlement) const;
+    void add_matter_part(std::vector<MatterPart>& parts, const MatterPart& part) const;
+    [[nodiscard]] std::string matter_parts_text(const std::vector<MatterPart>& parts, const std::vector<int>& ties) const;
     // The battle (winner, loser) of an event by its roles; (0, 0) when none.
     [[nodiscard]] std::pair<std::int64_t, std::int64_t> battle_sides(std::int64_t event) const;
 

@@ -215,6 +215,15 @@ struct ViewerCheckOptions {
     // both repeatable. (The spec's --expect-lesser was taken by S9.)
     std::vector<godot::String> expect_matters;
     std::vector<godot::String> expect_lesser_matters;
+    // P6-09e 19 (GM-V6): --expect-sides <n> (repeatable), --expect-two-sided,
+    // --expect-dark-side, --expect-merged-side, --expect-borrowed-voice,
+    // --expect-advocate, each of the great matter.
+    std::vector<int64_t> expect_sides;
+    bool expect_two_sided = false;
+    bool expect_dark_side = false;
+    bool expect_merged_side = false;
+    bool expect_borrowed_voice = false;
+    bool expect_advocate = false;
     bool expect_land_marks = false;
     bool expect_blight_mark = false;
     bool expect_region_mark = false;

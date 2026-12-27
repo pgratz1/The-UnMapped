@@ -687,6 +687,20 @@ if(NOT _moved_lines OR NOT _wasting_lines)
         "in gdext/README.md")
 endif()
 
+# --- 2l. Sides worlds (P6-09e 19, GM-V4 to GM-V8) ---------------------------------
+# Five worlds at the reference size 1024 (about 12 s each to generate), the
+# witnesses the calibration of P6-09e named: seed 21 a dark party and a merged
+# side on a great matter of three sides, 183 a merged side, 42 a borrowed
+# voice (an order in exile voiced by its host's ruler), 14 an advocate (two
+# realms for the reconciling no side leads), 87 a last refuge (W2: "wants to
+# be restored", "leave <realm> as it is").
+set(_sides_seeds 21 183 42 14 87)
+foreach(_s IN LISTS _sides_seeds)
+    file(MAKE_DIRECTORY "${WORK_DIR}/sides-${_s}")
+    run_step("generate seed ${_s}, map size 1024" "${WORLDGEN_CLI}" generate --seed ${_s}
+        --map-size 1024 --data "${DATA_DIR}" --out "${WORK_DIR}/sides-${_s}/world.db" TIMEOUT 300)
+endforeach()
+
 # --- 2f. Library world ------------------------------------------------------
 # Seed 402 for FA-04 (0.39.0 and 0.40.0); since FA-04a (0.41.0) the real world
 # holds the library again (2a).
@@ -746,6 +760,13 @@ hook_args(_hooks_53 sealed_horror hidden_cult_town cult_exiles lair_near_town cl
 # dominion, long_war, hidden_faith, horror_sealed or hoard_regalia, none stands
 # on the floor (great_delve, elder_seat), and none has a blighted_land (lesser
 # only, L-B14), long_war, dominion, horror_awake or hoard_regalia lesser matter.
+# P6-09e 19 (0.63.0, schema 38): the kinds moved with the two new kinds and
+# the new scores, and no world was re-picked: fallen_realm (415), horror_sealed
+# (90), old_enmity (388, 53, 322), last_refuge (401, the ferry world),
+# horror_awake (283), scourge (213). GM-V4 to GM-V8 run on every history world
+# and on the five sides worlds of 2l, which add horror_sealed with a dark
+# party and a merged side (21), hidden_faith (183), fallen_realm with a
+# borrowed voice (42), old_enmity with an advocate (14) and last_refuge (87).
 # P6-09a: a world whose run fails does not stop the others, so one run of the
 # check names every failing world; the script fails after the last of them.
 set_property(GLOBAL PROPERTY UNMAPPED_FAILED_WORLDS "")
@@ -786,39 +807,55 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-veil --expect-below-lots --expect-great --expect-governed --expect-dwarf-forms --expect-link
     --expect-moods --expect-fae-wood --expect-creatures --expect-crossing --expect-gentle
     --expect-monster-kind hydra ${_hooks_415}
-    --expect-matter last_refuge --expect-lesser-matter fallen_realm --expect-lesser-matter scourge
-    --expect-lesser-matter dark_relic)
+    --expect-matter fallen_realm --expect-lesser-matter last_refuge --expect-lesser-matter old_enmity
+    --expect-lesser-matter scourge)
 viewer_check("library, depths and pantheon world" "${_library_world}" "${_library_dir}" -1 -1 --expect-history library
     --expect-library ${_library_site} --expect-depths --expect-pantheon --expect-dungeon
     --expect-hidden-cult --expect-order-chapter
     --expect-moods --expect-creatures --expect-monster-kind hydra ${_hooks_90}
-    --expect-matter dark_relic --expect-lesser-matter hidden_faith --expect-lesser-matter scourge
-    --expect-lesser-matter horror_sealed)
+    --expect-matter horror_sealed --expect-lesser-matter old_enmity --expect-lesser-matter dark_relic
+    --expect-lesser-matter scourge)
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-dungeon
     --expect-land-marks --expect-site-group --expect-moods --expect-creatures --expect-successor
     --expect-monster-kind hydra ${_hooks_388}
-    --expect-matter fallen_realm --expect-lesser-matter scourge)
+    --expect-matter old_enmity --expect-lesser-matter scourge)
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-region-mark --expect-refuge-mark
     --expect-carried --expect-lesser --expect-moods --expect-creatures --expect-monster-kind griffin ${_hooks_401}
-    --expect-matter last_refuge --expect-lesser-matter fallen_realm --expect-lesser-matter scourge)
+    --expect-matter last_refuge --expect-lesser-matter old_enmity --expect-lesser-matter fallen_realm
+    --expect-lesser-matter scourge)
 viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library
     --expect-blight-mark --expect-plundered --expect-moods --expect-blight-core ${_hooks_53}
-    --expect-matter scourge --expect-lesser-matter horror_sealed)
+    --expect-matter old_enmity --expect-lesser-matter horror_sealed --expect-lesser-matter scourge)
 viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry
-    --expect-matter last_refuge --expect-lesser-matter hidden_faith --expect-lesser-matter fallen_realm
+    --expect-matter last_refuge --expect-lesser-matter hidden_faith --expect-lesser-matter old_enmity
     --expect-lesser-matter scourge)
 viewer_check("ruin-books world" "${_ruin_books_world}" "${_ruin_books_dir}" -1 -1 --expect-history library
     --expect-ruin-books ${_hooks_283}
     --expect-matter horror_awake --expect-lesser-matter last_refuge --expect-lesser-matter scourge)
 viewer_check("lake-serpent world" "${_serpent_world}" "${_serpent_dir}" -1 -1 --expect-history library
     --expect-monster-kind lake_serpent
-    --expect-matter scourge --expect-lesser-matter hidden_faith)
+    --expect-matter old_enmity --expect-lesser-matter realm_besieged --expect-lesser-matter hidden_faith
+    --expect-lesser-matter scourge)
 viewer_check("moved-monster world" "${_moved_world}" "${_moved_dir}" -1 -1 --expect-history library
     --expect-monster-moved --expect-wasting --expect-monster-kind griffin --expect-monster-kind hag
     --expect-matter scourge)
+# P6-09e 19: the sides worlds (2l).
+set(_sides_args_21 --expect-matter horror_sealed --expect-lesser-matter hidden_faith --expect-lesser-matter scourge
+    --expect-sides 3 --expect-two-sided --expect-dark-side --expect-merged-side)
+set(_sides_args_183 --expect-matter hidden_faith --expect-lesser-matter fallen_realm --expect-lesser-matter old_enmity
+    --expect-lesser-matter scourge --expect-sides 2 --expect-merged-side)
+set(_sides_args_42 --expect-matter fallen_realm --expect-lesser-matter old_enmity --expect-lesser-matter hidden_faith
+    --expect-lesser-matter scourge --expect-sides 2 --expect-borrowed-voice)
+set(_sides_args_14 --expect-matter old_enmity --expect-lesser-matter scourge --expect-sides 2 --expect-advocate)
+set(_sides_args_87 --expect-matter last_refuge --expect-lesser-matter fallen_realm --expect-lesser-matter scourge
+    --expect-lesser-matter horror_sealed --expect-sides 2)
+foreach(_s IN LISTS _sides_seeds)
+    viewer_check("sides world, seed ${_s}" "${WORK_DIR}/sides-${_s}/world.db" "${WORK_DIR}/sides-${_s}" -1 -1
+        --expect-history library ${_sides_args_${_s}})
+endforeach()
 
 get_property(_failed_worlds GLOBAL PROPERTY UNMAPPED_FAILED_WORLDS)
 if(_failed_worlds)
