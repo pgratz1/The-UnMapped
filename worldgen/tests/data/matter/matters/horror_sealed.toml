@@ -2,6 +2,6 @@
 [matter.horror_sealed]
 number = 2
 label = "A horror sealed"
-base = 420
+base = 720
 enabled = 1
 forms = ["The Sleeper of {heart}", "The Seal on {subject}", "The Shut Gate of {heart}"]

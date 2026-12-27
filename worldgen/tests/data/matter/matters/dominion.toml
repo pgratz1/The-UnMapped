@@ -2,6 +2,6 @@
 [matter.dominion]
 number = 9
 label = "A dominion"
-base = 240
+base = 720
 enabled = 1
 forms = ["The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}"]

@@ -234,3 +234,75 @@ Build round 2 of 6 (`linux-gcc-release`, `ctest -R 'matter|partition' -LE slow -
 Every red line is one of P-1, P-2, P-3, D-1 or D-2; an offline comparison of all grid lines of the engine and the two goldens shows no other class of difference. The six entries turn green when the lead rules on P-1 to P-3 (the side that loses a ruling is changed: the reference and its goldens by the test writer, the engine by the engineer) and D-1 and D-2 are fixed in the engine. Four build rounds were left unused.
 
 Slow suites, the other presets, MSVC and the full suite were not run (the brief). The 09b identity case against 0.61.0 and the 09e determinism case (threads 1 and 4, second run) are in the green property entries. `p6-09e-identity.txt` is still a placeholder, so the 09e identity case reports and compares nothing until validation records it.
+
+# Part 3: after calibration
+
+Test writer, 2026-12-27, on head 93672dad (calibration 49fdac7d, lead rulings L-E20 to L-E25), preset `linux-gcc-release` only. Logs in `~/.cache/the-unmapped/out/p6-09e/tests3/`. No engine code, shipped data, world pin or dossier hash was changed; no golden was recorded from the engine.
+
+## 14. What was done
+
+| File | Change |
+| --- | --- |
+| `worldgen/tests/reference/p6_09b_matter_reference.py` | `KINDS` holds the thirteen calibrated bases (the reference's copy of the shipped values; nothing else in it held one). `SWEEP` is the calibration's 200 worlds (`p6-09e/calib/final`). `WITNESS_SEEDS` is one seed per regular kind in kind order (L-E25, the widest margin); `LESSER_WITNESSES` is empty; new `SIDES_WITNESSES` with `sides_witness_ok` and `sides_witness_lines`. `golden` now stops if a listed witness is not what it is listed as (kind, floor, not thin, not widened, and each `sides_witness` claim) |
+| `worldgen/tests/golden/p6-09b-matter.txt`, `p6-09e-sides.txt` | Re-derived with `golden` (2501 and 2508 lines). Moved: the `kind` lines, the base inside the seven `data` lines, the `witness` lines, the `world` lines of the nine shipped worlds; `witness_lesser` lines gone; twelve `sides_witness` lines new. **No `grid`, `reader`, `field`, `ddl`, `words` or `constant` line moved.** `golden --check`: both identical |
+| `worldgen/tests/data/matter/grids.txt`, `grids-sides.txt` | Grid `base` and grid `sb` set every base to the value the hand arithmetic was worked with (ten and thirteen `kind key=... base=...` lines; the precedent of 09b's calibration). `grids`: 100 grids, 408 expect lines, 0 failures, and no result line changed |
+| `worldgen/tests/data/matter/matters/*.toml` | The thirteen bases follow the shipped values (see 15) |
+| `derive/p6_09b_checks.hpp` | `kinds()`: the thirteen bases |
+| `derive/derive_matter_p609e_test.cpp` | The two `kind` prefixes of K14 and K15 carry bases 540 and 100 |
+| `derive/derive_matter_p609b_golden_test.cpp` | The witness list is the thirteen seeds and 123; the great witnesses are the regular kinds, in kind order; the last is the ladder world (`long_war`, floor 2); no lesser witness |
+| `derive/derive_matter_p609b_property_test.cpp` | Fourteen witness worlds; the lesser-witness loop stays, with no line to run on |
+| `derive/derive_matter_p609e_property_test.cpp` | Slow suite: a new case on the golden's witness list, and the witness case rewritten (17) |
+
+## 15. The fixture root's kind files
+
+`worldgen/tests/data/matter/matters/*.toml` follow the shipped values (as after 09b's calibration). Their only reader is the case "the fixture overlay holds the fifteen kinds and the forty-seven fields with the spec's values", which compares them with `kinds()`, the test writer's copy of the shipped data; no grid reads them. The values the hand arithmetic needs are kept where it is used, in the two base grids. A fixture root at the starting values would have pinned nothing that the grids do not already pin.
+
+## 16. Witness seeds (reference values on the calibration's worlds; the engine gives every line)
+
+| Kind | Seed | Score | Title |
+| --- | --- | --- | --- |
+| `horror_awake` | 31 | 1594 | The Loss of the Coils of Khuliki |
+| `horror_sealed` | 165 | 1349 | The Shut Gate of Gird's Delving |
+| `dark_relic` | 22 | 1630 | The Curse on the Realm of Ollithiell |
+| `hoard_regalia` | 164 | 1521 | The Hoard of Ash'shul's Wallow |
+| `scourge` | 137 | 1173 | Liendmo the Black, Scourge of the Kingdom of Huldsord |
+| `last_refuge` | 51 | 1662 | The Twilight of the Realm of Ithimas |
+| `fallen_realm` | 168 | 1469 | The Ashes of Greeg Hole |
+| `long_war` | 110 | 1756 | The Long War of the Aakh'krol Horde and the Realm of Aennitha |
+| `dominion` | 56 | 1910 | The Dominion of Slakreegg Hole |
+| `hidden_faith` | 167 | 1476 | The Silence of the Starward Circle of Ag'shaakh |
+| `blighted_land` | 10 | 1461 | The Blight on the Forsaken Wood |
+| `realm_besieged` | 55 | 1770 | The Gnunk Mob at Bay |
+| `old_enmity` | 14 | 1403 | The Old Hatred of the Grotch Mob and the House of Notholl |
+| ladder, step 2 | 123 | 1703 | The War for Sprayholt (`long_war`) |
+
+No lesser-matter witness is left: every regular kind is a great matter now, and the lesser `blighted_land` of seed 19 stores five events at 0.63.0, so the old L-B14 line (a lesser blight with fewer than three events) has no world among the witnesses. The general check behind it (a stored matter with fewer than three events is a lesser matter) still runs on every world of `-matter-property` and every witness.
+
+## 17. The `sides_witness` lines (`p6-09e-sides.txt`) and their case
+
+`sides_witness <what> <seed> kind <key> floor side_pass sides endings voices dark rumours rumour_towns places keys events score title`. The case generates each world, runs the default-world checks (invariants 13 to 22, the reader, the hard floors), compares every value of the line with the stored rows and meta keys, and checks the line's own claim.
+
+| What | Seed | Claim checked on the engine's world |
+| --- | --- | --- |
+| `realm_besieged`, `old_enmity` | 55, 14 | the kind of the great matter |
+| `rule_3`, `rule_4`, `rule_5` | 22, 137, 10 | a side of that rule on the great matter (seeds shared with the kind witnesses) |
+| `rule_11`, `unleash` | 21 | a dark side on the great matter (`horror_sealed`, four sides, four voices), `matter.dark` 1, an `unleash` ending |
+| `dark_step_4` | 133 | a dark side and `side_pass` 1 (the DARK step itself is the reference's; the engine does not expose it, F-11) |
+| `side_pass` | 95 | `matter.side_pass` 1, two-sided |
+| `rumour_rich` | 104 | nine settlements hear of the great matter (at least 8 required), nine rows |
+| `ladder` | 123 | floor 2 |
+| `poorest` | 87 | the floor case: "The Twilight of the Dald League", 2 sides, 2 voices, 2 endings, 7 places, 2 keys, 4 events (sum 19); not thin, not widened, two-sided, each side with a voice and an opener, 4 rumour settlements |
+
+Not witnessed, because no world of the 200 holds one: a one-sided great matter, and a side of rule 10 (L-E23; grids only). The case asserts that the golden has no line for either, so a later calibration that produces one must add it.
+
+## 18. Runs
+
+- `golden --check`: both files identical. `grids`: 0 failures. `selfcheck`: 0 failures.
+- `check-world --cli` on the 19 witness worlds of `calib/final` (31, 165, 22, 164, 137, 51, 168, 110, 56, 167, 10, 55, 14, 123, 21, 133, 95, 104, 87): **0 differences in 19 of 19**.
+- One build round of four. `ctest -R 'matter|partition' -j 3`: **15 of 15 passed**, the two slow entries among them (`worldgen-tests-slow-matter` 500 s for 18 worlds at 1024, `worldgen-tests-slow-matter-sides` 415 s; limit 1800 s each).
+
+## 19. Left open
+
+- The nine `dossier` lines stay `PENDING-VALIDATION`; the world pins, `p3-01-data.txt` and `p6-09e-identity.txt` are validation's.
+- Other presets, MSVC and the rest of the suite were not run (the brief).
+- The slow entries grew by about two minutes each; on `windows-msvc-debug` they should be watched at the phase close.

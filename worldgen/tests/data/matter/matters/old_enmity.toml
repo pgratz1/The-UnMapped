@@ -2,6 +2,6 @@
 [matter.old_enmity]
 number = 15
 label = "An old enmity"
-base = 400
+base = 100
 enabled = 1
 forms = ["The Old Hatred of {realm} and {realm2}", "The Feud of {realm} and {realm2}", "The Marches of {heart}"]

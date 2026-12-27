@@ -14,6 +14,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -170,11 +172,74 @@ TEST_CASE("P6-09e 20, 21: identity and the invariants at 1024, seeds 0 and 7") {
     }
 }
 
-// 24: one witness world for each new kind, for a side of rules 3, 4, 5 and 11, for an `unleash` ending and for a
-// one-sided world, as far as seeds 0 to 199 hold one. The seeds are the golden's `sides_witness <what> <seed>` lines,
-// which validation records after the calibration (the reference's census at the starting values is in the tests notes);
-// a `what` with no line is reported and not checked.
-TEST_CASE("P6-09e 24: the witness worlds of the new kinds, of the side rules and of the dark side") {
+// 24 after the calibration (lead ruling L-E25; docs/reviews/p6-09e-calibration.md 5.1 and 5.3): the golden's lines
+//   sides_witness <what> <seed> kind <key> floor <f> side_pass <p> sides <n> endings <n> voices <n> dark <d> rumours <n>
+//                 rumour_towns <n> places <n> keys <n> events <n> score <S> title <title>
+// are the reference's values on the calibration's stored worlds (default worlds at 1024). Each `what` has its own
+// claim, checked here on the engine's world before the line's values are compared. No world of the 200 is one-sided and
+// none stores a side of rule 10 (L-E23): neither has a line, and the golden case says so.
+struct SidesWitness {
+    std::string what;
+    std::uint64_t seed = 0;
+    std::string kind;
+    std::map<std::string, I64> n;   // floor, side_pass, sides, endings, voices, dark, rumours, rumour_towns, places, keys, events, score
+    std::string title;
+};
+std::vector<SidesWitness> sides_witnesses() {
+    std::vector<SidesWitness> out;
+    for (const std::string& l : with_prefix(golden(), "sides_witness ")) {
+        const auto t = tokens(l);
+        REQUIRE_MESSAGE(t.size() > 30U, l);
+        SidesWitness x;
+        x.what = t[1];
+        x.seed = static_cast<std::uint64_t>(std::stoull(t[2]));
+        REQUIRE_MESSAGE(t[3] == "kind", l);
+        x.kind = t[4];
+        for (std::size_t i = 5; i + 1 < t.size() && t[i] != "title"; i += 2) x.n[t[i]] = std::stoll(t[i + 1]);
+        REQUIRE_MESSAGE(x.n.size() == 12U, l);
+        const std::string mark = " title ";
+        x.title = l.substr(l.find(mark) + mark.size());
+        out.push_back(x);
+    }
+    return out;
+}
+
+TEST_CASE("P6-09e 24: the golden's witness list after the calibration") {
+    const auto ws = sides_witnesses();
+    std::vector<std::string> got;
+    for (const SidesWitness& x : ws) got.push_back(x.what + " " + std::to_string(x.seed));
+    CHECK(got == std::vector<std::string>{"realm_besieged 55", "old_enmity 14", "rule_3 22", "rule_4 137", "rule_5 10", "rule_11 21", "unleash 21",
+                                          "dark_step_4 133", "side_pass 95", "rumour_rich 104", "ladder 123", "poorest 87"});
+    for (const SidesWitness& x : ws) {
+        CAPTURE(x.what);
+        // Paul's floor (no boring worlds): every witness, the poorest world among them, is two-sided at least, with two
+        // endings, a voice and two settlements that hear of it (MS1, MS2, MS3, MS16)
+        CHECK(x.n.at("sides") >= 2);
+        CHECK(x.n.at("endings") >= 2);
+        CHECK(x.n.at("voices") >= 1);
+        CHECK(x.n.at("rumour_towns") >= 2);
+        CHECK(x.n.at("rumours") >= x.n.at("rumour_towns"));
+        if (x.what == "realm_besieged" || x.what == "old_enmity") {
+            CHECK(x.kind == x.what);
+            CHECK(x.n.at("floor") == 0);
+            CHECK(x.n.at("side_pass") == 0);
+        }
+        if (x.what == "rule_11" || x.what == "dark_step_4") CHECK(x.n.at("dark") == 1);
+        if (x.what == "side_pass" || x.what == "dark_step_4") CHECK(x.n.at("side_pass") == 1);
+        if (x.what == "rumour_rich") CHECK(x.n.at("rumour_towns") >= 8);
+        if (x.what == "ladder") CHECK(x.n.at("floor") == 2);
+        if (x.what == "poorest") {
+            // calibration 5.3: seed 87, the poorest of 200 by sides + voices + endings + places + keys + events (19)
+            CHECK(x.n.at("sides") + x.n.at("voices") + x.n.at("endings") + x.n.at("places") + x.n.at("keys") + x.n.at("events") == 19);
+            CHECK(x.n.at("floor") == 0);
+        }
+    }
+    // no world of the calibration's 200 is one-sided, none stores a fallback side (L-E23)
+    CHECK(with_prefix(golden(), "sides_witness one_sided ").empty());
+    CHECK(with_prefix(golden(), "sides_witness rule_10 ").empty());
+}
+
+TEST_CASE("P6-09e 24: the witness worlds of the new kinds, of the side rules, of the dark side, of rumours and of the floor") {
     P609E_REQUIRE_INTEGRATED();
     const auto has_side = [](const World& w, I64 rule) {
         for (const Row& s : w.of("matter_side", 1)) {
@@ -182,30 +247,66 @@ TEST_CASE("P6-09e 24: the witness worlds of the new kinds, of the side rules and
         }
         return false;
     };
-    for (const char* what : {"realm_besieged", "old_enmity", "rule_3", "rule_4", "rule_5", "rule_11", "unleash", "one_sided"}) {
-        const auto g = with_prefix(golden(), std::string("sides_witness ") + what + " ");
-        if (g.empty()) {
-            MESSAGE("the golden holds no witness seed for " << what << " (validation records it after calibration): not checked");
-            continue;
-        }
-        CAPTURE(what);
-        const std::uint64_t seed = static_cast<std::uint64_t>(std::stoull(tokens(g[0]).at(2)));
-        const std::string path = p609eapi::shipped_world(seed, 1024);
-        check_world(path);
+    const auto ws = sides_witnesses();
+    REQUIRE(ws.size() == 12U);
+    for (const SidesWitness& x : ws) {
+        CAPTURE(x.what);
+        CAPTURE(x.seed);
+        const std::string path = p609eapi::shipped_world(x.seed, 1024);
+        check_world(path);   // the invariants and the hard floors of every default world, the poorest included
         const World w = read_world(path);
         const Row& m = w.rows("matter").at(0);
-        const std::string name = what;
-        if (name == "realm_besieged") CHECK(num(m, 1) == 14);
-        if (name == "old_enmity") CHECK(num(m, 1) == 15);
-        if (name == "rule_3") CHECK(has_side(w, 3));
-        if (name == "rule_4") CHECK(has_side(w, 4));
-        if (name == "rule_5") CHECK(has_side(w, 5));
-        if (name == "rule_11") CHECK(has_side(w, RULE_DARK));
-        if (name == "one_sided") CHECK(w.meta_int("matter.two_sided") == 0);
-        if (name == "unleash") {
+        // the reference's values on this world
+        CHECK(p609b_f::kind(static_cast<int>(num(m, 1))).key == x.kind);
+        CHECK(num(m, 3) == x.n.at("floor"));
+        CHECK(num(m, 4) == x.n.at("score"));
+        CHECK(m[7] == x.title);
+        for (const char* key : {"floor", "side_pass", "sides", "endings", "voices", "dark", "rumours", "rumour_towns"}) {
+            CHECK_MESSAGE(w.meta_int(std::string("matter.") + key) == x.n.at(key), key);
+        }
+        CHECK(static_cast<I64>(w.of("matter_place", 1).size()) == x.n.at("places"));
+        CHECK(static_cast<I64>(w.of("matter_key", 1).size()) == x.n.at("keys"));
+        CHECK(static_cast<I64>(w.of("matter_event", 1).size()) == x.n.at("events"));
+        CHECK(w.meta_int("matter.thin") == 0);
+        CHECK(w.meta_int("matter.widened") == 0);
+        CHECK(w.meta_int("matter.two_sided") == 1);
+        CHECK(w.meta_int("matter.sideless") == 0);
+        // the stored rows behind the counts
+        CHECK(static_cast<I64>(w.of("matter_side", 1).size()) == x.n.at("sides"));
+        CHECK(static_cast<I64>(w.of("matter_ending", 1).size()) == x.n.at("endings"));
+        std::set<I64> towns;
+        I64 rumours = 0;
+        for (const Row& r : w.of("matter_rumour", 1)) {
+            ++rumours;
+            towns.insert(num(r, 4));
+        }
+        CHECK(rumours == x.n.at("rumours"));
+        CHECK(static_cast<I64>(towns.size()) == x.n.at("rumour_towns"));
+        // each witness's own claim
+        if (x.what == "realm_besieged") CHECK(num(m, 1) == 14);
+        if (x.what == "old_enmity") CHECK(num(m, 1) == 15);
+        if (x.what == "rule_3") CHECK(has_side(w, 3));
+        if (x.what == "rule_4") CHECK(has_side(w, 4));
+        if (x.what == "rule_5") CHECK(has_side(w, 5));
+        if (x.what == "rule_11" || x.what == "dark_step_4") {
+            CHECK(has_side(w, RULE_DARK));
+            CHECK(w.meta_int("matter.dark") == 1);
+        }
+        if (x.what == "unleash") {
             bool found = false;
             for (const Row& e : w.of("matter_ending", 1)) found = found || num(e, 2) == WANT_UNLEASH;
             CHECK(found);
+        }
+        if (x.what == "side_pass" || x.what == "dark_step_4") CHECK(w.meta_int("matter.side_pass") == 1);
+        if (x.what == "rumour_rich") CHECK(towns.size() >= 8U);
+        if (x.what == "ladder") CHECK(num(m, 3) == 2);
+        if (x.what == "poorest") {
+            // Paul's floor, on the poorest world of 200: two sides that each have a voice and an opener, two endings
+            CHECK(w.of("matter_side", 1).size() == 2U);
+            for (const Row& s : w.of("matter_side", 1)) {
+                CHECK(num(s, 8) != 0);    // voice
+                CHECK(num(s, 9) != 0);    // open_type
+            }
         }
     }
 }

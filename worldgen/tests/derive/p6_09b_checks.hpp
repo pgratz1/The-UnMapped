@@ -89,22 +89,22 @@ struct Kind {
 };
 inline const std::vector<Kind>& kinds() {
     static const std::vector<Kind> k = {
-        {1, "horror_awake", 0, 520, "A horror awake", {"{subject} Unbound", "The Dark under {heart}", "The Loss of {heart}"}},
-        {2, "horror_sealed", 0, 420, "A horror sealed", {"The Sleeper of {heart}", "The Seal on {subject}", "The Shut Gate of {heart}"}},
-        {3, "dark_relic", 0, 420, "A dark relic", {"The Shadow of {subject}", "The Curse on {realm}", "The Bane of {heart}"}},
-        {4, "hoard_regalia", 0, 400, "Regalia in a hoard", {"{subject} in the Hoard of {heart}", "The Lost Crown of {realm}", "The Hoard of {heart}"}},
-        {5, "scourge", 0, 180, "A scourge", {"{subject}, Scourge of {realm}", "The Terror of {heart}"}},
-        {6, "last_refuge", 0, 480, "A last refuge", {"The Last Days of {heart}", "The Twilight of {realm}", "The Last Hearth of {heart}"}},
-        {7, "fallen_realm", 0, 200, "A fallen realm", {"The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}"}},
-        {8, "long_war", 0, 550, "An open war", {"The Long War of {realm} and {realm2}", "The War for {heart}"}},
-        {9, "dominion", 0, 240, "A dominion", {"The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}"}},
-        {10, "hidden_faith", 0, 520, "A hidden faith", {"The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}"}},
-        {11, "blighted_land", 0, 380, "A blighted land", {"The Blight on {heart}", "The Withering of {heart}"}},
+        {1, "horror_awake", 0, 700, "A horror awake", {"{subject} Unbound", "The Dark under {heart}", "The Loss of {heart}"}},
+        {2, "horror_sealed", 0, 720, "A horror sealed", {"The Sleeper of {heart}", "The Seal on {subject}", "The Shut Gate of {heart}"}},
+        {3, "dark_relic", 0, 680, "A dark relic", {"The Shadow of {subject}", "The Curse on {realm}", "The Bane of {heart}"}},
+        {4, "hoard_regalia", 0, 720, "Regalia in a hoard", {"{subject} in the Hoard of {heart}", "The Lost Crown of {realm}", "The Hoard of {heart}"}},
+        {5, "scourge", 0, 500, "A scourge", {"{subject}, Scourge of {realm}", "The Terror of {heart}"}},
+        {6, "last_refuge", 0, 680, "A last refuge", {"The Last Days of {heart}", "The Twilight of {realm}", "The Last Hearth of {heart}"}},
+        {7, "fallen_realm", 0, 420, "A fallen realm", {"The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}"}},
+        {8, "long_war", 0, 940, "An open war", {"The Long War of {realm} and {realm2}", "The War for {heart}"}},
+        {9, "dominion", 0, 720, "A dominion", {"The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}"}},
+        {10, "hidden_faith", 0, 880, "A hidden faith", {"The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}"}},
+        {11, "blighted_land", 0, 1120, "A blighted land", {"The Blight on {heart}", "The Withering of {heart}"}},
         {12, "great_delve", 1, 0, "A great delve", {"The Depths of {heart}"}},
         {13, "elder_seat", 1, 0, "An elder seat", {"The First Seat of {people}", "The Old Seat at {heart}"}},
         // P6-09e 4.1, 4.2, 13, 14.1
-        {14, "realm_besieged", 0, 420, "A realm besieged", {"The Long Defeat of {subject}", "{subject} at Bay", "The Narrowing of {heart}"}},
-        {15, "old_enmity", 0, 400, "An old enmity",
+        {14, "realm_besieged", 0, 540, "A realm besieged", {"The Long Defeat of {subject}", "{subject} at Bay", "The Narrowing of {heart}"}},
+        {15, "old_enmity", 0, 100, "An old enmity",
          {"The Old Hatred of {realm} and {realm2}", "The Feud of {realm} and {realm2}", "The Marches of {heart}"}},
     };
     return k;

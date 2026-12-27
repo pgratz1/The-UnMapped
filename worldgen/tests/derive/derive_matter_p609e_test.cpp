@@ -67,9 +67,10 @@ TEST_CASE("P6-09e 14, 15: the golden holds the spec's constants") {
         const auto g = with_prefix(golden(), "columns " + name + " ");
         if (!g.empty()) CHECK_MESSAGE(tokens(g[0]).size() == columns + 2U, name);   // the four new tables
     }
-    // 4: the two new kinds are regular, numbers 14 and 15; the floor kinds keep 12 and 13
-    CHECK(with_prefix(golden(), "kind 14 realm_besieged floor_only 0 base 420 ").size() == 1U);
-    CHECK(with_prefix(golden(), "kind 15 old_enmity floor_only 0 base 400 ").size() == 1U);
+    // 4: the two new kinds are regular, numbers 14 and 15; the floor kinds keep 12 and 13. The bases are the calibrated
+    // ones (docs/reviews/p6-09e-calibration.md section 1, lead ruling L-E20)
+    CHECK(with_prefix(golden(), "kind 14 realm_besieged floor_only 0 base 540 ").size() == 1U);
+    CHECK(with_prefix(golden(), "kind 15 old_enmity floor_only 0 base 100 ").size() == 1U);
     CHECK(with_prefix(golden(), "kind 12 great_delve floor_only 1 ").size() == 1U);
     CHECK(with_prefix(golden(), "kind 13 elder_seat floor_only 1 ").size() == 1U);
     // 14.2: the sixteen appended fields, in order, with their shipped values; keys_bound_max is 4

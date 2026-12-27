@@ -177,7 +177,7 @@ TEST_CASE("P6-09b 19, 20: identity and the invariants at 1024, seeds 0 and 7") {
 TEST_CASE("P6-09b 23: one witness world per regular kind from the calibration, a ladder world and the lesser blight") {
     P609B_REQUIRE_INTEGRATED();
     const auto ws = witnesses();
-    REQUIRE(ws.size() == 11U);
+    REQUIRE(ws.size() == 14U);   // thirteen regular kinds (L-E25) and the ladder world
     for (const Witness& x : ws) {
         CAPTURE(x.seed);
         const std::string path = p609bapi::shipped_world(x.seed, 1024);
@@ -191,10 +191,10 @@ TEST_CASE("P6-09b 23: one witness world per regular kind from the calibration, a
         CHECK(m[7] == x.title);
         CHECK(w.meta_int("matter.thin") == x.thin);
     }
-    // L-B14: `blighted_land` is the great matter of no calibrated world; its witness is a lesser matter, which stores
-    // fewer than three events and so could not have passed the floor test as the great matter
+    // L-B14: a kind that is the great matter of no calibrated world has a lesser matter for its witness. Since the
+    // calibration of P6-09e every regular kind has a great-matter witness and the golden holds no such line; the loop
+    // stays for a later calibration that leaves a kind without one
     const auto ls = lesser_witnesses();
-    REQUIRE(ls.size() >= 1U);
     for (const LesserWitness& x : ls) {
         CAPTURE(x.seed);
         const World w = read_world(p609bapi::shipped_world(x.seed, 1024));

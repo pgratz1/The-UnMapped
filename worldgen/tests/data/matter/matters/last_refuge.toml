@@ -2,6 +2,6 @@
 [matter.last_refuge]
 number = 6
 label = "A last refuge"
-base = 480
+base = 680
 enabled = 1
 forms = ["The Last Days of {heart}", "The Twilight of {realm}", "The Last Hearth of {heart}"]

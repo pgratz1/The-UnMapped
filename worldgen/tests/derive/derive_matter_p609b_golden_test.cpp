@@ -151,32 +151,30 @@ TEST_CASE("P6-09b 23: the golden holds the data cases, the reader cases, the gri
     }
     CHECK(have == std::vector<std::string>{"shipped-0-512", "shipped-1-512", "shipped-2-512", "shipped-3-512", "shipped-4-512", "shipped-0-1024",
                                            "shipped-1-1024", "shipped-7-1024", "shipped-42-1024"});
-    // L-B14, L-B17, P6-09e 24: at the STARTING values of P6-09e (before its calibration; validation re-derives these
-    // seeds with the reference's `census` and re-records the golden after it) ten of the thirteen regular kinds have a
-    // great-matter witness (the lowest seed of the 200 stored worlds), none of them thin, and one ladder world;
-    // `hoard_regalia`, `hidden_faith` and `blighted_land` have a lesser-matter witness only
+    // L-B17, P6-09e 24 after its calibration (lead ruling L-E25; docs/reviews/p6-09e-calibration.md 5.1): every one of
+    // the thirteen regular kinds has a great-matter witness taken off the ladder as the first candidate (the widest
+    // margin of the 200 calibrated worlds), in kind order, none of them thin, and then one ladder world. No kind is left
+    // with a lesser-matter witness only (L-B14 held `blighted_land` there until this calibration)
     std::vector<std::string> seeds;
-    std::set<std::string> great_kinds;
+    std::vector<std::string> great_kinds;
     for (const Witness& x : witnesses()) {
         seeds.push_back(std::to_string(x.seed));
         CHECK(x.thin == 0);
-        if (x.floor == 0) great_kinds.insert(x.kind);
+        if (x.floor == 0) great_kinds.push_back(x.kind);
     }
-    CHECK(seeds == std::vector<std::string>{"31", "21", "128", "41", "32", "168", "6", "25", "17", "0", "123"});
-    std::set<std::string> regular;
+    CHECK(seeds == std::vector<std::string>{"31", "165", "22", "164", "137", "51", "168", "110", "56", "167", "10", "55", "14", "123"});
+    std::vector<std::string> regular;
     for (const Kind& k : kinds()) {
-        if (k.floor_only == 0) regular.insert(k.key);
+        if (k.floor_only == 0) regular.push_back(k.key);
     }
-    std::set<std::string> lesser_only;
-    const auto ls = lesser_witnesses();
-    REQUIRE(ls.size() == 3U);
-    for (const LesserWitness& x : ls) {
-        CHECK(x.rank >= 2);
-        CHECK(lesser_only.insert(x.kind).second);
-        regular.erase(x.kind);
-    }
-    CHECK(lesser_only == std::set<std::string>{"blighted_land", "hidden_faith", "hoard_regalia"});
+    CHECK(regular.size() == 13U);
     CHECK(great_kinds == regular);
+    const auto ws = witnesses();
+    REQUIRE(ws.size() == 14U);
+    CHECK(ws.back().seed == 123U);
+    CHECK(ws.back().floor == 2);
+    CHECK(ws.back().kind == "long_war");
+    CHECK(lesser_witnesses().empty());
     CHECK(with_prefix(golden(), "grid ").size() > 500U);
 }
 

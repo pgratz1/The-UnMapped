@@ -66,34 +66,36 @@ GOLDEN_SIDES = os.path.join(REPO, "worldgen", "tests", "golden", "p6-09e-sides.t
 _CACHE = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out")
 OUT = os.path.join(_CACHE, "p6-09e", "tests")
 INPUTS = os.path.join(_CACHE, "p6-09a", "goldens4", "inputs")   # 0.61.0 worlds of game/data: shipped-<seed>-<size>.db
-# the 200 default worlds at 1024 of the calibration (docs/reviews/p6-09b-calibration.md, section 2). They are engine worlds
+# the 200 default worlds at 1024 of the calibration (docs/reviews/p6-09e-calibration.md, section 2). They are engine worlds
 # of the shipped files, but the reference reads only their earlier tables (the stage changes no earlier byte, section
-# 20): on the seeds that p6-09a/calib3/final also holds (0.61.0 worlds) the result is the same, row for row.
-SWEEP = os.path.join(_CACHE, "p6-09b", "calib", "final")
+# 20), which are those of the 0.62.0 worlds of p6-09b/calib/final.
+SWEEP = os.path.join(_CACHE, "p6-09e", "calib", "final")
 
 # ---------------------------------------------------------------------------
 # 5, 13.1: the compiled kinds and the shipped data: number, key, floor_only, base, label, forms
 # ---------------------------------------------------------------------------
+# The bases are the calibrated values of P6-09e (docs/reviews/p6-09e-calibration.md section 1, lead ruling L-E20). The
+# hand grids keep the starting values: grid `base` of grids.txt and grid `sb` of grids-sides.txt set every base.
 KINDS = (
-    (1, "horror_awake", 0, 520, "A horror awake", ("{subject} Unbound", "The Dark under {heart}", "The Loss of {heart}")),
-    (2, "horror_sealed", 0, 420, "A horror sealed",
+    (1, "horror_awake", 0, 700, "A horror awake", ("{subject} Unbound", "The Dark under {heart}", "The Loss of {heart}")),
+    (2, "horror_sealed", 0, 720, "A horror sealed",
      ("The Sleeper of {heart}", "The Seal on {subject}", "The Shut Gate of {heart}")),
-    (3, "dark_relic", 0, 420, "A dark relic", ("The Shadow of {subject}", "The Curse on {realm}", "The Bane of {heart}")),
-    (4, "hoard_regalia", 0, 400, "Regalia in a hoard",
+    (3, "dark_relic", 0, 680, "A dark relic", ("The Shadow of {subject}", "The Curse on {realm}", "The Bane of {heart}")),
+    (4, "hoard_regalia", 0, 720, "Regalia in a hoard",
      ("{subject} in the Hoard of {heart}", "The Lost Crown of {realm}", "The Hoard of {heart}")),
-    (5, "scourge", 0, 180, "A scourge", ("{subject}, Scourge of {realm}", "The Terror of {heart}")),
-    (6, "last_refuge", 0, 480, "A last refuge",
+    (5, "scourge", 0, 500, "A scourge", ("{subject}, Scourge of {realm}", "The Terror of {heart}")),
+    (6, "last_refuge", 0, 680, "A last refuge",
      ("The Last Days of {heart}", "The Twilight of {realm}", "The Last Hearth of {heart}")),   # 09e 13
-    (7, "fallen_realm", 0, 200, "A fallen realm", ("The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}")),
-    (8, "long_war", 0, 550, "An open war", ("The Long War of {realm} and {realm2}", "The War for {heart}")),
-    (9, "dominion", 0, 240, "A dominion", ("The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}")),
-    (10, "hidden_faith", 0, 520, "A hidden faith", ("The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}")),
-    (11, "blighted_land", 0, 380, "A blighted land", ("The Blight on {heart}", "The Withering of {heart}")),
+    (7, "fallen_realm", 0, 420, "A fallen realm", ("The Fall of {subject}", "The Unavenged of {heart}", "The Ashes of {heart}")),
+    (8, "long_war", 0, 940, "An open war", ("The Long War of {realm} and {realm2}", "The War for {heart}")),
+    (9, "dominion", 0, 720, "A dominion", ("The Yoke of {subject}", "The Bound Crowns of {heart}", "The Dominion of {heart}")),
+    (10, "hidden_faith", 0, 880, "A hidden faith", ("The Hidden Fire of {god}", "The Silence of {subject}", "The Whisper in {heart}")),
+    (11, "blighted_land", 0, 1120, "A blighted land", ("The Blight on {heart}", "The Withering of {heart}")),
     (12, "great_delve", 1, 0, "A great delve", ("The Depths of {heart}",)),
     (13, "elder_seat", 1, 0, "An elder seat", ("The First Seat of {people}", "The Old Seat at {heart}")),
-    (14, "realm_besieged", 0, 420, "A realm besieged",
+    (14, "realm_besieged", 0, 540, "A realm besieged",
      ("The Long Defeat of {subject}", "{subject} at Bay", "The Narrowing of {heart}")),   # 09e 4.1, 13, 14.1
-    (15, "old_enmity", 0, 400, "An old enmity",
+    (15, "old_enmity", 0, 100, "An old enmity",
      ("The Old Hatred of {realm} and {realm2}", "The Feud of {realm} and {realm2}", "The Marches of {heart}")),
 )
 KIND_COUNT = 15
@@ -261,17 +263,25 @@ TABLE_ORDER = {"matter_kind": "id", "matter": "id", "matter_place": "matter, seq
 GOLDEN_CASES = ([("shipped-%d-512" % s, s, 512) for s in range(5)] +
                 [("shipped-%d-1024" % s, s, 1024) for s in (0, 1, 7, 42)])
 READER_BASE = "shipped-0-512"
-# The witnesses (09b 23, 09e 24), from the reference's census of the 200 stored worlds at the STARTING values of 09e
-# (docs/reviews/p6-09e-tests-notes.md): the lowest seed whose great matter is of each regular kind, in kind order:
-# horror_awake 31, horror_sealed 21, dark_relic 128, scourge 41, last_refuge 32, fallen_realm 168, long_war 6,
-# dominion 25, realm_besieged 17, old_enmity 0. hoard_regalia, hidden_faith and blighted_land are the great matter of
-# no world of 200 at these values: their witnesses are lesser matters. Calibration (09e 23) moves the bases, so
-# validation re-derives these seeds with `census` and re-records the golden after it.
-WITNESS_SEEDS = (31, 21, 128, 41, 32, 168, 6, 25, 17, 0)
-# a world on the ladder (step 2), kept from the first census of 09b; still on step 2 at 0.63.0
+# The witnesses (09b 23, 09e 24) after the calibration of P6-09e (lead ruling L-E25; docs/reviews/p6-09e-calibration.md
+# 5.1): for each regular kind, in kind order, the great matter taken off the ladder as the first candidate with the
+# widest margin to the next candidate: horror_awake 31, horror_sealed 165, dark_relic 22, hoard_regalia 164, scourge 137,
+# last_refuge 51, fallen_realm 168, long_war 110, dominion 56, hidden_faith 167, blighted_land 10, realm_besieged 55,
+# old_enmity 14. Every regular kind is the great matter of some world now.
+WITNESS_SEEDS = (31, 165, 22, 164, 137, 51, 168, 110, 56, 167, 10, 55, 14)
+# a world on the ladder (step 2), kept from the first census of 09b; still on step 2 at the calibrated values
 LADDER_SEEDS = (123,)
-# (seed, kind): a kind with no great-matter witness, as a lesser matter (the lowest such seed)
-LESSER_WITNESSES = ((19, 4), (0, 10), (10, 11))
+# (seed, kind): a kind with no great-matter witness, as a lesser matter. None since the calibration of P6-09e.
+LESSER_WITNESSES = ()
+# 09e 24, L-E25: (what, seed) of the `sides_witness` lines of p6-09e-sides.txt; each is checked by `sides_witness_ok`
+# before the line is written. Seeds are shared with WITNESS_SEEDS where the calibration's list allows it. No world of
+# 200 is one-sided and none stores a side of rule 10 (L-E23): those have no line.
+SIDES_WITNESSES = (("realm_besieged", 55), ("old_enmity", 14), ("rule_3", 22), ("rule_4", 137), ("rule_5", 10),
+                   ("rule_11", 21), ("unleash", 21), ("dark_step_4", 133), ("side_pass", 95), ("rumour_rich", 104),
+                   ("ladder", 123), ("poorest", 87))
+RUMOUR_RICH_MIN = 8   # settlements that hear of the great matter (the median of 200 worlds is 4, the most 9)
+# the poorest world (calibration 5.3): the floors of MS1, MS2, MS12 and MS16 as it meets them
+POOREST = dict(sides=2, voices=2, endings=2, rumour_towns=4, places=7, keys=2, events=4)
 
 
 class Fatal(Exception):
@@ -4642,14 +4652,21 @@ def golden_text(inputs=INPUTS):
     _w, _res, tables, meta = world_result(os.path.join(inputs, READER_BASE + ".db"))
     stamped_copy(os.path.join(inputs, READER_BASE + ".db"), base, tables, meta)
     L += reader_golden_lines(base, d, READER_CASES)
-    # 23 (slow entry): one witness world per regular kind that is a great matter in the calibration's 200 worlds
-    # (lowest seed), and a ladder world; each a default world at 1024.
+    # 23 (slow entry): one witness world per regular kind (L-E25: the widest margin in the calibration's 200 worlds), and a
+    # ladder world; each a default world at 1024.
     for seed in WITNESS_SEEDS + LADDER_SEEDS:
         path = os.path.join(SWEEP, "%d.db" % seed)
         if not os.path.exists(path):
             fatal("no witness world %s" % path)
         _w, _res, tables, meta = world_result(path)
         m = tables["matter"][0]
+        regular = [n for n, _k, fo, _b, _l, _f in KINDS if not fo]
+        if seed in LADDER_SEEDS:
+            ok = int(meta["matter.floor"]) == 2
+        else:
+            ok = m[1] == regular[WITNESS_SEEDS.index(seed)] and int(meta["matter.floor"]) == 0
+        if not ok or int(meta["matter.thin"]) or int(meta["matter.widened"]):
+            fatal("witness world %d is not the witness it is listed as" % seed)
         L.append("witness %d kind %s floor %s thin %s score %d title %s" % (seed, KIND_KEY[m[1]], meta["matter.floor"],
                                                                         meta["matter.thin"], m[4], m[7]))
     # L-B14: a kind that is the great matter of no world, as a lesser matter: its rank, score and stored events
@@ -4777,7 +4794,59 @@ def sides_golden_text(inputs=INPUTS):
                 L.append("world %s %s" % (name, l.strip()))
             elif not l.startswith(" "):
                 L.append("world %s %s" % (name, l))
+    L += sides_witness_lines()
     return "\n".join(L) + "\n"
+
+
+def sides_witness_ok(what, res, tables, meta):
+    """Whether the great matter of a world is the witness `what` names (09e 24, L-E25)."""
+    M = res.matters[0]
+    mi = lambda k: int(meta["matter." + k])   # noqa: E731
+    rules = [sd["rule"] for sd in M.sides]
+    n = lambda t: sum(1 for r in tables[t] if r[0] == 1)   # noqa: E731
+    if what in KIND_NUM:
+        return M.c["kind"] == KIND_NUM[what] and mi("floor") == 0 and mi("side_pass") == 0 and mi("two_sided") == 1
+    if what.startswith("rule_"):
+        return int(what[5:]) in rules
+    if what == "unleash":
+        return any(x["outcome"] == 12 for x in M.endings)
+    if what == "dark_step_4":
+        return mi("dark") == 1 and M.dark["step"] == 4
+    if what == "side_pass":
+        return mi("side_pass") == 1 and mi("two_sided") == 1
+    if what == "rumour_rich":
+        return mi("rumour_towns") >= RUMOUR_RICH_MIN
+    if what == "ladder":
+        return mi("floor") == 2
+    if what == "poorest":
+        return (mi("thin") == 0 and mi("widened") == 0 and mi("two_sided") == 1 and mi("sides") == POOREST["sides"]
+                and mi("voices") == POOREST["voices"] and mi("endings") == POOREST["endings"]
+                and mi("rumour_towns") == POOREST["rumour_towns"] and n("matter_place") == POOREST["places"]
+                and n("matter_key") == POOREST["keys"] and n("matter_event") == POOREST["events"])
+    fatal("no witness rule for %s" % what)
+
+
+def sides_witness_lines():
+    """`sides_witness <what> <seed> kind <key> floor <f> side_pass <p> sides <n> endings <n> voices <n> dark <d> rumours <n>
+    rumour_towns <n> places <n> keys <n> events <n> score <S> title <title>`: default worlds at 1024 of the calibration."""
+    L, seen = [], {}
+    for what, seed in SIDES_WITNESSES:
+        path = os.path.join(SWEEP, "%d.db" % seed)
+        if not os.path.exists(path):
+            fatal("no witness world %s" % path)
+        if seed not in seen:
+            seen[seed] = world_result(path)
+        _w, res, tables, meta = seen[seed]
+        if not sides_witness_ok(what, res, tables, meta):
+            fatal("seed %d is no witness of %s" % (seed, what))
+        m = tables["matter"][0]
+        n = lambda t: sum(1 for r in tables[t] if r[0] == 1)   # noqa: E731
+        L.append("sides_witness %s %d kind %s floor %s side_pass %s sides %s endings %s voices %s dark %s rumours %s "
+                 "rumour_towns %s places %d keys %d events %d score %d title %s" % (
+                     what, seed, KIND_KEY[m[1]], meta["matter.floor"], meta["matter.side_pass"], meta["matter.sides"],
+                     meta["matter.endings"], meta["matter.voices"], meta["matter.dark"], meta["matter.rumours"],
+                     meta["matter.rumour_towns"], n("matter_place"), n("matter_key"), n("matter_event"), m[4], m[7]))
+    return L
 
 
 # ---------------------------------------------------------------------------

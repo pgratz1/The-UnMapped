@@ -50,6 +50,18 @@ kind key=old_enmity enabled=0
 kind key=scourge base=260
 kind key=long_war base=300
 kind key=hidden_faith base=300
+# The calibration of P6-09e (docs/reviews/p6-09e-calibration.md) moved the other ten bases too; grid `base` keeps the
+# values the hand arithmetic was worked with (the shipped values of 0.62.0), and every grid inherits them.
+kind key=horror_awake base=520
+kind key=horror_sealed base=420
+kind key=dark_relic base=420
+kind key=hoard_regalia base=400
+kind key=last_refuge base=480
+kind key=fallen_realm base=200
+kind key=dominion base=240
+kind key=blighted_land base=380
+kind key=realm_besieged base=420
+kind key=old_enmity base=400
 end 1000
 size 1000
 region id=1 x=100 y=100 name=Northmark
