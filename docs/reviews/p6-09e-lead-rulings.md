@@ -100,3 +100,7 @@ Engine and reference agree on 200 of 200 worlds (impl notes "Round 2 integration
 Review: `docs/reviews/p6-09e-world-critic-round2.md`, ACCEPT WITH FINDINGS, none marked "before merge".
 
 - **L-E45. No third round.** The stage goes to the viewer and validation as it stands. G1 to G7 go to the P6-10 list and G8 to quest generation: a borrowed voice that speaks against his own realm (two lesser matters: 119 m3, 138 m2); eight great matters with one voiced side; uncommitted actors that want nothing (540 of 732), freed victims among them, who could advocate; the foe of a last refuge that "wants to leave it as it is" (23 of 24); six last refuges whose key sets changed with the wider gathering; 27 one-sided lesser matters; 37 voice rows that still "keep" their own realm.
+
+## Before validation (2026-12-27)
+
+- **L-E46. GM9's loser clause excuses co-leads** (audit A10; spec 29 item 26). A co-lead of a merged side is a lead of it: the reader excuses it as it excuses the lead and the voice. The engine's rules do not change and no world byte moves. Since the co-lead list exists only after the recomputation of GM7, the clause for actors that are neither lead nor voice may run where that list is known; the order of the other checks stands. The reference follows, and a fixture pins a co-lead named the loser of its own side's ending (accepted) beside a plain member named so (refused). With it: the dead switch of A9 is removed, and the header says beside `MatterSide::co_leads` when it is empty (A8; the rest of A8 stays on the P6-10 list).
