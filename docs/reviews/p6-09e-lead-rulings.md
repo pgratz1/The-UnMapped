@@ -19,3 +19,14 @@ Source: `docs/reviews/p6-09e-tests-notes.md` (reference, 100 grids, census of 20
 - **L-E10. Sleeping monsters (F-5, T-29):** a living monster asleep counts as contained, so a dark side wants `unleash` there; the stored code stays 12, and for kind `scourge` the dossier and viewer print the want and outcome as `wake` ("would wake it"), for the other kinds `unleash`. The engineer confirms that asleep is `monster.status` 2 before building the rule. The critic judges whether `unleash` in some matter of about half of all worlds reads as too common.
 - **L-E11. Readings T-6 (an alternative that gives no usable lead is passed over), T-9 (the holder) and T-17 (a border rumour settlement equal to the seat is not stored twice and no next-nearest is taken) are accepted.** F-3 and F-4 are noted for the as-built spec.
 - **L-E12. Calibration's first task** is the kind shares: at the starting values `old_enmity` is the great matter in 74% of 200 worlds and 173 worlds change kind against 0.62.0. No kind above 30% holds (GM3); the two new kinds' bases and thresholds (wars counted, the share of settlements lost) are the first knobs. Then MS5, MS8, MS10, MS11. The poorest world at the starting values is seed 81.
+
+## After the test writer's part 2 (2026-12-27)
+
+The reference and the engine agree on 28 of 50 worlds; every difference is one of the points below (tests notes 10 to 12).
+
+- **L-E13 (P-1, spec 10.2).** A recover or possess ending whose item has no holder names the opposing side as its loser, as the reference does. An ending with no loser gives the player nothing to weigh. The engine changes.
+- **L-E14 (P-2, spec 8).** A figure who is a voice and is already an actor in another role takes stance 9 on the side it speaks for, as the reference does (the test writer's recommendation). The engineer's reading I-5 is withdrawn in that part: one figure still voices one side only. The engine changes.
+- **L-E15 (P-3, spec 12.2 reason 6).** "Its location's site or settlement is a place of the matter" is read as written: the item's site equals a place's site, else its settlement equals the settlement of any such place row, whatever the place's form (reading T-18). The engineer's I-11 is withdrawn. The engine changes.
+- **L-E16 (P-4, spec 14.2).** The loader's own form of the message stands (`check 'matter_endings' failed for 'derive.matter': endings_max below sides_max`); the as-built spec takes that text.
+- **L-E17 (D-1, D-2).** Both are engine defects and are fixed: `matter_want_word(0)` is `none`; GM3 checks only that a want code is in range, so that a want 12 off the dark side is GM10's error (`matter_side: m1 breaks the dark side`).
+- **L-E18.** The fix outside the spec's list that the engineer made (reader checks GM5 and GM6 named `kind >= 12` and would have caught K14 and K15) and the copy of the four `matters/` files to the test data roots stand.
