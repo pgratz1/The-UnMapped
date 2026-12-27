@@ -1554,10 +1554,17 @@ void build_sides(const MatterFacts& mf, const MatterTuning& t, Composed& m) {
                 continue;
             }
             Id realm = 0;
-            if (is_kind(f, *e, {"siege", "sacked", "settlement_captured"})) {
-                realm = f.role_first(*e, "defender");
+            if (is_kind(f, *e, {"siege", "sacked", "settlement_captured", "war_declared"})) {
+                realm = f.role_first(*e, "defender");  // war_declared: lead ruling L-E32 (a)
+            } else if (is_kind(f, *e, {"claim"})) {
+                realm = f.role_first(*e, "holder");  // L-E32 (a): the target of a claim
             } else if (is_kind(f, *e, {"battle", "battle_at_pass", "allied_battle", "battle_led"})) {
                 realm = f.role_first(*e, "loser");
+                for (const db::EventParticipantRow& part : mf.participants(id)) {  // L-E32 (b): every loser_ally
+                    if (part.entity_type == T_CIV && f.names(*e, "loser_ally", part.entity_id)) {
+                        plus.insert(part.entity_id);
+                    }
+                }
             }
             if (realm != 0) {
                 plus.insert(realm);
@@ -1708,6 +1715,31 @@ int bar_of(const MatterFacts& mf, const Composed& m, const Ref& p, int side) {
     return 0;
 }
 
+// Lead ruling L-E33 (9.5): a realm that is "ally of" (test 5 of 8) a lead or
+// co-lead of side `side` and of a lead or co-lead of a side opposed to it.
+bool allied_across(const MatterFacts& mf, const Composed& m, const Ref& p, int side) {
+    if (p.first != T_CIV || side < 1 || side > static_cast<int>(m.sides.size())) {
+        return false;
+    }
+    const auto allied_to = [&](const SideOut& s) {
+        if (test_holds(mf, 5, p, {s.lead_type, s.lead}, m.cand.x)) {
+            return true;
+        }
+        return std::any_of(s.co_leads.begin(), s.co_leads.end(),
+                           [&](const Ref& co) { return test_holds(mf, 5, p, co, m.cand.x); });
+    };
+    const SideOut& own = m.sides[static_cast<std::size_t>(side - 1)];
+    if (!allied_to(own)) {
+        return false;
+    }
+    for (std::size_t i = 0; i < m.sides.size(); ++i) {  // seq order
+        if (static_cast<int>(i) + 1 != side && sides_opposed(m, m.sides[i], own) && allied_to(m.sides[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // 9.5, r3 9.5.1: the side of an actor that is no lead and no co-lead: the
 // first candidate of its route from which it is not barred; 0 none.
 int side_by_route(const MatterFacts& mf, const Composed& m, const ActorOut& a) {
@@ -1736,6 +1768,10 @@ int side_by_route(const MatterFacts& mf, const Composed& m, const ActorOut& a) {
         case MATTER_STANCE_SPEAKS:
         case MATTER_STANCE_PATRON: return q_side;  // never barred
         case MATTER_STANCE_ALLY:
+            if (allied_across(mf, m, self, q_side)) {
+                return 0;  // lead ruling L-E33: allied to the leads of two opposed sides
+            }
+            [[fallthrough]];
         case MATTER_STANCE_SHELTERING:
             if (q_side != 0) {
                 route.push_back(q_side);

@@ -476,6 +476,11 @@ std::string matter_object_phrase(const MatterEntry& m, int want, int object_type
     if (keep && object_type == 1 && m.kind == derive::MATTER_KIND_LAST_REFUGE) {
         return "leave " + name(shown.first, shown.second) + " as it is";
     }
+    // Lead ruling L-E35 (W2): a realm that would restore itself.
+    if (want == derive::MATTER_WANT_RESTORE && !as_ending && shown.first == 3 && who_type == 3 && who == shown.second &&
+        who != 0) {
+        return "be restored";
+    }
     return matter_want_text(m, want) + " " + name(shown.first, shown.second);
 }
 
