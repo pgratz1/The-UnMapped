@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.61.0 (schema 36, world report format v21, history report format v24). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.62.0 (schema 37, world report format v22, history report format v24). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v21
+# worldgen report v22
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = 6e5952b86fe3b2004627b812afa199009262faaa66a49600c00be24e6aa3e954
+content_hash = 630120ab99db44375200a0f668188f5ef67987f8d0965c3ce07a362d79c51f49
 creatures.bridge_river_class = 4
 creatures.fill_barrow = 300
 creatures.fill_battlefield = 150
@@ -52,7 +52,7 @@ creatures.river_class_min = 3
 creatures.successor_permille = 600
 creatures.town_clear_cells = 16
 format = the-unmapped-world
-generator_version = 0.61.0
+generator_version = 0.62.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
@@ -110,6 +110,52 @@ marks.ruin_unit = 50
 marks.sack_base = 2
 marks.sack_max = 10
 marks.sack_unit = 50
+matter.allow_unredressed = 1
+matter.blight_min_strength = 3
+matter.bonus_cap = 300
+matter.candidates = 2
+matter.dominion_min_vassals = 2
+matter.enabled = 1
+matter.events_cap = 200
+matter.events_max = 12
+matter.events_w = 10
+matter.faith_min_towns = 1
+matter.fallen_min_towns = 4
+matter.fallen_min_years = 800
+matter.fallen_window_years = 300
+matter.floor = 0
+matter.great_free = 2
+matter.great_keyless = 0
+matter.great_reach_permille = 250
+matter.great_tied = 1
+matter.hooks = 4
+matter.keys_bound_max = 3
+matter.keys_floor = 2
+matter.keys_short = 0
+matter.kind = 10
+matter.lesser = 1
+matter.lesser_max = 3
+matter.lesser_min_score = 300
+matter.margin = 360
+matter.realms_cap = 200
+matter.realms_w = 40
+matter.refuge_max_towns = 2
+matter.refuge_min_lost = 5
+matter.relic_min_corruptions = 2
+matter.ruins_cap = 240
+matter.ruins_w = 60
+matter.scars_max = 3
+matter.score = 720
+matter.scourge_min_raids = 3
+matter.seats_max = 3
+matter.skipped = 0
+matter.span_cap = 100
+matter.thin = 0
+matter.title_fallback = 0
+matter.war_min_years = 15
+matter.widened = 0
+matter.witness_max = 4
+matter.worthy_score = 300
 monsters.new_kinds = 10,11,12,13
 moods.bless_radius = 6
 moods.bless_unplaced = 0
@@ -445,7 +491,7 @@ routes.bridge_cells = 156
 routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 36
+schema_version = 37
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
@@ -504,7 +550,7 @@ spellbooks.remnant = 1
 spellbooks.remnants = 0
 spellbooks.sanctum_copy = 1
 spellbooks.tomb_copy = 1
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,structures,sky,hooks
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,structures,sky,hooks,matter
 structures.attempts = 8
 structures.burrow_cross = 1
 structures.burrow_joins = 2
@@ -623,7 +669,15 @@ guild_kind = 6
 land_mark = 380
 land_mood = 50
 layer = 20
-meta = 578
+matter = 2
+matter_actor = 8
+matter_dungeon = 3
+matter_event = 9
+matter_hook = 5
+matter_key = 2
+matter_kind = 13
+matter_place = 6
+meta = 624
 monster = 17
 monster_kind = 13
 pass = 3
@@ -1045,6 +1099,33 @@ prize_dungeons_unhooked = 3
 findables = 8
 findables_hooked = 7
 findable_prizes_hooked = 4/4
+[great_matter]
+kind = hidden_faith
+title = The Whisper in the Secret Pit of Iere
+state = contained
+floor = 0
+score = 720
+margin = 360
+candidates = 2
+subject = 7/12
+places = 3/2
+places_by_role = 1/1/0/0/0/1/0
+actors = 3
+actors_by_role = 0/0/0/1/0/1/0/0/1
+realms = 1
+events = 4
+keys = 2
+keys_by_class = 2/0/0
+key_holders = 1
+keys_short = 0
+great = 1/2
+great_ties = 89:1:1,99:0:0,156:0:0
+hooks = 4
+hooks_by_tie = 3/1/0
+lesser = 1
+lesser_kinds = scourge
+thin = 0
+widened = 0
 [rock]
 districts = 676
 lattice = 26
@@ -1223,10 +1304,66 @@ warmest_day = 64
 coldest_day = 169
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-8d20593722cfff70bcbc8a40356b3364f95b90dbcf70dd85e8ec0023e26f9a29
+2e1f5b35ab339da8a1912a09613324706eb9a52d979bee37f50425fcdc1a67dd
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
+```
+
+## The great matter
+
+The world's great matter and its lesser matters, as the tools show them (`report --matter`; the game never announces it, the player finds it):
+
+```
+$ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --matter
+great matter: The Whisper in the Secret Pit of Iere
+A hidden faith; contained; score 720
+actors:
+  party: The Grovellers of Iere (fa12)
+  patron: Iere (g12)
+  warden: The Gnokkirk Horde (c3)
+places:
+  heart: The Secret Pit of Iere (si41) at (554, 719)
+  approach: Skrurk (s55) at (529, 683)
+  seat: Gnix (s7) at (465, 649); of The Gnokkirk Horde (c3)
+events:
+  5078: In the name of Iere the Keeper of Oaths, Gatch founded the Grovellers of Iere at the Bone-House of Iere in Gnix.
+  5085: The Gnokkirk Horde under Zutchskik put down the Grovellers of Iere, and its faithful fled into hiding.
+  5085: Put down by the Gnokkirk Horde, the faithful of the Grovellers of Iere kept their rites in secret in Gnix.
+  5085: Outlawed by the Gnokkirk Horde, the faithful of the Grovellers of Iere gathered in hidden rooms of Skrink-Snib.
+keys:
+  bound: Glosthi (ar1) at Gnix (s7); held by The Gnokkirk Horde (c3)
+  bound: Kok (ar5) at Gnix (s7); held by The Gnokkirk Horde (c3)
+great dungeons:
+  The Secret Pit of Iere (si41): heart
+  The Pit of Uz'baaz (si52): free
+  den (si202): free
+hooks:
+  A hidden cult in a town: The Gnokkirk Horde (c3) -> Gnix (s7)
+  A hidden cult in a town: The Gnokkirk Horde (c3) -> Skrink-Snib (s17)
+  A hidden sanctum: The Gnokkirk Horde (c3) -> The Secret Pit of Iere (si41)
+  A vassal's grievance: The Skrab Mob (c8) -> The Gnokkirk Horde (c3)
+
+lesser matter 2: The Terror of Kraz's Crag
+A scourge; at large; score 360
+actors:
+  threat: The Brood of Kraz (m13)
+  patron: Gededus (g15)
+  witness: The Realm of Lecier (c1)
+  witness: The Gnokkirk Horde (c3)
+  witness: The Duchy of Rudgor (c7)
+places:
+  heart: Kraz's Crag (si43) at (334, 620)
+  approach: Beamrum (s86) at (350, 615)
+  record: Simi (s2) at (151, 530)
+events:
+  5669: Angered by the felling of the wild and a city grown great, Gededus the Hunter in the Green loosed the Brood of Kraz, a brood of wyverns, against the Duchy of Rudgor.
+  5678: The Brood of Kraz stooped on Naendnae; 50 died.
+  5685: The Brood of Kraz came screaming down on Snirksneex; 57 died.
+  5690: The Brood of Kraz came screaming down on Aethsor; 53 died.
+  5690: The Realm of Lecier drove the Brood of Kraz back to their lair in Whinfurrow Leas.
+hooks:
+  A lair near a town: Beamrum (s86) -> The Brood of Kraz (m13)
 ```
 
 ## The history report
