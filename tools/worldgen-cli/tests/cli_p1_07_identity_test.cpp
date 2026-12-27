@@ -125,8 +125,8 @@ TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0
             CHECK(got[i] == w[i]);
         }
         // meta (5): the two new values; content_hash and every other key as at 0.39.0.
-        CHECK(meta_of(db, "generator_version") == "0.62.0");
-        CHECK(meta_of(db, "schema_version") == "37");
+        CHECK(meta_of(db, "generator_version") == "0.63.0");
+        CHECK(meta_of(db, "schema_version") == "38");
         CHECK(meta_of(db, "content_hash") == shipped_content_hash());
     }
 }

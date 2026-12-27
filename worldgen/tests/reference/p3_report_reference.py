@@ -176,6 +176,9 @@ DEFAULT_INPUTS_058 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapp
 DEFAULT_INPUTS_059 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-09", "pins", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.59.0 (stamp-inputs)
 DEFAULT_INPUTS_060 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-09d", "int", "lm1", "report-inputs")   # the 0.54.0 inputs stamped 0.60.0 (stamp-inputs)
 DEFAULT_INPUTS_062 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-09b", "integ", "older", "lm1", "report-inputs")   # the 0.61.0 inputs stamped 0.62.0 (stamp-inputs)
+P6_09E_SPEC = os.path.join(REPO, "docs", "specs", "p6-09e-matter-sides.md")
+DEFAULT_INPUTS_063 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-09e", "integ", "lm1", "report-inputs")   # the 0.62.0 inputs stamped 0.63.0 (stamp-inputs)
+STAMP_063 = False   # P6-09e (L-M1): generator 0.63.0, schema 38 (matter_actor and matter_key wider, four more matter tables, all empty in a fixture), world report v23; no history rule or report line changes
 STAMP_062 = False   # P6-09b (L-M1): generator 0.62.0, schema 37 (the eight matter tables, all empty in a fixture), world report v22; no history rule or report line changes
 STAMP_060 = False   # P6-09d (L-M1): schema 35 unchanged, report v19; no history rule or report line changes
 STAMP_059 = False   # P6-09 (L-M1): schema 35 (nine structure tables), report v18; no history rule or report line changes
@@ -355,7 +358,14 @@ def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
     global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049, STAMP_050, STAMP_051, STAMP_052, STAMP_053, STAMP_054, STAMP_055, STAMP_056, STAMP_057, STAMP_058, STAMP_059, STAMP_060
-    global V24, STAMP_062
+    global V24, STAMP_062, STAMP_063
+    if v == "0.63.0":
+        # P6-09e (L-M1): the 0.62.0 text runs stamped 0.63.0, schema 38
+        use_version("0.62.0")
+        STAMP_063 = True
+        DEFAULT_INPUTS = DEFAULT_INPUTS_063
+        return
+    STAMP_063 = False
     if v == "0.62.0":
         # P6-09b (L-M1): the 0.61.0 text runs stamped 0.62.0, schema 37 (eight more tables, empty in a fixture)
         use_version("0.61.0")
@@ -665,12 +675,12 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return ("0.62.0" if STAMP_062 else "0.61.0" if V24 else "0.60.0" if STAMP_060 else "0.59.0" if STAMP_059 else "0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return ("0.63.0" if STAMP_063 else "0.62.0" if STAMP_062 else "0.61.0" if V24 else "0.60.0" if STAMP_060 else "0.59.0" if STAMP_059 else "0.58.0" if STAMP_058 else "0.57.0" if STAMP_057 else "0.56.0" if STAMP_056 else "0.55.0" if STAMP_055 else "0.54.0" if STAMP_054 else "0.53.0" if STAMP_053 else "0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
     """The schema version stamped into fixture meta (P1-07 6.1: 20 over the 0.39.0 tables)."""
-    return ("37" if STAMP_062 else "36" if V24 else "35" if STAMP_059 else "34" if STAMP_058 else "33" if STAMP_057 else "32" if STAMP_056 else "31" if STAMP_055 else "30" if STAMP_054 else "29" if STAMP_053 else "28" if STAMP_051 else "27" if STAMP_050 else "26" if STAMP_049 else "25" if STAMP_048 else "24" if STAMP_047 else "23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
+    return ("38" if STAMP_063 else "37" if STAMP_062 else "36" if V24 else "35" if STAMP_059 else "34" if STAMP_058 else "33" if STAMP_057 else "32" if STAMP_056 else "31" if STAMP_055 else "30" if STAMP_054 else "29" if STAMP_053 else "28" if STAMP_051 else "27" if STAMP_050 else "26" if STAMP_049 else "25" if STAMP_048 else "24" if STAMP_047 else "23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
@@ -3678,7 +3688,14 @@ def ddl_statements():
     if STAMP_062:
         # P6-09b (schema 37): the eight matter tables' DDL from the stage's spec, in its order
         with open(P6_09B_SPEC, encoding="utf-8") as f:
-            out += [x for x in f.read().splitlines() if x.startswith("CREATE TABLE matter")]
+            matter = [x for x in f.read().splitlines() if x.startswith("CREATE TABLE matter")]
+        if STAMP_063:
+            # P6-09e 15.1 (schema 38): matter_actor and matter_key as the stage's spec gives them, then its four tables
+            with open(P6_09E_SPEC, encoding="utf-8") as f:
+                new = [x for x in f.read().splitlines() if x.startswith("CREATE TABLE matter")]
+            head = {x.split(" (")[0]: x for x in new}
+            matter = [head.pop(x.split(" (")[0], x) for x in matter] + [x for x in new if x.split(" (")[0] in head]
+        out += matter
     if not V3:   # schema 7 before 0.22.0: no region_name (P3-04 r21 23.4)
         out = [s for s in out if not s.startswith("CREATE TABLE region_name ")]
     if V4:   # schema 9 (P5-02 11.1), from the spec's text whether schema.md holds 8 or 9

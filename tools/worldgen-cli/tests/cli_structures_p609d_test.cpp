@@ -28,7 +28,7 @@ namespace hs = p609d_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P609_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.61.0") || worldgen::GENERATOR_VERSION == std::string_view("0.62.0")));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.60.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.61.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.63.0") || worldgen::GENERATOR_VERSION == std::string_view("0.63.0"))));
 #else
     return false;
 #endif
@@ -124,8 +124,8 @@ TEST_CASE("cli P6-09d 12, 15: a shipped world has report v19 with the nine hold 
     CHECK(w.rooms == wo.rooms);
     CHECK(w.links == wo.links);
     CHECK(w.levels == wo.levels);
-    CHECK(w.meta.at("generator_version") == "0.62.0");
-    CHECK(w.meta.at("schema_version") == "37"); /* P6-09a (L-A2): schema 36 */
+    CHECK(w.meta.at("generator_version") == "0.63.0");
+    CHECK(w.meta.at("schema_version") == "38"); /* P6-09a (L-A2): schema 36 */
     std::size_t keys = 0;
     for (const auto& [k, v] : w.meta) keys += k.rfind("structures.", 0) == 0 ? 1U : 0U;
     CHECK(keys == 84U);
@@ -136,7 +136,7 @@ TEST_CASE("cli P6-09d 12, 15: a shipped world has report v19 with the nine hold 
     }
     const ProcessResult r = sb.cli({"report", "--db", u8(db)});
     REQUIRE(r.exit_code == EXIT_OK);
-    CHECK(r.out.rfind("# worldgen report v22\n", 0) == 0);
+    CHECK(r.out.rfind("# worldgen report v23\n", 0) == 0);
     const auto block = hs::structures_block(r.out);
     REQUIRE(block.size() == 41U);
     CHECK(kept(block) == hs::hcase_lines("shipped-0-512", "report"));

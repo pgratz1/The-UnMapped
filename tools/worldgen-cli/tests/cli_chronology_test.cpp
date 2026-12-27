@@ -186,7 +186,7 @@ void check_golden_world(const Sandbox& sb, const std::string& name, const std::v
     }
     CHECK(tables == std::vector<std::string>{"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "creature_kind", "creature_place", "creature_rule", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause",
                                              "event_kind", "event_kind_role", "event_kind_value", "event_participant",
-                                             "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "land_mood", "layer", "matter", "matter_actor", "matter_dungeon", "matter_event", "matter_hook", "matter_key", "matter_kind", "matter_place", "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race",
+                                             "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "land_mood", "layer", "matter", "matter_actor", "matter_dungeon", "matter_ending", "matter_event", "matter_hook", "matter_key", "matter_kind", "matter_link", "matter_place", "matter_rumour", "matter_side", "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race",
                                              "race_biome", "race_relation", "region", "region_biome", "region_border",
                                              "region_control", "region_name", "relation", "road", "rock_district", "settlement",
                                              "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "sky_constellation", "sky_day", "sky_line", "sky_star", "sky_tide", "spellbook", "structure", "structure_digger", "structure_item", "structure_kit", "structure_level", "structure_link", "structure_room", "structure_site", "structure_style"});
@@ -387,7 +387,7 @@ TEST_CASE("cli P3-03 4.2, 14.1 item 8: each setting value reaches its meta key")
     CHECK(contains(meta, "\nparam.civs_per_race = auto\nparam.divine_activity = normal\nparam.divine_script =\n"
                          "param.event_intensity = normal\nparam.history_detail = normal\nparam.history_span = 6000\n"
                          "param.map_size = 1024\nparam.monster_pressure = normal\nparam.races = " +
-                             std::string(ALL_RACES) + "\nschema_version = 37\n"));
+                             std::string(ALL_RACES) + "\nschema_version = 38\n"));
 }
 
 TEST_CASE("cli P3-03 4.1, P3-01 8.2 test 7: file values are recorded, and a flag wins over its file key") {

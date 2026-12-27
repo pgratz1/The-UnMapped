@@ -378,15 +378,25 @@ inline constexpr std::string_view DDL_MATTER =
 inline constexpr std::string_view DDL_MATTER_PLACE =
     "CREATE TABLE matter_place (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, form INTEGER NOT NULL, site INTEGER NOT NULL, settlement INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, structure INTEGER NOT NULL, ref_type INTEGER NOT NULL, ref_id INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_MATTER_ACTOR =
-    "CREATE TABLE matter_actor (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, event INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+    "CREATE TABLE matter_actor (matter INTEGER NOT NULL, seq INTEGER NOT NULL, role INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, event INTEGER NOT NULL, side INTEGER NOT NULL, stance INTEGER NOT NULL, toward_type INTEGER NOT NULL, toward INTEGER NOT NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_MATTER_EVENT =
     "CREATE TABLE matter_event (matter INTEGER NOT NULL, event INTEGER NOT NULL, role INTEGER NOT NULL, PRIMARY KEY (matter, event)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_MATTER_KEY =
-    "CREATE TABLE matter_key (matter INTEGER NOT NULL, seq INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+    "CREATE TABLE matter_key (matter INTEGER NOT NULL, seq INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, class INTEGER NOT NULL, place INTEGER NOT NULL, holder_civ INTEGER NOT NULL, reason INTEGER NOT NULL, reason_type INTEGER NOT NULL, reason_ref INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_MATTER_DUNGEON =
     "CREATE TABLE matter_dungeon (structure INTEGER PRIMARY KEY, matter INTEGER NOT NULL, tie INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_MATTER_HOOK =
     "CREATE TABLE matter_hook (matter INTEGER NOT NULL, hook INTEGER NOT NULL, tie INTEGER NOT NULL, PRIMARY KEY (matter, hook)) STRICT, WITHOUT ROWID";
+// P6-09e (schema 38): the four new matter tables and the new columns of matter_actor and matter_key,
+// the DDL of p6_09b_matter_reference.py.
+inline constexpr std::string_view DDL_MATTER_SIDE =
+    "CREATE TABLE matter_side (matter INTEGER NOT NULL, seq INTEGER NOT NULL, rule INTEGER NOT NULL, lead INTEGER NOT NULL, want INTEGER NOT NULL, want_type INTEGER NOT NULL, want_ref INTEGER NOT NULL, ending INTEGER NOT NULL, voice INTEGER NOT NULL, open_type INTEGER NOT NULL, open_ref INTEGER NOT NULL, service INTEGER NOT NULL, service_type INTEGER NOT NULL, service_ref INTEGER NOT NULL, service_hook INTEGER NOT NULL, place INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_ENDING =
+    "CREATE TABLE matter_ending (matter INTEGER NOT NULL, seq INTEGER NOT NULL, outcome INTEGER NOT NULL, object_type INTEGER NOT NULL, object INTEGER NOT NULL, gainer_type INTEGER NOT NULL, gainer INTEGER NOT NULL, loser_type INTEGER NOT NULL, loser INTEGER NOT NULL, seal INTEGER NOT NULL, side INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_LINK =
+    "CREATE TABLE matter_link (a INTEGER NOT NULL, b INTEGER NOT NULL, tie INTEGER NOT NULL, type INTEGER NOT NULL, ref INTEGER NOT NULL, PRIMARY KEY (a, b, tie, type, ref)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_MATTER_RUMOUR =
+    "CREATE TABLE matter_rumour (matter INTEGER NOT NULL, seq INTEGER NOT NULL, side INTEGER NOT NULL, source INTEGER NOT NULL, settlement INTEGER NOT NULL, point_type INTEGER NOT NULL, point_ref INTEGER NOT NULL, place INTEGER NOT NULL, PRIMARY KEY (matter, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -500,7 +510,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.62.0"},
+        {"generator_version", "0.63.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -511,7 +521,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "37"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "38"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -701,11 +711,15 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("matter", DDL_MATTER);   // P6-09b
     table("matter_actor", DDL_MATTER_ACTOR);   // P6-09b
     table("matter_dungeon", DDL_MATTER_DUNGEON);   // P6-09b
+    table("matter_ending", DDL_MATTER_ENDING);   // P6-09e
     table("matter_event", DDL_MATTER_EVENT);   // P6-09b
     table("matter_hook", DDL_MATTER_HOOK);   // P6-09b
     table("matter_key", DDL_MATTER_KEY);   // P6-09b
     table("matter_kind", DDL_MATTER_KIND);   // P6-09b
+    table("matter_link", DDL_MATTER_LINK);   // P6-09e
     table("matter_place", DDL_MATTER_PLACE);   // P6-09b
+    table("matter_rumour", DDL_MATTER_RUMOUR);   // P6-09e
+    table("matter_side", DDL_MATTER_SIDE);   // P6-09e
     table("meta", DDL_META);
     table("monster", DDL_MONSTER);
     table("monster_kind", DDL_MONSTER_KIND);
@@ -791,13 +805,17 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"land_mood", empty_table_hash(15)},   // P6-08a 13.1
         {"layer", layer},
         {"matter", empty_table_hash(12)},   // P6-09b
-        {"matter_actor", empty_table_hash(6)},   // P6-09b
+        {"matter_actor", empty_table_hash(14)},   // P6-09b
         {"matter_dungeon", empty_table_hash(3)},   // P6-09b
+        {"matter_ending", empty_table_hash(11)},   // P6-09e
         {"matter_event", empty_table_hash(3)},   // P6-09b
         {"matter_hook", empty_table_hash(3)},   // P6-09b
-        {"matter_key", empty_table_hash(7)},   // P6-09b
+        {"matter_key", empty_table_hash(10)},   // P6-09b
         {"matter_kind", empty_table_hash(7)},   // P6-09b
+        {"matter_link", empty_table_hash(5)},   // P6-09e
         {"matter_place", empty_table_hash(12)},   // P6-09b
+        {"matter_rumour", empty_table_hash(8)},   // P6-09e
+        {"matter_side", empty_table_hash(16)},   // P6-09e
         {"meta", meta},
         {"monster", empty_monster_table_hash()},
         {"monster_kind", empty_monster_kind_table_hash()},
@@ -873,11 +891,11 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v22\n"
+    "# worldgen report v23\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.62.0\n"
+    "generator_version = 0.63.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -888,7 +906,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 37\n"
+    "schema_version = 38\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -922,11 +940,15 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "matter = 0\n"
     "matter_actor = 0\n"
     "matter_dungeon = 0\n"
+    "matter_ending = 0\n"
     "matter_event = 0\n"
     "matter_hook = 0\n"
     "matter_key = 0\n"
     "matter_kind = 0\n"
+    "matter_link = 0\n"
     "matter_place = 0\n"
+    "matter_rumour = 0\n"
+    "matter_side = 0\n"
     "meta = 17\n"
     "monster = 0\n"
     "monster_kind = 0\n"
