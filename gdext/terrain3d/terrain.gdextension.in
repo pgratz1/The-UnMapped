@@ -15,5 +15,7 @@ reloadable = false
 
 linux.debug.x86_64 = "res://addons/terrain_3d/bin/libterrain3d.so"
 linux.release.x86_64 = "res://addons/terrain_3d/bin/libterrain3d.so"
+linux.debug.arm64 = "res://addons/terrain_3d/bin/libterrain3d.so"
+linux.release.arm64 = "res://addons/terrain_3d/bin/libterrain3d.so"
 windows.debug.x86_64 = "res://addons/terrain_3d/bin/terrain3d.dll"
 windows.release.x86_64 = "res://addons/terrain_3d/bin/terrain3d.dll"

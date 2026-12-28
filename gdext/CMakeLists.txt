@@ -253,7 +253,7 @@ if(WIN32)
     set(_unmapped_godot_names Godot_v4.7.2-stable_win64_console.exe Godot_v4.7.2-stable_win64.exe)
 else()
     set(_unmapped_tools_root "$ENV{HOME}/.cache/the-unmapped/tools")
-    set(_unmapped_godot_names Godot_v4.7.2-stable_linux.x86_64)
+    set(_unmapped_godot_names Godot_v4.7.2-stable_linux.x86_64 Godot_v4.7.2-stable_linux.arm64)
 endif()
 # UNMAPPED_GODOT may be set on the command line (-DUNMAPPED_GODOT=/path) or in
 # the environment; otherwise the pinned editor is looked for in the tools

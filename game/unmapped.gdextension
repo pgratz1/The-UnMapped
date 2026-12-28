@@ -12,5 +12,7 @@ reloadable = false
 
 linux.debug.x86_64 = "res://bin/libunmapped_gdext.so"
 linux.release.x86_64 = "res://bin/libunmapped_gdext.so"
+linux.debug.arm64 = "res://bin/libunmapped_gdext.so"
+linux.release.arm64 = "res://bin/libunmapped_gdext.so"
 windows.debug.x86_64 = "res://bin/unmapped_gdext.dll"
 windows.release.x86_64 = "res://bin/unmapped_gdext.dll"
