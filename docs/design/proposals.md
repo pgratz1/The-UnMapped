@@ -3298,3 +3298,31 @@ Generator 0.62.0, schema 37, spec `docs/specs/p6-09b-great-matter.md` r3 (as bui
 - **Q-P6-09b-11:** the score weighs deaths and recency, and two kinds are added: a realm besieged, an old enmity.
 - **Ollie** (design 9's easter egg): Paul, 2026-12-27: "I think it's fine if the generator decides where he is." The generator chooses one standing town or city per world by a keyed draw and stores it; built in P6-10.
 - For the design doc: section 9 on quests gains the three points of direction (depth, intersecting lines, choices by alignment) and the rule that a giver may speak for a realm and open up after service to it; Ollie's town is the generator's choice.
+
+## P6-09e matter: sides and choice as built (lead, 2026-12-27)
+
+Generator 0.63.0, schema 38, spec `docs/specs/p6-09e-matter-sides.md` r5 (as built), lead rulings L-E1 to L-E49.
+
+- **Schema 38: matter sides and endings.** `matter_actor` gains eight columns (stance, side, want and its object, the ending favoured, the rule) and `matter_key` three (the reason a key bears on the matter); new tables `matter_side`, `matter_ending`, `matter_link`, `matter_rumour`; want and outcome code 12 `unleash`, side rule 11 (the dark party); kinds 14 `realm_besieged` and 15 `old_enmity`. Round 2 added no column or code, only new uses: an uncommitted actor with a want and an ending (an advocate), a voice who is not the lead's own ruler (a borrowed voice), a merged side whose co-leads are recomputed at load. No history byte changes.
+- **Design 5 and 9: the great matter stores its sides.** One to four sides per matter, each with a lead, a want, a voice (a living ruler or master), what opens it (standing with the realm or order, with a service it would value) and a court; two to four endings with gainer, loser and favouring actors. The choice prefers a matter with two opposed sides within a margin of the leader's score, and weighs deaths and recency.
+- **Design 5: no party of a matter stands on the side that works its own loss** (world critic R1, R3). A realm sacked, warred on or cast out by a side's lead is not placed with it; an ending no side leads has an advocate where history stores one.
+- **Design 5 and 9: the dark side.** A matter of a dark kind may store a party that wants the thing woken or unleashed: a cult of an evil god, or a realm of an evil people with a grievance, an enmity or nearness. A realm of a good or neutral people is never the dark party. "Evil" is read from `god.camp` and `race.camp`; no realm or figure has an alignment of its own.
+- **Design 5, Rumours: rumour settlements are stored** per matter and per side with what the talk points at; the runtime decides who talks. Rumours stored far from the sides (critic R7) are for P6-10.
+- **Design 5: a kind for a realm divided by a disputed succession** (Q-P6-09e-9; critic R6), built in P6-10 and allowed as a world's great matter.
+- **Not found stored** (spec 28, each with the reading taken): who fought a blight; a realm's wish about a monster (inferred from its wars); the settlements of a secession (only a count); what service a realm rewards (a hint from hooks and grievances); a wish to loose a horror (inferred); a co-lead's mark; a dynastic tie between realms.
+- **Measured on 200 default worlds:** an old enmity 23.5%, a dominion 15%, a realm besieged 12.5%, a last refuge 12%, a scourge 10%, a long war 8.5%, seven kinds below 6% each. Every world has two sides that can be joined; both first sides voiced in 92.5%. The poorest world is seed 152, "The Blight on the Drowsing Reaches".
+- **Accepted misses:** one world (seed 189) whose great matter is heard of in one settlement only, fixed in P6-10 (L-E47); keys whose only reason is nearness, 20.9% against 15% (L-E21).
+- **The world critic: accept with findings, twice.** Left for P6-10: a borrowed voice that speaks against his own realm, great matters with one voiced side, uncommitted actors that want nothing. Left for quest generation: how a side's service becomes a line of quests.
+- For the design doc: section 9 can describe sides, voices, openers, endings, the dark party and rumours as stored; section 5's list of kinds gains a realm besieged and an old enmity now, and a realm divided at P6-10.
+
+## The great matter: Paul's decisions Q-P6-09e-1 to 9 (2026-12-27)
+
+- **Q-P6-09e-1:** the choice prefers a two-sided matter within a margin, not strictly. Paul: "I agree, variety is good."
+- **Q-P6-09e-2:** up to 5% of worlds may keep a one-sided great matter, each named by seed (none of 200 does).
+- **Q-P6-09e-3:** the hold that sealed a horror wants its delvings reopened.
+- **Q-P6-09e-4:** a realm the monster shields is stored as wanting it kept, as a temptation.
+- **Q-P6-09e-5:** a god's side is led by its living cult; with no cult it cannot be joined.
+- **Q-P6-09e-6:** no informant is stored. Paul: "Agreed, maybe with some rumors to be heard in an inn or pub to point the player towards the right direction."
+- **Q-P6-09e-7:** peace is a stored ending.
+- **Q-P6-09e-8:** dark endings are stored. Paul: "Agreed and the goal of an evil version of the great matter might be too unleash it, maybe given by a evil god cult or goblins."
+- **Q-P6-09e-9:** Paul: "I do like a realm divided as a great matter". The kind is built in P6-10.

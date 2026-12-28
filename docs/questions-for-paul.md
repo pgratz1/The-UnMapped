@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 542, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 551, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -22,6 +22,20 @@ None.
 | --- | --- | --- | --- |
 
 ## 2. Decided
+
+### P6-09e matter: sides and choice (answered by Paul in the session, 2026-12-27)
+
+| Id | Question | Recommendation | Answer |
+| --- | --- | --- | --- |
+| Q-P6-09e-1 | How strongly should the choice prefer a matter with two sides? | A margin: a two-sided candidate is taken ahead of a one-sided leader when its score is within 400 | Paul, 2026-12-27: "I agree, variety is good." |
+| Q-P6-09e-2 | May a world's great matter stay one-sided when its history holds no second side? | Up to 5% of worlds, each named by seed | Paul, 2026-12-27: agreed |
+| Q-P6-09e-3 | Is the hold that sealed a horror stored as wanting its delvings reopened? | Yes | Paul, 2026-12-27: agreed |
+| Q-P6-09e-4 | Is a realm the monster never struck, at war with those it did, stored as wanting the monster kept? | Yes, with its rule code, as a temptation and not declared policy | Paul, 2026-12-27: agreed |
+| Q-P6-09e-5 | Who leads the side of a god that loosed a monster? | Its living cult; with no cult the side is stored but cannot be joined | Paul, 2026-12-27: agreed |
+| Q-P6-09e-6 | Who first tells the player? | No informant is stored; the side's service is the gate | Paul, 2026-12-27: "Agreed, maybe with some rumors to be heard in an inn or pub to point the player towards the right direction." Rumour settlements are stored |
+| Q-P6-09e-7 | Is peace stored as an ending of an open war or an old enmity? | Yes | Paul, 2026-12-27: agreed |
+| Q-P6-09e-8 | Are dark endings stored (a seal broken, a people finished off)? | Yes; the record does not mark an ending good or evil | Paul, 2026-12-27: "Agreed and the goal of an evil version of the great matter might be too unleash it, maybe given by a evil god cult or goblins." |
+| Q-P6-09e-9 | Add a kind "a realm divided" (a realm split by a disputed succession, its claimants as sides)? | Yes, in P6-10 | Paul, 2026-12-27: "I do like a realm divided as a great matter" |
 
 ### P6-09b the great matter, after the world critic's review (answered by Paul in the session, 2026-12-27)
 

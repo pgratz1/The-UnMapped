@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.62.0 (schema 37, world report format v22, history report format v24). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.63.0 (schema 38, world report format v23, history report format v24). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v22
+# worldgen report v23
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = 630120ab99db44375200a0f668188f5ef67987f8d0965c3ce07a362d79c51f49
+content_hash = a16cc745018cedc0da6794409d891cf74205b09897dde367da2ad272d76546f9
 creatures.bridge_river_class = 4
 creatures.fill_barrow = 300
 creatures.fill_battlefield = 150
@@ -52,7 +52,7 @@ creatures.river_class_min = 3
 creatures.successor_permille = 600
 creatures.town_clear_cells = 16
 format = the-unmapped-world
-generator_version = 0.62.0
+generator_version = 0.63.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
@@ -111,11 +111,22 @@ marks.sack_base = 2
 marks.sack_max = 10
 marks.sack_unit = 50
 matter.allow_unredressed = 1
+matter.besieged_min_lost = 3
+matter.besieged_permille = 500
+matter.besieged_window_years = 150
+matter.blight_after_years = 50
 matter.blight_min_strength = 3
 matter.bonus_cap = 300
-matter.candidates = 2
+matter.candidates = 4
+matter.dark = 0
+matter.dark_reach_cells = 96
+matter.deaths_cap = 200
+matter.deaths_div = 20
 matter.dominion_min_vassals = 2
 matter.enabled = 1
+matter.endings = 2
+matter.endings_max = 4
+matter.enmity_min_wars = 4
 matter.events_cap = 200
 matter.events_max = 12
 matter.events_w = 10
@@ -124,34 +135,49 @@ matter.fallen_min_towns = 4
 matter.fallen_min_years = 800
 matter.fallen_window_years = 300
 matter.floor = 0
-matter.great_free = 2
+matter.great_free = 1
 matter.great_keyless = 0
 matter.great_reach_permille = 250
-matter.great_tied = 1
-matter.hooks = 4
-matter.keys_bound_max = 3
+matter.great_tied = 2
+matter.hooks = 2
+matter.keepers_max = 4
+matter.keys_bound_max = 4
 matter.keys_floor = 2
 matter.keys_short = 0
-matter.kind = 10
-matter.lesser = 1
+matter.kind = 14
+matter.lesser = 2
 matter.lesser_max = 3
 matter.lesser_min_score = 300
-matter.margin = 360
+matter.links = 14
+matter.margin = 46
+matter.orders_max = 3
 matter.realms_cap = 200
 matter.realms_w = 40
+matter.recent_cap = 150
+matter.recent_window_years = 600
 matter.refuge_max_towns = 2
 matter.refuge_min_lost = 5
 matter.relic_min_corruptions = 2
 matter.ruins_cap = 240
 matter.ruins_w = 60
+matter.rumour_towns = 4
+matter.rumours = 4
+matter.rumours_per_side = 2
 matter.scars_max = 3
-matter.score = 720
+matter.score = 1303
 matter.scourge_min_raids = 3
 matter.seats_max = 3
+matter.side_pass = 0
+matter.sideless = 0
+matter.sides = 2
+matter.sides_margin = 400
+matter.sides_max = 4
 matter.skipped = 0
 matter.span_cap = 100
 matter.thin = 0
 matter.title_fallback = 0
+matter.two_sided = 1
+matter.voices = 2
 matter.war_min_years = 15
 matter.widened = 0
 matter.witness_max = 4
@@ -491,7 +517,7 @@ routes.bridge_cells = 156
 routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 37
+schema_version = 38
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
@@ -669,15 +695,19 @@ guild_kind = 6
 land_mark = 380
 land_mood = 50
 layer = 20
-matter = 2
-matter_actor = 8
+matter = 3
+matter_actor = 23
 matter_dungeon = 3
-matter_event = 9
-matter_hook = 5
-matter_key = 2
-matter_kind = 13
-matter_place = 6
-meta = 624
+matter_ending = 8
+matter_event = 26
+matter_hook = 8
+matter_key = 5
+matter_kind = 15
+matter_link = 18
+matter_place = 15
+matter_rumour = 16
+matter_side = 8
+meta = 650
 monster = 17
 monster_kind = 13
 pass = 3
@@ -1100,32 +1130,50 @@ findables = 8
 findables_hooked = 7
 findable_prizes_hooked = 4/4
 [great_matter]
-kind = hidden_faith
-title = The Whisper in the Secret Pit of Iere
-state = contained
+kind = realm_besieged
+title = The Narrowing of Gnuskirk
+state = unredressed
 floor = 0
-score = 720
-margin = 360
-candidates = 2
-subject = 7/12
-places = 3/2
-places_by_role = 1/1/0/0/0/1/0
-actors = 3
-actors_by_role = 0/0/0/1/0/1/0/0/1
-realms = 1
-events = 4
-keys = 2
-keys_by_class = 2/0/0
-key_holders = 1
+score = 1303
+margin = 46
+candidates = 4
+subject = 3/10
+places = 6/5
+places_by_role = 1/1/1/3/0/0/0/0
+actors = 8
+actors_by_role = 1/0/1/0/2/0/0/1/0/2/0/0/0/1
+realms = 4
+events = 12
+keys = 5
+keys_by_class = 4/1/0
+key_holders = 3
 keys_short = 0
-great = 1/2
-great_ties = 89:1:1,99:0:0,156:0:0
-hooks = 4
-hooks_by_tie = 3/1/0
-lesser = 1
-lesser_kinds = scourge
+great = 2/1
+great_ties = 89:1:5,99:0:0,156:1:3
+hooks = 2
+hooks_by_tie = 0/0/2
+lesser = 2
+lesser_kinds = hidden_faith,scourge
 thin = 0
 widened = 0
+sides = 2
+sides_by_rule = 1/1/0/0/0/0/0/0/0/0/0
+two_sided = 1
+side_pass = 0
+dark = 0
+endings = 2
+endings_by_outcome = 0/0/0/0/1/0/0/1/0/0/0/0
+voices = 2
+openers = 2/0/0/0
+services = 0/1/1/0/0/0/0/0
+stances = 1/1/0/0/2/0/1/0/1/2/0
+uncommitted = 2
+keys_by_reason = 1/0/0/1/1/0/1/1
+links = 14
+lesser_full = 2
+rumours = 4
+rumour_towns = 4
+rumours_by_source = 2/1/1
 [rock]
 districts = 676
 lattice = 26
@@ -1304,7 +1352,7 @@ warmest_day = 64
 coldest_day = 169
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-2e1f5b35ab339da8a1912a09613324706eb9a52d979bee37f50425fcdc1a67dd
+dd6a03f9ade0159cca52156c554eec11786fbc1e25593d9270d9946fbba873ce
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -1316,53 +1364,163 @@ The world's great matter and its lesser matters, as the tools show them (`report
 
 ```
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --matter
-great matter: The Whisper in the Secret Pit of Iere
-A hidden faith; contained; score 720
+great matter: The Narrowing of Gnuskirk
+A realm besieged; unredressed; score 1303
+sides:
+  1. The Warrens of Beenkgnazz (c10) wants to be restored; voice: Drizkork (f82); opens by standing with The Warrens of Beenkgnazz (c10) (against its foe: The Liemouvie Ring (c5)); court: Gnuskirk (s71)
+  2. The Warrens of Skruz-Snugg (c2) wants to possess The Warrens of Beenkgnazz (c10); voice: Nagreezz (f74); opens by standing with The Warrens of Skruz-Snugg (c2) (its own work: A road given up); court: Skozz Hole (s6)
+rumours:
+  Snax-Gneek (s32): of the matter, approach; points at Gnuskirk (s71)
+  Gnuskirk (s71): of side 1, seat; points at The Warrens of Beenkgnazz (c10)
+  Skozz Hole (s6): of side 2, seat; points at The Warrens of Skruz-Snugg (c2)
+  Skubkink (s49): of side 2, border; points at The Warrens of Beenkgnazz (c10)
 actors:
-  party: The Grovellers of Iere (fa12)
-  patron: Iere (g12)
-  warden: The Gnokkirk Horde (c3)
+  heir: The Warrens of Beenkgnazz (c10), victim of The Warrens of Skruz-Snugg (c2); side 1; wants to be restored
+  threat: The Warrens of Skruz-Snugg (c2), holding Sleet-Snuzz (ar3); side 2; wants to possess The Warrens of Beenkgnazz (c10)
+  people: Goblin (ra2)
+  order: The Sworn Band of the Sable Hound (fa11), ally of The Warrens of Skruz-Snugg (c2); side 2; wants to possess The Warrens of Beenkgnazz (c10)
+  witness: The Gnokkirk Horde (c3), refused The Warrens of Beenkgnazz (c10); uncommitted
+  witness: The Bink-Zark Mob (c11), refused The Warrens of Beenkgnazz (c10); uncommitted
+  voice: Drizkork (f82), speaks for The Warrens of Beenkgnazz (c10); side 1; wants to restore The Warrens of Beenkgnazz (c10)
+  voice: Nagreezz (f74), speaks for The Warrens of Skruz-Snugg (c2); side 2; wants to possess The Warrens of Beenkgnazz (c10)
+places:
+  heart: Gnuskirk (s71) at (242, 484)
+  approach: Snax-Gneek (s32) at (233, 453)
+  stronghold: Skozz Hole (s6) at (368, 205); of The Warrens of Skruz-Snugg (c2)
+  key place: Gnix (s7) at (465, 649)
+  key place: Kagnox's Crag (si21) at (624, 248)
+  key place: The Secret Pit of Iere (si41) at (554, 719)
+events:
+  5944: The Warrens of Skruz-Snugg and the Warrens of Beenkgnazz opened trade.
+  5958: The Warrens of Beenkgnazz laid claim to Brandgap Plains, held by the Warrens of Skruz-Snugg.
+  5963: The Warrens of Skruz-Snugg under Korkzeek declared war on the Warrens of Beenkgnazz over the Bloody Steppe.
+  5963: Weary of war, the Gnokkirk Horde would not take up arms for the Warrens of Beenkgnazz against the Warrens of Skruz-Snugg.
+  5963: Fearing the strength of the foe, the Bink-Zark Mob would not take up arms for the Warrens of Beenkgnazz against the Warrens of Skruz-Snugg, and its ally did not forget it.
+  5965: The Warrens of Skruz-Snugg defeated the Warrens of Beenkgnazz in the Bloody Steppe; 217 of the defeated and 53 of the victors fell.
+  5965: The Warrens of Skruz-Snugg took Slug from the Warrens of Beenkgnazz; 119 died.
+  5971: The Warrens of Beenkgnazz defeated the Warrens of Skruz-Snugg in the Bloody Steppe; 339 of the defeated and 48 of the victors fell.
+  5978: The Warrens of Skruz-Snugg took Nog from the Warrens of Beenkgnazz; 106 died.
+  5981: The Warrens of Skruz-Snugg took Skubkink from the Warrens of Beenkgnazz; 104 died.
+  5981: The Warrens of Beenkgnazz sued the Warrens of Skruz-Snugg for peace after 18 years of war.
+  5981: The Warrens of Beenkgnazz paid tribute to the Warrens of Skruz-Snugg; 457 were carried off.
+endings:
+  1. restore The Warrens of Beenkgnazz (c10); to The Warrens of Beenkgnazz (c10); The Warrens of Skruz-Snugg (c2) loses; favoured by The Warrens of Beenkgnazz (c10), Drizkork (f82)
+  2. possess The Warrens of Beenkgnazz (c10); to The Warrens of Skruz-Snugg (c2); The Warrens of Beenkgnazz (c10) loses; favoured by The Warrens of Skruz-Snugg (c2), The Sworn Band of the Sable Hound (fa11), Nagreezz (f74)
+keys:
+  bound: Glosthi (ar1) at Gnix (s7); held by The Gnokkirk Horde (c3)
+  bound: Sleet-Snuzz (ar3) at Skozz Hole (s6); held by The Warrens of Skruz-Snugg (c2); forged for The Warrens of Skruz-Snugg (c2)
+  bound: item (pz6) at Kagnox's Crag (si21); near
+  bound: annals (ch10) at Gnuskirk (s71); held by The Warrens of Beenkgnazz (c10); named in The Warrens of Beenkgnazz (c10)
+  great: item (pz8) at The Secret Pit of Iere (si41); prize of x89
+great dungeons:
+  The Secret Pit of Iere (si41): kin
+  The Pit of Uz'baaz (si52): free
+  den (si202): near
+hooks:
+  A hidden sanctum: The Gnokkirk Horde (c3) -> The Secret Pit of Iere (si41)
+  Talk of treasure: Skronub (s54) -> Kagnox's Crag (si21)
+crosses:
+  The Whisper in the Secret Pit of Iere: shares The Gnokkirk Horde (c3)
+  The Whisper in the Secret Pit of Iere: meets at Gnix (s7)
+  The Whisper in the Secret Pit of Iere: meets at The Secret Pit of Iere (si41)
+  The Whisper in the Secret Pit of Iere: shares the hook A hidden sanctum
+  The Whisper in the Secret Pit of Iere: is bound to The Gnokkirk Horde (c3)
+  The Whisper in the Secret Pit of Iere: is bound to The Warrens of Beenkgnazz (c10)
+  The Terror of Kraz's Crag: shares The Warrens of Skruz-Snugg (c2)
+  The Terror of Kraz's Crag: shares The Gnokkirk Horde (c3)
+  The Terror of Kraz's Crag: shares Nagreezz (f74)
+  The Terror of Kraz's Crag: meets at Skozz Hole (s6)
+  The Terror of Kraz's Crag: is bound to The Realm of Lecier (c1)
+  The Terror of Kraz's Crag: is bound to The Warrens of Skruz-Snugg (c2)
+  The Terror of Kraz's Crag: is bound to The Liemouvie Ring (c5)
+  The Terror of Kraz's Crag: is bound to The Warrens of Beenkgnazz (c10)
+
+lesser matter 2: The Whisper in the Secret Pit of Iere
+A hidden faith; contained; score 1257
+sides:
+  1. The Grovellers of Iere (fa12) wants to restore The Grovellers of Iere (fa12); voice: none; opens by standing with The Grovellers of Iere (fa12) (its god's work: Iere (g12)); court: Gnix (s7)
+  2. The Gnokkirk Horde (c3) wants to destroy The Grovellers of Iere (fa12); voice: Slik-Gnux (f75); opens by standing with The Gnokkirk Horde (c3) (its own work: A lair near a town); court: Gnix (s7)
+rumours:
+  Skrurk (s55): of the matter, approach; points at The Secret Pit of Iere (si41)
+  Gnix (s7): of side 1, seat; points at The Grovellers of Iere (fa12)
+  Gnix (s7): of side 2, seat; points at The Gnokkirk Horde (c3)
+  Skrurk (s55): of side 2, border; points at The Grovellers of Iere (fa12)
+actors:
+  party: The Grovellers of Iere (fa12), victim of The Gnokkirk Horde (c3); side 1; wants to restore The Grovellers of Iere (fa12)
+  patron: Iere (g12), patron of The Grovellers of Iere (fa12); side 1; wants to restore The Grovellers of Iere (fa12)
+  warden: The Gnokkirk Horde (c3), holding The Secret Pit of Iere (si41); side 2; wants to destroy The Grovellers of Iere (fa12)
+  voice: Slik-Gnux (f75), speaks for The Gnokkirk Horde (c3); side 2; wants to destroy The Grovellers of Iere (fa12)
 places:
   heart: The Secret Pit of Iere (si41) at (554, 719)
   approach: Skrurk (s55) at (529, 683)
   seat: Gnix (s7) at (465, 649); of The Gnokkirk Horde (c3)
 events:
+  5077: Angered by an oath broken, Iere the Keeper of Oaths turned the fortunes of war against the Gnokkirk Horde.
   5078: In the name of Iere the Keeper of Oaths, Gatch founded the Grovellers of Iere at the Bone-House of Iere in Gnix.
   5085: The Gnokkirk Horde under Zutchskik put down the Grovellers of Iere, and its faithful fled into hiding.
   5085: Put down by the Gnokkirk Horde, the faithful of the Grovellers of Iere kept their rites in secret in Gnix.
   5085: Outlawed by the Gnokkirk Horde, the faithful of the Grovellers of Iere gathered in hidden rooms of Skrink-Snib.
-keys:
-  bound: Glosthi (ar1) at Gnix (s7); held by The Gnokkirk Horde (c3)
-  bound: Kok (ar5) at Gnix (s7); held by The Gnokkirk Horde (c3)
-great dungeons:
-  The Secret Pit of Iere (si41): heart
-  The Pit of Uz'baaz (si52): free
-  den (si202): free
+  5975: Angered by a call to arms refused, Iere the Keeper of Oaths turned the fortunes of war against the Gnokkirk Horde.
+endings:
+  1. restore The Grovellers of Iere (fa12); to The Grovellers of Iere (fa12); The Gnokkirk Horde (c3) loses; favoured by The Grovellers of Iere (fa12), Iere (g12)
+  2. destroy The Grovellers of Iere (fa12); to The Gnokkirk Horde (c3); The Grovellers of Iere (fa12) loses; exposed; favoured by The Gnokkirk Horde (c3), Slik-Gnux (f75)
 hooks:
   A hidden cult in a town: The Gnokkirk Horde (c3) -> Gnix (s7)
   A hidden cult in a town: The Gnokkirk Horde (c3) -> Skrink-Snib (s17)
   A hidden sanctum: The Gnokkirk Horde (c3) -> The Secret Pit of Iere (si41)
   A vassal's grievance: The Skrab Mob (c8) -> The Gnokkirk Horde (c3)
 
-lesser matter 2: The Terror of Kraz's Crag
-A scourge; at large; score 360
+lesser matter 3: The Terror of Kraz's Crag
+A scourge; asleep; score 792
+sides:
+  1. The Realm of Lecier (c1) wants to destroy The Brood of Kraz (m13); voice: Glenos (f73); opens by standing with The Realm of Lecier (c1) (its own work: Talk of treasure); court: Simi (s2)
+  2. The Teeth of Gededus (fa3) wants to keep The Brood of Kraz (m13); voice: none; opens by standing with The Teeth of Gededus (fa3) (its god's work: Gededus (g15)); court: The Pit of Gededus (si15)
+  3. The Liemouvie Ring (c5) wants to keep The Brood of Kraz (m13); voice: Wiou (f77); opens by standing with The Liemouvie Ring (c5) (its own work: A creature to seek); court: Tisiask (s62)
+  4. The Warrens of Skruz-Snugg (c2) wants to wake The Brood of Kraz (m13); voice: Nagreezz (f74); opens by standing with The Warrens of Skruz-Snugg (c2) (its own work: A road given up); court: Skozz Hole (s6); the dark party
+rumours:
+  Beamrum (s86): of the matter, approach; points at Kraz's Crag (si43)
+  Simi (s2): of side 1, seat; points at The Realm of Lecier (c1)
+  Naendnae (s3): of side 1, border; points at The Brood of Kraz (m13)
+  Skozz Hole (s6): of side 2, seat; points at The Teeth of Gededus (fa3)
+  Tisiask (s62): of side 3, seat; points at The Liemouvie Ring (c5)
+  Faeshtwi Hollow (s83): of side 3, border; points at The Brood of Kraz (m13)
+  Skozz Hole (s6): of side 4, seat; points at The Warrens of Skruz-Snugg (c2)
+  Skubkink (s49): of side 4, border; points at The Brood of Kraz (m13)
 actors:
   threat: The Brood of Kraz (m13)
-  patron: Gededus (g15)
-  witness: The Realm of Lecier (c1)
-  witness: The Gnokkirk Horde (c3)
-  witness: The Duchy of Rudgor (c7)
+  patron: Gededus (g15), patron of The Brood of Kraz (m13)
+  party: The Realm of Lecier (c1), enemy of The Warrens of Skruz-Snugg (c2); side 1; wants to destroy The Brood of Kraz (m13)
+  party: The Teeth of Gededus (fa3); side 2; wants to keep The Brood of Kraz (m13)
+  party: The Liemouvie Ring (c5), enemy of The Warrens of Skruz-Snugg (c2); side 3; wants to keep The Brood of Kraz (m13)
+  party: The Warrens of Skruz-Snugg (c2), enemy of The Realm of Lecier (c1); side 4; wants to wake The Brood of Kraz (m13)
+  holder: The Duchy of Rudgor (c7), ally of The Warrens of Skruz-Snugg (c2); side 4; wants to wake The Brood of Kraz (m13)
+  witness: The Gnokkirk Horde (c3), enemy of The Realm of Lecier (c1); uncommitted
+  voice: Glenos (f73), speaks for The Realm of Lecier (c1); side 1; wants to destroy The Brood of Kraz (m13)
+  voice: Wiou (f77), speaks for The Liemouvie Ring (c5); side 3; wants to keep The Brood of Kraz (m13)
+  voice: Nagreezz (f74), speaks for The Warrens of Skruz-Snugg (c2); side 4; wants to wake The Brood of Kraz (m13)
 places:
   heart: Kraz's Crag (si43) at (334, 620)
   approach: Beamrum (s86) at (350, 615)
-  record: Simi (s2) at (151, 530)
+  stronghold: Simi (s2) at (151, 530); of The Realm of Lecier (c1)
+  stronghold: The Pit of Gededus (si15) at (368, 205); of The Teeth of Gededus (fa3)
+  stronghold: Tisiask (s62) at (825, 280); of The Liemouvie Ring (c5)
+  stronghold: Skozz Hole (s6) at (368, 205); of The Warrens of Skruz-Snugg (c2)
 events:
+  5536: The Duchy of Rudgor sent settlers from Ashumwick to found Beamrum in Whinfurrow Leas.
+  5561: Bontham in Waneshaw grew into a city.
+  5586: Alinwick in the Sleeping Weald grew into a city.
   5669: Angered by the felling of the wild and a city grown great, Gededus the Hunter in the Green loosed the Brood of Kraz, a brood of wyverns, against the Duchy of Rudgor.
   5678: The Brood of Kraz stooped on Naendnae; 50 died.
   5685: The Brood of Kraz came screaming down on Snirksneex; 57 died.
   5690: The Brood of Kraz came screaming down on Aethsor; 53 died.
   5690: The Realm of Lecier drove the Brood of Kraz back to their lair in Whinfurrow Leas.
+endings:
+  1. destroy The Brood of Kraz (m13); to The Realm of Lecier (c1); The Brood of Kraz (m13) loses; favoured by The Realm of Lecier (c1), Glenos (f73)
+  2. keep The Brood of Kraz (m13); to The Teeth of Gededus (fa3); The Realm of Lecier (c1) loses; favoured by The Teeth of Gededus (fa3)
+  3. keep The Brood of Kraz (m13); to The Liemouvie Ring (c5); The Realm of Lecier (c1) loses; favoured by The Liemouvie Ring (c5), Wiou (f77)
+  4. wake The Brood of Kraz (m13); to The Warrens of Skruz-Snugg (c2); The Realm of Lecier (c1) loses; loosed; favoured by The Warrens of Skruz-Snugg (c2), The Duchy of Rudgor (c7), Nagreezz (f74)
 hooks:
+  A relic lost: The Realm of Lecier (c1) -> The Silver Hauberk of Onntha (ar2)
   A lair near a town: Beamrum (s86) -> The Brood of Kraz (m13)
 ```
 
