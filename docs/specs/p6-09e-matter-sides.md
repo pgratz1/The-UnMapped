@@ -1,8 +1,17 @@
 # P6-09e Matter: sides and choice
 
-Stage spec, **r4, as built** (revision notes at the end). Generator **0.63.0** (P6-09b is 0.62.0), schema **38** (two tables changed, four new, section 15), world report format **v23**, history report format v24 unchanged. **No history byte changes and no derived table other than the matter tables changes** (section 21). **No stream and no draw** (185 streams stay).
+Stage spec, **r5, as built and validated** (revision notes at the end). Generator **0.63.0** (P6-09b is 0.62.0), schema **38** (two tables changed, four new, section 15), world report format **v23**, history report format v24 unchanged. **No history byte changes and no derived table other than the matter tables changes** (section 21). **No stream and no draw** (185 streams stay).
 
-**r4 states what the code does** after two rounds of building, the calibration, both rounds of the determinism audit and both reads of the world critic. Where a lead ruling or a standing reading differed from r3, this revision states the ruling. Engine and reference agree row for row on seeds 0 to 199 at 1024. Figures that validation records (pins, the identity golden, hash-case seeds, cost and size, the holdout, the other sets) are written "validation report" and are not given here.
+**r4 states what the code does** after two rounds of building, the calibration, both rounds of the determinism audit and both reads of the world critic. Where a lead ruling or a standing reading differed from r3, this revision states the ruling. Engine and reference agree row for row on seeds 0 to 199 at 1024.
+
+**r5 fills in what validation measured** (`docs/reviews/p6-09e-validation.md`, PASS for the local gate, 2026-12-27; lead rulings L-E46 to L-E49). Where r4 wrote "validation report" the figure now stands, marked "validation". **No rule, table, code, tuning field, `meta` key or value changes against r4.**
+
+| Section | Changed in r5 |
+| --- | --- |
+| 23.1, 23.3 | the figures of validation for MS1, MS3, MS4, MS6 to MS8, MS10 to MS12, MS14, MS16; the holdout seeds 200 to 299; the other sets. L-E29's count is **5** (L-E49). MS16's floor clause is an **accepted miss** (seeds 189 and 228; L-E47). MS3 is 92.5% on the sweep and 89% on the holdout: the bound is narrow (L-E48) |
+| 23.4, 23.5, 23.6 | lesser kinds after round 2; the worlds of the least side richness and of the least richness of GM12; `unleash` after round 2 and the holdout |
+| 23.7, 24, 24.1 | the suites on five presets; pins and goldens recorded; hash cases `p6-dark-1024` = seed 21 and `p6-sides-1024` = seed 123 (L-E49) |
+| 29 | item 26 struck (L-E46, already in r4's text); item 28 restated; **new** items 35 (MS16's floor clause, L-E47) and 36 (seed 38, `side_pass`, under no hash case, L-E49); the closing "Validation" paragraph: done |
 
 **Lead rulings** (`docs/reviews/p6-09e-lead-rulings.md`), each taken into the text at the section named:
 
@@ -12,6 +21,7 @@ Stage spec, **r4, as built** (revision notes at the end). Generator **0.63.0** (
 - L-E20 (calibrated bases; 14.1), L-E21 (MS8 an accepted miss; 23), L-E22 (MS3 and MS4 narrow; 23.3), L-E23 (the fallback side unreached; 23.7), L-E24 (`unleash` left; 23.6), L-E25 (witness seeds; 23.4, 24.1).
 - L-E26 (a second round), L-E27 and L-E44 (Q-P6-09e-9; 27), L-E28 (the audit's advisories; 29), L-E29 (two-sided through the dark side alone; 23.3), L-E30 (r3 approved, seven points; 4.3.1, 9.5, 9.5.1, 10.3, 17, 28).
 - L-E31 (an advocate that is no actor; 10.3), L-E32 and L-E41 (the wronged set V⁺ widened; 9.5.1), L-E33 and L-E41 (a realm allied to both sides; 9.5), L-E34 (a dead figure wants nothing; 10.1), L-E35 ("wants to be restored"; 18.1), L-E36 and L-E42 (MS18 to MS20 restated; 23.3), L-E37 (`cult_in`, `faith_of`; 11.1.1, 28, 29), L-E38 (fixtures dropped; 24.1), L-E39 (the poorest world; 23.5), L-E40 (the caps of 4.3.1), L-E43 (test-side faults; 18.1, 24.1), L-E45 (no third round; 29).
+- L-E46 (GM9's loser clause excuses co-leads; 29 item 26), L-E47 (MS16's floor clause an accepted miss; 23.3, 29 item 35), L-E48 (MS3 restated; 23.3, 29 item 28), L-E49 (the data reference at 0.63.0; L-E29's count 5; the hash cases; 23.3, 24.1, 29 item 36).
 
 **Changed in r4**, by section. **No column, table, code, tuning field or `meta` key changes against r3; schema 38 as built stands.**
 
@@ -1018,7 +1028,7 @@ Seeds 0 to 199 at 1024, the calibrated bases of 14.1, engine and reference agree
 
 | # | After round 1 | Verdict |
 | --- | --- | --- |
-| MS1 | two-sided 200 of 200; `side_pass` 1 in 12 worlds (6%); two-sided through the dark side alone: 4 by `matter_side.rule` (70, 92, 119, 187; the calibration wrote 5, L-E29) | met |
+| MS1 | two-sided 200 of 200; `side_pass` 1 in 12 worlds (6%); two-sided through the dark side alone: 4 by `matter_side.rule` (70, 92, 119, 187; the calibration wrote 5, L-E29; validation confirms 5, with seed 101, 23.3) | met |
 | MS2 | endings median 3, min 2, max 4 (two endings in 54 worlds) | met |
 | MS3 | both first sides voiced in 182 worlds (91%); 86% on the holdout seeds 200 to 299 | met narrowly, accepted as measured (L-E22) |
 | MS4 | witness rows with stance 0: 7%; an uncommitted realm or order in 106 worlds (53%); 48% on the holdout | met narrowly, accepted as measured (L-E22) |
@@ -1058,29 +1068,41 @@ Same worlds and data. Every bound marked † is a starting bound: the reference'
 
 ### 23.3 Measured after round 2 (r4)
 
-Seeds 0 to 199 at 1024, shipped values. Engine and reference agree row for row on 200 of 200 worlds (`check-world --cli`, 0 differences). No value moved in round 2 and no sweep was run. Sources: impl notes "Round 2 integration"; tests notes Part 5 (the reference's census); the critic's re-read (marked "critic"). **"Validation report"** marks a figure that the records do not hold after round 2, or that validation records.
+Seeds 0 to 199 at 1024, shipped values. Engine and reference agree row for row on 200 of 200 worlds (`check-world --cli`, 0 differences). No value moved in round 2 and no sweep was run. Sources: impl notes "Round 2 integration"; tests notes Part 5 (the reference's census); the critic's re-read (marked "critic"); the validation report `docs/reviews/p6-09e-validation.md` (marked "validation"; r5), which measured the sweep again and a holdout of seeds 200 to 299.
 
 | # | Bound that binds | Measured after round 2 | Verdict |
 | --- | --- | --- | --- |
-| MS1 | two-sided in at least 95%; at most 10 one-sided | two-sided **200 of 200**; one-sided none; `side_pass` 1 in 12 worlds (6%). Two-sided through the dark side alone: the records differ, 4 by `matter_side.rule` (70, 92, 119, 187; critic, L-E29) and 5 by the reference's census: **validation report** | met |
+| MS1 | two-sided in at least 95%; at most 10 one-sided | two-sided **200 of 200**; one-sided none; `side_pass` 1 in 12 worlds (6%). The twelve: 38, 53, 66, 94, 95, 96, 122, 133, 151, 161, 163, 178. Two-sided through the dark side alone: **5** (70, 92, 119, 187 and 101; validation, L-E49). The count of 4 took worlds with two side rows; seed 101 stores three, and its second (rule 3) has no opener, so without the dark side it is one-sided. Holdout (validation): two-sided 98 of 100, one-sided seeds 233 and 272; `side_pass` 1 in 3 (200, 231, 256); through the dark side alone 2 (213, 288) | met |
 | MS2 | median at least 3; at least 2 in every world | 2, 3 and 4 endings in 59, 112 and 29 worlds: median 3, least 2. 570 endings and 478 sides in the 200 great matters (576 and 483 at round 1) | met |
-| MS3 | each of the first two sides voiced in at least 90% | **185 worlds (92.5%)**, from 182. The 93% that r3 expected was not reached. Holdout seeds 200 to 299 (86% at round 1): validation report | met narrowly; accepted as measured (L-E22). Validation restates the bound as measured if the holdout stays under it |
-| MS4 | witness rows of stance 0 at most 25%; an uncommitted realm or order in at least 50% | an uncommitted realm or order in **134 worlds (67%)**, from 106. Share of witness rows with stance 0 (7% at round 1) and the holdout (48% at round 1): validation report | met; no longer narrow on seeds 0 to 199 |
+| MS3 | each of the first two sides voiced in at least 90% | **185 worlds (92.5%)**, from 182. The 93% that r3 expected was not reached. Holdout seeds 200 to 299 (86% at round 1): **89 worlds (89%)** (validation). Other sets go lower (MS14 in detail) | met on seeds 0 to 199, **narrowly missed on the holdout**; accepted as measured (L-E22). Restated by L-E48: the bound of 90% is narrow, met at 92.5% on the calibrated set and at 89% off it; P6-10 measures it again after its changes (29 item 28) |
+| MS4 | witness rows of stance 0 at most 25%; an uncommitted realm or order in at least 50% | an uncommitted realm or order in **134 worlds (67%)**, from 106. Witness rows with stance 0: 39 of 504 (7.7%; 7% at round 1). Holdout (48% at round 1): 21 of 247 (8.5%) and 58 worlds (58%) (validation) | met on both sets; no longer narrow |
 | MS5 | no kind above 30%; 10 of 13 regular kinds at 2% or more | largest `old_enmity`, 47 worlds (23.5%); 10 of 13 at 2% or more; all thirteen occur (23.4) | met |
-| MS6, MS7 | 10%; 5 | not measured again (10 worlds and 5 scourges at round 1; one world changed kind): validation report | met at round 1 |
-| MS8 | reason 8 at most 15% of keys | reason 8 on 20% of keys (172 of 821 at round 1; "as before" by the census; six last refuges changed their key sets, 29 item 15). The exact count: validation report | **accepted miss (L-E21)**; no world lacks a key of reason 1 to 5 |
+| MS6, MS7 | 10%; 5 | MS6: 10 worlds (5%), as at round 1; the oldest is seed 105, year 4449; holdout 7 (7%). MS7: 5 scourges under 500 dead, as at round 1; median `n_d` 4,180, fewest 0 (seed 18); holdout 0 (validation) | met; MS7 at the bound |
+| MS8 | reason 8 at most 15% of keys | reason 8 on 20% of keys (172 of 821 at round 1; "as before" by the census; six last refuges changed their key sets, 29 item 15). The exact count: **171 of 820 keys (20.9%)**; keys by reason 1 to 8: 524/9/0/49/33/11/23/171. Holdout: 87 of 412 (21.1%), and no world without a key of reason 1 to 5 (validation) | **accepted miss (L-E21)**; no world lacks a key of reason 1 to 5 |
 | MS9 | full lesser matters: at least one in 90%; 80% of those linked | at least one in 188 worlds (94%), all 188 linked. None in twelve worlds, the same twelve as at 0.62.0 and at round 1. 452 lesser matters, 27 of them one-sided (critic) | met |
-| MS10, MS11 | each state 15%; no repeated title | not measured again (32.5%, 32%, 35.5% and no repeat at round 1; seed 86 alone changed): validation report | met at round 1 |
-| MS12 | at least 2 endings and 1 opener | holds in every world; the poorest world is in 23.5. Side richness, median and least: validation report | met |
-| MS14 | invariants hard | invariants 2 to 27: no world fails; invariant 28: no world differs. Other sets: validation report | met |
+| MS10, MS11 | each state 15%; no repeated title | states 65 / 63 / 72 worlds (32.5%, 31.5%, 36%; 32.5%, 32%, 35.5% at round 1; seed 86 alone changed); holdout 30 / 24 / 46. No repeated title; the fallback title in 0 worlds (validation) | met |
+| MS12 | at least 2 endings and 1 opener | holds in every world; the poorest world is in 23.5. Side richness: median 16, least 10 (seed 70); holdout median 16, least 9 (seed 233) (validation) | met |
+| MS14 | invariants hard | invariants 2 to 27: no world fails; invariant 28: no world differs. Holdout and the seven other sets (120 worlds): no failing world; `check-world --cli` 0 differences in all 120 and in 60 of 60 of the sweep and holdout (validation; MS14 in detail) | met |
 | MS15 | reported | 23.6 | — |
-| MS16 | `rumour_towns` ≥ 2 in at least 99%; at most 2 worlds with 1, none of them with three or more standing settlements | ≥ 2 in **199 worlds**; median 4. Seed 189, "The Sleeper of the Nest of Thairnbomm", has 1 after its merge (a co-lead has no rumour row). Whether seed 189 has three or more standing settlements, which the floor clause forbids, is in no record: validation report | bound met; the floor clause is open for seed 189 |
+| MS16 | `rumour_towns` ≥ 2 in at least 99%; at most 2 worlds with 1, none of them with three or more standing settlements | ≥ 2 in **199 worlds**; median 4. Seed 189, "The Sleeper of the Nest of Thairnbomm", has 1 after its merge (a co-lead has no rumour row). **Seed 189 has 66 standing settlements**, which the floor clause forbids: its three rumour rows (the matter's approach, the seats of sides 1 and 2) all name Nairnti Hold (s23). Holdout: ≥ 2 in 99 of 100; seed 228, "The Sleeper of the Coils of Tairndourk", has 1 with 62 standing settlements, the same shape. Both are sealed horrors with an oath-guard; invariant 22 holds (validation) | bound met; **the floor clause is missed** for seed 189 (and holdout seed 228): **accepted miss (L-E47)**, the fix a P6-10 item (29 item 35) |
 | MS17 | 0 | **0** in every matter of every world: no actor on a side whose ending names it or its realm the loser, none at odds with a lead's realm, no parted pair on one side, no caster-out on a holding side. The bars moved 218 actors over all matters: B1 30, B2 184, B3 4, B4 none; 15 went to another side and 203 became uncommitted. L-E32 widened V⁺ in 27 matters (4 great) and moved 20 actors. L-E33 left 34 realms uncommitted, 12 of them in great matters. Dead figures with a want: none | met |
 | MS18 | as restated by L-E36: duplicate endings among allied gainers at most 2; all duplicates at most 30 | allied **0**; all **25** (rival claimants, mostly of an old enmity; 30 at round 1). Sides merged in 5 great matters (21, 29, 180, 183, 189) and 14 matters in all; no matter fell to one side; the guard decided in none | met |
 | MS19 | as restated by L-E42: every `reconcile` or `destroy` ending with a candidate that **qualifies** (10.3) has an advocate | **0 exceptions** (invariant 26). Reported, not bounded: `reconcile` favoured by no one in 38 of 64 endings (60 of 65 at round 1); `destroy` in 28 great matters (28); all outcomes 66 of 570 (88 of 576). Step 10 added 3 actor rows | met as restated; r3's bounds (50%, 15, 45) were missed and are withdrawn |
 | MS20 | as restated by L-E36: the first side without a voice in at most 12 great matters | **11** (13 at round 1): seeds 2, 29, 65, 105, 149, 165, 167, 169, 183, 189, 194. Borrowed voices in great matters by row 1/2/3/4 of 11.1.1: 0/2/0/2; 27 over all matters (critic) | met as restated; r3's bound of 6 was missed |
 | MS21 | fewer than 6 events in at most 3 last refuges; median at least 8 | 24 last refuges store 9 to 12 events, median 12 (20 of them 12; critic), none below 6. W is empty in seeds 35 and 100 (a foe, no war event with it). Seeds 60 and 87 store 12 each | met |
 | MS22 | at most 10 worlds change kind | **1**: seed 86, `old_enmity` to `last_refuge`, "The Twilight of the Warband of Azaak" (critic). The last refuge scored 1272 against 1264 at round 1 and failed the floor test with 2 stored events; with W it stores 12 | met |
+
+**MS14 in detail** (validation; r5). Other sets at the shipped values; invariants hold in every world.
+
+| Set | Worlds | Two-sided | Both first sides voiced | Side richness median, least | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 512 | 20 | 20 | 20 | 17, 10 | |
+| `civs4` | 20 | 20 | 19 | 17, 11 | |
+| `turbulent` | 20 | 20 | 17 | 17, 12 | |
+| monster pressure low | 20 | 19 | 15 | 17, 7 (seed 11) | seed 11 one-sided |
+| monster pressure high | 20 | 20 | 18 | 17, 10 | two rest on the dark side |
+| single race | 10 | 5 | 5 | 10, 6 (seed 0) | ladder step 4 in seed 5; `rumour_towns` median 2 |
+| 2048 | 10 | 10 | 9 | 15, 12 | `side_pass` in one |
 
 **MS19 in detail.** Of the 38 unfavoured `reconcile` endings, 34 have no listed candidate in the matter's history and 4 have one that does not qualify (seeds 49, 106, 150, 166: it sits on a side, holds the heart and wants to keep it, or has an alliance with one party and only trade with the other). The engineer's scan of the whole history in place of X counts 8 with a candidate (adding 47, 109, 157, 190, whose refusals lie outside X); the rule reads X, so the reference's 4 is the figure of the rule. Of the 28 unfavoured `destroy` endings, 18 have no listed candidate (14 monsters with no 51, 87 or 136, and 4 relics with no caster-out) and 10 have a hunter that leads a side (seeds 13, 19, 31, 41, 53, 108, 138, 140, 158, 164). Endings with no advocate are left to P6-10 and quest generation (29 item 11).
 
@@ -1106,7 +1128,7 @@ Seeds 0 to 199 at 1024, shipped values. Engine and reference agree row for row o
 
 ### 23.4 Kinds of the great matter, with witnesses (r4)
 
-Great matters after round 2. The lesser column and the column for 0.62.0 are the calibration's, after round 1; the lesser kinds after round 2 are in the validation report (the count of lesser matters, 452, and the twelve worlds without one did not move).
+Great matters after round 2. The lesser column and the column for 0.62.0 are the calibration's, after round 1; the lesser kinds after round 2 (validation) equal that column but for `old_enmity` 107 (+1) and `last_refuge` 14 (−1); the count of lesser matters, 452, and the twelve worlds without one did not move.
 
 | Kind | Great, of 200 | At 0.62.0 | As a lesser matter (round 1) | Witness seed (great; tests notes 16) |
 | --- | --- | --- | --- | --- |
@@ -1135,6 +1157,7 @@ Great matters after round 2. The lesser column and the column for 0.62.0 are the
 ### 23.5 The poorest world and the dullest worlds (r4)
 
 - **The poorest world** by sides + voices + endings + places + keys + events (L-E39): **seed 152, "The Blight on the Drowsing Reaches"**, `blighted_land`, unredressed, score 1563: 2 sides, 2 voices, 2 endings, 7 places, 4 keys, 3 events, sum 20; 3 rumour settlements. It is two-sided, not thin and not widened. Round 2 did not change it: three events of 5930 to 5978 and two parties (critic). It replaces seed 87 as the floor case and is the `poorest` witness of the tests.
+- **The least side richness** (MS12; validation): **seed 70, "The Bane of the Weathered Tangle"**, `dark_relic`, contained: 2 sides (`destroy`, and the dark side's `unleash`), 1 voice, 2 endings, 5 actors with a stance; sum 10. **The least richness of GM12** (validation): **seed 122, "Esmi the Black, Scourge of the Warrens of Nitch"**, `scourge`, unredressed, richness 16 (places 5, actors 7, keys 2, events 5): 3 sides (`recover`, `keep`, `possess`), 3 voices, 4 endings. On the holdout the least side richness is 9 (seed 233, one-sided).
 - **Next**: seed 122, "Esmi the Black, Scourge of the Warrens of Nitch" (22); then seeds 50, 160 and 187 (25 each). Seed 87, "The Twilight of the Dald League", the poorest at round 1 with 19, now has 27.
 - **Lowest score**, unchanged by round 2 (invariant 28): 929, seed 41, "Gik, Scourge of the Circle of Shyia"; then seeds 53 (961) and 133 (964).
 - **One side only**: no world of 200. No world is thin, widened or sideless.
@@ -1143,7 +1166,7 @@ Great matters after round 2. The lesser column and the column for 0.62.0 are the
 
 ### 23.6 The dark line (MS15; L-E3, L-E10, L-E24)
 
-Round 2 changed no rule of 9.6, and the one world that changed kind (seed 86) is of neither a dark kind before nor after. The figures below are the calibration's unless marked; the counts of `unleash` after round 2 are in the validation report.
+Round 2 changed no rule of 9.6, and the one world that changed kind (seed 86) is of neither a dark kind before nor after. The figures below are the calibration's unless marked; validation measured them again after round 2 and found them equal (43 great matters of a dark kind, 25 with a dark side, steps 3/6/15/1, `unleash` in 21, 103 and 128 worlds), but for the voiced dark sides, 16. Holdout (validation): 25 great matters of a dark kind, 12 with a dark side, steps 4/0/8/0; `unleash` in the great matter of 6 worlds and in some matter of 53; a dark side in some matter of 67.
 
 - Great matters of kind 1, 2, 3 or 5: 43 (21.5%). With a dark side: **25**, before and after round 2 (seeds 13, 21, 22, 41, 43, 53, 70, 72, 92, 94, 96, 101, 104, 108, 119, 127, 128, 133, 137, 142, 149, 165, 175, 187, 194). By DARK step 1/2/3/4: 3/6/15/1. The lead is a cult in 10 and an evil realm in 15; 15 had a voice at round 1.
 - **Step 4 alone** makes the second side in one world, seed 133, far under the one in five of L-E3. After round 2 that cult has a voice, the ruler of the clan whose faith it is (critic).
@@ -1167,7 +1190,7 @@ None of these occurs in seeds 0 to 199 at the shipped values. Each is proved by 
 | bar B4 as the reported bar; a K4 subject that was cast out | 9.5.1, 9.2.1 | grids for B4; none for K4 |
 | a co-lead named the loser by its side's ending | 16 (audit A10) | — |
 
-Reached by few seeds: ladder step 2 (seed 123 only), `side_pass` 1 (12 seeds), merged sides on a great matter (5 seeds), a borrowed voice on a great matter (4), an advocate row added by step 10 (3 rows in 200 worlds). Validation takes seeds 123, 38 and 21 into account for the hash cases (L-E28).
+Reached by few seeds: ladder step 2 (seed 123 only), `side_pass` 1 (12 seeds), merged sides on a great matter (5 seeds), a borrowed voice on a great matter (4), an advocate row added by step 10 (3 rows in 200 worlds). Validation took seeds 123, 38 and 21 into account for the hash cases (L-E28): seeds 123 and 21 are cases (24.1); seed 38 is not, and none of the 27 cases is one of the twelve `side_pass` seeds, so that path is under no cross-compiler hash (L-E49; 29 item 36).
 
 ## 24. Tests, reference and golden values
 
@@ -1207,15 +1230,17 @@ New tests read the real `game/data` (`chrono_test::shipped_061()`).
 
 **As built** (tests notes Parts 1 to 6):
 
-- Three more entries came with round 2: `worldgen-tests-matter-sides-r3-unit` (`derive_matter_p609e_r3_unit_test.cpp`: the round 2 grids, and the reference's diagnostic lines `bar`, `colead`, `guard`, `advocate`, `borrow`, `k6step`), `worldgen-tests-matter-sides-r3-property` (`derive_matter_p609e_r3_property_test.cpp`: invariants 23 to 27 on seeds 0 to 9 at 512, `co_leads`, the witness list) and `worldgen-tests-slow-matter-sides-r3` (the witness worlds of round 2 at 1024, 24.1). The stage has **18 matter and partition entries, all green** on `linux-gcc-release`, the three slow ones among them. Other presets, MSVC and the full suite: validation report.
+- Three more entries came with round 2: `worldgen-tests-matter-sides-r3-unit` (`derive_matter_p609e_r3_unit_test.cpp`: the round 2 grids, and the reference's diagnostic lines `bar`, `colead`, `guard`, `advocate`, `borrow`, `k6step`), `worldgen-tests-matter-sides-r3-property` (`derive_matter_p609e_r3_property_test.cpp`: invariants 23 to 27 on seeds 0 to 9 at 512, `co_leads`, the witness list) and `worldgen-tests-slow-matter-sides-r3` (the witness worlds of round 2 at 1024, 24.1). The stage has **18 matter and partition entries, all green** on `linux-gcc-release`, the three slow ones among them. At validation: the full default suite 248 of 248 on `linux-gcc-release` and on `linux-clang-asan`; the matter, golden and partition entries 49 of 49 on each of `linux-clang-release`, `linux-gcc-debug` and `linux-clang-debug`; the three slow matter entries 3 of 3 on `linux-gcc-release`; lint 0 findings. MSVC: not measured at validation (CI scope `stage`, the lead's).
 - `grids-sides.txt` holds 131 grids (45 of round 1, 75 of round 2, 11 for L-E32 to L-E34); with `grids.txt` 186 grids and 658 hand-worked `expect` lines, 0 failures. `p6-09e-sides.txt` has 6,059 lines.
 - **Fixture families of the list above that were not written** (tests notes 8): `ladder-2-years`; `x-wider` per line of 4.3 (K2 and K8 are covered through other grids); the caps of `actors-new`; stance 2 and the three clauses of an aggrieved vassal apart; `sides-k03`, `-k04`, `-k06`, `-k07`, `-k10` to `-k13` as grids of their own (their lines run in the older grids and in 200 worlds); `sideless`; `sides_max`; `dark-k05` awake and asleep; the tie-breaks of DARK; the loser of `unleash` by its second clause; a region court; a ruined seat; `endings_max`; `keys-reason` 2 to 7; link ties 3 to 5; the voice of a figure lead and of a god. `opposed` is checked as a whole table in the golden, not by grids. They go to P6-10 (29 item 31).
 - The DARK step is not exposed by the stage (tests notes F-11): the reference's `dark` lines and the six diagnostic prefixes of round 2 are left out of the comparison with the engine. The count by step is the reference's.
 - Reader cases: `GM2-row` deletes kind 15; a case meant for GM5 may be reported by GM9 or GM10 first (16). 42 cases of this stage and 34 of 09b, and `GM9-loser` from round 2.
 - Witnesses: one great-matter witness per regular kind (23.4) and the ladder world 123; no lesser-matter witness. The `sides_witness` lines of `p6-09e-sides.txt` hold the kinds 14 and 15, rules 3, 4, 5 and 11, `unleash`, `dark_step_4`, `side_pass`, `rumour_rich`, `ladder` and `poorest` (seed 152 since round 2). The golden holds no line for a one-sided world or a side of rule 10, and the case asserts that.
-- The nine `dossier` lines of the golden are `PENDING-VALIDATION`; the world pins, `p3-01-data.txt` and `p6-09e-identity.txt` are validation's. The slow entry of the list above also has no one-sided witness: no world holds one.
+- The nine `dossier` lines of the golden, the world pins, `p3-01-data.txt` and `p6-09e-identity.txt` are validation's, **recorded at commit 7f6547d8** (r5): the 27 world pins after the five Linux presets agreed; the nine dossier hashes from the engine's text, the same on GCC and Clang (they prove stability, not correctness, as at 09b); the content hashes from `p3_data_reference.py`, extended by validation to 0.63.0 and accepted by L-E49, the engine printing the same; `p6-09e-identity.txt` (530 lines, five worlds) from the 0.62.0 binary, never re-recorded. The slow entry of the list above also has no one-sided witness: no world holds one.
 
 **Hash case**: `p6-sides-1024`: a default seed whose great matter is two-sided with at least three sides, a voice for each of the first two, a side of rule 3, 4 or 5, an uncommitted actor, a link, a key of reason 1 to 3 and rumour rows of sources 1 and 2; when no seed holds all, the one holding the most, the rest named by validation. A second case **`p6-dark-1024`**: a default seed whose great matter has a side of rule 11 that wants `unleash`; when seeds 0 to 199 hold none, one with a dark side at large, or with `unleash` in a lesser matter, and validation says which. `p6-matter-1024` stays.
+
+**As recorded** (validation; L-E49): **`p6-sides-1024` is seed 123**, "The War for Sprayholt", the one world chosen on ladder step 2: two sides and a `reconcile` ending whose advocate is an uncommitted realm (role 5, side 0). **`p6-dark-1024` is seed 21**, "The Shut Gate of Nammdou's Delving", a sealed horror: a dark side (rule 11) whose ending is `unleash`, and a merged side with a co-lead; four endings, two lesser matters, 25 links. All 27 cases are identical across the five Linux presets. Seed 38 (`side_pass` 1) is not a case (29 item 36).
 
 **Work split.** Engineer: 3 to 18 but the reference. Test writer: the reference, `grids-sides.txt`, goldens, entries. Validation: the identity golden, the census and calibration of 23, the two hash cases, the pins. Viewer engineer: 19. Determinism auditor: 22 and A2. World critic: the dossiers of the seven evidence seeds and thirteen more, at least three of them with a dark side, answering: is the matter the one a reader would name; are the sides real parties with wants a reader finds in the history; is any side or ending false to the record; is the dark party one a reader would believe wants the thing loosed (step 4 above all); do the rumour settlements point a traveller the right way; can a line of more than fetch steps be written from each dossier.
 
@@ -1439,7 +1464,7 @@ Points r2 left to the lead's judgement were ruled: step 4 of DARK stands (L-E3; 
 25. **A dead switch in `side_by_route`** (audit A9): `bool bars = true` is never changed. Remove it or make it a parameter.
 26. ~~**GM9's loser clause and co-leads** (audit A10).~~ Fixed before the merge (lead ruling L-E46, commit b82bbf7c): the clause excuses a co-lead; fixture `derive_matter_p609e_loser_test.cpp`.
 27. **DARK step 3 asks no tie besides enmity** (critic 5(d), R9): an evil realm at enmity with any victim suffices (the great matter of 165; lesser matters of 14 and 124). Ask nearness within `dark_reach_cells`, or the god's cult in that realm.
-28. **MS3 and MS4** (L-E22; calibration 6): met on seeds 0 to 199 and under their bounds on the holdout at round 1. The kinds that are not a quarrel of realms have leads without living speakers. Validation reports both sets after round 2 and restates the bounds as measured if the holdout stays under them.
+28. **MS3 and MS4** (L-E22; calibration 6): met on seeds 0 to 199 and under their bounds on the holdout at round 1. The kinds that are not a quarrel of realms have leads without living speakers. After round 2 (validation): MS4 is met on both sets (67% and 58%). MS3 is 92.5% on seeds 0 to 199 and **89% on the holdout**, lower in other sets (75% at low monster pressure, 50% with a single race). Restated by L-E48: the bound of 90% is narrow, met on the calibrated set and narrowly missed off it; P6-10 measures it again after its changes.
 29. **Golden lines kept by hand, and references that cannot confirm** (L-E19): the five `details` lines of `p4-05-browser.txt` keep their earlier values (the C++ output matches them; the older reference moves them); the empty world's 112 pages are taken from the built command line; `golden --check` cannot confirm the four older references for roads, floor, prizes and hooks (it failed the same way at 0.62.0 and before).
 30. **The slow matter entries on `windows-msvc-debug`** (tests notes 19): `worldgen-tests-slow-matter` and `-slow-matter-sides` grew by about two minutes each (500 s and 415 s on `linux-gcc-release`), and `-slow-matter-sides-r3` is new. Watch them at the phase close, where the debug presets and CI scope `full` first run.
 31. **Tests not written** (tests notes 8, 22, 26): the fixture families listed in 24; W4 and W6 of 18.1; invariant 28 in C++; `p6_09b_checks.hpp` counts the rows of step 10 in invariant 9, so a thin world with an advocate would fail it (no default world is thin); the DARK step is not exposed to the tests (F-11).
@@ -1450,7 +1475,12 @@ Points r2 left to the lead's judgement were ruled: step 4 of DARK stands (L-E3; 
 33. **An opener that is itself the choice** (critic F9, R10, G8): "against its foe" is the first service of 64 sides in 58 great matters, the foe being another side's lead; the first service then commits the player before the line opens. Seed 86 opens against a foe outside the matter. Keep that service for the step that commits.
 34. **Advocates, the uncommitted and the endings nobody favours** (items 10 to 12; Paul's direction of 1): a quest line may have the player win over an uncommitted party; 192 of them have a want now.
 
-**Validation** (not a later stage; listed so that nothing is lost): the figures marked "validation report" in 23.3 to 23.6; the count of worlds two-sided through the dark side alone (L-E29: 4 or 5); MS16's floor clause for seed 189; the holdout; the pins, the identity golden, the nine `dossier` lines, the hash cases with seeds 123, 38 and 21 (L-E28); cost and size.
+**Added at validation, for P6-10 (r5).**
+
+35. **MS16's floor clause** (L-E47; validation, defect report 1): seed 189 (66 standing settlements) and holdout seed 228 (62) have the great matter heard of in one settlement only: every rumour row of the matter and its sides names the same hold, and a co-lead of a merged side has no rumour row. An accepted miss of this stage, since a fix moves world bytes after the pins. P6-10: when every rumour row of the great matter falls on one settlement and others stand, a row is added at the court of a co-lead, else at the nearest other standing settlement; the floor clause is then measured as written. The two worlds are named in the changelog.
+36. **Seed 38 (`side_pass`) under no hash case** (L-E49; validation): none of the 27 cases is one of the twelve `side_pass` seeds (38, 53, 66, 94, 95, 96, 122, 133, 151, 161, 163, 178), so that path is under no cross-compiler hash. A third case with one of them covers it.
+
+**Validation** (not a later stage): **done**, 2026-12-27, PASS for the local gate; the report is `docs/reviews/p6-09e-validation.md`, the rulings on it L-E47 to L-E49. Its figures are in 23.3 to 23.7 and 24: the count of worlds two-sided through the dark side alone is 5 (L-E49); MS16's floor clause is missed for seed 189 (L-E47; item 35); the holdout is measured (MS3 at 89%, L-E48; item 28); the pins, the identity golden and the nine `dossier` lines are recorded (commit 7f6547d8); the hash cases are seeds 21 and 123, and seed 38 is none (item 36). Identity against 0.62.0: of the 106 `hash --detail` lines of five worlds only `file`, `schema`, `table meta` and the matter tables change. Cost and size, five seeds at 1024: no measurable cost (26.50 to 27.48 s of processor time against 26.51 to 27.52 s at 0.62.0; bound +0.2 s), and 16,384 bytes more per world (four pages; bound 20 KB at the median). Not measured at validation: CI scope `stage` (MSVC), the Godot extension entries, `MatterIndex::load` time (bound 80 ms), MS22 against the round-1 reference and MS13 beyond the census lines.
 
 ## Revision notes
 
@@ -1468,3 +1498,8 @@ Points r2 left to the lead's judgement were ruled: step 4 of DARK stands (L-E3; 
   - *Measured:* new subsections 23.3 to 23.7. MS8 is an accepted miss; MS3 and MS4 met and accepted as measured; MS18 to MS20 met as restated; MS17, MS21 and MS22 met; the poorest world is seed 152.
   - *Decided:* Q-P6-09e-9, a kind "a realm divided", for P6-10 (27).
   - *Left:* section 29 rewritten as numbered items. New decisions D-32 to D-35. Section numbers unchanged.
+- r5, **as built and validated** (2026-12-27; `docs/reviews/p6-09e-validation.md`; lead rulings L-E46 to L-E49). **No rule, table, code, tuning field, `meta` key or value changes against r4.**
+  - *Figures filled in:* every "validation report" of r4 in 23.3 to 23.7, 24 and 24.1, with the holdout seeds 200 to 299 and the other sets ("MS14 in detail").
+  - *Verdicts that moved:* MS16's floor clause is missed for seed 189 and holdout seed 228, an accepted miss (L-E47); MS3 is 92.5% on the sweep and 89% on the holdout, the bound narrow (L-E48); L-E29's count is 5, with seed 101 (L-E49).
+  - *Recorded:* the pins and goldens (commit 7f6547d8); hash cases `p6-dark-1024` = seed 21 and `p6-sides-1024` = seed 123.
+  - *Section 29:* item 26 struck (L-E46; already in the text); item 28 restated; new items 35 and 36; the "Validation" paragraph says done. Section numbers unchanged.
