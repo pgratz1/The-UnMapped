@@ -2158,7 +2158,7 @@ world shipped-0-512 line kind = scourge
 world shipped-0-512 line title = The Terror of the Barrows of Grunkgnuzz's Fall
 world shipped-0-512 line state = unredressed
 world shipped-0-512 dossier_skeleton 12 6b04cb1af842247561da515cf9ba15c3b68be6036f8b4cc9b604203e5b10b864
-world shipped-0-512 dossier PENDING-VALIDATION
+world shipped-0-512 dossier e8cc993586600ad356fdc3c6b107dc529de688235f00b88b0f91d5b979dd2d90
 world shipped-1-512 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-1-512 table matter 4 6959484be105b0bc2bf09be96006e8da534f1eb7a78452f74f4f2ca346357356
 world shipped-1-512 table matter_place 18 440106dd22cb97875844458fe8702dc846d10a61d8c4d1f9de2bd846e80ac12b
@@ -2201,7 +2201,7 @@ world shipped-1-512 line kind = dominion
 world shipped-1-512 line title = The Bound Crowns of Osh'zukh Fort
 world shipped-1-512 line state = at large
 world shipped-1-512 dossier_skeleton 39 7f142563f5a92b2141ef51b4fab7a321984d85e54236f57337391234f3b45e34
-world shipped-1-512 dossier PENDING-VALIDATION
+world shipped-1-512 dossier d93c6421da0fbcdff3a4bf23917fb95b8b788dc01a5382a886dd60e9af3281d1
 world shipped-2-512 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-2-512 table matter 3 a64e14483ea76e1b36bbabd707d97d87aa05fa81eace0094fa4c0e416ab5200b
 world shipped-2-512 table matter_place 14 4390a895dd301614ffbe58fcd4c51541aee6f61d8d62040ca043d6d40c479b44
@@ -2244,7 +2244,7 @@ world shipped-2-512 line kind = last_refuge
 world shipped-2-512 line title = The Last Hearth of Skrunk-Grot
 world shipped-2-512 line state = unredressed
 world shipped-2-512 dossier_skeleton 30 ed56e1a7d806cdd1f798764144766d03360dd3a87d5ec2f16789eb09c1634a8c
-world shipped-2-512 dossier PENDING-VALIDATION
+world shipped-2-512 dossier ee0dd7ec6dd5408632161ee985c13961e1a88f44248d19538975e1aa0197a95e
 world shipped-3-512 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-3-512 table matter 2 affd362380267cb8f11acbf0c85936d4295830e4b7a8078585aea32057a5fd0f
 world shipped-3-512 table matter_place 17 7eac08560d4dfb2f60663e5268785094779ae2bd6854ca0fd2991d8544745759
@@ -2287,7 +2287,7 @@ world shipped-3-512 line kind = old_enmity
 world shipped-3-512 line title = The Old Hatred of the Sneegg Horde and the House of Roelaele
 world shipped-3-512 line state = contained
 world shipped-3-512 dossier_skeleton 21 4c045580570bf2f19d77bb3ee2344ce0ba4c9829f3f3f4bbb850462e1a06a5fe
-world shipped-3-512 dossier PENDING-VALIDATION
+world shipped-3-512 dossier 4b653a54a519a2b1955441a731c868bdd59a0f88dbf73f66ccfd0066a7550166
 world shipped-4-512 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-4-512 table matter 3 e559d069d515521abdae1151709a36f00d768a7b1d59e24a664aa3fb8dc625a5
 world shipped-4-512 table matter_place 22 682e60965f5ece69ea29ec563bbffbc13ba74de6d21220aed7ad20a9ee10f8d7
@@ -2330,7 +2330,7 @@ world shipped-4-512 line kind = old_enmity
 world shipped-4-512 line title = The Old Hatred of the Realm of Sices and the Zuslit Horde
 world shipped-4-512 line state = contained
 world shipped-4-512 dossier_skeleton 30 b2472a5a34a6391c019c2b7a194163f5c7abdb3e7149ad0dfc36553ea33fcaf2
-world shipped-4-512 dossier PENDING-VALIDATION
+world shipped-4-512 dossier 6e85438e2805d8803210267ef26e1c108b6dab220c387bbb168cef2b1237c514
 world shipped-0-1024 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-0-1024 table matter 4 d5a2b880e743390187704680b678163a822a5552573c4198cbcf8924e042fa2b
 world shipped-0-1024 table matter_place 24 b89ba43cf1c411797f8e3bc1b6d296273561de526f89a7586491f81c87cb42a3
@@ -2373,7 +2373,7 @@ world shipped-0-1024 line kind = old_enmity
 world shipped-0-1024 line title = The Old Hatred of the Baskeeb Mob and the House of Nife
 world shipped-0-1024 line state = contained
 world shipped-0-1024 dossier_skeleton 39 e3ddeb6a40413888826fcc0f514f7c6b4bacdac2de3beefd61e1119276fa4bba
-world shipped-0-1024 dossier PENDING-VALIDATION
+world shipped-0-1024 dossier 9982044404861fd6a380553a6c52848d43718a90f02eada672fb31376c929d86
 world shipped-1-1024 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-1-1024 table matter 4 b5fb0a062214e9b857a1f25a55f916e646f32be7abcf16304c798458951fce9a
 world shipped-1-1024 table matter_place 26 743bca445db7f7cc7febcc3efd472953669353f662195f14064c03018d990d32
@@ -2416,7 +2416,7 @@ world shipped-1-1024 line kind = dominion
 world shipped-1-1024 line title = The Yoke of the Warrens of Zeez
 world shipped-1-1024 line state = at large
 world shipped-1-1024 dossier_skeleton 39 341671636dbb881e538b932e3e58c9596bc953ecfd52dac424cc1ce32a0b022c
-world shipped-1-1024 dossier PENDING-VALIDATION
+world shipped-1-1024 dossier ef33455353f93b5663c423545c5993e2625c6793bf250b461f04cbad8ed6ab18
 world shipped-7-1024 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-7-1024 table matter 4 981848dd6154afe3be57c3ae836981c05f5663b2de8daeca9b114bb6b6471ef4
 world shipped-7-1024 table matter_place 27 192c0758a4c0e746ffcf9223c76760756b918da28ad040d2232908c111255021
@@ -2459,7 +2459,7 @@ world shipped-7-1024 line kind = realm_besieged
 world shipped-7-1024 line title = The Long Defeat of the Mirwon League
 world shipped-7-1024 line state = at large
 world shipped-7-1024 dossier_skeleton 39 b5514f11d2bdd4b391beb016df71e103f18deb0b69758a1bd25955e60bd5ec40
-world shipped-7-1024 dossier PENDING-VALIDATION
+world shipped-7-1024 dossier 16c26c1d9c3e93342ffdb0b90de2854713cd8b49ac890f1e8c36b57f52f3bac0
 world shipped-42-1024 table matter_kind 15 ce1f3e685ddd8e26df473fdae5a55d2ec5b334608533e469524c6e7c5f637a9d
 world shipped-42-1024 table matter 4 c8d5697e5a32cff9990c58f9d30b666a2894d406307c1e541d02b89ebfa04ded
 world shipped-42-1024 table matter_place 27 b64c32f80f2f3c33851ce2dde22c5173aa4f3f33d578be387f219d7d65df11a3
@@ -2502,4 +2502,4 @@ world shipped-42-1024 line kind = fallen_realm
 world shipped-42-1024 line title = The Unavenged of Glalivedell
 world shipped-42-1024 line state = unredressed
 world shipped-42-1024 dossier_skeleton 39 70cc7b702199d68d69f465498ae3ed1241625ec637ccd89cd577db02efc74672
-world shipped-42-1024 dossier PENDING-VALIDATION
+world shipped-42-1024 dossier 17016001c21c7740b26ccb41107f18330e0b61e35e1e8d0cb2c9d2a18323a1ba

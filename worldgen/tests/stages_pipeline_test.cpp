@@ -492,10 +492,10 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     REQUIRE_FALSE(bytes.empty());
     CHECK(dbtest::read_file(dir.file("content.db")) == bytes);
     // The empty world of seed 0 with the content hash of no data, generator
-    // 0.62.0 (P6-09b, schema 37: bytes moved by meta and the eight matter tables; before: 0.61.0, P6-09a, schema 36: bytes moved by meta; before: 0.60.0, P6-09d, schema 35 unchanged: bytes moved by meta; before: 0.59.0, schema 35, P6-09: bytes moved by meta and the nine structure tables; before: 0.56.0, schema version 32 with r5's site_plan.sliver; P6-08c (L-M1): bytes moved by meta and the plan_kit and site_plan DDL; 0.55.0: schema 31; P6-08: 75 pages, bytes moved by meta and the three plan tables; 0.53.0: schema 29; P6-07b: bytes moved only by meta; P6-07: five hook tables, 70 pages; bytes moved only by meta and the new tables). The CLI case empty-seed-0 of P0-04 section 9 carries the content
+    // 0.63.0 (P6-09e, schema 38: bytes moved by meta and the twelve matter tables; before: 0.62.0, P6-09b, schema 37: bytes moved by meta and the eight matter tables; before: 0.61.0, P6-09a, schema 36: bytes moved by meta; before: 0.60.0, P6-09d, schema 35 unchanged: bytes moved by meta; before: 0.59.0, schema 35, P6-09: bytes moved by meta and the nine structure tables; before: 0.56.0, schema version 32 with r5's site_plan.sliver; P6-08c (L-M1): bytes moved by meta and the plan_kit and site_plan DDL; 0.55.0: schema 31; P6-08: 75 pages, bytes moved by meta and the three plan tables; 0.53.0: schema 29; P6-07b: bytes moved only by meta; P6-07: five hook tables, 70 pages; bytes moved only by meta and the new tables). The CLI case empty-seed-0 of P0-04 section 9 carries the content
     // hash of the shipped data since the `worldgen` kind was registered
     // (P0-03 amendment 17), so it differs from this value.
-    CHECK(worldgen::sha256_hex(bytes) == "64f80bca17fc2d7e21b5a5278fd2626fdd2bdea95a483ee33aa6dcc2d2d1b1d9");
+    CHECK(worldgen::sha256_hex(bytes) == "9f8d30e5173dfb0c4fccf659e370d7649f5ad7a7e8e34ec8c8a3719e629ffb0e");
     // The test pattern at several thread counts: identical bytes.
     worldgen::WorldParams t;
     t.seed = 0;
@@ -508,7 +508,7 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     const auto tp = dbtest::read_file(dir.file("tp1.db"));
     CHECK(dbtest::read_file(dir.file("tp2.db")) == tp);
     CHECK(dbtest::read_file(dir.file("tp5.db")) == tp);
-    CHECK(worldgen::sha256_hex(tp) == "54ebd199062a56b0b1ff8a515278cf98fb5601f1d6b1cb94f0dcb50f3b1cbb01");  // content hash of no data, generator 0.62.0 (P6-09b, schema 37: bytes moved by meta and the eight matter tables; before: 0.61.0, P6-09a, schema 36: bytes moved by meta; before: 0.60.0, P6-09d, schema 35 unchanged: bytes moved by meta; before: 0.59.0, schema 35, P6-09; before: 0.56.0, schema 32 with r5's site_plan.sliver; P6-08c (L-M1): bytes moved by meta and the plan_kit and site_plan DDL)
+    CHECK(worldgen::sha256_hex(tp) == "236bc6519fa97b76e217989bd0af9bc2d2b3e05ef3a2d327932e072f1c14a453");  // content hash of no data, generator 0.63.0 (P6-09e, schema 38: bytes moved by meta and the twelve matter tables; before: 0.62.0, P6-09b, schema 37: bytes moved by meta and the eight matter tables; before: 0.61.0, P6-09a, schema 36: bytes moved by meta; before: 0.60.0, P6-09d, schema 35 unchanged: bytes moved by meta; before: 0.59.0, schema 35, P6-09; before: 0.56.0, schema 32 with r5's site_plan.sliver; P6-08c (L-M1): bytes moved by meta and the plan_kit and site_plan DDL)
 }
 
 TEST_CASE("generate: an unusable stage limit, or a content hash that does not match, is fatal and leaves nothing") {

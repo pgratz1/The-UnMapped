@@ -5109,7 +5109,17 @@ def world_result(path, tun=None, data=None):
 # renderer (reading T-21), so these nine values are not computed here: validation records them from the engine's worlds
 # after linux-gcc-release and linux-clang-release print the same text (at 0.62.0: docs/reviews, P6-09b validation). A
 # world without a value is written as PENDING-VALIDATION and the test does not compare it.
-RECORDED_DOSSIER = {}   # the nine values of 0.62.0 are stale at 0.63.0 (P6-09e): validation records them again
+RECORDED_DOSSIER = {   # 0.63.0 (P6-09e validation, 2026-12-27: linux-gcc-release and linux-clang-release print the same text; the nine values of 0.62.0 were stale)
+    "shipped-0-512": "e8cc993586600ad356fdc3c6b107dc529de688235f00b88b0f91d5b979dd2d90",
+    "shipped-1-512": "d93c6421da0fbcdff3a4bf23917fb95b8b788dc01a5382a886dd60e9af3281d1",
+    "shipped-2-512": "ee0dd7ec6dd5408632161ee985c13961e1a88f44248d19538975e1aa0197a95e",
+    "shipped-3-512": "4b653a54a519a2b1955441a731c868bdd59a0f88dbf73f66ccfd0066a7550166",
+    "shipped-4-512": "6e85438e2805d8803210267ef26e1c108b6dab220c387bbb168cef2b1237c514",
+    "shipped-0-1024": "9982044404861fd6a380553a6c52848d43718a90f02eada672fb31376c929d86",
+    "shipped-1-1024": "ef33455353f93b5663c423545c5993e2625c6793bf250b461f04cbad8ed6ab18",
+    "shipped-7-1024": "16c26c1d9c3e93342ffdb0b90de2854713cd8b49ac890f1e8c36b57f52f3bac0",
+    "shipped-42-1024": "17016001c21c7740b26ccb41107f18330e0b61e35e1e8d0cb2c9d2a18323a1ba",
+}
 
 def world_lines(name, path):
     w, res, tables, meta = world_result(path)

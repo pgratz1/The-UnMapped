@@ -74,7 +74,7 @@ set -u
 # are given in run_generate below.
 P0_CASES='empty-phrase empty-seed-0 empty-seed-0-512 empty-seed-1 empty-seed-42 empty-seed-max pattern-seed-0 pattern-seed-42'
 GEO_CASES='geo-phrase-512 geo-seed-0-512 geo-seed-1-1024 geo-seed-42-512'
-HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024 p6-bridge-1024 p6-hooks-1024 p6-marks-1024 p6-matter-1024 p6-named-1024 p6-sea-1024'
+HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024 p6-bridge-1024 p6-dark-1024 p6-hooks-1024 p6-marks-1024 p6-matter-1024 p6-named-1024 p6-sea-1024 p6-sides-1024'
 CASES="$P0_CASES $GEO_CASES $HIST_CASES"
 
 # The cases whose world has a history (P3-07 18.6: every case except empty-*
@@ -163,6 +163,17 @@ run_generate() {
         # hold the sources M8, M11, M12 and M13. Seed 68, the only seed of 0
         # to 199 with both M12 and M13 at 1024.
         p6-marks-1024)           "$cli" generate --out "$2" --data "$data_dir" --seed 68 --map-size 1024 ;;
+        # P6-09e 23.7, L-E28 (the twenty-sixth and twenty-seventh cases; the
+        # audit's A1). p6-dark-1024, seed 21: a great matter (a horror sealed,
+        # "The Shut Gate of Nammdou's Delving") with a dark side (rule 11)
+        # whose ending is `unleash`, a merged side (a co-lead on side 2), four
+        # endings and two lesser matters. p6-sides-1024, seed 123: the one
+        # world of 0 to 199 chosen on ladder step 2 ("The War for Sprayholt",
+        # an open war), two sides and a `reconcile` ending whose advocate is
+        # an uncommitted realm; no lesser matter. Seed 38 (`side_pass` 1), the
+        # audit's third suggestion, is not a case.
+        p6-dark-1024)            "$cli" generate --out "$2" --data "$data_dir" --seed 21 --map-size 1024 ;;
+        p6-sides-1024)           "$cli" generate --out "$2" --data "$data_dir" --seed 123 --map-size 1024 ;;
         # P6-09b 23 (the twenty-fifth case): a default world whose great matter
         # is of a regular kind (a fallen realm, "The Ashes of Gritch Pit") with
         # one great dungeon tied to it (near), one free and one the heart of a

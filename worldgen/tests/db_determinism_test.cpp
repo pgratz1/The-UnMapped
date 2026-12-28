@@ -335,12 +335,12 @@ struct GoldenCase {
 };
 
 constexpr std::array<GoldenCase, 5> GOLDEN_CASES = {{
-    // P6-09b: re-recorded at 0.62.0, schema 37 (bytes moved by meta and the eight matter tables), observed from the built library (linux-gcc-release and linux-clang-asan agree) after the five Linux presets agreed on the 25 world-hash cases. Before: P6-09a: re-recorded at 0.61.0, schema 36 (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 24 world-hash cases. Before: P6-09d: re-recorded at 0.60.0, schema 35 unchanged (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 23 world-hash cases. Before: P6-09: re-recorded at 0.59.0, schema 35 (bytes moved by meta and the nine structure tables), observed from the built library after GCC and Clang agreed on the 23 world-hash cases. Before: P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
-    {"empty-phrase", 0, "The Unmapped", "3381300e767cbc5f7958bbf88b1abc29f735b11e61e7af9b11b461939c1f5ff3"},
-    {"empty-seed-0", 0, nullptr, "64f80bca17fc2d7e21b5a5278fd2626fdd2bdea95a483ee33aa6dcc2d2d1b1d9"},
-    {"empty-seed-1", 1, nullptr, "ff4094ccfbca3f3f28bc264e82fe463e7c7e3067af531413127dcee0fe7dcaff"},
-    {"empty-seed-42", 42, nullptr, "6ed827ab215d1876895957993d81f5e3ba0c6a9906e2846c698fe42c5766fd94"},
-    {"empty-seed-max", 18446744073709551615ULL, nullptr, "dca55fac22a919338fd133c69dc01f0b620af1b66d45626262ac126cd37409c4"},
+    // P6-09e: re-recorded at 0.63.0, schema 38 (bytes moved by meta and the twelve matter tables), observed from the built library (linux-gcc-release and linux-clang-asan agree) after the five Linux presets agreed on the 27 world-hash cases. Before: P6-09b: re-recorded at 0.62.0, schema 37 (bytes moved by meta and the eight matter tables), observed from the built library (linux-gcc-release and linux-clang-asan agree) after the five Linux presets agreed on the 25 world-hash cases. Before: P6-09a: re-recorded at 0.61.0, schema 36 (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 24 world-hash cases. Before: P6-09d: re-recorded at 0.60.0, schema 35 unchanged (bytes moved by meta), observed from the built library after the five Linux presets agreed on the 23 world-hash cases. Before: P6-09: re-recorded at 0.59.0, schema 35 (bytes moved by meta and the nine structure tables), observed from the built library after GCC and Clang agreed on the 23 world-hash cases. Before: P6-08c (L-M1): re-recorded at 0.56.0, schema 32 with r5's site_plan.sliver (values observed from the built 0.56.0 library, which the plan table DDL moved)
+    {"empty-phrase", 0, "The Unmapped", "c819cfb96212532b5709ba9119ed09fd92382a5bbddc94b7cd93222f63901db2"},
+    {"empty-seed-0", 0, nullptr, "9f8d30e5173dfb0c4fccf659e370d7649f5ad7a7e8e34ec8c8a3719e629ffb0e"},
+    {"empty-seed-1", 1, nullptr, "4a817fa520a136aff79654c26b8f9d72d8c0c284b55dae7b3c7295c86ca43798"},
+    {"empty-seed-42", 42, nullptr, "571c8f076cbb259e51cdeb8e1e79e17d096032d97d18b76f523f97943039fd9f"},
+    {"empty-seed-max", 18446744073709551615ULL, nullptr, "fce088608dc958b028bc5ef28c0fed6a0d93c6a7969f0ce3d85f5e4db413ff1a"},
 }};
 
 constexpr bool golden_pending() {
