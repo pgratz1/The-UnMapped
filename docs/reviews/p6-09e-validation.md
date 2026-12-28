@@ -19,7 +19,7 @@ Merge-gate run of `docs/specs/p6-09e-matter-sides.md` section 23, 2026-12-27, br
 
 All five presets built (rc 0). The suites ran one at a time with `-j 3`, after the pins. The Godot extension
 entries were not run (the plain tree, as at 09b). Lint: self-test 27 snippet files, 0 failures; tree 371 C++ and
-18 CMake files, 0 findings. No test failed at any point after the pins; there was no first red pass to debug.
+18 CMake files, 0 findings.
 
 ## Hash comparison
 
@@ -41,7 +41,7 @@ New cases (the audit's A1, L-E28):
 The 0.62.0 binary of `~/.cache/the-unmapped/build/p6-09b/linux-gcc-release` reproduced the `p6-matter-1024` pin
 of `main` at 985a9565, with `game/data` of that commit. Five worlds (0, 1, 42 at 512; 0, 7 at 1024): of the 106
 `hash --detail` lines only `file`, `schema`, `table meta` and matter tables change; four matter tables are added.
-Each history report (summary and full) differs in one line. The test now compares 571 assertions against the file.
+Each history report (summary and full) differs in one line.
 
 ## Pins recorded (commit 7f6547d8)
 
@@ -70,29 +70,20 @@ holdout). Invariants 2 to 27: no failing world in either set. Holdout: seeds 200
 | # | Bound | Seeds 0 to 199 | Holdout 200 to 299 | |
 | --- | --- | --- | --- | --- |
 | MS1 | two-sided 95%; at most 10 one-sided | 200; `side_pass` 12 | 98; one-sided 233, 272; `side_pass` 3 | met |
-| MS2 | median 3, least 2 | 3; 2 (59/112/29) | 3; 2 (37/46/17) | met |
 | MS3 | both first sides voiced, 90% | 185 (92.5%) | **89 (89%)** | met; holdout under the bound |
 | MS4 | stance 0 at most 25%; uncommitted 50% | 39 of 504 (7.7%); 134 (67%) | 21 of 247 (8.5%); 58 (58%) | met |
-| MS5 | no kind over 30%; 10 of 13 at 2% | `old_enmity` 47 (23.5%); 10 | 15% (two kinds); 11 | met |
 | MS6 | at most 10% | 10 worlds (5%); oldest seed 105, year 4449 | 7 (7%) | met |
 | MS7 | at most 5 scourges under 500 dead | 5; median `n_d` 4,180; fewest 0, seed 18 | 0 | met, at the bound |
 | MS8 | no key of reason 1 to 5: 10%; reason 8: 15% | 0 worlds; **171 of 820 (20.9%)** | 0; 87 of 412 (21.1%) | accepted miss (L-E21) |
-| MS9 | one full lesser in 90%; 80% linked | 188 (94%); 188 of 188 | 91; 91 of 91 | met |
 | MS10 | each state 15% | 65 / 63 / 72 (32.5, 31.5, 36%) | 30 / 24 / 46 | met |
-| MS11 | no repeated title; fallback 0 | none; 0 | none; 0 | met |
 | MS12 | 2 endings and an opener | every world; side richness median 16, least 10 | median 16, least 9 (seed 233) | met |
 | MS14 | invariants hard in other sets | below | | met |
 | MS15 | reported | 43 dark-kind great matters, 25 with a dark side, steps 3/6/15/1, 16 voiced | 25; 12; 4/0/8/0 | — |
 | MS16 | `rumour_towns` ≥ 2 in 99%; floor clause | 199; median 4; **seed 189 has 1 with 66 standing settlements** | 99; seed 228 has 1 with 62 | **floor clause missed** |
-| MS17 | 0 | 0 | — | met |
-| MS18 | allied duplicates at most 2; all at most 30 | 0; 25 | — | met |
 | MS19 | 0 exceptions | 0; unfavoured 66 of 570 (`reconcile` 38 of 64, `destroy` 28); 3 advocate rows | — | met |
-| MS20 | at most 12 | 11 | 8 | met |
-| MS21 | under 6 events in at most 3; median 8 | none; median 12 (24 refuges) | none; 12 | met |
 | MS22 | at most 10 change kind | not measured against round 1 (the kept older reference is round 2's first build: 0 worlds move) | — | as the spec records |
-| MS13 | reported | as spec 23.3; unchanged | | — |
 
-GM measures as the spec has them (GM2 floor 0 in 199, step 2 in seed 123; GM9 none linked in seed 48; no thin world).
+MS2, MS5, MS9, MS11, MS13, MS17, MS18, MS20, MS21 and the GM measures: as spec 23.3 has them, measured again here with the same figures (`census.txt`); all met.
 
 ### Figures the spec leaves to this report
 
@@ -102,7 +93,7 @@ GM measures as the spec has them (GM2 floor 0 in 199, step 2 in seed 123; GM9 no
 - **MS1 `side_pass` seeds**: 38, 53, 66, 94, 95, 96, 122, 133, 151, 161, 163, 178 (holdout 200, 231, 256).
 - **23.3 MS3, MS4 holdout**: 89%; 8.5% and 58%. MS3 stays under 90% on the holdout (86% at round 1), so by L-E22
   the spec restates the bound as measured.
-- **23.3 MS6, MS7, MS10, MS11**: in the table; all as at round 1.
+- **23.3 MS6, MS7, MS10, MS11**: in the table (MS11: no repeated title, fallback 0); as at round 1.
 - **23.3 MS8**: 171 of 820 keys, by reason 1 to 8: 524/9/0/49/33/11/23/171.
 - **23.3 MS12**: side richness median 16, least 10.
 - **23.3 MS16, seed 189**: 66 standing settlements, so the floor clause ("none with three or more") **fails**.
@@ -163,8 +154,7 @@ median). Sweep sizes: median 7,538,688 bytes, 7.18 to 8.26 MB.
    built). Holdout seed 228, "The Sleeper of the Coils of Tairndourk", is the same shape (62 settlements). Both
    are sealed horrors with an oath-guard. Invariant 22 holds.
 2. **MS3 on the holdout is 89%**; other sets go lower (75% at low monster pressure, 50% single race).
-3. **Single-race worlds**: 5 of 10 one-sided. No bound applies (MS14), reported as the thinnest set again.
-4. **`side_pass`** is under no hash case (above).
+3. **`side_pass`** is under no hash case (above).
 
 ## Not run
 
@@ -177,7 +167,6 @@ median). Sweep sizes: median 7,538,688 bytes, 7.18 to 8.26 MB.
 
 ## Kept output
 
-No map images: the stage changes no map. Under `~/.cache/the-unmapped/out/p6-09e/val/` (on the second disk):
-`stepA.summary` to `stepC.summary`, build and ctest logs, `hashes/`, `identity/`, `dossier/` and
-`dossier-hashes.txt`, `census.txt`, `census-hold.txt`, `hold/` (100 worlds), `sweep` (a link to `r2b/worlds`, with
-the dossiers), `cw/`, `ms14/`, `cost.txt`, `inline-*.log`.
+No map images: the stage changes no map. Under `~/.cache/the-unmapped/out/p6-09e/val/`: `step*.summary`, the logs,
+`hashes/`, `identity/`, `dossier/`, `census*.txt`, `hold/`, `sweep` (a link to `r2b/worlds`, with the dossiers),
+`cw/`, `ms14/`, `cost.txt`.
