@@ -19,3 +19,11 @@ Sources: the engineers' and the test writer's reports (`p6-09f-impl-notes.md`, `
 - **L-F10. T14's "missing directory" subcase** checks that the whole files directory, holding foreign `.partial` files under other names, is unchanged; no file can exist in a missing directory.
 - **L-F11. `gdext-terrain-check` T264 and `gdext-headless-check` W2 are not defects of this stage.** W2 fails on the lead's machine because Paul's local `override.cfg` sits in the run copy; the same script passes without it. T264 fails intermittently with the reported jump varying between runs, which fits the race between the check's tight `wind_update(h, false)` loop and the mist window built on a worker thread (`terrain_check_wind.cpp` about line 277). T143's field hashes held (`2e5f49469241b5d0 0dec45899d6fae57 8adc8ca5fadcb727`). CI's `gdext-linux` job is the arbiter; the T264 fix (pass `wait = true` in the check) goes to the 3D track.
 - **L-F12. For P6-10:** `worldgen-cli-tests-plans` passes in 0.00 s because its version guard names generator 0.55.0, so both default cases of `cli_plans_test.cpp`, including the `render --plan` / `--plans` drawing case, skip themselves. Found by the test writer and the engineer independently.
+
+## On the audit (2027-01-01)
+
+Source: `docs/reviews/p6-09f-audit.md` (pass, advisories A1 to A3).
+
+- **L-F13. A1 is fixed:** `OutputClaim::release` removes the journal before the partial, so a claimant that takes the suffix between the two removals cannot lose its live journal.
+- **L-F14. A2 is fixed by a mode argument:** `OutputClaim::create(out_utf8, mode)` takes the POSIX creation mode (ignored on Windows); the writer passes 0644 (L-F1) and the CLI passes 0666, so reports and images keep the mode `std::ofstream` gave them before the stage. The spec's 3.3 is amended by this ruling.
+- **L-F15. A3 is accepted as an advisory.** On Windows a name whose deletion is pending may report access denied rather than "exists", so two concurrent writers could, rarely, see `output_write_failed`; T5 and T12 on the Windows presets are where it would show. Validation notes any such failure here before it is called a defect.
