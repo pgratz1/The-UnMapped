@@ -42,8 +42,12 @@ public:
     // exclusively as an empty file (P6-09f 3.3). A suffix whose journal or
     // aside name is in use counts as taken. output_write_failed if the
     // partial cannot be created or all 100 names are taken.
+    // mode is the POSIX creation mode of the partial, less the umask, and so
+    // the mode of a new <out>; it is ignored on Windows. WorldWriter passes
+    // 0644, the mode SQLite gives a file it creates (L-F1); worldgen-cli
+    // passes 0666, the mode std::ofstream gives one (L-F14).
     // Precondition: out_utf8 is accepted by path_from_utf8 and not empty.
-    [[nodiscard]] static Result<OutputClaim> create(std::string_view out_utf8);
+    [[nodiscard]] static Result<OutputClaim> create(std::string_view out_utf8, std::uint32_t mode);
 
     OutputClaim(OutputClaim&& other) noexcept;
     OutputClaim& operator=(OutputClaim&& other) noexcept;

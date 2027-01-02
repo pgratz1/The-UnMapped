@@ -113,7 +113,7 @@ TEST_CASE("P6-09f T1: a claim's names, the empty partial, a second claim beside 
     const std::string out = dir.file("world.db");
     std::optional<OutputClaim> first;
     {
-        auto r = OutputClaim::create(out);
+        auto r = OutputClaim::create(out, 0644U);
         REQUIRE_MESSAGE(r.ok(), message_of(r));
         first.emplace(std::move(r).value());
     }
@@ -125,7 +125,7 @@ TEST_CASE("P6-09f T1: a claim's names, the empty partial, a second claim beside 
 
     std::optional<OutputClaim> second;
     {
-        auto r = OutputClaim::create(out);
+        auto r = OutputClaim::create(out, 0644U);
         REQUIRE_MESSAGE(r.ok(), message_of(r));
         second.emplace(std::move(r).value());
     }
@@ -137,7 +137,7 @@ TEST_CASE("P6-09f T1: a claim's names, the empty partial, a second claim beside 
         first.reset();
         CHECK(dbtest::dir_entries(dir.path()) == Names{"world.db.partial-" + suffix(1)});
         // k starts at 0 in every call of create (3.2)
-        auto again = OutputClaim::create(out);
+        auto again = OutputClaim::create(out, 0644U);
         REQUIRE(again.ok());
         CHECK(again.value().partial_utf8() == partial_name(out, 0));
     }
@@ -154,7 +154,7 @@ TEST_CASE("P6-09f 3.1: the destructor removes the partial and its journal, nothi
     dbtest::TempDir dir("claim-destructor");
     const std::string out = dir.file("world.db");
     {
-        auto r = OutputClaim::create(out);
+        auto r = OutputClaim::create(out, 0644U);
         REQUIRE(r.ok());
         {
             const OutputClaim moved = std::move(r).value();
@@ -183,7 +183,7 @@ TEST_CASE("P6-09f 3.1, 4.1: place puts the partial's bytes at <out>; a placed cl
             dbtest::write_file(out, Bytes{9, 9, 9, 9});
         }
         {
-            auto r = OutputClaim::create(out);
+            auto r = OutputClaim::create(out, 0644U);
             REQUIRE(r.ok());
             OutputClaim claim = std::move(r).value();
             dbtest::write_file(claim.partial_utf8(), Bytes{1, 2, 3});
@@ -208,7 +208,7 @@ TEST_CASE("P6-09f 3.3, 11 (L-F1): the partial and the world file have mode 0644 
     const auto perms_of = [](const std::string& p) { return fs::status(worldgen::db::path_from_utf8(p)).permissions(); };
     const fs::perms expected = perms_of(probe) & ~(fs::perms::group_write | fs::perms::others_write);
     {
-        auto r = OutputClaim::create(out);
+        auto r = OutputClaim::create(out, 0644U);
         REQUIRE(r.ok());
         CHECK(perms_of(r.value().partial_utf8()) == expected);
     }
@@ -251,7 +251,7 @@ TEST_CASE("P6-09f T3: a foreign journal or aside file of a suffix makes finalize
             const std::string foreign = journal ? journal_name(out, 0) : aside_name(out, 0);
             dbtest::write_file(foreign, Bytes(512, 0x11));
             {
-                auto r = OutputClaim::create(out);
+                auto r = OutputClaim::create(out, 0644U);
                 REQUIRE(r.ok());
                 CHECK(r.value().partial_utf8() == partial_name(out, 1));
                 CHECK_FALSE(dbtest::exists(partial_name(out, 0)));  // the empty partial of k = 0 is removed again
@@ -288,7 +288,7 @@ TEST_CASE("P6-09f 3.3 step 2, 3: a directory or a dangling symbolic link at a na
     }
     const Names before = dbtest::dir_entries(dir.path());
     {
-        auto r = OutputClaim::create(out);
+        auto r = OutputClaim::create(out, 0644U);
         REQUIRE_MESSAGE(r.ok(), message_of(r));
         CHECK(r.value().partial_utf8() == partial_name(out, k));
     }
@@ -310,7 +310,7 @@ TEST_CASE("P6-09f T4: with 100 suffixes taken nothing is written, removed or cha
     REQUIRE(before.size() == 100U);
     const std::string expected = "cannot create a temporary file beside '" + out + "': 100 names are taken";
 
-    const auto claim = OutputClaim::create(out);
+    const auto claim = OutputClaim::create(out, 0644U);
     CHECK(code_name(claim) == code_name(ErrorCode::output_write_failed));
     CHECK(message_of(claim) == expected);
     CHECK((snapshot(dir) == before));
@@ -324,7 +324,7 @@ TEST_CASE("P6-09f T4: with 100 suffixes taken nothing is written, removed or cha
 
     // k = 99 is the last one tried: with it free the claim is made
     REQUIRE(fs::remove(worldgen::db::path_from_utf8(partial_name(out, 99))));
-    const auto last = OutputClaim::create(out);
+    const auto last = OutputClaim::create(out, 0644U);
     REQUIRE_MESSAGE(last.ok(), message_of(last));
     CHECK(last.value().partial_utf8() == partial_name(out, 99));
 }
@@ -332,7 +332,7 @@ TEST_CASE("P6-09f T4: with 100 suffixes taken nothing is written, removed or cha
 TEST_CASE("P6-09f 3.3 step 2: any other failure to create names the partial") {
     dbtest::TempDir dir("claim-no-parent");
     const std::string out = dir.file("missing/world.db");
-    const auto claim = OutputClaim::create(out);
+    const auto claim = OutputClaim::create(out, 0644U);
     CHECK(code_name(claim) == code_name(ErrorCode::output_write_failed));
     const std::string start = "cannot create '" + partial_name(out, 0) + "': ";
     CHECK_MESSAGE(starts_with(message_of(claim), start), message_of(claim));
@@ -492,7 +492,7 @@ TEST_CASE("P6-09f T6: the same rows for OutputClaim::place") {
         set_faults(faults, row);
         std::optional<Status> status;
         {
-            auto r = OutputClaim::create(out);
+            auto r = OutputClaim::create(out, 0644U);
             REQUIRE(r.ok());
             OutputClaim claim = std::move(r).value();
             dbtest::write_file(claim.partial_utf8(), new_bytes);
@@ -543,7 +543,7 @@ TEST_CASE("P6-09f 4.1 step 2: no fallback under refuse, nor for an <out> that is
         dbtest::TempDir dir("no-fallback-refuse");
         const std::string out = dir.file("world.db");
         dbtest::write_file(out, Bytes{1, 2});
-        auto r = OutputClaim::create(out);
+        auto r = OutputClaim::create(out, 0644U);
         REQUIRE(r.ok());
         const Status status = r.value().place(false, faults);
         CHECK(code_name(status) == code_name(ErrorCode::output_rename_failed));
@@ -556,7 +556,7 @@ TEST_CASE("P6-09f 4.1 step 2: no fallback under refuse, nor for an <out> that is
         const std::string out = dir.file("world.db");
         fs::create_directory(worldgen::db::path_from_utf8(out));
         {
-            auto r = OutputClaim::create(out);
+            auto r = OutputClaim::create(out, 0644U);
             REQUIRE(r.ok());
             const Status status = r.value().place(true, faults);
             CHECK(code_name(status) == code_name(ErrorCode::output_rename_failed));

@@ -23,6 +23,7 @@
 #include <cstdio>
 #else
 #include <fcntl.h>
+#include <sys/types.h>
 #include <unistd.h>
 #endif
 
@@ -48,7 +49,8 @@ struct Creation {
     bool created = false;  // the file was created (true with an error if closing it failed)
 };
 
-Creation create_exclusively(const fs::path& path) noexcept {
+// mode is the POSIX creation mode, before the umask; Windows has none.
+Creation create_exclusively(const fs::path& path, [[maybe_unused]] std::uint32_t mode) noexcept {
 #if defined(_WIN32)
     std::FILE* file = nullptr;
     const errno_t error = _wfopen_s(&file, path.c_str(), L"wbx");
@@ -57,8 +59,8 @@ Creation create_exclusively(const fs::path& path) noexcept {
     }
     const bool closed = std::fclose(file) == 0;
 #else
-    // Mode 0644 less the umask: the mode SQLite gives a file it creates (L-F1).
-    const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+    const int fd =
+        ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, static_cast<mode_t>(mode));
     if (fd < 0) {
         return Creation{errno, false};
     }
@@ -142,20 +144,23 @@ OutputClaim::~OutputClaim() {
 
 void OutputClaim::release() noexcept {
     std::error_code ec;  // nothing more can be done if a removal fails
-    if (state_ != State::idle) {
-        fs::remove(partial_, ec);
-    }
+    // The partial goes last: it holds the suffix. If it went first, another
+    // claimant could take the suffix before the journal is removed, and lose
+    // its own live journal (L-F13).
     if (state_ == State::claimed) {
         fs::remove(journal_, ec);
+    }
+    if (state_ != State::idle) {
+        fs::remove(partial_, ec);
     }
     state_ = State::idle;
 }
 
-Result<OutputClaim> OutputClaim::create(std::string_view out_utf8) {
+Result<OutputClaim> OutputClaim::create(std::string_view out_utf8, std::uint32_t mode) {
     const std::string pid = format_u64(process_id());
     for (std::uint32_t k = 0; k < MAX_ATTEMPTS; ++k) {
         OutputClaim claim(out_utf8, pid + "-" + format_u64(k));
-        const Creation made = create_exclusively(claim.partial_);
+        const Creation made = create_exclusively(claim.partial_, mode);
         if (made.created) {
             claim.state_ = State::created;  // from here the destructor removes the partial
         } else if (made.error == EEXIST) {

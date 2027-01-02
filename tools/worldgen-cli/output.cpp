@@ -167,7 +167,7 @@ void write_file_atomically(std::string_view path_utf8, std::span<const std::uint
                            const worldgen::db::ReplaceFaults& faults) {
     check_output_location(path_utf8, force);
     // From here every exit removes the partial unless it was placed.
-    worldgen::db::Result<OutputClaim> created = OutputClaim::create(path_utf8);
+    worldgen::db::Result<OutputClaim> created = OutputClaim::create(path_utf8, 0666U);
     if (!created.ok()) {
         throw Failure(Exit::output, created.error().message);
     }

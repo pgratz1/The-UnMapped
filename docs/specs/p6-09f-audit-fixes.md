@@ -33,7 +33,7 @@ New `worldgen/include/worldgen/db/output_file.hpp` and `worldgen/src/db/output_f
 struct ReplaceFaults;          // 4.3; all off by default
 
 class OutputClaim {            // movable, not copyable
-    [[nodiscard]] static Result<OutputClaim> create(std::string_view out_utf8);
+    [[nodiscard]] static Result<OutputClaim> create(std::string_view out_utf8, std::uint32_t mode);
     [[nodiscard]] const std::string& partial_utf8() const noexcept;
     [[nodiscard]] const std::string& aside_utf8() const noexcept;
     [[nodiscard]] Status place(bool replace, const ReplaceFaults& faults = {});   // section 4
@@ -55,7 +55,7 @@ S = `<pid>-<k>`: the process id and the attempt counter, both in canonical decim
 
 For k = 0, 1, ..., 99:
 
-1. Create the partial **exclusively** and close it: an empty file. POSIX: `open(2)` with `O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC` and mode `0644`, so the world file keeps the mode SQLite gave it (lead ruling L-F1). MSVC: `_wfopen_s` with `L"wbx"` on `path.c_str()` (`std::fopen` is C4996, an error, and takes an ANSI path).
+1. Create the partial **exclusively** and close it: an empty file. POSIX: `open(2)` with `O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC` and the caller's `mode`, which the umask reduces. The writer passes 0644, so the world file keeps the mode SQLite gave it (lead ruling L-F1), and the CLI passes 0666, so reports and images keep the mode `std::ofstream` gave them (L-F14); Windows ignores the mode. MSVC: `_wfopen_s` with `L"wbx"` on `path.c_str()` (`std::fopen` is C4996, an error, and takes an ANSI path).
 2. If that fails because the name exists (`EEXIST`; a directory or a dangling symbolic link counts): next k. Any other failure: `output_write_failed`, `cannot create '<partial>': <system message>`.
 3. If anything exists (`symlink_status`) at the journal name or the aside name of S: remove the empty partial just created and take the next k. (D-2: SQLite would delete a foreign journal beside an empty database, and a rename would overwrite a foreign aside file.)
 4. Else the claim is made.
@@ -360,3 +360,4 @@ None for Paul. D-8 (an aside copy left silently): accepted by the lead (L-F2); t
 
 - **r1** (2027-01-01): first version, from the lead's decisions on the external review.
 - **r2** (2027-01-01, lead): approved. L-F1: POSIX exclusive creation uses `open(2)` with mode 0644 (3.3, 11). L-F2: D-8 accepted.
+- **r3** (2027-01-01, lead): L-F13 journal removed first; L-F14 create takes the mode.

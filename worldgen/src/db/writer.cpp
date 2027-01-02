@@ -2133,7 +2133,7 @@ Status WorldWriter::finalize(std::string_view out_utf8, Overwrite overwrite) {
 
     // Step 6: claim a partial of this run, then vacuum into it. SQLite
     // accepts an existing file of size 0.
-    Result<OutputClaim> claimed = OutputClaim::create(out_utf8);
+    Result<OutputClaim> claimed = OutputClaim::create(out_utf8, 0644U);
     if (!claimed.ok()) return claimed.error();
     claim.emplace(std::move(claimed).value());
     const std::string& partial_utf8 = claim->partial_utf8();
