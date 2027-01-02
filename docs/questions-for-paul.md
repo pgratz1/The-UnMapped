@@ -20,6 +20,7 @@ None.
 
 | Id | Question | Recommendation | Where |
 | --- | --- | --- | --- |
+| Q-P6-09f-1 | CI scope `full` on P6-09f (the first full run since P6-04) found that `gdext-windows` no longer builds: MSVC stops at `terrain_preview.cpp(1261)` with C1061, "blocks nested too deeply", in the command-line parser's `else if` chain that V3D-16 grew. P6-09f does not touch the file. Should the lead have it fixed now on a `v3d/16b-msvc-nesting` branch by the viewer engineer, or leave it for the 3D track when it resumes? | Fix now on a `v3d/` branch: it is a mechanical split of the parser, the 3D preview is otherwise unbuildable on Windows, and the phase close will run `gdext-windows` again. | `docs/reviews/p6-09f-lead-rulings.md` L-F16 |
 
 ## 2. Decided
 
