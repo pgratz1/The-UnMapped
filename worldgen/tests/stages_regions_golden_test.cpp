@@ -925,7 +925,7 @@ TEST_CASE("P1-06 2, 10.1 test 5: each precondition at the stage entry is fatal w
     fresh();
     entry().passes[0].col_x = 30;
     CHECK(entry_error(dir, "g.db") == std::string(PRECONDITION) + "pass 1: col cell is not on its path");
-    // No file and no .partial is left.
+    // Nothing is left: no output and no temporary file (P6-09f 3.2).
     CHECK(dbtest::dir_entries(dir.path()).empty());
 }
 

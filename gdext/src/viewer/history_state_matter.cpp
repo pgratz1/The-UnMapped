@@ -74,7 +74,7 @@ void HistoryState::load_matters(const worldgen::db::WorldReader& reader) {
 }
 
 bool HistoryState::matter_hovers_shown() const noexcept {
-    return matters_.has_value() && loaded() && year_ == end_year();
+    return matters_.has_value() && loaded() && worldgen::inspect::matter_visible(year_, end_year());
 }
 
 std::string HistoryState::matter_kind_label(int kind) const {

@@ -104,7 +104,7 @@ TEST_CASE("cli audit: a failed write to stdout is exit 4 (small output, Linux /d
     }
     SUBCASE("generate: exit 4; the file, if left, is complete") {
         // The spec says nothing about the written file when only the path
-        // line is lost. Chosen assertion: no .partial (Sandbox), and a file
+        // line is lost. Chosen assertion: no temporary file (Sandbox), and a file
         // left at the output path is byte-identical to a normal run.
         const fs::path out = sb.file("g.db");
         check_stdout_failed(sb.cli({"generate", "--until", "none", "--seed", "3", "--out", u8(out)}, to_dev_full()));

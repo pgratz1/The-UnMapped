@@ -170,7 +170,7 @@ void check_no_real_values(const std::string& path) {
     }
 }
 
-// Only `keep` is in the directory: no .partial, -journal, -wal or -shm.
+// Only `keep` is in the directory: no temporary file, -journal, -wal or -shm.
 void check_only(const fs::path& dir, const std::set<std::string>& keep) {
     CHECK(dbtest::dir_entries(dir) == keep);
 }
@@ -1009,7 +1009,7 @@ TEST_CASE("reader never writes: bytes and modification time unchanged (12.2)") {
     check_only(dir.path(), {"world.db"});
 }
 
-TEST_CASE("failure cleanup: a run forced to fail leaves no .partial and no output (6, 10, 12.2)") {
+TEST_CASE("failure cleanup: a run forced to fail leaves no temporary file and no output (6, 10, 12.2)") {
     using worldgen::db::testing::FailureMode;
     using worldgen::db::testing::FailurePoint;
     const FailurePoint points[] = {FailurePoint::after_meta, FailurePoint::after_integrity_check,
@@ -1042,9 +1042,6 @@ TEST_CASE("failure cleanup: a run forced to fail leaves no .partial and no outpu
                 }
             }
             CHECK_FALSE(dbtest::exists(out));
-            CHECK_FALSE(dbtest::exists(out + ".partial"));
-        CHECK_FALSE(dbtest::exists(out + ".partial-journal"));
-            CHECK_FALSE(dbtest::exists(out + ".partial-journal"));
             check_only(dir.path() / sub, {});
         }
     }
@@ -1065,32 +1062,34 @@ TEST_CASE("failure cleanup: an existing output is untouched by a failed replace"
             CHECK_FALSE(writer.finalize(out, Overwrite::replace).ok());
         }
         CHECK(dbtest::read_file(out) == old);
-        CHECK_FALSE(dbtest::exists(out + ".partial"));
+        check_only(dir.path(), {"existing.db"});
     }
 }
 
-TEST_CASE("output location: exists, replace, missing parent, stale .partial (6 step 9, 14.7)") {
+TEST_CASE("output location: exists, replace, missing parent, foreign .partial (6 step 9, 14.7; P6-09f 3.4)") {
     dbtest::TempDir dir("output");
     const std::string out = dir.file("world.db");
     REQUIRE(dbtest::write_empty_world(out, 1).ok());
     const Bytes first = dbtest::read_file(out);
 
-    SUBCASE("refuse keeps the old file and removes a stale .partial") {
+    SUBCASE("refuse keeps the old file and a foreign .partial") {
         dbtest::write_file(out + ".partial", Bytes{1, 2, 3});
         CHECK(WorldWriter::check_output(out, Overwrite::refuse).code() == ErrorCode::output_exists);
         const auto status = dbtest::write_empty_world(out, 2);
         REQUIRE_FALSE(status.ok());
         CHECK(status.code() == ErrorCode::output_exists);
         CHECK(dbtest::read_file(out) == first);
-        check_only(dir.path(), {"world.db"});
+        CHECK(dbtest::read_file(out + ".partial") == Bytes{1, 2, 3});
+        check_only(dir.path(), {"world.db", "world.db.partial"});
     }
-    SUBCASE("replace overwrites, and a stale .partial is not reused") {
+    SUBCASE("replace overwrites, and a foreign .partial is neither reused nor removed") {
         dbtest::write_file(out + ".partial", Bytes(5000, 0xAB));
         CHECK(WorldWriter::check_output(out, Overwrite::replace).ok());
         WorldWriter writer;
         dbtest::set_standard_meta(writer, 2);
         REQUIRE(writer.finalize(out, Overwrite::replace).ok());
-        check_only(dir.path(), {"world.db"});
+        CHECK(dbtest::read_file(out + ".partial") == Bytes(5000, 0xAB));
+        check_only(dir.path(), {"world.db", "world.db.partial"});
         auto reader = WorldReader::open(out);
         REQUIRE(reader.ok());
         CHECK(reader.value().seed() == 2);

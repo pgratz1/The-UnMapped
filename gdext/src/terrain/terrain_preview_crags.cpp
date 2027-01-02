@@ -20,7 +20,9 @@
 #include <deque>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <thread>
 #include <vector>
@@ -359,6 +361,7 @@ float rect_distance(float x, float z, float x0, float z0, float side) {
 
 // The rock materials, loaded from game/assets/rock/ (5.0b item 5).
 constexpr float ROCK_MATERIAL_M = 3.5f;  // metres per repeat
+constexpr int ROCK_MAP_SIDE = 1024;      // pixels; every map is square
 struct RockArrays {
     bool ok = false;
     godot::Ref<godot::Texture2DArray> albedo;
@@ -380,6 +383,12 @@ godot::Ref<godot::Image> load_jpg(const godot::String& path) {
     return image;
 }
 
+// The image's size with its bytes, which the caller keeps alive.
+terrain::RockMap rock_map(const godot::Ref<godot::Image>& image, const godot::PackedByteArray& bytes) {
+    return {static_cast<int>(image->get_width()), static_cast<int>(image->get_height()),
+            std::span<const std::uint8_t>(bytes.ptr(), static_cast<std::size_t>(bytes.size()))};
+}
+
 RockArrays load_rock_arrays() {
     const std::uint64_t t0 = now_usec();
     RockArrays out;
@@ -390,29 +399,27 @@ RockArrays load_rock_arrays() {
         godot::Ref<godot::Image> diff = load_jpg(base + godot::String("_diff_1k.jpg"));
         godot::Ref<godot::Image> rough = load_jpg(base + godot::String("_rough_1k.jpg"));
         godot::Ref<godot::Image> nrm = load_jpg(base + godot::String("_nor_gl_1k.jpg"));
-        if (diff.is_null() || rough.is_null() || nrm.is_null() || diff->get_width() != 1024 || diff->get_height() != 1024 ||
-            rough->get_width() != 1024 || nrm->get_width() != 1024 || nrm->get_height() != 1024) {
+        // P6-09f 8: the sizes are checked after conversion, by combine_rock_maps.
+        std::optional<terrain::RockCombined> combined;
+        if (diff.is_valid() && rough.is_valid() && nrm.is_valid()) {
+            diff->convert(godot::Image::FORMAT_RGBA8);
+            rough->convert(godot::Image::FORMAT_L8);
+            nrm->convert(godot::Image::FORMAT_RGBA8);
+            const godot::PackedByteArray d = diff->get_data();
+            const godot::PackedByteArray r = rough->get_data();
+            const godot::PackedByteArray n = nrm->get_data();
+            combined = terrain::combine_rock_maps(rock_map(diff, d), rock_map(rough, r), rock_map(nrm, n), ROCK_MAP_SIDE);
+        }
+        if (!combined) {
             godot::UtilityFunctions::push_warning("TerrainPreview: rock material ", name, " missing or not 1024 square; rock pieces fall back to a flat colour");
             return out;
         }
-        diff->convert(godot::Image::FORMAT_RGBA8);
-        rough->convert(godot::Image::FORMAT_L8);
-        nrm->convert(godot::Image::FORMAT_RGBA8);
-        godot::PackedByteArray d = diff->get_data();
-        const godot::PackedByteArray r = rough->get_data();
-        std::vector<std::uint8_t> rgb;
-        rgb.reserve(static_cast<std::size_t>(d.size() / 4 * 3));
-        std::uint8_t* dp = d.ptrw();
-        const std::uint8_t* rp = r.ptr();
-        for (int64_t i = 0; i < d.size() / 4; ++i) {
-            rgb.push_back(dp[4 * i]);
-            rgb.push_back(dp[4 * i + 1]);
-            rgb.push_back(dp[4 * i + 2]);
-            dp[4 * i + 3] = rp[i];
-        }
-        const std::array<double, 3> m = terrain::mean_linear(rgb);
+        const std::array<double, 3>& m = combined->mean;
         out.mean[k] = {static_cast<float>(m[0]), static_cast<float>(m[1]), static_cast<float>(m[2])};
-        diff->set_data(1024, 1024, false, godot::Image::FORMAT_RGBA8, d);
+        godot::PackedByteArray packed;
+        packed.resize(static_cast<int64_t>(combined->albedo_rough.size()));
+        std::memcpy(packed.ptrw(), combined->albedo_rough.data(), combined->albedo_rough.size());
+        diff->set_data(ROCK_MAP_SIDE, ROCK_MAP_SIDE, false, godot::Image::FORMAT_RGBA8, packed);
         diff->generate_mipmaps();
         nrm->generate_mipmaps();
         albs.push_back(diff);

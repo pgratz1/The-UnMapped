@@ -223,6 +223,24 @@ inline constexpr std::array<float, GROUND_TYPE_COUNT> TINT_GAIN_BY_ID = {
 [[nodiscard]] double lin_byte(std::uint8_t b) noexcept;
 // m of 6: the mean of lin(byte) per channel over an RGB buffer.
 [[nodiscard]] std::array<double, 3> mean_linear(std::span<const std::uint8_t> rgb);
+
+// --- The placed rock's materials (spec P6-09f 8) ------------------------------------------
+
+// A decoded map after conversion: diffuse and normal RGBA8, rough L8.
+struct RockMap {
+    int width = 0;
+    int height = 0;
+    std::span<const std::uint8_t> bytes;
+};
+struct RockCombined {
+    std::vector<std::uint8_t> albedo_rough;  // RGBA8: the diffuse's RGB, the roughness in A
+    std::array<double, 3> mean{};            // mean_linear of the diffuse's RGB
+};
+// std::nullopt when side < 1, a map is not side x side, or a byte count is
+// not exactly 4, 1 and 4 x side^2 (diffuse, rough, normal).
+[[nodiscard]] std::optional<RockCombined> combine_rock_maps(const RockMap& diffuse, const RockMap& rough,
+                                                            const RockMap& normal, int side);
+
 // The colour a real texture of ground id `id` is tinted towards: the target
 // of TINT_TARGET_BY_ID, or the map's colour.
 [[nodiscard]] std::uint32_t tint_target(int id, std::uint32_t biome_rgb) noexcept;

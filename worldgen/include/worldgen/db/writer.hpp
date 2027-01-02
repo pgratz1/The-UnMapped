@@ -53,9 +53,6 @@ enum class Overwrite : std::uint8_t {
     replace,  // an existing <out> is replaced by the final rename
 };
 
-// The suffix of the temporary output file, <out>.partial (P0-02 6).
-inline constexpr std::string_view PARTIAL_SUFFIX = ".partial";
-
 // One row of table `pass` (P1-01 9.1): a natural pass site. path is the
 // crossing polyline as u32 little-endian cell indices, 4 bytes per cell.
 struct PassRow {
@@ -1224,16 +1221,16 @@ public:
 
     // Steps 4-9 of P0-02 section 6: checks the output location as
     // check_output does; writes meta (ascending key order); runs
-    // integrity_check; removes any old <out>.partial and
-    // <out>.partial-journal; VACUUM INTO <out>.partial; closes the working
-    // database; verifies the header (6.1) and meta of <out>.partial; and
-    // renames it to <out>. out_utf8 is a UTF-8 path, relative paths
+    // integrity_check; creates a partial <out>.partial-<pid>-<k> of its own,
+    // exclusively (OutputClaim, P6-09f 3); VACUUM INTO the partial; closes
+    // the working database; verifies the header (6.1) and meta of the
+    // partial; and renames it to <out>. out_utf8 is a UTF-8 path, relative paths
     // resolving against the current directory.
     //
     // Errors returned for problems with the output location:
     //   - output_write_failed: the path is empty, not strict UTF-8 or holds
-    //     a NUL byte (nothing is written); an old <out>.partial or
-    //     <out>.partial-journal cannot be removed; VACUUM INTO fails; or,
+    //     a NUL byte (nothing is written); the partial cannot be created or
+    //     its 100 possible names are taken; VACUUM INTO fails; or,
     //     under refuse, the existence check of <out> just before the rename
     //     reports an error (for example permission denied);
     //   - output_exists: <out> is a directory, or exists under refuse
@@ -1250,15 +1247,18 @@ public:
     // an existing <out> atomically. Under replace, if the first rename
     // fails and the replace fallback is enabled (always on Windows; on
     // other platforms only while testing::FsFaults are set), an existing
-    // regular-file <out> is removed and the rename is tried once more. The
-    // fallback is not atomic: if that retry fails, the old <out> is gone
-    // and output_rename_failed is returned. If removing <out> fails, the
-    // old <out> is left untouched. Apart from this fallback, an existing
-    // <out> is only ever replaced by a successful rename.
+    // regular-file <out> is moved aside to <out>.replaced-<pid>-<k>, the
+    // rename is tried once more, and the aside copy is removed, or moved
+    // back if the retry failed (OutputClaim::place, P6-09f 4). The fallback
+    // is not atomic, but after every output_rename_failed the old bytes
+    // exist, at <out> or at the aside name that the message gives. An aside
+    // copy that cannot be removed after a success stays, and Ok is returned.
     //
     // On every failure path, returned or thrown, the working database is
-    // closed and <out>.partial and <out>.partial-journal are deleted. After
-    // finalize(), the writer accepts no further calls except destruction.
+    // closed and then the partial and its journal are deleted. No file that
+    // this call did not create is deleted, whatever its name; a run that is
+    // killed may leave its own. After finalize(), the writer accepts no
+    // further calls except destruction.
     [[nodiscard]] Status finalize(std::string_view out_utf8, Overwrite overwrite);
 
 private:

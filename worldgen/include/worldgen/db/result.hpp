@@ -37,12 +37,14 @@ enum class ErrorCode : std::uint8_t {
     // --- WorldWriter::finalize file output (P0-02 6; P0-04 4.4, exit 4) -----
     output_exists,          // <out> is a directory, or exists and overwrite was not allowed
     output_parent_missing,  // the parent directory of <out> does not exist
-    output_write_failed,    // invalid output path (is_valid_utf8_path); an old <out>.partial
-                            // or <out>.partial-journal cannot be removed; VACUUM INTO failed;
+    output_write_failed,    // invalid output path (is_valid_utf8_path); the temporary file
+                            // <out>.partial-<pid>-<k> cannot be created, or all its names
+                            // are taken (OutputClaim::create); VACUUM INTO failed;
                             // the existence check of <out> before the rename failed (refuse);
                             // or a testing::FailureMode::return_error forced failure
-    output_rename_failed,   // renaming <out>.partial to <out> did not succeed, including the
-                            // replace fallback (see WorldWriter::finalize)
+    output_rename_failed,   // renaming the temporary file to <out> did not succeed, including
+                            // the replace fallback; the old <out> is kept, at <out> or at the
+                            // aside name in the message (see OutputClaim::place)
     // --- Any operation ----------------------------------------------------
     sqlite_error,   // an unexpected SQLite failure while reading (I/O error, corruption)
     out_of_memory,  // an allocation failed while reading

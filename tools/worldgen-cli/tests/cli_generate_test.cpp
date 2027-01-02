@@ -432,7 +432,7 @@ TEST_CASE("cli 12.2: a fatal error inside a stage gives exit 1 and leaves nothin
         CHECK(r.out.empty());
         CHECK(starts_with(r.err, "worldgen-cli: error: "));
         CHECK(!file_exists(sb.out_dir() / "world-0.db"));
-        // Sandbox: no .partial anywhere.
+        // Sandbox: no temporary file anywhere.
     }
     SUBCASE("explicit --out") {
         const fs::path out = sb.file("w.db");

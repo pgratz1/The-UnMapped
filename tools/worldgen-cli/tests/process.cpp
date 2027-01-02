@@ -4,6 +4,7 @@
 
 #include "process.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -59,7 +60,7 @@ std::string read_and_remove(const std::string& path_utf8) {
 }
 
 unsigned long long next_capture_id() {
-    static unsigned long long counter = 0;
+    static std::atomic<unsigned long long> counter{0};  // T12 of P6-09f starts two children from two threads
     return ++counter;
 }
 

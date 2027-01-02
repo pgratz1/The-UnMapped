@@ -39,6 +39,7 @@
 #include "worldgen/data/data_root.hpp"
 #include "worldgen/data/schema.hpp"
 #include "worldgen/data/settings.hpp"
+#include "worldgen/db/output_file.hpp"
 #include "worldgen/db/reader.hpp"
 #include "worldgen/db/schema.hpp"
 #include "worldgen/db/utf8_path.hpp"
@@ -221,8 +222,8 @@ constexpr std::string_view RENDER_USAGE =
     "  --no-land-marks     with --markers: leave out the land marks (drawn by default)\n"
     "  --no-moods          with --markers: leave out the land moods and fae foci (drawn by default)\n"
     "  --no-creatures      with --markers: leave out the creatures of place (drawn by default)\n"
-    "  --matter            with --markers: rings around the places of the great matter, two cells wide of\n"
-    "                      its heart and one of the others (needs the great matter record)\n"
+    "  --matter            with --markers, in the final year only: rings around the places of the great matter,\n"
+    "                      two cells wide of its heart and one of the others (needs the great matter record)\n"
     "  --plans             with --composite map: every settlement plan's footprint outline\n"
     "  --plan ID           the plan of settlement ID, S pixels per metre (1 to 8, default 2);\n"
     "                      default output <db file stem>.plan-<ID>.png\n"
@@ -782,34 +783,146 @@ Exit run_generate(const Options& options) {
 
 // --- render (P0-04 section 6) ------------------------------------------------
 
-const CommandSpec RENDER{
-    "render",
-    RENDER_USAGE,
-    {
-        {"db", true},
-        {"layer", true},
-        {"composite", true},
-        {"out", true},
-        {"palette", true},
-        {"scale", true},
-        {"year", true},
-        {"force", false},
-        {"markers", false},
-        {"faded", false},
-        {"no-land-marks", false},
-        {"no-moods", false},
-        {"no-creatures", false},
-        {"matter", false},
-        {"plan", true},
-        {"plans", false},
-        {"no-legend", false},
-        {"no-veil", false},
-        {"sky", true},
-        {"site-plan", true},
-        {"hold-plan", true},
-        {"level", true},
-    },
+// The modes of render (P6-09f 6.1), as bits. --db, --out, --force, --verbose
+// and --help apply to all.
+constexpr unsigned MODE_MAP = 1U;        // --layer or --composite
+constexpr unsigned MODE_PLAN = 2U;       // --plan
+constexpr unsigned MODE_STRUCTURE = 4U;  // --site-plan or --hold-plan
+constexpr unsigned MODE_SKY = 8U;        // --sky
+
+// The --composite name of the territory image (P4-01 5.4, P0-04 amendment
+// 23): a CLI name only, not a Composite enumerator.
+constexpr std::string_view TERRITORY = "territory";
+
+bool composite_is(const Options& options, std::string_view name) {
+    const std::string* composite = options.value("composite");
+    return composite != nullptr && *composite == name;
+}
+
+// What an option needs in mode map.
+bool needs_nothing(const Options&) { return true; }
+bool needs_layer(const Options& options) { return options.has("layer"); }
+bool needs_markers(const Options& options) { return options.has("markers"); }
+bool needs_composite_map(const Options& options) { return composite_is(options, "map"); }
+bool needs_year_image(const Options& options) { return composite_is(options, TERRITORY) || needs_markers(options); }
+
+// One option of render: where it applies and what it needs there.
+struct RenderOption {
+    std::string_view name;  // without "--"
+    bool takes_value;
+    unsigned modes;               // the modes it applies to, or that it selects
+    std::string_view applies_to;  // for the message "--<name> applies to ... only" of mode map
+    bool (*need)(const Options&);  // checked in mode map
 };
+
+// The table of P6-09f 6.1, in the order in which the options are checked: the
+// one list of which option of render applies where. The command's option list
+// is made from it, so an option cannot be added without its modes.
+constexpr RenderOption RENDER_OPTIONS[] = {
+    {"level", true, MODE_STRUCTURE, "--site-plan and --hold-plan", needs_nothing},
+    {"no-legend", false, MODE_PLAN, "--plan", needs_nothing},
+    {"no-veil", false, MODE_PLAN, "--plan", needs_nothing},
+    {"layer", true, MODE_MAP, "", needs_nothing},
+    {"composite", true, MODE_MAP, "", needs_nothing},
+    {"palette", true, MODE_MAP, "--layer", needs_layer},
+    {"faded", false, MODE_MAP, "--markers", needs_markers},
+    {"matter", false, MODE_MAP, "--markers", needs_markers},
+    {"no-land-marks", false, MODE_MAP, "--markers", needs_markers},
+    {"no-moods", false, MODE_MAP, "--markers", needs_markers},
+    {"no-creatures", false, MODE_MAP, "--markers", needs_markers},
+    {"plans", false, MODE_MAP, "--composite map", needs_composite_map},
+    {"year", true, MODE_MAP, "--composite territory or --markers", needs_year_image},
+    {"markers", false, MODE_MAP, "", needs_nothing},
+    {"scale", true, MODE_MAP | MODE_PLAN | MODE_STRUCTURE, "", needs_nothing},
+    {"plan", true, MODE_PLAN, "", needs_nothing},
+    {"sky", true, MODE_SKY, "", needs_nothing},
+    {"site-plan", true, MODE_STRUCTURE, "", needs_nothing},
+    {"hold-plan", true, MODE_STRUCTURE, "", needs_nothing},
+};
+
+std::vector<OptionSpec> render_option_specs() {
+    std::vector<OptionSpec> specs = {{"db", true}, {"out", true}, {"force", false}};
+    for (const RenderOption& o : RENDER_OPTIONS) {
+        specs.push_back(OptionSpec{o.name, o.takes_value});
+    }
+    return specs;
+}
+
+const CommandSpec RENDER{"render", RENDER_USAGE, render_option_specs()};
+
+// The mode of a render command line and the option that selects it (empty in
+// mode map) (P6-09f 6.2 step 1).
+struct RenderMode {
+    unsigned mode;
+    std::string_view selector;
+};
+
+RenderMode render_mode(const Options& options) {
+    if (options.has("hold-plan")) return {MODE_STRUCTURE, "hold-plan"};
+    if (options.has("site-plan")) return {MODE_STRUCTURE, "site-plan"};
+    if (options.has("plan")) return {MODE_PLAN, "plan"};
+    if (options.has("sky")) return {MODE_SKY, "sky"};
+    return {MODE_MAP, ""};
+}
+
+[[noreturn]] void applies_elsewhere(const RenderOption& o) {
+    usage_error("--" + std::string(o.name) + " applies to " + std::string(o.applies_to) + " only");
+}
+
+// The one check of which options of render go together (P6-09f 6.2), before
+// any value is judged and any file is opened.
+RenderMode check_render_options(const Options& options) {
+    const RenderMode mode = render_mode(options);
+    if (options.has("site-plan") && options.has("hold-plan")) {
+        usage_error("render needs one of --site-plan and --hold-plan, not both");
+    }
+    for (const RenderOption& o : RENDER_OPTIONS) {
+        if (!options.has(o.name) || (o.modes & mode.mode) != 0U) {
+            continue;
+        }
+        if (mode.mode == MODE_MAP) {
+            applies_elsewhere(o);
+        }
+        usage_error("--" + std::string(o.name) + " does not apply to --" + std::string(mode.selector));
+    }
+    if (mode.mode != MODE_MAP) {
+        return mode;
+    }
+    // Exactly one of --layer and --composite (P0-04 amendment 16b).
+    if (options.has("layer") == options.has("composite")) {
+        usage_error("render needs exactly one of --layer and --composite");
+    }
+    for (const RenderOption& o : RENDER_OPTIONS) {
+        if (options.has(o.name) && !o.need(options)) {
+            applies_elsewhere(o);
+        }
+    }
+    return mode;
+}
+
+// report and render never write over the world they read, even with --force
+// (P6-09f 5).
+void refuse_world_as_output(const std::string& db_path, const std::string& out) {
+    if (is_same_file(db_path, out)) {
+        usage_error("output '" + out + "' is the world file given with --db; choose another --out");
+    }
+}
+
+// The output path of render: --out, or <build root>/out/<db file stem>.<name>.png;
+// checked before rendering (P0-04 4.3, 4.4; P6-09f 5).
+std::string render_output(const Options& options, const std::string& db_path, const std::string& name) {
+    std::string out;
+    if (const std::string* path = options.value("out")) {
+        out = *path;
+    } else {
+        const std::string stem = db::path_to_utf8(db::path_from_utf8(db_path).stem());
+        out = db::path_to_utf8(db::path_from_utf8(default_output_dir()) /
+                               db::path_from_utf8(stem + "." + name + ".png"));
+    }
+    refuse_world_as_output(db_path, out);
+    check_output_location(out, options.flag("force"));
+    return out;
+}
 
 // stb_image_write output callback: appends to a byte vector.
 void append_png_bytes(void* context, void* data, int size) {
@@ -905,10 +1018,6 @@ std::vector<inspect::BiomeColour> read_biome_colours(const db::WorldReader& worl
     return colours;
 }
 
-// The --composite name of the territory image (P4-01 5.4, P0-04 amendment
-// 23): a CLI name only, not a Composite enumerator.
-constexpr std::string_view TERRITORY = "territory";
-
 // The names --composite accepts, for its usage message: "map, biomes,
 // regions, territory".
 std::string composite_name_list() {
@@ -924,11 +1033,6 @@ std::string composite_name_list() {
 
 // P6-08 21: render --plan <settlement id> [--scale S].
 Exit run_render_plan(const Options& options, const Progress& progress, const std::string& db_path) {
-    for (const std::string_view other : {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks", "no-moods", "no-creatures", "plans", "sky"}) {
-        if (options.has(other)) {
-            usage_error("--" + std::string(other) + " does not apply to --plan");
-        }
-    }
     const std::string& plan_text = *options.value("plan");
     const std::uint64_t settlement = parse_integer_option("plan", plan_text);
     std::uint32_t scale = inspect::DEFAULT_PLAN_SCALE;
@@ -994,16 +1098,7 @@ Exit run_render_plan(const Options& options, const Progress& progress, const std
     if (static_cast<std::uint64_t>(side) * static_cast<std::uint64_t>(side) * 3U > MAX_PNG_RAW_BYTES) {
         usage_error("the plan image is too large to write; use a smaller --scale");
     }
-    std::string out;
-    if (const std::string* path = options.value("out")) {
-        out = *path;
-    } else {
-        const std::string stem = db::path_to_utf8(db::path_from_utf8(db_path).stem());
-        out = db::path_to_utf8(db::path_from_utf8(default_output_dir()) /
-                               db::path_from_utf8(stem + ".plan-" + plan_text + ".png"));
-    }
-    const bool force = options.flag("force");
-    check_output_location(out, force);
+    const std::string out = render_output(options, db_path, "plan-" + plan_text);
     progress.note("rendering plan p" + db::format_i64(row->id) + ", " + db::format_i64(side) + " x " +
                   db::format_i64(side) + " pixels");
     // P6-08d: the legend panel (8.5 (d)) and the veil rings (P6-08c 11), each switchable.
@@ -1018,19 +1113,13 @@ Exit run_render_plan(const Options& options, const Progress& progress, const std
         throw Failure(Exit::output, "encoding the PNG image failed");
     }
     progress.note("writing '" + out + "' (" + format_u64(png.size()) + " bytes)");
-    write_file_atomically(out, png, force);
+    write_file_atomically(out, png, options.flag("force"));
     print_out(absolute_utf8(out) + "\n");
     return Exit::success;
 }
 
 // P6-08d 16: render --sky <tide>.
 Exit run_render_sky(const Options& options, const Progress& progress, const std::string& db_path) {
-    for (const std::string_view other : {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks",
-                                         "no-moods", "no-creatures", "plans", "scale", "no-legend", "no-veil"}) {
-        if (options.has(other)) {
-            usage_error("--" + std::string(other) + " does not apply to --sky");
-        }
-    }
     const std::string& tide_text = *options.value("sky");
     const std::uint64_t tide = parse_integer_option("sky", tide_text);
     if (tide < 1U || tide > 15U) {
@@ -1045,16 +1134,7 @@ Exit run_render_sky(const Options& options, const Progress& progress, const std:
     if (!si.value().has_tides()) {
         throw Failure(Exit::input, "sky: the world has no tides");
     }
-    std::string out;
-    if (const std::string* path = options.value("out")) {
-        out = *path;
-    } else {
-        const std::string stem = db::path_to_utf8(db::path_from_utf8(db_path).stem());
-        out = db::path_to_utf8(db::path_from_utf8(default_output_dir()) /
-                               db::path_from_utf8(stem + ".sky-" + tide_text + ".png"));
-    }
-    const bool force = options.flag("force");
-    check_output_location(out, force);
+    const std::string out = render_output(options, db_path, "sky-" + tide_text);
     progress.note("rendering the sky of tide " + tide_text);
     const inspect::SkyPicture pic = inspect::render_sky(si.value(), static_cast<int>(tide));
     std::vector<std::uint8_t> png;
@@ -1063,25 +1143,16 @@ Exit run_render_sky(const Options& options, const Progress& progress, const std:
         throw Failure(Exit::output, "encoding the PNG image failed");
     }
     progress.note("writing '" + out + "' (" + format_u64(png.size()) + " bytes)");
-    write_file_atomically(out, png, force);
+    write_file_atomically(out, png, options.flag("force"));
     print_out(absolute_utf8(out) + "\n");
     return Exit::success;
 }
 
 // P6-09 22: render --site-plan <site id> | --hold-plan <settlement id> [--level N] [--scale S].
-Exit run_render_structure(const Options& options, const Progress& progress, const std::string& db_path) {
-    const bool hold = options.value("hold-plan") != nullptr;
-    const std::string_view name = hold ? "hold-plan" : "site-plan";
-    for (const std::string_view other :
-         {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks", "no-moods", "no-creatures",
-          "plans", "sky", "plan", "no-legend", "no-veil"}) {
-        if (options.has(other)) {
-            usage_error("--" + std::string(other) + " does not apply to --" + std::string(name));
-        }
-    }
-    if (hold && options.value("site-plan") != nullptr) {
-        usage_error("render needs one of --site-plan and --hold-plan, not both");
-    }
+// name is the selecting option, site-plan or hold-plan.
+Exit run_render_structure(const Options& options, const Progress& progress, const std::string& db_path,
+                          std::string_view name) {
+    const bool hold = name == "hold-plan";
     const std::string& id_text = *options.value(name);
     const std::uint64_t id = parse_integer_option(name, id_text);
     int scale = 0;  // 0: the default, chosen from the picture's size (round 2, R2-4)
@@ -1153,17 +1224,8 @@ Exit run_render_structure(const Options& options, const Progress& progress, cons
             throw Failure(Exit::input, "structure: no level " + level_text);
         }
     }
-    std::string out;
-    if (const std::string* path = options.value("out")) {
-        out = *path;
-    } else {
-        const std::string stem = db::path_to_utf8(db::path_from_utf8(db_path).stem());
-        out = db::path_to_utf8(db::path_from_utf8(default_output_dir()) /
-                               db::path_from_utf8(stem + "." + std::string(name) + "-" + id_text +
-                                                  (level_text.empty() ? std::string() : "-L" + level_text) + ".png"));
-    }
-    const bool force = options.flag("force");
-    check_output_location(out, force);
+    const std::string out = render_output(options, db_path, std::string(name) + "-" + id_text +
+                                                                (level_text.empty() ? std::string() : "-L" + level_text));
     progress.note("rendering structure x" + db::format_i64(row->id) + " (" + inspect::structure_text(*row, index) +
                   ")");
     if (scale == 0) {
@@ -1193,7 +1255,7 @@ Exit run_render_structure(const Options& options, const Progress& progress, cons
         throw Failure(Exit::output, "encoding the PNG image failed");
     }
     progress.note("writing '" + out + "' (" + format_u64(png.size()) + " bytes)");
-    write_file_atomically(out, png, force);
+    write_file_atomically(out, png, options.flag("force"));
     print_out(absolute_utf8(out) + "\n");
     return Exit::success;
 }
@@ -1201,40 +1263,30 @@ Exit run_render_structure(const Options& options, const Progress& progress, cons
 Exit run_render(const Options& options) {
     const Progress progress(options.flag("verbose"));
     const std::string& db_path = required(options, "render", "db");
-    if (options.value("site-plan") != nullptr || options.value("hold-plan") != nullptr) {
-        return run_render_structure(options, progress, db_path);
+    const RenderMode mode = check_render_options(options);
+    if (const std::string* out = options.value("out")) {
+        refuse_world_as_output(db_path, *out);  // before any file is opened
     }
-    if (options.has("level")) {
-        usage_error("--level applies to --site-plan and --hold-plan only");
+    switch (mode.mode) {
+        case MODE_STRUCTURE:
+            return run_render_structure(options, progress, db_path, mode.selector);
+        case MODE_PLAN:
+            return run_render_plan(options, progress, db_path);
+        case MODE_SKY:
+            return run_render_sky(options, progress, db_path);
+        default:
+            break;  // MODE_MAP
     }
-    if (options.value("plan") != nullptr) {
-        return run_render_plan(options, progress, db_path);
-    }
-    if (options.value("sky") != nullptr) {
-        return run_render_sky(options, progress, db_path);
-    }
-    for (const std::string_view only : {"no-legend", "no-veil"}) {  // P6-08d
-        if (options.has(only)) {
-            usage_error("--" + std::string(only) + " applies to --plan only");
-        }
-    }
-    // Exactly one of --layer and --composite (P0-04 amendment 16b).
     const std::string* layer_option = options.value("layer");
     const std::string* composite_option = options.value("composite");
-    if ((layer_option == nullptr) == (composite_option == nullptr)) {
-        usage_error("render needs exactly one of --layer and --composite");
-    }
     std::optional<inspect::Composite> composite;
-    const bool territory = composite_option != nullptr && *composite_option == TERRITORY;
+    const bool territory = composite_is(options, TERRITORY);
     if (composite_option != nullptr) {
         // territory reads the layers of the composite regions (P4-01 5.6).
         composite = territory ? std::optional<inspect::Composite>(inspect::Composite::regions)
                               : inspect::composite_from_name(*composite_option);
         if (!composite) {
             usage_error("invalid --composite '" + *composite_option + "'; expected " + composite_name_list());
-        }
-        if (options.value("palette") != nullptr) {
-            usage_error("--palette applies to --layer only");
         }
     }
     std::optional<inspect::Palette> palette;  // empty: auto
@@ -1257,38 +1309,20 @@ Exit run_render(const Options& options) {
     // --markers and --faded (P0-04 amendment 24).
     const bool markers = options.flag("markers");
     const bool faded = options.flag("faded");
-    if (faded && !markers) {
-        usage_error("--faded applies to --markers only");
-    }
     // P6-09b 17: --matter.
     const bool matter_rings = options.flag("matter");
-    if (matter_rings && !markers) {
-        usage_error("--matter applies to --markers only");
-    }
     // P6-05 14.2: --no-land-marks.
     const bool no_land_marks = options.flag("no-land-marks");
-    if (no_land_marks && !markers) {
-        usage_error("--no-land-marks applies to --markers only");
-    }
     // P6-08a 18: --no-moods and --no-creatures.
     const bool no_moods = options.flag("no-moods");
     const bool no_creatures = options.flag("no-creatures");
-    if ((no_moods || no_creatures) && !markers) {
-        usage_error(std::string(no_moods ? "--no-moods" : "--no-creatures") + " applies to --markers only");
-    }
     // P6-08 21: --plans over the composite map.
     const bool plans_overlay = options.flag("plans");
-    if (plans_overlay && (composite_option == nullptr || *composite_option != "map")) {
-        usage_error("--plans applies to --composite map only");
-    }
     // --year (P0-04 amendments 23 and 24): territory or markers; its range is
     // judged once the history is read.
     const std::string* year_option = options.value("year");
     std::optional<std::uint64_t> year_value;
     if (year_option != nullptr) {
-        if (!territory && !markers) {
-            usage_error("--year applies to --composite territory or --markers only");
-        }
         year_value = parse_integer_option("year", *year_option);
     }
 
@@ -1416,6 +1450,10 @@ Exit run_render(const Options& options) {
         } else {
             year = end;  // the present (P4-00 V6)
         }
+        if (matter_rings && !inspect::matter_visible(year, end)) {  // P6-09f 7
+            usage_error("--matter shows the final year only; --year " + db::format_i64(year) +
+                        " is not the final year " + db::format_i64(end) + " of world file '" + world.path() + "'");
+        }
     }
 
     const std::uint64_t width = static_cast<std::uint64_t>(grid.width) * scale;
@@ -1425,20 +1463,11 @@ Exit run_render(const Options& options) {
                     " pixels is too large to write; use a smaller --scale");
     }
 
-    std::string out;
-    if (const std::string* path = options.value("out")) {
-        out = *path;
-    } else {
-        const std::string stem = db::path_to_utf8(db::path_from_utf8(db_path).stem());
-        std::string name = (territory || markers) ? image_name + "-" + db::format_i64(year) : image_name;
-        if (markers) {
-            name += faded ? ".markers-faded" : ".markers";
-        }
-        out = db::path_to_utf8(db::path_from_utf8(default_output_dir()) /
-                               db::path_from_utf8(stem + "." + name + ".png"));
+    std::string default_name = (territory || markers) ? image_name + "-" + db::format_i64(year) : image_name;
+    if (markers) {
+        default_name += faded ? ".markers-faded" : ".markers";
     }
-    const bool force = options.flag("force");
-    check_output_location(out, force);  // fail before rendering
+    const std::string out = render_output(options, db_path, default_name);  // fail before rendering
 
     std::vector<std::uint8_t> rgb;
     if (composite) {
@@ -1545,7 +1574,7 @@ Exit run_render(const Options& options) {
         throw Failure(Exit::output, "encoding the PNG image failed");
     }
     progress.note("writing '" + out + "' (" + format_u64(png.size()) + " bytes)");
-    write_file_atomically(out, png, force);
+    write_file_atomically(out, png, options.flag("force"));
     print_out(absolute_utf8(out) + "\n");
     return Exit::success;
 }
@@ -1563,8 +1592,40 @@ const CommandSpec REPORT{
         {"matter", false},
         {"out", true},
         {"force", false},
+#if defined(WORLDGEN_CLI_TEST_HOOKS)
+        // Test-hook build only (P6-09f 4.3): faults of the rename into place.
+        {"test-output-faults", true},
+#endif
     },
 };
+
+#if defined(WORLDGEN_CLI_TEST_HOOKS)
+// --test-output-faults LIST: words separated by commas (P6-09f 4.3).
+db::ReplaceFaults parse_output_faults(const std::string& list) {
+    db::ReplaceFaults faults;
+    std::size_t begin = 0;
+    while (begin <= list.size()) {
+        const std::size_t end = std::min(list.find(',', begin), list.size());
+        const std::string word = list.substr(begin, end - begin);
+        if (word == "place") {
+            faults.failing_renames = 1;
+        } else if (word == "aside") {
+            faults.aside_error = true;
+        } else if (word == "retry") {
+            faults.retry_error = true;
+        } else if (word == "restore") {
+            faults.restore_error = true;
+        } else if (word == "aside-remove") {
+            faults.aside_remove_error = true;
+        } else {
+            usage_error("unknown fault '" + word +
+                        "' in --test-output-faults; expected place, aside, retry, restore or aside-remove");
+        }
+        begin = end + 1;
+    }
+    return faults;
+}
+#endif
 
 // --history and --level (P3-07 4): checked after tokenizing, before any
 // file is opened. std::nullopt: the world report.
@@ -1603,6 +1664,15 @@ Exit run_report(const Options& options) {
     const std::string& db_path = required(options, "report", "db");
     const std::string* out = options.value("out");
     const bool force = options.flag("force");  // meaningful with --out only
+    db::ReplaceFaults faults;                  // none but in the test-hook build
+#if defined(WORLDGEN_CLI_TEST_HOOKS)
+    if (const std::string* list = options.value("test-output-faults")) {
+        faults = parse_output_faults(*list);
+    }
+#endif
+    if (out != nullptr) {
+        refuse_world_as_output(db_path, *out);
+    }
 
     const db::WorldReader world = open_world(db_path, progress);
     progress.note(history     ? "building the history report"
@@ -1620,7 +1690,7 @@ Exit run_report(const Options& options) {
     if (out != nullptr) {
         progress.note("writing '" + *out + "'");
         const std::span<const std::uint8_t> bytes(reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
-        write_file_atomically(*out, bytes, force);
+        write_file_atomically(*out, bytes, force, faults);
     } else {
         print_out(text);
     }

@@ -689,6 +689,33 @@ std::array<double, 3> mean_linear(std::span<const std::uint8_t> rgb) {
     return {sum[0] / d, sum[1] / d, sum[2] / d};
 }
 
+std::optional<RockCombined> combine_rock_maps(const RockMap& diffuse, const RockMap& rough, const RockMap& normal,
+                                              int side) {
+    if (side < 1) {
+        return std::nullopt;
+    }
+    const std::uint64_t texels = static_cast<std::uint64_t>(side) * static_cast<std::uint64_t>(side);
+    const auto fits = [side, texels](const RockMap& m, std::uint64_t channels) {
+        return m.width == side && m.height == side && static_cast<std::uint64_t>(m.bytes.size()) == channels * texels;
+    };
+    if (!fits(diffuse, 4) || !fits(rough, 1) || !fits(normal, 4)) {
+        return std::nullopt;
+    }
+    RockCombined out;
+    out.albedo_rough.assign(diffuse.bytes.begin(), diffuse.bytes.end());
+    const std::size_t n = rough.bytes.size();
+    std::vector<std::uint8_t> rgb;
+    rgb.reserve(3 * n);
+    for (std::size_t i = 0; i < n; ++i) {
+        rgb.push_back(diffuse.bytes[4 * i]);
+        rgb.push_back(diffuse.bytes[4 * i + 1]);
+        rgb.push_back(diffuse.bytes[4 * i + 2]);
+        out.albedo_rough[4 * i + 3] = rough.bytes[i];
+    }
+    out.mean = mean_linear(rgb);
+    return out;
+}
+
 std::uint32_t tint_target(int id, std::uint32_t biome_rgb) noexcept {
     const std::uint32_t t = TINT_TARGET_BY_ID[id_index(id)];
     return t != 0 ? t : biome_rgb;

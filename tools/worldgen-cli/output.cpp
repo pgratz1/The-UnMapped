@@ -6,6 +6,7 @@
 #include <fstream>
 #include <optional>
 #include <system_error>
+#include <utility>
 
 #include "platform.hpp"
 #include "worldgen/db/utf8_path.hpp"
@@ -14,6 +15,7 @@ namespace cli {
 
 namespace fs = std::filesystem;
 using worldgen::db::ErrorCode;
+using worldgen::db::OutputClaim;
 using worldgen::db::path_from_utf8;
 using worldgen::db::path_to_utf8;
 
@@ -106,25 +108,6 @@ std::string shown(const fs::path& p) {
     return path_to_utf8(p);
 }
 
-// Deletes <out>.partial on scope exit unless dismissed.
-class PartialGuard {
-public:
-    explicit PartialGuard(fs::path partial) : partial_(std::move(partial)) {}
-    PartialGuard(const PartialGuard&) = delete;
-    PartialGuard& operator=(const PartialGuard&) = delete;
-    ~PartialGuard() {
-        if (armed_) {
-            std::error_code ec;
-            fs::remove(partial_, ec);  // nothing more can be done if this fails
-        }
-    }
-    void dismiss() noexcept { armed_ = false; }
-
-private:
-    fs::path partial_;
-    bool armed_ = true;
-};
-
 }  // namespace
 
 std::string default_output_dir() {
@@ -175,52 +158,43 @@ void check_output_location(std::string_view path_utf8, bool force) {
     }
 }
 
-void write_file_atomically(std::string_view path_utf8, std::span<const std::uint8_t> bytes, bool force) {
-    check_output_location(path_utf8, force);
-    const std::string name(path_utf8);
-    const std::string partial_name = name + ".partial";
-    const fs::path out = path_from_utf8(path_utf8);
-    const fs::path partial = path_from_utf8(partial_name);
-
-    PartialGuard guard(partial);  // from here every exit removes <out>.partial unless dismissed
+bool is_same_file(std::string_view a_utf8, std::string_view b_utf8) {
     std::error_code ec;
-    fs::remove(partial, ec);  // a stale one from an earlier crash
-    if (ec) {
-        throw Failure(Exit::output, "cannot remove old '" + partial_name + "': " + ec.message());
+    return fs::equivalent(path_from_utf8(a_utf8), path_from_utf8(b_utf8), ec) && !ec;
+}
+
+void write_file_atomically(std::string_view path_utf8, std::span<const std::uint8_t> bytes, bool force,
+                           const worldgen::db::ReplaceFaults& faults) {
+    check_output_location(path_utf8, force);
+    // From here every exit removes the partial unless it was placed.
+    worldgen::db::Result<OutputClaim> created = OutputClaim::create(path_utf8);
+    if (!created.ok()) {
+        throw Failure(Exit::output, created.error().message);
     }
+    OutputClaim claim = std::move(created).value();
     {
-        std::ofstream file(partial, std::ios::binary | std::ios::trunc);
+        std::ofstream file(path_from_utf8(claim.partial_utf8()), std::ios::binary | std::ios::trunc);
         if (!file) {
-            throw Failure(Exit::output, "cannot create '" + partial_name + "'");
+            throw Failure(Exit::output, "cannot open '" + claim.partial_utf8() + "'");
         }
         if (!bytes.empty()) {
             file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         }
         file.close();
         if (!file) {
-            throw Failure(Exit::output, "writing '" + partial_name + "' failed");
+            throw Failure(Exit::output, "writing '" + claim.partial_utf8() + "' failed");
         }
     }
     // Checked again just before the rename; the window in between is
     // accepted, as for world files (P0-02 14.7).
-    if (!force && fs::exists(fs::symlink_status(out, ec))) {
-        throw Failure(Exit::output, "output '" + name + "' already exists (pass --force to replace it)");
+    std::error_code ec;
+    if (!force && fs::exists(fs::symlink_status(path_from_utf8(path_utf8), ec))) {
+        throw Failure(Exit::output,
+                      "output '" + std::string(path_utf8) + "' already exists (pass --force to replace it)");
     }
-    fs::rename(partial, out, ec);
-    std::error_code exists_ec;
-    if (ec && force && fs::exists(fs::symlink_status(out, exists_ec))) {
-        // Should std::filesystem::rename refuse to replace an existing file
-        // on some platform, remove the target and retry once.
-        std::error_code remove_ec;
-        if (fs::remove(out, remove_ec) && !remove_ec) {
-            ec.clear();
-            fs::rename(partial, out, ec);
-        }
+    if (const worldgen::db::Status placed = claim.place(force, faults); !placed.ok()) {
+        throw Failure(Exit::output, placed.error().message);
     }
-    if (ec) {
-        throw Failure(Exit::output, "cannot rename '" + partial_name + "' to '" + name + "': " + ec.message());
-    }
-    guard.dismiss();
 }
 
 }  // namespace cli

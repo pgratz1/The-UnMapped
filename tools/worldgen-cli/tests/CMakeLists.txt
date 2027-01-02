@@ -185,6 +185,9 @@ target_sources(worldgen-cli-tests PRIVATE cli_structures_p609d_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_monsters_p609a_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_matter_p609b_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_matter_p609e_test.cpp)
+# P6-09f audit fixes (docs/specs/p6-09f-audit-fixes.md 12.3): the output is never the input, temporary files, faults
+# of the replacement (T9 to T14); the mode table of render, the great matter in the final year only (T15 to T18).
+target_sources(worldgen-cli-tests PRIVATE cli_output_safety_p609f_test.cpp cli_render_options_p609f_test.cpp)
 # cli_plans_p608c_test.cpp edits a world copy by SQL (P6-08c 17)
 target_link_libraries(worldgen-cli-tests PRIVATE unmapped::sqlite3)
 target_compile_definitions(worldgen-cli-tests PRIVATE
@@ -222,6 +225,8 @@ unmapped_add_doctest_shards(worldgen-cli-tests
     SHARD named-monsters 20 "*cli_monsters_p609a_test.cpp"
     SHARD matter 20 "*cli_matter_p609b_test.cpp"
     SHARD matter-sides 20 "*cli_matter_p609e_test.cpp"
+    SHARD output-safety 5 "*cli_output_safety_p609f_test.cpp"
+    SHARD render-options 20 "*cli_render_options_p609f_test.cpp"
     REST other 10
     # The *-slow suites (label slow), as for worldgen-tests; costs measured
     # 2026-11-21 at 0.18.0.

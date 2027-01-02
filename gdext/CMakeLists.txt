@@ -376,6 +376,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/water_test.cpp
         tests/rock_relief_test.cpp
         tests/rock_kinds_test.cpp
+        tests/rock_maps_test.cpp
         tests/alpine_test.cpp
         tests/ground_relief_test.cpp
         tests/steep_shader_test.cpp

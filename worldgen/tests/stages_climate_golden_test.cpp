@@ -586,7 +586,7 @@ TEST_CASE("P1-03 2, 10.1 test 7: each precondition violation is fatal at the sta
             CHECK(std::string_view(err).substr(0, PRECONDITION.size()) == PRECONDITION);
         }
         CHECK_FALSE(dbtest::fs::exists(dbtest::fs::path(worldgen::db::path_from_utf8(dir.file("bad.db")))));
-        CHECK_FALSE(dbtest::fs::exists(dbtest::fs::path(worldgen::db::path_from_utf8(dir.file("bad.db.partial")))));
+        CHECK(dbtest::temporaries_in(dir.path()).empty());
         CHECK(dbtest::fs::is_empty(dir.path()));
     };
     for (const char* missing : {"water", "water_depth", "coast_dist"}) {

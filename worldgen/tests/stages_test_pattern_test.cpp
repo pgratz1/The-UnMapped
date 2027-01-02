@@ -220,7 +220,7 @@ TEST_CASE("generate 5.1: generate_world writes the empty and the test-pattern wo
         p.seed_phrase = "the unmapped";
         CHECK_THROWS_AS((void)worldgen::generate_world(p, dir.file("bad.db"), Overwrite::refuse), FatalError);
         CHECK(!dbtest::exists(dir.file("bad.db")));
-        CHECK(!dbtest::exists(dir.file("bad.db.partial")));
+        CHECK(dbtest::temporaries_in(dir.path()).empty());
     }
     SUBCASE("a phrase that is not scrubbed is a contract violation (P0-02 amendment 12)") {
         worldgen::WorldParams p = params_for(1, false);
@@ -228,11 +228,11 @@ TEST_CASE("generate 5.1: generate_world writes the empty and the test-pattern wo
         p.seed = worldgen::phrase_seed("The Unmapped");  // matches the bytes, but they are not scrubbed
         CHECK_THROWS_AS((void)worldgen::generate_world(p, dir.file("raw.db"), Overwrite::refuse), FatalError);
         CHECK(!dbtest::exists(dir.file("raw.db")));
-        CHECK(!dbtest::exists(dir.file("raw.db.partial")));
+        CHECK(dbtest::temporaries_in(dir.path()).empty());
     }
 }
 
-TEST_CASE("generate 12.2: a fatal error inside the stage leaves no output and no .partial") {
+TEST_CASE("generate 12.2: a fatal error inside the stage leaves no output and no temporary file") {
     dbtest::TempDir dir("p004-fault");
     const std::string out = dir.file("f.db");
     CHECK_THROWS_AS((void)stages::testing::generate_world_with_fault(params_for(0, true), out, Overwrite::refuse,

@@ -10,6 +10,7 @@
 #include <string_view>
 #include <vector>
 
+#include "worldgen/db/output_file.hpp"
 #include "worldgen/db/result.hpp"
 
 namespace cli {
@@ -59,11 +60,20 @@ private:
 // stdout by generate and render (P0-04 5, 6).
 [[nodiscard]] std::string absolute_utf8(std::string_view path_utf8);
 
-// Writes bytes to path_utf8 through <path>.partial and a rename (P0-04 4.4).
+// True if something exists at both paths and it is the same file, through
+// links and other spellings of the path too (P6-09f 5). False if that cannot
+// be told.
+[[nodiscard]] bool is_same_file(std::string_view a_utf8, std::string_view b_utf8);
+
+// Writes bytes to path_utf8 through a temporary file of this run,
+// <path>.partial-<pid>-<k>, and a rename (P0-04 4.4, P6-09f 3, 4).
 // Output error (exit 4) if the file exists and force is false, if it is a
 // directory, if its parent directory does not exist, or if writing or the
-// rename fails. <path>.partial is removed on every failure path.
-void write_file_atomically(std::string_view path_utf8, std::span<const std::uint8_t> bytes, bool force);
+// rename fails. On every failure the temporary file is removed, no file of
+// another run is touched, and a file that was to be replaced is kept, at its
+// path or at the aside name in the message. faults: tests only.
+void write_file_atomically(std::string_view path_utf8, std::span<const std::uint8_t> bytes, bool force,
+                           const worldgen::db::ReplaceFaults& faults = {});
 
 // Checks the output location without writing (same rules as above).
 void check_output_location(std::string_view path_utf8, bool force);

@@ -18,6 +18,7 @@ add_library(worldgen STATIC
     # World database layer, spec P0-02.
     src/db/file_header.cpp
     src/db/layer_blob.cpp
+    src/db/output_file.cpp
     src/db/reader.cpp
     src/db/result.cpp
     src/db/rows.cpp

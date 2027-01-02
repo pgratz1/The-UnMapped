@@ -1,8 +1,7 @@
 // World file finalization tests after the determinism audit: the rename into
-// place under simulated filesystem faults, stale <out>.partial-journal
-// files, and invalid UTF-8 paths (spec P0-02 section 6 steps 6 and 9, and
-// the lead's decisions recorded in the P0-02 follow-up; hooks in
-// worldgen/db/testing.hpp).
+// place under simulated filesystem faults, foreign <out>.partial files, and
+// invalid UTF-8 paths (spec P0-02 section 6 steps 6 and 9 as amended by
+// P6-09f sections 3 and 4; hooks in worldgen/db/testing.hpp).
 
 #include <doctest/doctest.h>
 
@@ -61,10 +60,8 @@ std::string code_name(const Status& s) {
 std::string code_name(ErrorCode c) { return worldgen::db::error_code_name(c); }
 
 void check_no_temporaries(const std::string& out) {
-    CHECK_FALSE(dbtest::exists(out + ".partial"));
-    CHECK_FALSE(dbtest::exists(out + ".partial-journal"));
-    CHECK_FALSE(dbtest::exists(out + "-journal"));
-    CHECK_FALSE(dbtest::exists(out + "-wal"));
+    const auto parent = worldgen::db::path_from_utf8(out).parent_path();
+    CHECK(dbtest::temporaries_in(parent) == std::set<std::string>{});
 }
 
 }  // namespace
@@ -98,13 +95,13 @@ TEST_CASE("replace, first rename fails, old output present: the fallback succeed
     CHECK(dbtest::dir_entries(dir.path()) == std::set<std::string>{"world.db"});
 }
 
-TEST_CASE("replace, first rename fails and removing the old output fails: old output unchanged") {
-    dbtest::TempDir dir("fin-replace-noremove");
+TEST_CASE("replace, first rename fails and moving the old output aside fails: old output unchanged") {
+    dbtest::TempDir dir("fin-replace-noaside");
     const std::string out = dir.file("world.db");
     const Bytes old = write_old_output(out);
     FsFaults faults;
     faults.failing_renames = 1;
-    faults.remove_output_error = true;
+    faults.aside_error = true;
     const Status status = finalize_with(out, Overwrite::replace, faults);
     CHECK(code_name(status) == code_name(ErrorCode::output_rename_failed));
     CHECK(dbtest::read_file(out) == old);
@@ -112,32 +109,20 @@ TEST_CASE("replace, first rename fails and removing the old output fails: old ou
     CHECK(dbtest::dir_entries(dir.path()) == std::set<std::string>{"world.db"});
 }
 
-TEST_CASE("replace, both renames fail, old output present: output_rename_failed, no .partial") {
-    const Bytes expected = normal_world_bytes();
+TEST_CASE("replace, both renames fail, old output present: output_rename_failed, old output unchanged") {
     dbtest::TempDir dir("fin-replace-tworenames");
     const std::string out = dir.file("world.db");
     const Bytes old = write_old_output(out);
     FsFaults faults;
-    faults.failing_renames = 2;
+    faults.failing_renames = 2;  // the rename into place, then the move aside (P6-09f 4.1 steps 1 and 3)
     const Status status = finalize_with(out, Overwrite::replace, faults);
     CHECK(code_name(status) == code_name(ErrorCode::output_rename_failed));
+    CHECK(dbtest::read_file(out) == old);
     check_no_temporaries(out);
-    // testing.hpp: an error means <out>.partial is removed. The fallback has
-    // removed the old <out> before the second rename failed, so <out> may be
-    // gone; it is never the new world or anything but the old bytes.
-    // (writer.hpp still says an existing <out> "is never touched unless the
-    // final rename replaces it", which this case contradicts; reported.)
-    if (dbtest::exists(out)) {
-        CHECK(dbtest::read_file(out) == old);
-    }
-    const auto entries = dbtest::dir_entries(dir.path());
-    CHECK((entries.empty() || entries == std::set<std::string>{"world.db"}));
-    const std::string note = dbtest::exists(out) ? "old output still present after two failed renames"
-                                                 : "old output removed after two failed renames";
-    MESSAGE(note);
+    CHECK(dbtest::dir_entries(dir.path()) == std::set<std::string>{"world.db"});
 }
 
-TEST_CASE("refuse, rename fails: output_rename_failed, no output, no .partial") {
+TEST_CASE("refuse, rename fails: output_rename_failed, no output, no temporary file") {
     dbtest::TempDir dir("fin-refuse-rename");
     const std::string out = dir.file("world.db");
     FsFaults faults;
@@ -161,33 +146,36 @@ TEST_CASE("refuse, the existence check of the output fails: output_write_failed,
     CHECK(dbtest::dir_entries(dir.path()).empty());
 }
 
-TEST_CASE("stale <out>.partial and <out>.partial-journal are removed and do not affect the output") {
+TEST_CASE("foreign <out>.partial and <out>.partial-journal survive and do not affect the output (P6-09f 3.4)") {
     const Bytes expected = normal_world_bytes();
     for (const Overwrite overwrite : {Overwrite::refuse, Overwrite::replace}) {
         CAPTURE(static_cast<int>(overwrite));
         dbtest::TempDir dir("fin-stale-both");
         const std::string out = dir.file("world.db");
-        // A stale partial world (another seed) and a junk journal beside it.
+        // A foreign world (another seed) and a junk journal beside it.
         REQUIRE(dbtest::write_empty_world(out + ".partial", 77).ok());
+        const Bytes foreign = dbtest::read_file(out + ".partial");
         dbtest::write_file(out + ".partial-journal", Bytes(1536, 0x5A));
         const Status status = finalize_with(out, overwrite, FsFaults{});
         CHECK(code_name(status) == "ok");
         CHECK(dbtest::read_file(out) == expected);
-        check_no_temporaries(out);
-        CHECK(dbtest::dir_entries(dir.path()) == std::set<std::string>{"world.db"});
+        CHECK(dbtest::read_file(out + ".partial") == foreign);
+        CHECK(dbtest::read_file(out + ".partial-journal") == Bytes(1536, 0x5A));
+        CHECK(dbtest::dir_entries(dir.path()) ==
+              std::set<std::string>{"world.db", "world.db.partial", "world.db.partial-journal"});
     }
 }
 
-TEST_CASE("refuse with an existing output removes a stale <out>.partial-journal and keeps <out>") {
+TEST_CASE("refuse with an existing output keeps a foreign <out>.partial-journal and <out> (P6-09f 9)") {
     dbtest::TempDir dir("fin-stale-journal-exists");
     const std::string out = dir.file("world.db");
     const Bytes old = write_old_output(out);
     dbtest::write_file(out + ".partial-journal", Bytes(512, 0x11));
     const Status status = finalize_with(out, Overwrite::refuse, FsFaults{});
     CHECK(code_name(status) == code_name(ErrorCode::output_exists));
-    CHECK_FALSE(dbtest::exists(out + ".partial-journal"));
+    CHECK(dbtest::read_file(out + ".partial-journal") == Bytes(512, 0x11));
     CHECK(dbtest::read_file(out) == old);
-    CHECK(dbtest::dir_entries(dir.path()) == std::set<std::string>{"world.db"});
+    CHECK(dbtest::dir_entries(dir.path()) == std::set<std::string>{"world.db", "world.db.partial-journal"});
 }
 
 TEST_CASE("invalid output and input paths are errors, nothing is written, nothing throws") {

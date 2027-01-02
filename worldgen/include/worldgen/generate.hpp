@@ -69,7 +69,9 @@ struct WorldParams {
 // output_parent_missing, output_write_failed, output_rename_failed);
 // contract violations and failures inside a stage raise FatalError
 // (P0-01 4.1). On every failure path nothing but an untouched existing
-// <out> remains: no <out>.partial (P0-02 section 3).
+// <out> remains, and no temporary file of this run (P0-02 section 3), but
+// for the aside copy of a failed replacement that the error message names
+// (P6-09f 4.1).
 [[nodiscard]] db::Status generate_world(const WorldParams& params, std::string_view out_utf8,
                                         db::Overwrite overwrite);
 

@@ -29,7 +29,7 @@ enum class StageFault : std::uint8_t {
 
 // generate_world with a forced fault (P0-04 12.2). With
 // fatal_inside_test_pattern, params.test_pattern must be true; the call then
-// raises FatalError from inside the stage and no output or <out>.partial is
+// raises FatalError from inside the stage and no output or temporary file is
 // left. The test-hook build of worldgen-cli calls this for
 // --test-fatal-in-stage.
 [[nodiscard]] db::Status generate_world_with_fault(const WorldParams& params, std::string_view out_utf8,

@@ -44,6 +44,7 @@ target_sources(worldgen-tests PRIVATE
     db_writer_reader_test.cpp
     db_determinism_test.cpp
     db_finalize_test.cpp
+    db_output_file_test.cpp
 )
 target_compile_definitions(worldgen-tests PRIVATE
     UNMAPPED_DB_TEST_TMP_ROOT="${CMAKE_CURRENT_BINARY_DIR}/db-test-tmp"
@@ -967,6 +968,7 @@ target_sources(worldgen-tests PRIVATE p1_07_mountain_height_test.cpp)
 # still caught within an hour.
 unmapped_add_doctest_shards(worldgen-tests
     TIMEOUT 3600
+    SHARD output-files 5 "*db_output_file_test.cpp"
     SHARD elevation-golden 17 "*stages_elevation_golden_test.cpp"
     SHARD elevation 14 "*stages_elevation_passes_test.cpp,*stages_elevation_property_test.cpp,*stages_elevation_tuning_test.cpp,*stages_elevation_seams_test.cpp,*stages_elevation_examples_test.cpp"
     SHARD hydrology 14 "*stages_hydrology_*"

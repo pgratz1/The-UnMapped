@@ -34,6 +34,9 @@ namespace worldgen::inspect {
 class SiteIndex;
 class HookIndex;
 
+// A matter is a state of the present: it is shown in the final year of the history only.
+[[nodiscard]] constexpr bool matter_visible(std::int64_t year, std::int64_t end_year) noexcept { return year == end_year; }
+
 struct MatterPlace {
     int seq = 0, role = 0, form = 0;
     std::int64_t site = 0, settlement = 0, region = 0, x = 0, y = 0, structure = 0;

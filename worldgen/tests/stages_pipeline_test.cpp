@@ -252,7 +252,7 @@ TEST_CASE("pipeline D10: the thread count never changes a byte") {
     CHECK(dbtest::read_file(dir.file("t5.db")) == one);
 }
 
-TEST_CASE("pipeline: a failing stage leaves no output and no .partial") {
+TEST_CASE("pipeline: a failing stage leaves no output and no temporary file") {
     const wd::ContentSet content = tune_content();
     for (const int fail_in : {1, 2, 3}) {
         CAPTURE(fail_in);

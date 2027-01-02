@@ -10,8 +10,9 @@
 //   io/     capture files for the child's stdout and stderr
 //   files/  inputs and explicit --out targets of the test
 // When the Sandbox is destroyed it checks (12.1) that cwd/ is still empty
-// and that no *.partial file exists anywhere under the sandbox, then
-// removes it.
+// and that no temporary file of a run (P6-09f 3.2: a name containing
+// `.partial-` or `.replaced-`) exists anywhere under the sandbox, then
+// removes it. A test that plants or expects such a file removes it first.
 
 #include <doctest/doctest.h>
 
@@ -162,13 +163,14 @@ inline std::string cli_report_seed_0() {
     return text;
 }
 
-// Every *.partial file under dir (P0-04 4.4, 10).
+// Every temporary file under dir (P0-04 4.4, 10 as amended by P6-09f 9): a
+// name containing `.partial-` or `.replaced-`.
 inline std::vector<std::string> partial_files(const fs::path& dir) {
     std::vector<std::string> found;
     std::error_code ec;
     for (fs::recursive_directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
         const std::string name = u8(it->path().filename());
-        if (name.size() >= 8 && name.compare(name.size() - 8, 8, ".partial") == 0) {
+        if (name.find(".partial-") != std::string::npos || name.find(".replaced-") != std::string::npos) {
             found.push_back(u8(it->path()));
         }
     }
@@ -257,7 +259,7 @@ public:
         }
         CHECK_MESSAGE(left.empty(), "the current directory of the CLI is not empty: ", join(left));
         const std::vector<std::string> partial = partial_files(base_);
-        CHECK_MESSAGE(partial.empty(), ".partial files left behind: ", join(partial));
+        CHECK_MESSAGE(partial.empty(), "temporary files left behind: ", join(partial));
         fs::remove_all(base_, ec);
     }
     Sandbox(const Sandbox&) = delete;

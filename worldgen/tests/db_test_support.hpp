@@ -128,6 +128,23 @@ inline std::set<std::string> dir_entries(const fs::path& dir) {
     return names;
 }
 
+// Names in a directory that a run's own temporary files could have: names
+// containing `.partial-` or `.replaced-` (P6-09f 3.2; a foreign
+// `<out>.partial-journal` is one too), and SQLite's -journal and -wal.
+inline std::set<std::string> temporaries_in(const fs::path& dir) {
+    std::set<std::string> found;
+    for (const std::string& name : dir_entries(dir)) {
+        const auto ends = [&](std::string_view end) {
+            return name.size() >= end.size() && name.compare(name.size() - end.size(), end.size(), end) == 0;
+        };
+        if (name.find(".partial-") != std::string::npos || name.find(".replaced-") != std::string::npos ||
+            ends("-journal") || ends("-wal")) {
+            found.insert(name);
+        }
+    }
+    return found;
+}
+
 // Big-endian fields of the SQLite header (P0-02 6.1).
 inline std::uint32_t be16(const std::vector<std::uint8_t>& b, std::size_t off) {
     return (static_cast<std::uint32_t>(b.at(off)) << 8U) | static_cast<std::uint32_t>(b.at(off + 1));

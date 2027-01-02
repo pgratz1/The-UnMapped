@@ -2,7 +2,7 @@
 // (decided by the lead): anything at the output path counts as existing,
 // a dangling symbolic link included. WorldWriter::check_output on such a
 // link under refuse returns output_exists; generate_world to it returns
-// output_exists and leaves no .partial; under replace the link is replaced
+// output_exists and leaves no temporary file; under replace the link is replaced
 // by a regular file and its target is not created.
 
 #include <doctest/doctest.h>
@@ -60,7 +60,7 @@ TEST_CASE("generate audit: a dangling symbolic link at the output path counts as
     CHECK(fs::is_symlink(fs::symlink_status(link)));
     CHECK(fs::read_symlink(link) == target);
     CHECK(!fs::exists(target));
-    CHECK(dbtest::dir_entries(dir.path()) == std::set<std::string>{"link.db"});  // no .partial
+    CHECK(dbtest::dir_entries(dir.path()) == std::set<std::string>{"link.db"});  // no temporary file
 
     CHECK(WorldWriter::check_output(link_u8, Overwrite::replace).ok());
 

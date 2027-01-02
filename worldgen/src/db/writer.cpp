@@ -15,6 +15,7 @@
 #include "worldgen/core/decimal.hpp"
 #include "worldgen/core/error.hpp"
 #include "worldgen/core/hash.hpp"
+#include "worldgen/db/output_file.hpp"
 #include "worldgen/db/schema.hpp"
 #include "worldgen/db/utf8_path.hpp"
 #include "worldgen/version.hpp"
@@ -213,7 +214,7 @@ void integrity_check(sqlite3* db) {
     }
 }
 
-// Step 8: verify the header fields of 6.1 and the meta rows of <out>.partial.
+// Step 8: verify the header fields of 6.1 and the meta rows of the partial.
 void verify_partial(const std::filesystem::path& partial, const std::string& partial_utf8,
                     const std::map<std::string, std::string>& meta) {
     const detail::HeaderRead h = detail::read_header(partial);
@@ -268,122 +269,42 @@ std::optional<Error> forced_failure(const WriterState& s, testing::FailurePoint 
     return Error{ErrorCode::output_write_failed, m};
 }
 
-// Deletes <out>.partial and <out>.partial-journal and closes the working
-// database unless dismissed: the cleanup of P0-02 6 "On any failure", for
-// returned errors and for exceptions alike. SQLite journals the VACUUM INTO
-// target, so <out>.partial-journal exists while the vacuum runs and could
-// survive a failure.
-class FinalizeCleanup {
+// Closes the working database on every exit from finalize(), returned or
+// thrown. Declared after the OutputClaim, so that it runs before the claim
+// removes the partial and its journal (P6-09f 3.4).
+class CloseOnExit {
 public:
-    FinalizeCleanup(WriterState& state, std::filesystem::path partial, std::filesystem::path journal) noexcept
-        : state_(state), partial_(std::move(partial)), journal_(std::move(journal)) {}
-    FinalizeCleanup(const FinalizeCleanup&) = delete;
-    FinalizeCleanup& operator=(const FinalizeCleanup&) = delete;
-    ~FinalizeCleanup() {
-        if (dismissed_) {
-            return;
-        }
-        state_.db.close();
-        std::error_code ec;
-        std::filesystem::remove(partial_, ec);  // nothing more can be done if these fail
-        std::filesystem::remove(journal_, ec);
-    }
-    void dismiss() noexcept { dismissed_ = true; }
+    explicit CloseOnExit(WriterState& state) noexcept : state_(state) {}
+    CloseOnExit(const CloseOnExit&) = delete;
+    CloseOnExit& operator=(const CloseOnExit&) = delete;
+    ~CloseOnExit() { state_.db.close(); }
 
 private:
     WriterState& state_;
-    std::filesystem::path partial_;
-    std::filesystem::path journal_;
-    bool dismissed_ = false;
 };
 
-// Removes path if it exists; an error value if it exists and cannot be removed.
-std::optional<Error> remove_stale(const std::filesystem::path& path, const std::string& shown) {
-    std::error_code ec;
-    std::filesystem::remove(path, ec);
-    if (ec) {
-        return Error{ErrorCode::output_write_failed, "cannot remove old '" + shown + "': " + ec.message()};
-    }
-    return std::nullopt;
-}
-
-// rename(from, to), or a simulated failure while the test hook asks for one.
-void rename_file(WriterState& s, const std::filesystem::path& from, const std::filesystem::path& to,
-                 std::error_code& ec) {
-    if (s.fs_faults.failing_renames > 0) {
-        --s.fs_faults.failing_renames;
-        ec = std::make_error_code(std::errc::permission_denied);
-        return;
-    }
-    std::filesystem::rename(from, to, ec);
-}
-
-// Step 9: moves <out>.partial to <out>. Returns std::nullopt only when a
-// rename call has succeeded, i.e. the new file is at <out>; every other path
-// returns an error (and the caller's cleanup removes <out>.partial).
-std::optional<Error> rename_into_place(WriterState& s, const std::filesystem::path& partial,
-                                       const std::string& partial_utf8, const std::filesystem::path& out,
-                                       const std::string& shown, Overwrite overwrite) {
-    if (overwrite == Overwrite::refuse) {
-        // Checked again here (also at the start of finalize); the window
-        // between this check and the rename is accepted (P0-02 14.7).
-        std::error_code status_ec;
-        // symlink_status: anything at the path, a dangling link included,
-        // counts as existing (a link is not followed).
-        const std::filesystem::file_status status = std::filesystem::symlink_status(out, status_ec);
-        // status() reports "not found" as an error code on some
-        // implementations; only a missing file counts as "does not exist".
-        if (s.fs_faults.output_status_error ||
-            (status_ec && status.type() != std::filesystem::file_type::not_found)) {
-            if (s.fs_faults.output_status_error) {
-                status_ec = std::make_error_code(std::errc::permission_denied);  // simulated
-            }
-            return Error{ErrorCode::output_write_failed,
-                         "cannot check whether output '" + shown + "' exists: " + status_ec.message()};
+// The last check before the rename of step 9 under refuse: an error value
+// if <out> exists or cannot be checked. The window between this check and
+// the rename is accepted (P0-02 14.7).
+std::optional<Error> refuse_existing(const WriterState& s, const std::filesystem::path& out,
+                                     const std::string& shown) {
+    std::error_code status_ec;
+    // symlink_status: anything at the path, a dangling link included,
+    // counts as existing (a link is not followed).
+    const std::filesystem::file_status status = std::filesystem::symlink_status(out, status_ec);
+    // symlink_status() reports "not found" as an error code on some
+    // implementations; only a missing file counts as "does not exist".
+    if (s.fs_faults.output_status_error ||
+        (status_ec && status.type() != std::filesystem::file_type::not_found)) {
+        if (s.fs_faults.output_status_error) {
+            status_ec = std::make_error_code(std::errc::permission_denied);  // simulated
         }
-        if (std::filesystem::exists(status)) {
-            return Error{ErrorCode::output_exists,
-                         "output '" + shown + "' already exists; allow overwriting to replace it"};
-        }
+        return Error{ErrorCode::output_write_failed,
+                     "cannot check whether output '" + shown + "' exists: " + status_ec.message()};
     }
-    // While the test hook simulates faults, the fallback is used on every
-    // platform (captured before the first rename consumes a fault).
-    const bool simulating = s.fs_faults.failing_renames > 0 || s.fs_faults.remove_output_error;
-    std::error_code rename_ec;
-    rename_file(s, partial, out, rename_ec);
-    if (!rename_ec) {
-        return std::nullopt;
-    }
-    // Replace fallback. std::filesystem::rename replaces an existing regular
-    // file on POSIX (rename(2), atomic) and is expected to on MSVC (MoveFileExW
-    // with MOVEFILE_REPLACE_EXISTING). Should it fail on Windows with an
-    // existing target anyway, remove the target and rename once more. Not
-    // atomic: if the second rename fails, the old <out> is gone. Used on
-    // every platform while the test hook simulates rename failures.
-#ifdef _WIN32
-    const bool fallback_enabled = true;
-    static_cast<void>(simulating);
-#else
-    const bool fallback_enabled = simulating;
-#endif
-    const std::string first = "cannot rename '" + partial_utf8 + "' to '" + shown + "': " + rename_ec.message();
-    if (overwrite != Overwrite::replace || !fallback_enabled) {
-        return Error{ErrorCode::output_rename_failed, first};
-    }
-    std::error_code type_ec;
-    if (!std::filesystem::is_regular_file(out, type_ec) || type_ec) {
-        return Error{ErrorCode::output_rename_failed, first};  // nothing to remove, or cannot tell
-    }
-    std::error_code remove_ec;
-    const bool removed = !s.fs_faults.remove_output_error && std::filesystem::remove(out, remove_ec) && !remove_ec;
-    if (!removed) {
-        return Error{ErrorCode::output_rename_failed, first + "; removing the existing file also failed"};
-    }
-    std::error_code retry_ec;
-    rename_file(s, partial, out, retry_ec);
-    if (retry_ec) {
-        return Error{ErrorCode::output_rename_failed,
-                     first + "; the existing file was removed but the retry failed: " + retry_ec.message()};
+    if (std::filesystem::exists(status)) {
+        return Error{ErrorCode::output_exists,
+                     "output '" + shown + "' already exists; allow overwriting to replace it"};
     }
     return std::nullopt;
 }
@@ -2194,17 +2115,11 @@ Status WorldWriter::finalize(std::string_view out_utf8, Overwrite overwrite) {
         return output_error(ErrorCode::output_write_failed,
                             "output path is empty, not valid UTF-8, or contains a NUL byte");
     }
-    const std::string partial_utf8 = std::string(out_utf8) + std::string(PARTIAL_SUFFIX);
-    const std::string journal_utf8 = partial_utf8 + "-journal";
-    const std::filesystem::path partial = path_from_utf8(partial_utf8);
-    const std::filesystem::path journal = path_from_utf8(journal_utf8);
-    const std::filesystem::path out = path_from_utf8(out_utf8);
-    FinalizeCleanup cleanup(s, partial, journal);  // from here on, every exit cleans up unless dismissed
+    std::optional<OutputClaim> claim;  // step 6; unless placed, removes its temporary files on exit
+    const CloseOnExit closer(s);       // runs first
 
     if (Status pre = check_output(out_utf8, overwrite); !pre.ok()) {
-        // Nothing was written; the cleanup closes the working database and
-        // removes a stale <out>.partial (P0-02 6, "On any failure").
-        return pre;
+        return pre;  // nothing was created
     }
 
     // Step 4.
@@ -2216,9 +2131,12 @@ Status WorldWriter::finalize(std::string_view out_utf8, Overwrite overwrite) {
     integrity_check(s.db.get());
     if (auto e = forced_failure(s, testing::FailurePoint::after_integrity_check)) return *e;
 
-    // Step 6: remove a stale <out>.partial and its journal, then vacuum.
-    if (auto e = remove_stale(partial, partial_utf8)) return *e;
-    if (auto e = remove_stale(journal, journal_utf8)) return *e;
+    // Step 6: claim a partial of this run, then vacuum into it. SQLite
+    // accepts an existing file of size 0.
+    Result<OutputClaim> claimed = OutputClaim::create(out_utf8);
+    if (!claimed.ok()) return claimed.error();
+    claim.emplace(std::move(claimed).value());
+    const std::string& partial_utf8 = claim->partial_utf8();
     {
         Statement vacuum;
         int rc = vacuum.prepare(s.db.get(), "VACUUM INTO ?1");
@@ -2238,13 +2156,14 @@ Status WorldWriter::finalize(std::string_view out_utf8, Overwrite overwrite) {
     if (auto e = forced_failure(s, testing::FailurePoint::after_close)) return *e;
 
     // Step 8.
-    verify_partial(partial, partial_utf8, meta);
+    verify_partial(path_from_utf8(partial_utf8), partial_utf8, meta);
     if (auto e = forced_failure(s, testing::FailurePoint::after_verify)) return *e;
 
     // Step 9.
-    if (auto e = rename_into_place(s, partial, partial_utf8, out, std::string(out_utf8), overwrite)) return *e;
-    cleanup.dismiss();
-    return Ok{};
+    if (overwrite == Overwrite::refuse) {
+        if (auto e = refuse_existing(s, path_from_utf8(out_utf8), std::string(out_utf8))) return *e;
+    }
+    return claim->place(overwrite == Overwrite::replace, s.fs_faults);
 }
 
 }  // namespace worldgen::db
